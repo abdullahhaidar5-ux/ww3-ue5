@@ -49,7 +49,7 @@ void AWW3PlayerController::BeginPlay()
 
     if (AWW3CameraPawn* Cam = GetCamPawn())
     {
-        DesiredArmLength = 4600.f;
+        DesiredArmLength = 5200.f;
         if (Cam->Arm) Cam->Arm->TargetArmLength = DesiredArmLength;
         SetViewTarget(Cam);
     }
@@ -736,7 +736,12 @@ void AWW3PlayerController::JumpCameraToHQ()
 {
     AWW3GameMode* GM = GetWW3GM();
     if (!GM) return;
-    if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam)) JumpCameraToWorld(HQ->GetActorLocation());
+    if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
+    {
+        // Frame HQ + starting armor + infantry fireteams in one CoH3 panoramic vista!
+        const float Side = (PlayerTeam == 0) ? 1.f : -1.f;
+        JumpCameraToWorld(HQ->GetActorLocation() + FVector(1250.f * Side, 0.f, 0.f));
+    }
 }
 
 void AWW3PlayerController::JumpCameraToWorld(const FVector& WorldPos)

@@ -9,6 +9,7 @@ class AWW3Entity;
 class AWW3CapturableActor;
 class AWW3CoverPropActor;
 class UStaticMesh;
+class USkeletalMesh;
 class UMaterialInterface;
 class USoundBase;
 class ADirectionalLight;
@@ -81,8 +82,13 @@ public:
     UPROPERTY() TObjectPtr<UStaticMesh> SphereMesh;
     UPROPERTY() TObjectPtr<UStaticMesh> PlaneMesh;
     UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> TacticalRingMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> FXMaterial;
+    UMaterialInterface* GetTacticalRingMaterial();
+    UMaterialInterface* GetFXMaterial();
     UStaticMesh* GetFallbackMesh(FName Shape) const;
     UStaticMesh* ResolveMesh(const FString& Key, FName Fallback);
+    USkeletalMesh* ResolveSkeletalMesh(const FString& Key);
     USoundBase* ResolveSound(const FString& Key);
     void PlayCue(const FString& Key, const FVector& Loc, float Volume = 0.6f);
 
@@ -120,6 +126,7 @@ public:
     AWW3Entity* FindLeader(int32 TeamId) const;
     int32 CountUnits(int32 TeamId, FName Key = NAME_None) const;
     void SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life = 0.6f);
+    void SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life = 1.6f);
     void SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash);
     FString GetTimeOfDayString() const;
 
@@ -128,6 +135,7 @@ private:
     UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
     TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
+    TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
     TMap<FString, TObjectPtr<USoundBase>> SoundCache;
     TSet<FString> MissingAssets;
     float EconAccum = 0.f, PowerAccum = 0.f, WeatherAccum = 0.f, StatusAccum = 0.f, SoundBudget = 0.f;

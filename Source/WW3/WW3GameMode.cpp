@@ -15,6 +15,7 @@
 #include "WW3ProjectileActor.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -108,6 +109,10 @@ namespace
         D.bNoAttack = JBool(Fl, TEXT("no_attack"), D.Weapon.Damage <= 0.f) || JBool(Fl, TEXT("decoy"));
         D.bLeader = JBool(Fl, TEXT("leader"));
         D.MeshKey = JStr(O, TEXT("mesh_key"));
+        if (const TArray<TSharedPtr<FJsonValue>>* SM = JArr(O, TEXT("sub_mesh_keys")))
+        {
+            for (const TSharedPtr<FJsonValue>& V : *SM) D.SubMeshKeys.Add(V->AsString());
+        }
         D.MeshFallback = FName(*JStr(O, TEXT("mesh_fallback"), TEXT("Cube")));
         D.TextureKey = JStr(O, TEXT("texture_key"));
         D.AudioCueKey = JStr(O, TEXT("audio_cue_key"));
@@ -532,32 +537,28 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
         if (AWW3CapturableActor* Act = W->SpawnActor<AWW3CapturableActor>(AWW3CapturableActor::StaticClass(), S.Pos, FRotator::ZeroRotator, P))
         {
             const int32 Id = Terr ? Terr->RegisterCapturable(S.Kind, S.Pos, Act) : -1;
-            UStaticMesh* Mesh = ResolveMesh(S.MeshPath, TEXT("Cube"));
-            Act->InitSite(S.Kind, Id, Mesh, CylinderMesh, BaseMaterial);
+            UStaticMesh* Mesh = ResolveMesh(S.MeshPath, NAME_None);
+            Act->InitSite(S.Kind, Id, Mesh, PlaneMesh, GetTacticalRingMaterial());
             CapturableActors.Add(Act);
         }
     }
 
-    // Spawn CoH3 directional cover props (sandbag walls, barriers, crates, trees) along all 3 lanes & around capturables
-    UStaticMesh* SandbagMesh = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag"), TEXT("Cube"));
-    UStaticMesh* FenceMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/fence/StaticMeshes/fence"), TEXT("Cube"));
-    UStaticMesh* CrateMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/barrel/StaticMeshes/barrel"), TEXT("Cube"));
-    UStaticMesh* TreeMesh    = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1"), TEXT("Cone"));
+    // Spawn CoH3 directional cover props (real 3D sandbag walls, fences, barrels, trees — ZERO blocky cubes!)
+    UStaticMesh* SandbagMesh = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag"), NAME_None);
+    UStaticMesh* FenceMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/fence/StaticMeshes/fence"), NAME_None);
+    UStaticMesh* CrateMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/barrel/StaticMeshes/barrel"), NAME_None);
+    UStaticMesh* TreeMesh    = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1"), NAME_None);
+    UStaticMesh* TreeMesh2   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2"), NAME_None);
 
-    auto SpawnCover = [&](const FVector& Pos, float Yaw, EWW3CoverLevel Lv, UStaticMesh* M, const FVector& FallbackScale)
+    auto SpawnCover = [&](const FVector& Pos, float Yaw, EWW3CoverLevel Lv, UStaticMesh* M, float TargetSpanUU)
     {
+        if (!M) return;
         if (AWW3CoverPropActor* Prop = W->SpawnActor<AWW3CoverPropActor>(AWW3CoverPropActor::StaticClass(), Pos, FRotator(0.f, Yaw, 0.f), P))
         {
-            const bool bIsReal = (M && M != CubeMesh && M != ConeMesh);
-            FVector Scale = FallbackScale;
-            if (bIsReal)
-            {
-                const FBoxSphereBounds B = M->GetBounds();
-                const float MaxE = FMath::Max3<float>((float)B.BoxExtent.X, (float)B.BoxExtent.Y, 1.f) * 2.f;
-                const float Target = (Lv == EWW3CoverLevel::Heavy) ? 420.f : 320.f;
-                Scale = FVector(Target / MaxE);
-            }
-            Prop->InitCoverProp(Lv, M, bIsReal ? nullptr : BaseMaterial, Scale, Lv == EWW3CoverLevel::Heavy ? 500.f : 260.f);
+            const FBoxSphereBounds B = M->GetBounds();
+            const float MaxE = FMath::Max3<float>((float)B.BoxExtent.X, (float)B.BoxExtent.Y, 1.f) * 2.f;
+            const float S = TargetSpanUU / MaxE;
+            Prop->InitCoverProp(Lv, M, nullptr, FVector(S), Lv == EWW3CoverLevel::Heavy ? 500.f : 260.f);
             CoverProps.Add(Prop);
         }
     };
@@ -569,33 +570,32 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     {
         for (float OX : OffsetsX)
         {
-            SpawnCover(Mid + FVector(OX, LY + 550.f, 0.f), 0.f, EWW3CoverLevel::Heavy, SandbagMesh, FVector(1.2f, 4.2f, 1.1f));
-            SpawnCover(Mid + FVector(OX, LY - 550.f, 0.f), 0.f, EWW3CoverLevel::Heavy, SandbagMesh, FVector(1.2f, 4.2f, 1.1f));
-            SpawnCover(Mid + FVector(OX + 900.f, LY + 1200.f, 0.f), 30.f, EWW3CoverLevel::Light, CrateMesh, FVector(2.2f, 2.2f, 1.4f));
-            SpawnCover(Mid + FVector(OX - 900.f, LY - 1200.f, 0.f), -30.f, EWW3CoverLevel::Light, FenceMesh, FVector(0.8f, 4.0f, 1.2f));
+            SpawnCover(Mid + FVector(OX, LY + 580.f, 0.f), 0.f, EWW3CoverLevel::Heavy, SandbagMesh, 440.f);
+            SpawnCover(Mid + FVector(OX, LY - 580.f, 0.f), 0.f, EWW3CoverLevel::Heavy, SandbagMesh, 440.f);
+            SpawnCover(Mid + FVector(OX + 900.f, LY + 1200.f, 0.f), 30.f, EWW3CoverLevel::Light, CrateMesh, 220.f);
+            SpawnCover(Mid + FVector(OX - 900.f, LY - 1200.f, 0.f), -30.f, EWW3CoverLevel::Light, FenceMesh, 420.f);
         }
     }
 
-    // Perimeter trees / environmental framing props (CoH3 realism)
-    for (int32 i = 0; i < 36; ++i)
+    // Realistic military perimeter fortifications (sandbags, shipping containers, fuel drums — zero cartoon trees!)
+    UStaticMesh* ContMesh = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/container/StaticMeshes/container"), NAME_None);
+    for (int32 i = 0; i < 28; ++i)
     {
-        const float Ang = (2.f * PI * i) / 36.f;
-        const FVector TLoc(FMath::Cos(Ang) * 14200.f, FMath::Sin(Ang) * 9800.f, 0.f);
-        if (AStaticMeshActor* TA = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), TLoc, FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), P))
+        UStaticMesh* PM = (i % 3 == 0 && ContMesh) ? ContMesh : ((i % 3 == 1 && SandbagMesh) ? SandbagMesh : FenceMesh);
+        if (!PM) continue;
+        const float Ang = (2.f * PI * i) / 28.f;
+        const float RadX = 13800.f + FMath::Sin(i * 2.3f) * 1200.f;
+        const float RadY = 9200.f + FMath::Cos(i * 1.9f) * 900.f;
+        const FVector TLoc(FMath::Cos(Ang) * RadX, FMath::Sin(Ang) * RadY, 0.f);
+        if (AStaticMeshActor* TA = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), TLoc, FRotator(0.f, FMath::RadiansToDegrees(Ang) + 90.f, 0.f), P))
         {
             UStaticMeshComponent* SMC = TA->GetStaticMeshComponent();
             SMC->SetMobility(EComponentMobility::Movable);
-            SMC->SetStaticMesh(TreeMesh);
-            if (TreeMesh && TreeMesh != ConeMesh)
-            {
-                const FBoxSphereBounds B = TreeMesh->GetBounds();
-                const float S = 780.f / FMath::Max(B.BoxExtent.Z * 2.f, 1.f);
-                SMC->SetWorldScale3D(FVector(S));
-            }
-            else
-            {
-                SMC->SetWorldScale3D(FVector(2.4f, 2.4f, 6.0f));
-            }
+            SMC->SetStaticMesh(PM);
+            const FBoxSphereBounds B = PM->GetBounds();
+            const float MaxH = FMath::Max3<float>((float)B.BoxExtent.X * 2.f, (float)B.BoxExtent.Y * 2.f, 1.f);
+            const float S = ((PM == ContMesh) ? 620.f : 440.f) / MaxH;
+            SMC->SetWorldScale3D(FVector(S));
             BattlefieldProps.Add(TA);
         }
     }
@@ -607,17 +607,17 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
     SpawnEntity(TeamId, TEXT("hq"), true, C, true, Yaw);
     SpawnEntity(TeamId, TEXT("barracks"), true, C + FVector(0.f, 1950.f, 0.f), true, Yaw);
     SpawnEntity(TeamId, TEXT("gen"), true, C + FVector(-350.f * Fwd, -1850.f, 0.f), true, Yaw);
-    SpawnEntity(TeamId, TEXT("dozer"), false, C + FVector(1350.f * Fwd, -750.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("dozer"), false, C + FVector(1250.f * Fwd, -820.f, 0.f), true, Yaw);
     AWW3Entity* Truck = SpawnEntity(TeamId, TEXT("harv"), false, C + FVector(-1350.f * Fwd, 950.f, 0.f), true, Yaw);
     if (Truck) Truck->JobPhase = 1;
 
-    // Starting CoH3 combat battlegroup: 6 infantry squads + 2 MBTs + 1 AT/support + Faction Hero
+    // Starting CoH3 combat battlegroup: 6 spaced 4-man infantry fireteams + 2 MBTs + AT squad + Faction Hero
     for (int32 i = 0; i < 6; ++i)
     {
-        SpawnEntity(TeamId, TEXT("inf"), false, C + FVector((1900.f + (i / 3) * 320.f) * Fwd, -340.f + (i % 3) * 340.f, 0.f), true, Yaw);
+        SpawnEntity(TeamId, TEXT("inf"), false, C + FVector((1850.f + (i / 3) * 460.f) * Fwd, -520.f + (i % 3) * 520.f, 0.f), true, Yaw);
     }
-    SpawnEntity(TeamId, TEXT("tank"), false, C + FVector(2700.f * Fwd, -550.f, 0.f), true, Yaw);
-    SpawnEntity(TeamId, TEXT("tank"), false, C + FVector(2700.f * Fwd, 550.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("tank"), false, C + FVector(2850.f * Fwd, -680.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("tank"), false, C + FVector(2850.f * Fwd, 680.f, 0.f), true, Yaw);
 
     if (const FWW3FactionDef* F = GetTeamFaction(TeamId))
     {
@@ -669,6 +669,19 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
         }
     }
     return Fallback.IsNone() ? nullptr : GetFallbackMesh(Fallback);
+}
+
+USkeletalMesh* AWW3GameMode::ResolveSkeletalMesh(const FString& Key)
+{
+    if (Key.IsEmpty()) return nullptr;
+    if (TObjectPtr<USkeletalMesh>* Found = SkelMeshCache.Find(Key)) return Found->Get();
+    USkeletalMesh* M = nullptr;
+    if (FPackageName::IsValidLongPackageName(Key) && FPackageName::DoesPackageExist(Key))
+    {
+        M = LoadObject<USkeletalMesh>(nullptr, *(Key + TEXT(".") + FPackageName::GetShortName(Key)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    SkelMeshCache.Add(Key, M);
+    return M;
 }
 
 USoundBase* AWW3GameMode::ResolveSound(const FString& Key)
@@ -1194,16 +1207,47 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     return true;
 }
 
+UMaterialInterface* AWW3GameMode::GetTacticalRingMaterial()
+{
+    if (!TacticalRingMaterial)
+    {
+        TacticalRingMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_TacticalRing.M_WW3_CoH3_TacticalRing"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    return TacticalRingMaterial ? TacticalRingMaterial.Get() : BaseMaterial.Get();
+}
+
+UMaterialInterface* AWW3GameMode::GetFXMaterial()
+{
+    if (!FXMaterial)
+    {
+        FXMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_FX.M_WW3_CoH3_FX"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    return FXMaterial ? FXMaterial.Get() : BaseMaterial.Get();
+}
+
 void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life)
 {
     if (!SphereMesh) return;
     int32 Count = 0;
-    for (TActorIterator<AWW3FXActor> It(GetWorld()); It; ++It) { if (++Count > 120) return; }
+    for (TActorIterator<AWW3FXActor> It(GetWorld()); It; ++It) { if (++Count > 110) return; }
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = GetWorld()->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
-        FX->Init(SphereMesh, BaseMaterial, Color, SizeUU, Life);
+        FX->Init(SphereMesh, GetFXMaterial(), Color, SizeUU, Life, false);
+    }
+}
+
+void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
+{
+    if (!SphereMesh) return;
+    int32 Count = 0;
+    for (TActorIterator<AWW3FXActor> It(GetWorld()); It; ++It) { if (++Count > 90) return; }
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AWW3FXActor* FX = GetWorld()->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
+    {
+        FX->Init(SphereMesh, GetFXMaterial(), FLinearColor(0.14f, 0.13f, 0.12f, 0.65f), SizeUU, Life, true);
     }
 }
 

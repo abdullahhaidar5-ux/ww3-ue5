@@ -8,11 +8,13 @@
 class AWW3GameMode;
 class AWW3CoverPropActor;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
 class UMaterialInstanceDynamic;
 
-/** One unit or building on the battlefield.
- *  Uses imported 3D GLB StaticMeshes (preserving PBR materials + real scale) with basic-shape fallback,
- *  Tactix directional cover, suppression tiers, Dig-In dugouts, ammo/supply-line refill, and 4-doctrine morale. */
+/** CoH3 Hyper-Realistic Battlefield Unit or Building:
+ *  - Zero blocky primitives or cartoon flags: 100% imported 3D military & architectural StaticMeshes (including full multi-part GLB assemblies)
+ *  - Infantry render as authentic 4-soldier tactical fireteams that crouch in cover/suppression and drop individual models on casualties
+ *  - Sleek translucent CoH3 tactical ground rings + damaged-unit battle smoke plumes. */
 UCLASS()
 class WW3_API AWW3Entity : public AActor
 {
@@ -77,31 +79,28 @@ public:
     float SightRadiusUU() const;
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> ModelPivot;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
-    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Detail;
-    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Barrel;
-    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> FlagPole;
-    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Banner;
-    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> BannerStripe;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
+    UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> SkelParts;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> SquadPivots;
 
 private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;
-    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> TeamMID;
-    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DarkMID;
-    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> NeutralMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
 
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
     TWeakObjectPtr<AWW3CoverPropActor> DugoutProp;
     FVector MoveTarget = FVector::ZeroVector;
+    FLinearColor FactionRingColor = FLinearColor(0.22f, 0.90f, 0.38f, 0.38f);
     bool bHasMove = false;
     bool bAttackMove = false;
-    bool bUsingImportedMesh = false;
     float Cooldown = 0.f;
     float ScanTimer = 0.f;
     float CoverTimer = 0.f;
+    float SmokeTimer = 0.f;
     float RoutTimer = 0.f;
     float VisualHeight = 200.f;
     float VisualRadius = 80.f;
@@ -109,7 +108,7 @@ private:
     float ShotCounter = 0.f;
 
     void BuildVisuals(const FWW3FactionDef& Faction);
-    UStaticMeshComponent* SetupPart(UStaticMeshComponent* C, UStaticMesh* Mesh, UMaterialInterface* Mat, const FVector& Loc, const FVector& Scale, const FRotator& Rot = FRotator::ZeroRotator);
+    void UpdateSquadAndPostureVisuals(float Dt);
     void TickConstruction(float Dt);
     void TickProduction(float Dt);
     void TickMovement(float Dt);

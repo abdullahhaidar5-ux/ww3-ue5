@@ -49,6 +49,7 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bNoAttack = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bLeader = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString MeshKey;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FString> SubMeshKeys;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName MeshFallback = TEXT("Cube");
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString TextureKey;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString AudioCueKey;

@@ -53,7 +53,7 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bRightDraggingLine = false;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector RightDragStartWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector RightDragEndWorld = FVector::ZeroVector;
-    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowSupplyOverlay = true;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowSupplyOverlay = false;
     UPROPERTY() TArray<TWeakObjectPtr<AWW3Entity>> Selected;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") EWW3CommandMode CommandMode = EWW3CommandMode::Normal;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FName PendingBuildingKey;

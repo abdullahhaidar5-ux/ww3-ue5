@@ -9,3 +9,7 @@ IsvulfesFogOfWarUE5,UE5 Plugin,https://github.com/islamhaqq/IsvulfesFogOfWarUE5.
 age_of_heros,C++ Reference,https://github.com/MrHaloka/age_of_heros.git,MIT,Modular C++ sight & spatial hash patterns,Cloned in _Staging/Vendor/age_of_heros
 VehiclePrototyping,C++ Reference,https://github.com/Brad0408/VehiclePrototyping.git,MIT,Tank turret/chassis/shell firing hooks,Cloned in _Staging/Vendor/VehiclePrototyping
 WW3 Browser Assets,3D Models & Audio,_BrowserSource (models/ vo/ sfx/ mus/ art/),Project-Owned / CC0 / CC-BY,82 GLB 3D models + 236 audio cues + portraits/flags,Decompressed and imported into Content/ImportedFromBrowser
+PolyHaven aerial_beach_01,PBR Texture,https://polyhaven.com/a/aerial_beach_01,CC0,CoH3 Desert Sand terrain (D/N/R),Downloaded to _Staging/Downloads/PBRTextures
+PolyHaven brown_mud_dry,PBR Texture,https://polyhaven.com/a/brown_mud_dry,CC0,CoH3 Dry Earth terrain blend (D/N/R),Downloaded to _Staging/Downloads/PBRTextures
+PolyHaven asphalt_02,PBR Texture,https://polyhaven.com/a/asphalt_02,CC0,CoH3 Asphalt supply roads (D/N/R),Downloaded to _Staging/Downloads/PBRTextures
+PolyHaven concrete_wall_008,PBR Texture,https://polyhaven.com/a/concrete_wall_008,CC0,CoH3 Levant concrete compounds & pads (D/N/R),Downloaded to _Staging/Downloads/PBRTextures

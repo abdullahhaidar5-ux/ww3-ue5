@@ -75,6 +75,10 @@ public:
     bool IsRouting() const { return RoutTimer > 0.f; }
     bool IsMoving() const { return bIsCurrentlyMoving; }
     bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid(); }
+    bool HasMoveOrder() const { return bHasMove; }
+    bool IsAttackMoveOrder() const { return bAttackMove; }
+    FVector GetMoveTarget() const { return MoveTarget; }
+    AWW3Entity* GetAttackTarget() const { return AttackTarget.Get(); }
     bool IsOutOfAmmo() const { return !IsBuilding() && MaxAmmo > 0.f && Ammo <= 0.05f; }
     int32 GetAliveSquadMembers() const;
     float GetHealthRatio() const { return MaxHealth > 0.f ? FMath::Clamp(Health / MaxHealth, 0.f, 1.f) : 0.f; }
@@ -89,6 +93,7 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> ModelPivot;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
     UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> SkelParts;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> SquadPivots;
@@ -96,6 +101,7 @@ public:
 private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CoverRingMID;
 
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
@@ -103,6 +109,7 @@ private:
     FVector MoveTarget = FVector::ZeroVector;
     FVector BaseSquadOffsets[4];
     float BaseSquadYaws[4] = { 0.f, -12.f, 14.f, 5.f };
+    float BaseSquadScales[4] = { 1.f, 1.f, 1.f, 1.f };
     FLinearColor FactionRingColor = FLinearColor(0.22f, 0.90f, 0.38f, 0.85f);
     bool bHasMove = false;
     bool bAttackMove = false;
@@ -112,6 +119,10 @@ private:
     float CoverTimer = 0.f;
     float SmokeTimer = 0.f;
     float DustTimer = 0.f;
+    float ExhaustTimer = 0.f;
+    float GroundTraceTimer = 0.f;
+    float TerrainPitch = 0.f;
+    float TerrainRoll = 0.f;
     float RoutTimer = 0.f;
     float AnimPhase = 0.f;
     float RecoilAlpha = 0.f;

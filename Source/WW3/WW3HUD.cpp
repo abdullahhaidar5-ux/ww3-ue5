@@ -982,6 +982,50 @@ void AWW3HUD::DrawMarqueeAndMarkers()
         DrawLine(X, Y + H, X, Y, Border, 2.f);
     }
 
+    // 3D-projected directional move-order lines & tactical chevron arrows for selected units!
+    for (const TWeakObjectPtr<AWW3Entity>& WPtr : PC->Selected)
+    {
+        AWW3Entity* E = WPtr.Get();
+        if (!E || !E->IsAlive() || E->IsBuilding()) continue;
+        FVector Dest = FVector::ZeroVector;
+        bool bHasGoal = false;
+        bool bAtk = false;
+        if (AWW3Entity* AtkT = E->GetAttackTarget(); AtkT && AtkT->IsAlive())
+        {
+            Dest = AtkT->GetActorLocation();
+            bHasGoal = true;
+            bAtk = true;
+        }
+        else if (E->HasMoveOrder())
+        {
+            Dest = E->GetMoveTarget();
+            bHasGoal = true;
+            bAtk = E->IsAttackMoveOrder();
+        }
+        if (bHasGoal)
+        {
+            FVector2D S0, S1;
+            if (PC->ProjectWorldLocationToScreen(E->GetActorLocation() + FVector(0, 0, 20.f), S0, true) &&
+                PC->ProjectWorldLocationToScreen(Dest + FVector(0, 0, 20.f), S1, true))
+            {
+                const FLinearColor LineCol = bAtk ? FLinearColor(0.98f, 0.34f, 0.22f, 0.72f) : FLinearColor(0.24f, 0.96f, 0.48f, 0.68f);
+                DrawLine(S0.X, S0.Y, S1.X, S1.Y, LineCol, 1.8f);
+
+                // Directional arrowhead chevron at destination
+                const FVector2D Dir = (S1 - S0).GetSafeNormal();
+                if (!Dir.IsNearlyZero())
+                {
+                    const FVector2D Perp(-Dir.Y, Dir.X);
+                    const FVector2D Tip = S1;
+                    const FVector2D LeftWing  = Tip - Dir * 11.f + Perp * 6.5f;
+                    const FVector2D RightWing = Tip - Dir * 11.f - Perp * 6.5f;
+                    DrawLine(Tip.X, Tip.Y, LeftWing.X, LeftWing.Y, LineCol, 2.2f);
+                    DrawLine(Tip.X, Tip.Y, RightWing.X, RightWing.Y, LineCol, 2.2f);
+                }
+            }
+        }
+    }
+
     if (PC->bRightDraggingLine && FVector::Dist2D(PC->RightDragStartWorld, PC->RightDragEndWorld) >= 320.f)
     {
         FVector2D S0, S1;
@@ -989,6 +1033,14 @@ void AWW3HUD::DrawMarqueeAndMarkers()
             PC->ProjectWorldLocationToScreen(PC->RightDragEndWorld, S1, true))
         {
             DrawLine(S0.X, S0.Y, S1.X, S1.Y, FLinearColor(0.28f, 0.96f, 0.46f, 0.94f), 2.5f);
+            // Tactical formation slot pips along right-drag infantry line
+            const int32 NumPips = FMath::Clamp(PC->Selected.Num(), 2, 12);
+            for (int32 p = 0; p < NumPips; ++p)
+            {
+                const float A = static_cast<float>(p) / static_cast<float>(NumPips - 1);
+                const FVector2D P = FMath::Lerp(S0, S1, A);
+                FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - 3.5f, P.Y - 3.5f, 7.f, 7.f, FLinearColor(0.28f, 0.98f, 0.48f, 0.95f));
+            }
         }
     }
 
@@ -997,10 +1049,19 @@ void AWW3HUD::DrawMarqueeAndMarkers()
         FVector2D S;
         if (PC->ProjectWorldLocationToScreen(PC->LastOrderWorld, S, true))
         {
-            const FLinearColor Col = PC->bLastOrderAttack ? FLinearColor(1.f, 0.25f, 0.2f, 0.95f) : FLinearColor(0.24f, 1.f, 0.44f, 0.95f);
-            const float R = 10.f + (1.25f - PC->OrderMarkerTimer) * 9.f;
-            DrawLine(S.X - R, S.Y, S.X + R, S.Y, Col, 2.f);
-            DrawLine(S.X, S.Y - R, S.X, S.Y + R, Col, 2.f);
+            const float Alpha = FMath::Clamp(PC->OrderMarkerTimer / 1.25f, 0.f, 1.f);
+            const FLinearColor Col = PC->bLastOrderAttack
+                ? FLinearColor(1.f, 0.28f, 0.20f, 0.95f * Alpha)
+                : FLinearColor(0.24f, 1.f, 0.46f, 0.95f * Alpha);
+            const float R = 10.f + (1.f - Alpha) * 16.f;
+            // Diamond tactical chevron pulse + inner directional arrows
+            DrawLine(S.X, S.Y - R, S.X + R, S.Y, Col, 2.2f);
+            DrawLine(S.X + R, S.Y, S.X, S.Y + R, Col, 2.2f);
+            DrawLine(S.X, S.Y + R, S.X - R, S.Y, Col, 2.2f);
+            DrawLine(S.X - R, S.Y, S.X, S.Y - R, Col, 2.2f);
+            const float R2 = R * 0.48f;
+            DrawLine(S.X - R2, S.Y, S.X + R2, S.Y, Col, 1.6f);
+            DrawLine(S.X, S.Y - R2, S.X, S.Y + R2, Col, 1.6f);
         }
     }
 

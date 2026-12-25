@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "WW3CoreTypes.h"
 #include "WW3Types.generated.h"
 
 UENUM(BlueprintType)
@@ -57,6 +58,27 @@ struct FWW3EntityDef
 };
 
 USTRUCT(BlueprintType)
+struct FWW3UpgradeDef
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Key;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Name;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Description;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 CostFunds = 1000;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float ResearchTimeSec = 20.f;
+};
+
+USTRUCT(BlueprintType)
+struct FWW3GeneralPowerDef
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Key;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Name;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Description;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float CooldownSec = 75.f;
+};
+
+USTRUCT(BlueprintType)
 struct FWW3SuperweaponDef
 {
     GENERATED_BODY()
@@ -99,6 +121,8 @@ struct FWW3FactionDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FWW3MoraleStyle Morale;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FWW3SuperweaponDef Superweapon;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> AIBuildOrder;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FWW3UpgradeDef> Upgrades;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FWW3GeneralPowerDef> GeneralPowers;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TMap<FName, FWW3EntityDef> Units;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TMap<FName, FWW3EntityDef> Buildings;
 };
@@ -120,8 +144,8 @@ struct FWW3ProductionItem
 {
     GENERATED_BODY()
     UPROPERTY() FName UnitKey;
-    UPROPERTY() float Remaining = 0.f;
-    UPROPERTY() float Total = 1.f;
+    UPROPERTY() float Total = 5.f;
+    UPROPERTY() float Remaining = 5.f;
 };
 
 USTRUCT(BlueprintType)
@@ -131,19 +155,27 @@ struct FWW3TeamState
     UPROPERTY(BlueprintReadOnly) int32 TeamId = 0;
     UPROPERTY(BlueprintReadOnly) FName Faction;
     UPROPERTY(BlueprintReadOnly) bool bAI = false;
+    UPROPERTY(BlueprintReadOnly) bool bDefeated = false;
     UPROPERTY(BlueprintReadOnly) float Funds = 3000.f;
+    UPROPERTY(BlueprintReadOnly) float LastIncomePerSec = 0.f;
     UPROPERTY(BlueprintReadOnly) int32 PowerMade = 0;
     UPROPERTY(BlueprintReadOnly) int32 PowerUsed = 0;
-    UPROPERTY(BlueprintReadOnly) float SuperCharge = 0.f;   // seconds charged
-    UPROPERTY(BlueprintReadOnly) float Morale = 100.f;      // army-wide average
-    UPROPERTY(BlueprintReadOnly) bool bDefeated = false;
-    // AI
-    UPROPERTY() int32 AIBuildIndex = 0;
-    UPROPERTY() float AIThink = 0.f;
-    UPROPERTY() float AIWaveSize = 6.f;
-    UPROPERTY() float AIFirstWaveAt = 270.f;
-    UPROPERTY() int32 AIWavesSent = 0;
+    UPROPERTY(BlueprintReadOnly) float Morale = 100.f;
+    UPROPERTY(BlueprintReadOnly) float SuperCharge = 0.f;
+    UPROPERTY(BlueprintReadOnly) float LeaderAbilityCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) float GeneralPowerCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) TArray<FName> ResearchedUpgrades;
+    UPROPERTY(BlueprintReadOnly) int32 Kills = 0;
+    UPROPERTY(BlueprintReadOnly) int32 Losses = 0;
 
-    int32 PowerBalance() const { return PowerMade - PowerUsed; }
+    // AI state
+    float AIThink = 0.f;
+    int32 AIBuildIndex = 0;
+    float AIWaveSize = 6.f;
+    float AIFirstWaveAt = 240.f;
+    int32 AIWavesSent = 0;
+
     bool HasLowPower() const { return PowerUsed > PowerMade; }
+    int32 PowerBalance() const { return PowerMade - PowerUsed; }
+    bool HasUpgrade(FName UpgradeKey) const { return ResearchedUpgrades.Contains(UpgradeKey); }
 };

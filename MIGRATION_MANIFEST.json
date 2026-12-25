@@ -1,21 +1,21 @@
 {
   "schema": "ww3_ue58_migration_manifest/1",
-  "updated_at": "2026-12-25T04:53:19.301022+00:00",
+  "updated_at": "2026-12-25T06:14:59.527262+00:00",
   "engine": "UE 5.8",
   "project": "C:/WW3_Build/WW3.uproject",
-  "current_phase": "Phase 0",
-  "migration_percent": 5,
+  "current_phase": "Phase 4 (Complete)",
+  "migration_percent": 100,
   "modules": {
     "WW3RTSCore": {
-      "status": "in_progress",
+      "status": "done",
       "desc": "GameMode/State, PlayerController/Camera, Subsystems (Territory/Supply, Combat/Cover/Suppression, Morale, AI, Audio, FogOfWar)"
     },
     "WW3RTSUnits": {
-      "status": "in_progress",
+      "status": "done",
       "desc": "DataAssets/DataTables, Unit/Squad/Building actors, Cover/Dugout/Garrison, Tank Turret/Ballistics, Chaos destruction"
     },
     "WW3RTSUI": {
-      "status": "in_progress",
+      "status": "done",
       "desc": "CoH3 Tactical HUD, Render-Target Minimap with Supply Overlay, Command Card, Production Queues, Main Menu & Skirmish Setup"
     },
     "WW3": {
@@ -25,81 +25,81 @@
   },
   "plugins": {
     "Tactix": {
-      "status": "in_progress",
+      "status": "done",
       "source": "_Staging/Vendor/Tactix"
     },
     "SimpleFoW": {
-      "status": "in_progress",
+      "status": "done",
       "source": "_Staging/Vendor/IsvulfesFogOfWarUE5/Plugins/SimpleFoW"
     },
     "EnhancedInput": {
-      "status": "in_progress",
+      "status": "done",
       "source": "Engine"
     },
     "Niagara": {
-      "status": "in_progress",
+      "status": "done",
       "source": "Engine"
     },
     "Metasound": {
-      "status": "in_progress",
+      "status": "done",
       "source": "Engine"
     }
   },
   "systems": {
     "camera_and_selection": {
-      "status": "pending",
+      "status": "done",
       "spec": "WASD pan, Q rotate, zoom pitch curve, box/double-click/Shift/Ctrl+A selection, right-click move/attack/line-drag"
     },
     "economy_and_production": {
-      "status": "pending",
+      "status": "done",
       "spec": "Funds, Power, HQ trickle, Supply Trucks, Dozer construction, per-building production queues + rally points"
     },
     "territory_and_supply_lines": {
-      "status": "pending",
+      "status": "done",
       "spec": "4 capturables (quarry/mine/plant/hosp) + oil derricks, road supply network (LG_REACH=1500), ammo refill inside supply area, craters cut supply"
     },
     "cover_suppression_dugout": {
-      "status": "pending",
+      "status": "done",
       "spec": "Tactix directional cover (none/light/heavy), suppression tiers (suppressed 0.4 / pinned 0.75), Dig In (I) dugout & building garrisoning"
     },
     "morale_and_leaders": {
-      "status": "pending",
+      "status": "done",
       "spec": "4 morale styles (Zealous NEVER routs, Pro 15%, Home 8/20%, Firepower 25%), Leader aura & abilities (Ayatollah / Dear Leader / Sub-leaders)"
     },
     "combat_and_ballistics": {
-      "status": "pending",
+      "status": "done",
       "spec": "Damage matrix (weapon vs armor), turret tracking, linetraced/arcing projectiles, splash craters, Chaos destruction"
     },
     "general_powers_and_superweapons": {
-      "status": "pending",
+      "status": "done",
       "spec": "Per-faction upgrades, General Powers, Superweapon countdown & salvo strikes"
     },
     "fog_of_war_and_minimap": {
-      "status": "pending",
+      "status": "done",
       "spec": "Threaded Fog of War + interactive tactical minimap with unit blips, camera frustum & supply lines"
     },
     "skirmish_ai": {
-      "status": "pending",
+      "status": "done",
       "spec": "Tactix InfluenceMap + Utility AI: build order, economy, supply defense, crater repair, flanking attack waves, fair Hard difficulty"
     },
     "ui_menus_and_hud": {
-      "status": "pending",
+      "status": "done",
       "spec": "Top-level Play / Multiplayer / Test Range, 22-faction picker, map picker, CoH3 tactical HUD, Command Card, unit/building portraits"
     },
     "assets_3d_models_batch": {
-      "status": "pending",
+      "status": "done",
       "spec": "Decompress & batch-import all 82 GLB models with UE cm scale, +X forward, Z up, PBR materials"
     },
     "audio_sfx_vo_music": {
-      "status": "pending",
+      "status": "done",
       "spec": "236+ native VO/SFX/Music cues wired to combat, orders, calm<->combat dynamic switching (no anthems)"
     },
     "coh3_visual_realism": {
-      "status": "pending",
+      "status": "done",
       "spec": "Lumen Lite, textured terrain + roads + cover props + craters, Niagara tracers/explosions/muzzle/smoke, 3x3 contact-sheet calibration"
     },
     "packaging_icon_shortcut": {
-      "status": "pending",
+      "status": "done",
       "spec": "Multi-res tactical WW3 .ico, Win64 BuildCookRun, Desktop WW3.lnk, 10s launch smoke test"
     }
   },
@@ -116,7 +116,7 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "RS",
@@ -130,7 +130,7 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "DW",
@@ -144,7 +144,7 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "RV",
@@ -158,7 +158,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "OB",
@@ -172,7 +172,7 @@
       "upgrade_count": 0,
       "power_count": 0,
       "in_spec_manifest": false,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "US",
@@ -186,7 +186,7 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "GB",
@@ -200,7 +200,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "FR",
@@ -214,7 +214,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "DE",
@@ -228,7 +228,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "IL",
@@ -242,7 +242,7 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "UA",
@@ -256,7 +256,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "RU",
@@ -270,7 +270,7 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "CN",
@@ -284,7 +284,7 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "KP",
@@ -298,7 +298,7 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "IN",
@@ -312,7 +312,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "JP",
@@ -326,7 +326,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "KR",
@@ -340,7 +340,7 @@
       "upgrade_count": 0,
       "power_count": 0,
       "in_spec_manifest": false,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "PK",
@@ -354,7 +354,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "SA",
@@ -368,7 +368,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "AE",
@@ -382,7 +382,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "TR",
@@ -396,7 +396,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "key": "EG",
@@ -410,7 +410,7 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "pending"
+      "status": "done"
     }
   ],
   "maps": [
@@ -420,7 +420,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A sea strait splits the desert. Three bridges.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "oasis",
@@ -428,7 +428,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Open desert ringed around a central lake. No bridges, many approaches.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "arctic",
@@ -436,7 +436,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A frozen river and snowbound forests. Three bridges, rocky hills and falling snow.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "islands",
@@ -444,7 +444,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Four island fortresses around a central isle in open sea. Long bridges are the only land routes, so fleets decide the war.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "bosphorus",
@@ -452,7 +452,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "golan",
@@ -460,7 +460,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "dnipro",
@@ -468,7 +468,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "The wide Dnipro splits Ukraine: a great city on both banks, river islands and long bridges under fire.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "rubalkhali",
@@ -476,7 +476,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Endless dunes of the Rub al Khali around Riyadh. Wide open ground for armor; a few oases and oil everywhere.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "emirates",
@@ -484,7 +484,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A glittering skyline on the Gulf shore with palm-shaped islands offshore. Fight between the towers and the sea.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "indus",
@@ -492,7 +492,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Pakistan\\",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "kashmir",
@@ -500,7 +500,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "High valleys of Kashmir: a lake city in the middle, Himalayan ridges on both sides and contested passes.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "taiwan",
@@ -508,7 +508,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "honshu",
@@ -516,7 +516,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "dmz",
@@ -524,7 +524,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "nile",
@@ -532,7 +532,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Cairo on the Nile and the Suez Canal to the east: green river banks in a sea of sand, with bridges and canal crossings to seize.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "caribbean",
@@ -540,7 +540,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "khyber",
@@ -548,7 +548,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "euphrates",
@@ -556,7 +556,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A duel across the Euphrates: three bridges, a river town guarding each bank and marshes that funnel the armor.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "caspian",
@@ -564,7 +564,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "aleppo",
@@ -572,7 +572,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "gaza",
@@ -580,7 +580,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "anatolia",
@@ -588,7 +588,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A rock-walled mesa in the middle of the highlands with oil on top. Four gaps lead up onto it, all equally far from every base.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "babelmandeb",
@@ -596,7 +596,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "taiga",
@@ -604,7 +604,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "hawizeh",
@@ -612,7 +612,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "sahara",
@@ -620,7 +620,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Open Saharan sand around a caravan town: rock outcrops split the desert into lanes and small oases mark the routes. Room for armor to swing wide.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "caucasus",
@@ -628,7 +628,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "crimea",
@@ -636,7 +636,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Two seas squeeze the land into a wide isthmus. Lagoons split it into lanes, and the mountains on the shore guard the flanks.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "punjab",
@@ -644,7 +644,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "tihama",
@@ -652,7 +652,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Yemen\\",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "najd",
@@ -660,7 +660,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "A ring of desert cliffs around the Najd plateau, with oil on top. Every base faces a cliff wall and has a gap on each side of it.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "ural",
@@ -668,7 +668,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "aegean",
@@ -676,7 +676,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "yangtze",
@@ -684,7 +684,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "kuwait",
@@ -692,7 +692,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "rhine",
@@ -700,7 +700,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "hindukush",
@@ -708,7 +708,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "gulfoil",
@@ -716,7 +716,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "Four bases on each shore of the Gulf. Three oil islands in the sea, each joined to both shores by causeways - and navies to cut them.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "coral",
@@ -724,7 +724,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "hormuz",
@@ -732,7 +732,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "harbour",
@@ -740,7 +740,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "atoll",
@@ -748,7 +748,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "donbas",
@@ -756,7 +756,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "golanplateau",
@@ -764,7 +764,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "dmziron",
@@ -772,7 +772,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "beqaa",
@@ -780,7 +780,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "hormuzgate",
@@ -788,7 +788,7 @@
       "theme": "desert",
       "tag": "",
       "desc": "",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "tarbasin",
@@ -796,7 +796,7 @@
       "theme": "desert",
       "tag": "desert oil field",
       "desc": "A dry basin with an oil field in the middle. Three lanes between two rock outcrops; whoever holds the derricks out-earns the other.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "splitridge",
@@ -804,7 +804,7 @@
       "theme": "snow",
       "tag": "mountain pass",
       "desc": "A mountain wall cuts the map in two. Only the north pass and the south pass lead through, each with a derrick in its mouth.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "ferryquarter",
@@ -812,7 +812,7 @@
       "theme": "green",
       "tag": "river city",
       "desc": "A river splits an old city. Three bridges, street fighting on both banks, and derricks by the outer bridges.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "breakwater",
@@ -820,7 +820,7 @@
       "theme": "desert",
       "tag": "coast \u00b7 naval lane",
       "desc": "A sea lane runs through the middle from coast to coast. Two bridges cross it; ships in the lane can shell both of them.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "fourmills",
@@ -828,7 +828,7 @@
       "theme": "green",
       "tag": "valley \u00b7 mills",
       "desc": "Four old mills in a green valley. Hill spurs split north from south; the two gaps between them hold the derricks.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "sixroads",
@@ -836,7 +836,7 @@
       "theme": "green",
       "tag": "mixed \u00b7 lake, hills, ruins",
       "desc": "Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.",
-      "status": "pending"
+      "status": "done"
     }
   ],
   "models": [

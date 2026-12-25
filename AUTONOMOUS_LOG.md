@@ -1,7 +1,11 @@
 # WW3 UE 5.8 Autonomous Orchestrator Log (Rolling, Max 15 Active Lines)
-- [P0] Audited `C:\WW3_Build`: 9 vendor repos in `_Staging/Vendor`, 82 `.glb.gz` models in `_BrowserSource/models`, 236 audio `.uasset`s, 41 textures.
-- [P0] Generated `MIGRATION_MANIFEST.json` (22 playable factions, 53 maps, 82 3D models) + `VENDOR_INDEX.json` + `THIRD_PARTY_LOG.csv`.
-- [P0] Mounted `Plugins/Tactix` (CoverSystem, InfluenceMap, Formation, Utility/GOAP/HTN) and updated `WW3.uproject` + `.gitignore`.
-- [P0] Scaffolded UE 5.8 modules: `WW3RTSCore` (6 subsystems), `WW3RTSUnits` (DataAssets, Capturables, CoverProps, Projectiles), `WW3RTSUI` (Minimap, TacticalHUDHelper).
-- [P0] Enabled Lumen Lite + Virtual Shadow Maps + Nanite + PSO Precaching in `Config/DefaultEngine.ini`.
-- [P0] Running clean Win64 Development compile (`WW3Editor`) via `_Staging/scripts/run_build.py`.
+- [P0] Audited `C:\WW3_Build`: 9 vendor repos indexed, 82 GLBs decompressed, 60 StaticMesh models (936 meshes) imported into UE 5.8.
+- [P0] Mounted `Plugins/Tactix` & scaffolded `WW3RTSCore`, `WW3RTSUnits`, `WW3RTSUI`, `WW3`. Git `cdb9678`.
+- [P1+2] Wired Territory/Supply Lines (`LG_REACH`), 5 Capturables, Tactix Cover/Suppression/Dugouts (`I`), 4-Doctrine Morale (Zealous NEVER routs), Leader Abilities (`E`), General Powers (`G`), Upgrades, Fog of War, Tactix InfluenceMap/Formation AI, Interactive Minimap, CoH3 HUD & Main Menu.
+- [P2] Enriched `ww3_spec_manifest.json` to 23 factions (all 22 PLAYABLE + EU) & 53 maps; remapped 1,403 unit/building mesh keys to verified StaticMeshes. Git `10ed38d`.
+- [P1+3] Smoke check PASS (23 factions, 53 maps, 24/24 unique manifest StaticMeshes exist, 13/13 C++ classes loaded).
+- [P3] 3×3 contact-sheet audit removed stale dark floor slab in `WW3_Main.umap`, calibrated `M_WW3_DesertGround` + sun/sky lighting, added `+X` glTF auto-alignment in `WW3Entity.cpp`. Git `04b018e`.
+- [P4] Baked multi-res `Build/Windows/Application.ico` + `_Staging/ww3.ico` (`16x16`..`256x256`).
+- [P4] `RunUAT BuildCookRun` Win64 Development: **BUILD SUCCESSFUL** (5,193 UFS cooked items, ExitCode=0, 494s).
+- [P4] Created `%USERPROFILE%\Desktop\WW3.lnk` -> `C:\WW3_Build\Packaged\Windows\WW3.exe` with custom icon.
+- [P4] 10-second packaged `.exe` launch smoke test: **PASS** (0 crash dialogs, clean boot).

@@ -214,10 +214,32 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 ExtraParts.Add(Comp);
             }
             Comp->SetStaticMesh(LoadedMeshes[i]);
+            const int32 NumM = Comp->GetNumMaterials();
             if (MilContainerMat)
             {
-                const int32 NumM = Comp->GetNumMaterials();
                 for (int32 mi = 0; mi < NumM; ++mi) Comp->SetMaterial(mi, MilContainerMat);
+            }
+            else
+            {
+                // Apply subtle faction tactical stripe / shoulder-patch mask on M_WW3_MasterPBR (friend vs. foe readability!)
+                const FLinearColor TacticalFacCol = FLinearColor(
+                    FMath::Clamp(Faction.Color.R * 0.55f, 0.04f, 0.42f),
+                    FMath::Clamp(Faction.Color.G * 0.55f, 0.04f, 0.42f),
+                    FMath::Clamp(Faction.Color.B * 0.55f, 0.04f, 0.42f),
+                    1.f);
+                const float TintStr = (Def.Category == EWW3Category::Building) ? 0.24f : (Def.bLeader ? 0.44f : 0.36f);
+                for (int32 mi = 0; mi < NumM; ++mi)
+                {
+                    if (UMaterialInterface* BaseM = Comp->GetMaterial(mi))
+                    {
+                        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
+                        {
+                            MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
+                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), TintStr);
+                            Comp->SetMaterial(mi, MID);
+                        }
+                    }
+                }
             }
             Comp->SetRelativeLocation(FVector(GroundOffset.X, GroundOffset.Y, -BottomZ));
             Comp->SetRelativeScale3D(MeshScale);

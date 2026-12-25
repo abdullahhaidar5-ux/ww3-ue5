@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/PlatformTime.h"
 
 // ============================================================================
@@ -113,27 +114,31 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
 
     if (!FallbackInfantryMesh)
     {
-        FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/StaticMeshes/sol_m_pose.sol_m_pose"));
+        FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose.sol_m_pose"));
         if (!FallbackInfantryMesh) FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     }
     if (!FallbackVehicleMesh)
     {
-        FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/humvee/StaticMeshes/humvee.humvee"));
+        FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
+        if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored.Pickup_Armored"));
         if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     }
     if (!FallbackTankMesh)
     {
-        FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/t72/StaticMeshes/t72.t72"));
+        FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
+        if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank.tank"));
         if (!FallbackTankMesh) FallbackTankMesh = FallbackVehicleMesh;
     }
     if (!FallbackArtyMesh)
     {
-        FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/grad/StaticMeshes/grad.grad"));
+        FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta.m_msta"));
+        if (!FallbackArtyMesh) FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1.m_g6_node_1"));
         if (!FallbackArtyMesh) FallbackArtyMesh = FallbackTankMesh;
     }
     if (!FallbackAirMesh)
     {
-        FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/ah64/StaticMeshes/ah64.ah64"));
+        FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1.m_apache_node_1"));
+        if (!FallbackAirMesh) FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli.heli"));
         if (!FallbackAirMesh) FallbackAirMesh = FallbackVehicleMesh;
     }
     if (!SelectionRingMesh)
@@ -167,7 +172,8 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
 
             DugoutISM = NewObject<UInstancedStaticMeshComponent>(RenderHostActor, TEXT("DugoutISM"));
             DugoutISM->SetupAttachment(Root);
-            UStaticMesh* SandbagMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+            UStaticMesh* SandbagMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag.sandbag"));
+            if (!SandbagMesh) SandbagMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
             DugoutISM->SetStaticMesh(SandbagMesh);
             DugoutISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             DugoutISM->SetCastShadow(true);
@@ -223,44 +229,56 @@ void UWW3MassBattleSubsystem::ClearAllUnits()
 UStaticMesh* UWW3MassBattleSubsystem::LoadRealUnitMesh(FName FactionKey, FName UnitKey, EWW3MassUnitClass UnitClass) const
 {
     const FString FK = FactionKey.ToString().ToUpper();
-    const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE"));
+    const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE") || FK == TEXT("EU"));
     const bool bEast = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IN") || FK == TEXT("PK"));
 
-    auto TryLoad = [](const TCHAR* ModelName) -> UStaticMesh*
+    auto TryPath = [](const TCHAR* AssetPath) -> UStaticMesh*
     {
-        const FString Path = FString::Printf(TEXT("/Game/ImportedFromBrowser/Models/%s/StaticMeshes/%s.%s"), ModelName, ModelName, ModelName);
-        return LoadObject<UStaticMesh>(nullptr, *Path);
+        return LoadObject<UStaticMesh>(nullptr, AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
     };
 
     switch (UnitClass)
     {
     case EWW3MassUnitClass::Infantry:
-        if (bWest) { if (UStaticMesh* M = TryLoad(TEXT("sol_w_pose"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryLoad(TEXT("sol_e_pose"))) return M; }
-        else { if (UStaticMesh* M = TryLoad(TEXT("sol_m_pose"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_w_pose/sol_w_pose/StaticMeshes/sol_w_pose.sol_w_pose"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_e_pose/sol_e_pose/StaticMeshes/sol_e_pose.sol_e_pose"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose.sol_m_pose"))) return M; }
         return FallbackInfantryMesh;
 
     case EWW3MassUnitClass::LightVehicle:
-        if (bWest) { if (UStaticMesh* M = TryLoad(TEXT("m2"))) return M; if (UStaticMesh* M = TryLoad(TEXT("humvee"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryLoad(TEXT("bmp2"))) return M; if (UStaticMesh* M = TryLoad(TEXT("btr80"))) return M; }
-        else { if (UStaticMesh* M = TryLoad(TEXT("technical"))) return M; if (UStaticMesh* M = TryLoad(TEXT("bmp2"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_cbat/StaticMeshes/m_cbat.m_cbat"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored.Pickup_Armored"))) return M; }
         return FallbackVehicleMesh;
 
     case EWW3MassUnitClass::HeavyArmor:
-        if (bWest) { if (UStaticMesh* M = TryLoad(TEXT("m1a2"))) return M; if (UStaticMesh* M = TryLoad(TEXT("leopard2"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryLoad(TEXT("t90"))) return M; if (UStaticMesh* M = TryLoad(TEXT("t72"))) return M; }
-        else { if (UStaticMesh* M = TryLoad(TEXT("karrar"))) return M; if (UStaticMesh* M = TryLoad(TEXT("t72"))) return M; }
+        if (bWest)
+        {
+            if (FK == TEXT("DE") || FK == TEXT("EU")) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2.m_leo2"))) return M; }
+            if (FK == TEXT("IL")) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_merkava/m_merkava/StaticMeshes/m_merkava.m_merkava"))) return M; }
+            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_abrams/m_abrams/StaticMeshes/m_abrams.m_abrams"))) return M;
+        }
+        else if (bEast)
+        {
+            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t90/StaticMeshes/m_t90_node_24.m_t90_node_24"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
+        }
+        else
+        {
+            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62.m_t62"))) return M;
+        }
         return FallbackTankMesh;
 
     case EWW3MassUnitClass::Artillery:
-        if (bWest) { if (UStaticMesh* M = TryLoad(TEXT("himars"))) return M; if (UStaticMesh* M = TryLoad(TEXT("m109"))) return M; }
-        else { if (UStaticMesh* M = TryLoad(TEXT("grad"))) return M; if (UStaticMesh* M = TryLoad(TEXT("tos1a"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1.m_g6_node_1"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta.m_msta"))) return M; }
         return FallbackArtyMesh;
 
     case EWW3MassUnitClass::Aircraft:
-        if (bWest) { if (UStaticMesh* M = TryLoad(TEXT("ah64"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryLoad(TEXT("mi24"))) return M; }
-        else { if (UStaticMesh* M = TryLoad(TEXT("shahed"))) return M; if (UStaticMesh* M = TryLoad(TEXT("mi24"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1.m_apache_node_1"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_ka52/m_ka52/StaticMeshes/m_ka52_node_0.m_ka52_node_0"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_mi28/StaticMeshes/m_mi28.m_mi28"))) return M; }
         return FallbackAirMesh;
     }
     return FallbackInfantryMesh;
@@ -282,15 +300,18 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
     Vis.TeamId = TeamId;
     Vis.UnitClass = UnitClass;
 
-    // Authentic Company of Heroes 3 unit-to-vehicle scale proportions (never shrink infantry)
+    // Target CoH3 real-world dimensions in cm (normalized against mesh bounds!)
+    float TargetDimCm = 165.f;
+    bool bScaleByHeight = false;
     switch (UnitClass)
     {
-    case EWW3MassUnitClass::Infantry:     Vis.VisualScale = 1.05f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::LightVehicle: Vis.VisualScale = 1.20f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::HeavyArmor:   Vis.VisualScale = 1.35f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::Artillery:    Vis.VisualScale = 1.25f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::Aircraft:     Vis.VisualScale = 1.30f; Vis.ZOffset = 680.f; break;
+    case EWW3MassUnitClass::Infantry:     TargetDimCm = 152.f; bScaleByHeight = true; Vis.ZOffset = 0.f; break;
+    case EWW3MassUnitClass::LightVehicle: TargetDimCm = 520.f; Vis.ZOffset = 0.f; break;
+    case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = 760.f; Vis.ZOffset = 0.f; break;
+    case EWW3MassUnitClass::Artillery:    TargetDimCm = 720.f; Vis.ZOffset = 0.f; break;
+    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 920.f; Vis.ZOffset = 680.f; break;
     }
+    Vis.VisualScale = 1.0f;
 
     if (!bHeadlessBenchmarkMode && RenderHostActor)
     {
@@ -298,6 +319,22 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
         Vis.MeshLOD0 = RealMesh;
         Vis.MeshLOD1 = RealMesh;
         Vis.MeshLOD2 = RealMesh;
+
+        if (RealMesh)
+        {
+            const FBox B = RealMesh->GetBounds().GetBox();
+            const FVector Sz = B.GetSize();
+            const float Ref = bScaleByHeight ? FMath::Max<float>((float)Sz.Z, 1.f) : FMath::Max3<float>((float)Sz.X, (float)Sz.Y, 1.f);
+            Vis.VisualScale = FMath::Clamp(TargetDimCm / Ref, 0.05f, 250.f);
+            if (UnitClass != EWW3MassUnitClass::Aircraft)
+            {
+                Vis.ZOffset = -(float)B.Min.Z * Vis.VisualScale;
+            }
+        }
+
+        const FLinearColor FactionStripeCol = (TeamId == 0)
+            ? FLinearColor(0.14f, 0.42f, 0.22f, 1.f)
+            : FLinearColor(0.46f, 0.14f, 0.12f, 1.f);
 
         auto MakeISM = [&](const FString& CompName, bool bCastShadows, int32 MinLOD) -> UInstancedStaticMeshComponent*
         {
@@ -310,6 +347,22 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
             ISM->bDisableCollision = true;
             ISM->NumCustomDataFloats = 4; // [0]=TeamId, [1]=AnimPhase/VAT, [2]=MuzzleFlash, [3]=HP01
             ISM->SetForcedLodModel(MinLOD);
+            if (RealMesh)
+            {
+                const int32 NumM = ISM->GetNumMaterials();
+                for (int32 mi = 0; mi < NumM; ++mi)
+                {
+                    if (UMaterialInterface* BaseM = ISM->GetMaterial(mi))
+                    {
+                        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, RenderHostActor))
+                        {
+                            MID->SetVectorParameterValue(TEXT("FactionColor"), FactionStripeCol);
+                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.34f);
+                            ISM->SetMaterial(mi, MID);
+                        }
+                    }
+                }
+            }
             ISM->RegisterComponent();
             return ISM;
         };

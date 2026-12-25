@@ -5,10 +5,11 @@
 #include "WW3ProjectileActor.generated.h"
 
 class UStaticMeshComponent;
-class UMaterialInstanceDynamic;
+class UPointLightComponent;
+class UStaticMesh;
+class UMaterialInterface;
 
-/** Visible ballistic projectile (tank shell, ATGM, rocket, artillery shell, tracer streak)
- *  adapted from VehiclePrototyping/TankShell + MassSample patterns. */
+/** CoH3 Luminous Ballistic Tracer / Shell / Rocket Actor with arc trajectory & impact cratering. */
 UCLASS()
 class WW3RTSUNITS_API AWW3ProjectileActor : public AActor
 {
@@ -19,15 +20,17 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 
     void Launch(const FVector& Start, const FVector& End, float FlightTimeSec, float ArcHeightUU,
-                UStaticMesh* Mesh, UMaterialInterface* BaseMat, const FLinearColor& Color, float ScaleUU, bool bCreatesCraterOnImpact);
+                UStaticMesh* Mesh, UMaterialInterface* TracerMat, const FLinearColor& Color,
+                float ScaleUU = 26.f, bool bCreatesCraterOnImpact = false);
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> ShellMesh;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> TracerLight;
 
 private:
     FVector StartPos = FVector::ZeroVector;
     FVector EndPos = FVector::ZeroVector;
-    float Duration = 0.25f;
     float Elapsed = 0.f;
+    float Duration = 0.25f;
     float ArcHeight = 0.f;
     bool bSpawnCrater = false;
 };

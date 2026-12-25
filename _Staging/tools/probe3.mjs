@@ -1,0 +1,13 @@
+import fs from 'node:fs'; import vm from 'node:vm';
+const src = fs.readFileSync('C:/WW3_Build/_BrowserSource/ww3sim.js', 'utf8');
+const sb = { console, performance, setTimeout, clearTimeout }; sb.globalThis = sb;
+vm.createContext(sb); vm.runInContext(src, sb);
+const W = sb.WW3; const t = JSON.parse(W.tables());
+console.log(JSON.stringify(t.nations));
+const r = JSON.parse(W.rules('IR')); console.log('rules keys', Object.keys(r));
+for (const k of Object.keys(r)) if (k!=='units') console.log(k, JSON.stringify(r[k]).slice(0,1500));
+console.log('unit kinds', Object.keys(r.units).join(' '));
+console.log(String(W.ev("JSON.stringify(Object.keys(FACTIONS))")));
+console.log(String(W.ev("JSON.stringify(PLAYABLE)")));
+console.log(String(W.ev("typeof HEROES+' '+JSON.stringify(HEROES).slice(0,1500)")));
+console.log(String(W.ev("JSON.stringify(Object.keys(FACTIONS.IR))")));

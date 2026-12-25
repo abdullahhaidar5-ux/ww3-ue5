@@ -1,6 +1,7 @@
 #include "WW3ProjectileActor.h"
 #include "WW3TerritorySubsystem.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
 
@@ -12,32 +13,49 @@ AWW3ProjectileActor::AWW3ProjectileActor()
     SetRootComponent(ShellMesh);
     ShellMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     ShellMesh->SetCastShadow(false);
+
+    TracerLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TracerLight"));
+    TracerLight->SetupAttachment(ShellMesh);
+    TracerLight->SetIntensity(0.f);
+    TracerLight->SetAttenuationRadius(450.f);
+    TracerLight->SetCastShadows(false);
 }
 
 void AWW3ProjectileActor::Launch(const FVector& Start, const FVector& End, float FlightTimeSec, float ArcHeightUU,
-                                 UStaticMesh* Mesh, UMaterialInterface* BaseMat, const FLinearColor& Color, float ScaleUU, bool bCreatesCraterOnImpact)
+                                 UStaticMesh* Mesh, UMaterialInterface* TracerMat, const FLinearColor& Color, float ScaleUU, bool bCreatesCraterOnImpact)
 {
     StartPos = Start;
     EndPos = End;
-    Duration = FMath::Max(0.06f, FlightTimeSec);
+    Duration = FMath::Max(0.055f, FlightTimeSec);
     Elapsed = 0.f;
     ArcHeight = ArcHeightUU;
     bSpawnCrater = bCreatesCraterOnImpact;
 
     SetActorLocation(StartPos);
-    if (Mesh) ShellMesh->SetStaticMesh(Mesh);
-    const float Len = FMath::Max(0.35f, ScaleUU / 40.f);
-    ShellMesh->SetWorldScale3D(FVector(Len * 2.4f, Len * 0.35f, Len * 0.35f));
+    const FVector InitDir = (EndPos - StartPos).GetSafeNormal();
+    if (!InitDir.IsNearlyZero()) SetActorRotation(InitDir.Rotation());
 
-    if (BaseMat)
+    if (Mesh) ShellMesh->SetStaticMesh(Mesh);
+
+    // Sleek elongated CoH3 glowing tracer bolt (thin & fast, never a blocky cube!)
+    const float Len = FMath::Clamp(ScaleUU / 32.f, 0.30f, 2.2f);
+    ShellMesh->SetWorldScale3D(FVector(Len * 3.8f, Len * 0.14f, Len * 0.14f));
+
+    if (TracerMat)
     {
-        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseMat, this))
+        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(TracerMat, this))
         {
-            MID->SetVectorParameterValue(TEXT("BaseColor"), Color);
-            MID->SetVectorParameterValue(TEXT("Color"), Color);
-            MID->SetVectorParameterValue(TEXT("EmissiveColor"), Color * 4.f);
+            MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(Color.R, Color.G, Color.B, 1.f));
+            MID->SetScalarParameterValue(TEXT("EmissiveBoost"), bCreatesCraterOnImpact ? 14.f : 10.f);
             ShellMesh->SetMaterial(0, MID);
         }
+    }
+
+    if (TracerLight && (bCreatesCraterOnImpact || ScaleUU >= 40.f))
+    {
+        TracerLight->SetLightColor(Color);
+        TracerLight->SetIntensity(bCreatesCraterOnImpact ? 9500.f : 3800.f);
+        TracerLight->SetAttenuationRadius(bCreatesCraterOnImpact ? 750.f : 420.f);
     }
 }
 

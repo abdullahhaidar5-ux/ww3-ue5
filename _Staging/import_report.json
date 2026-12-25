@@ -1,0 +1,18 @@
+{
+  "import": {
+    "textures_requested": 41,
+    "textures_imported": 41,
+    "audio_requested": 0,
+    "audio_imported": 0,
+    "existing_audio_preserved": 236
+  },
+  "map": {
+    "map_path": "/Game/Maps/WW3_Main",
+    "saved": true,
+    "has_directional_light": true,
+    "has_sky_atmosphere": true,
+    "has_ground": true,
+    "game_mode_set": true,
+    "removed_stale_actors": 6
+  }
+}

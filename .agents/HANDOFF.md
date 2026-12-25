@@ -1,13 +1,9 @@
-# WW3 UE 5.8 Autonomous Handoff (COMPLETE)
+# WW3 UE 5.8 Autonomous Handoff (CoH3 TOP-DOWN HYPER-REALISM COMPLETE)
 - **Project:** `C:\WW3_Build\WW3.uproject` (Unreal Engine 5.8)
-- **Current Phase:** Phase 4 COMPLETE (All Gates Passed)
-- **Migration %:** 100%
-- **Packaged Win64 Deliverable:** `C:\WW3_Build\Packaged\Windows\WW3.exe`
+- **Packaged Win64 Executable:** `C:\WW3_Build\Packaged\Windows\WW3.exe` (5,771 cooked items, 10s smoke test **PASS**)
 - **Desktop Shortcut:** `C:\Users\abdul\Desktop\WW3.lnk` (Icon: `C:\WW3_Build\_Staging\ww3.ico,0`)
-- **Baked Executable Icon:** `C:\WW3_Build\Build\Windows\Application.ico` (`16x16`..`256x256`)
-- **Modules & Plugins:** `Plugins/Tactix`, `WW3RTSCore`, `WW3RTSUnits`, `WW3RTSUI`, `WW3`
-- **Verified Content:** 23 factions (all 22 PLAYABLE + EU), 53 maps, 1,403 mapped unit/building defs, 60 imported 3D GLB model families (936 StaticMeshes), 236 audio assets, CoH3 desert ground material `M_WW3_DesertGround`, Lumen Lite + PSO Precaching + VSM + Nanite.
-- **Verification Reports:**
-  - `_Staging/Logs/phase1_pie_smoke_report.json` (`PASS`)
-  - `_Staging/Logs/coh3_contact_sheet.png` (3×3 viewport & emblem audit)
-  - `_Staging/Logs/phase4_package_report.json` (`smoke_pass: true`)
+- **Latest Checkpoint:** `def8b43`
+- **CoH3 Top-Down Graphics Revamp Verified (`_Staging/Logs/LiveAudit/live_topdown_2.png`):**
+  - 82/82 military & building 3D GLBs imported (including `m_abrams`, `m_merkava`, `m_t72`, `m_leo2`, `m_kf51`, `m_oplot`, `m_t90`, `m_humvee`, `m_m35`, `m_ural`, `m_jd550`, `m_msta`, `m_ah1`, `m_ka52`, `m_mi28`, `m_uh60`, full multi-part `b_hq_me`/`b_fact_me` compounds).
+  - 4-soldier regional combat-posed fireteams (`sol_m_pose`, `sol_e_pose`, `sol_w_pose`) with zero T-poses, zero blocky primitives, zero cartoon flags, zero idle halos.
+  - Poly Haven CC0 PBR terrain (`M_WW3_CoH3_Terrain`), cracked asphalt 3-lane highway (`M_WW3_CoH3_Road`), weathered Levant concrete compounds (`M_WW3_CoH3_Concrete`), multi-stage fireball/point-light/smoke VFX (`M_WW3_CoH3_FX`), CoH3 48° telephoto camera & ACES PostProcessVolume.

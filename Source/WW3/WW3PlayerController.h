@@ -77,11 +77,16 @@ public:
     void TriggerSlot(int32 SlotIndex);
     void JumpCameraToHQ();
     void JumpCameraToWorld(const FVector& WorldPos);
-    void SelectAllCombatUnits();
     void StopSelectedUnits();
+    void RetreatSelectedUnits();
+    void JumpToLastAlert();
+    void AddCameraShake(float Intensity);
     void ShowNotice(const FString& Msg, float Duration = 3.f);
+    void ResetCameraNorth();
+    void SelectAllCombatUnits();
 
     float GetCurrentArmLength() const { return DesiredArmLength; }
+    AWW3Entity* GetPrimarySelectedEntity() const;
     FVector GetCameraFocusWorld() const;
     TArray<FName> GetDozerBuildPalette() const;
     AWW3Entity* GetPrimarySelectedBuilding() const;
@@ -90,7 +95,19 @@ public:
 private:
     float DesiredArmLength = 4600.f;
     float CameraYaw = 0.f;
+    float ShakeTrauma = 0.f;
+    float MenuOrbitAngle = 0.f;
     bool bRotatingCamera = false;
+    FName LastGhostBuildingKey;
+
+    // Automated live playtest commander (only active with -WW3Playtest CLI flag)
+    bool bAutoPlaytest = false;
+    int32 PlaytestStage = 0;
+    float PlaytestTimer = 0.f;
+    float PlaytestFrameSum = 0.f;
+    int32 PlaytestFrames = 0;
+    FString PlaytestLog;
+    void TickAutoPlaytest(float Dt);
     FVector2D RotateAnchor = FVector2D::ZeroVector;
     double LastLeftClickTime = 0.0;
     TWeakObjectPtr<AWW3Entity> LastClickedEntity;

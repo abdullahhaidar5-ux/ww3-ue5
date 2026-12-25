@@ -12,9 +12,10 @@ class USkeletalMeshComponent;
 class UMaterialInstanceDynamic;
 
 /** CoH3 Hyper-Realistic Battlefield Unit or Building:
- *  - Zero blocky primitives or cartoon flags: 100% imported 3D military & architectural StaticMeshes (including full multi-part GLB assemblies)
- *  - Infantry render as authentic 4-soldier tactical fireteams that crouch in cover/suppression and drop individual models on casualties
- *  - Sleek translucent CoH3 tactical ground rings + damaged-unit battle smoke plumes. */
+ *  - 100% imported 3D military & architectural StaticMeshes with calibrated CoH3 proportions
+ *  - Infantry render as 4-man tactical fireteams with sprint stride, combat lean, recoil, crouch/prone suppression & individual casualties
+ *  - Armor & vehicles feature cannon recoil kickback, track dust clouds, engine pulse audio & battle damage smoke
+ *  - Veterancy stars (0..3), unit-to-unit separation steering, directional Tactix cover, and sleek CoH3 selection rings. */
 UCLASS()
 class WW3_API AWW3Entity : public AActor
 {
@@ -44,6 +45,8 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float BuildProgress = 1.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bSelected = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bDead = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 KillCount = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 VetRank = 0;
     UPROPERTY() TArray<FWW3ProductionItem> Queue;
     UPROPERTY() FVector RallyPoint = FVector::ZeroVector;
     UPROPERTY() bool bHasRally = false;
@@ -55,10 +58,12 @@ public:
     void OrderStop();
     void OrderBuild(AWW3Entity* Site);
     bool OrderDigIn();
+    void OrderRetreat();
 
-    // --- combat / morale
+    // --- combat / morale / veterancy
     void ApplyHit(float Damage, AWW3Entity* Attacker, FName WeaponType = TEXT("rifle"));
     void AddMoraleShock(float Amount);
+    void AwardKill();
     void SetSelected(bool bNew);
 
     bool IsBuilding() const { return Def.IsBuilding(); }
@@ -68,8 +73,10 @@ public:
     bool IsPinned() const;
     EWW3SuppressionState GetSuppressionState() const;
     bool IsRouting() const { return RoutTimer > 0.f; }
-    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid(); }
+    bool IsMoving() const { return bIsCurrentlyMoving; }
+    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid(); }
     bool IsOutOfAmmo() const { return !IsBuilding() && MaxAmmo > 0.f && Ammo <= 0.05f; }
+    int32 GetAliveSquadMembers() const;
     float GetHealthRatio() const { return MaxHealth > 0.f ? FMath::Clamp(Health / MaxHealth, 0.f, 1.f) : 0.f; }
     float GetMoraleRatio() const { return FMath::Clamp(Morale / 100.f, 0.f, 1.f); }
     float GetAmmoRatio() const { return MaxAmmo > 0.f ? FMath::Clamp(Ammo / MaxAmmo, 0.f, 1.f) : 1.f; }
@@ -94,18 +101,26 @@ private:
     TWeakObjectPtr<AWW3Entity> BuildSite;
     TWeakObjectPtr<AWW3CoverPropActor> DugoutProp;
     FVector MoveTarget = FVector::ZeroVector;
-    FLinearColor FactionRingColor = FLinearColor(0.22f, 0.90f, 0.38f, 0.38f);
+    FVector BaseSquadOffsets[4];
+    float BaseSquadYaws[4] = { 0.f, -12.f, 14.f, 5.f };
+    FLinearColor FactionRingColor = FLinearColor(0.22f, 0.90f, 0.38f, 0.85f);
     bool bHasMove = false;
     bool bAttackMove = false;
+    bool bIsCurrentlyMoving = false;
     float Cooldown = 0.f;
     float ScanTimer = 0.f;
     float CoverTimer = 0.f;
     float SmokeTimer = 0.f;
+    float DustTimer = 0.f;
     float RoutTimer = 0.f;
+    float AnimPhase = 0.f;
+    float RecoilAlpha = 0.f;
+    float BankAngle = 0.f;
     float VisualHeight = 200.f;
     float VisualRadius = 80.f;
     float BaseZ = 0.f;
     float ShotCounter = 0.f;
+    int32 LastAliveMembers = 4;
 
     void BuildVisuals(const FWW3FactionDef& Faction);
     void UpdateSquadAndPostureVisuals(float Dt);

@@ -1,0 +1,11 @@
+import fs from 'node:fs'; import vm from 'node:vm';
+const src = fs.readFileSync('C:/WW3_Build/_BrowserSource/ww3sim.js', 'utf8');
+const sb = { console, performance, setTimeout, clearTimeout, Math, Date, JSON };
+sb.globalThis = sb; sb.window = sb; sb.self = sb;
+vm.createContext(sb);
+vm.runInContext(src, sb, { filename: 'ww3sim.js' });
+const W = sb.WW3;
+console.log('WW3 type', typeof W);
+console.log(Object.keys(W).slice(0, 200).join(' '));
+const tail = src.slice(-4000);
+console.log(tail);

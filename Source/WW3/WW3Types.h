@@ -111,6 +111,7 @@ struct FWW3FactionDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString Name;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FLinearColor Color = FLinearColor::Gray;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName FlagId;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FString PortraitTextureKey;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString HeroName;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString HeroTitle;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName HeroUnitKey;
@@ -150,6 +151,18 @@ struct FWW3ProductionItem
 };
 
 USTRUCT(BlueprintType)
+struct FWW3TacticalAlert
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly) FString Title;
+    UPROPERTY(BlueprintReadOnly) FString Detail;
+    UPROPERTY(BlueprintReadOnly) FVector WorldLoc = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly) FLinearColor Accent = FLinearColor(0.92f, 0.76f, 0.28f, 1.f);
+    UPROPERTY(BlueprintReadOnly) float TimeRemaining = 8.f;
+    UPROPERTY(BlueprintReadOnly) float TotalTime = 8.f;
+};
+
+USTRUCT(BlueprintType)
 struct FWW3TeamState
 {
     GENERATED_BODY()
@@ -165,6 +178,8 @@ struct FWW3TeamState
     UPROPERTY(BlueprintReadOnly) float SuperCharge = 0.f;
     UPROPERTY(BlueprintReadOnly) float LeaderAbilityCooldown = 0.f;
     UPROPERTY(BlueprintReadOnly) float GeneralPowerCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) float UpgradeDamageMult = 1.f;
+    UPROPERTY(BlueprintReadOnly) float UpgradeHPMult = 1.f;
     UPROPERTY(BlueprintReadOnly) TArray<FName> ResearchedUpgrades;
     UPROPERTY(BlueprintReadOnly) int32 Kills = 0;
     UPROPERTY(BlueprintReadOnly) int32 Losses = 0;

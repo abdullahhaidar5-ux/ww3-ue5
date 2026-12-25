@@ -34,30 +34,32 @@ void AWW3CapturableActor::InitSite(EWW3CapturableKind InKind, int32 InSiteId, US
     if (StructureMesh)
     {
         StructureMeshComp->SetStaticMesh(StructureMesh);
-        // Preserve authentic PBR materials on imported 3D structure meshes! Never overwrite with flat solid color.
+        // Preserve authentic PBR materials on imported 3D structure meshes! Clamp both footprint AND height so towers never block the RTS camera.
         const FBoxSphereBounds B = StructureMesh->GetBounds();
         const float MaxHoriz = FMath::Max3<float>((float)B.BoxExtent.X * 2.f, (float)B.BoxExtent.Y * 2.f, 1.f);
-        float TargetSpan = 620.f;
+        const float HeightZ  = FMath::Max<float>((float)B.BoxExtent.Z * 2.f, 1.f);
+        const float RefDim   = FMath::Max(MaxHoriz, HeightZ * 0.85f);
+        float TargetSpan = 520.f;
         switch (Kind)
         {
-            case EWW3CapturableKind::OilDerrick:    TargetSpan = 480.f; break;
-            case EWW3CapturableKind::Quarry:        TargetSpan = 680.f; break;
-            case EWW3CapturableKind::Mine:          TargetSpan = 660.f; break;
-            case EWW3CapturableKind::PowerPlant:    TargetSpan = 820.f; break;
-            case EWW3CapturableKind::FieldHospital: TargetSpan = 720.f; break;
+            case EWW3CapturableKind::OilDerrick:    TargetSpan = 420.f; break;
+            case EWW3CapturableKind::Quarry:        TargetSpan = 600.f; break;
+            case EWW3CapturableKind::Mine:          TargetSpan = 580.f; break;
+            case EWW3CapturableKind::PowerPlant:    TargetSpan = 720.f; break;
+            case EWW3CapturableKind::FieldHospital: TargetSpan = 640.f; break;
         }
-        const float S = TargetSpan / MaxHoriz;
+        const float S = TargetSpan / RefDim;
         const float BottomZ = ((float)B.Origin.Z - (float)B.BoxExtent.Z) * S;
         StructureMeshComp->SetRelativeScale3D(FVector(S));
         StructureMeshComp->SetRelativeLocation(FVector(-(float)B.Origin.X * S, -(float)B.Origin.Y * S, -BottomZ));
     }
 
-    // Crisp CoH3 translucent ground capture ring (NO blocky cube flags!)
+    // Crisp CoH3 hairline tactical ground capture ring
     if (RingPlaneMesh)
     {
         CaptureRingComp->SetStaticMesh(RingPlaneMesh);
         CaptureRingComp->SetRelativeLocation(FVector(0.f, 0.f, 7.f));
-        CaptureRingComp->SetRelativeScale3D(FVector(12.5f, 12.5f, 1.f));
+        CaptureRingComp->SetRelativeScale3D(FVector(8.2f, 8.2f, 1.f));
         CaptureRingComp->SetVisibility(true);
     }
     if (RingMat)

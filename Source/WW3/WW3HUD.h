@@ -5,12 +5,13 @@
 #include "WW3MinimapRenderer.h"
 #include "WW3HUD.generated.h"
 
-/** CoH3-inspired Tactical HUD:
- *  - Interactive Minimap (Fog of War + Supply Lines + Capturables + Unit Blips + Camera Frustum)
- *  - Clickable Bottom Command Card (Dozer Build / Building Production Queue / Dig-In / Leader / Power / Superweapon)
- *  - Floating Unit Bars with CoH3 Cover Shields (Yellow/Green/Cyan), Suppression badges & Ammo Supply bars
- *  - Optional 3D Road Supply Line overlay (L key)
- *  - Clean Main Menu & 22-Faction / 53-Map Skirmish Setup overlay ([Esc] or [MENU]). */
+/** Company of Heroes 3-grade Tactical HUD & Command War Room Menu:
+ *  - Top-Center Strategic Match Header (Leader Portraits, Funds/Power/Morale, Sector Control Bar, Match Clock, K/L)
+ *  - Bottom-Left Tactical Radar Minimap + Quick Utility Bar + Clickable Tactical Event Alert Feed
+ *  - Bottom-Center Selected Unit/Squad Inspector Card (Portrait, Stats, HP/Morale/Ammo, Squad Pips, Queue Bar)
+ *  - Bottom-Right 4x2 Command Grid + CoH3 Tactical Stances (Dig-In / Retreat / Stop / Leader / Barrage / Superweapon) + Hover Tooltip
+ *  - Clean CoH3 World Unit Decorators (Type Pip, HP/Morale/Ammo, Directional Cover Shield, Suppression, Veterancy Stars)
+ *  - Cinematic 3-Page Main Menu (War Room Home, 22-Nation / 53-Map Skirmish Setup, Live Audio/Graphics/Controls Settings). */
 UCLASS()
 class WW3_API AWW3HUD : public AHUD
 {
@@ -19,12 +20,12 @@ class WW3_API AWW3HUD : public AHUD
 public:
     virtual void DrawHUD() override;
 
-    /** Handles left-click on HUD buttons / Minimap / Main Menu. Returns true if consumed. */
     bool HandleLeftClick(const FVector2D& ScreenPos);
-    /** Handles right-click on Minimap (returns World location in OutWorld if clicked inside minimap). */
     bool HandleMinimapRightClick(const FVector2D& ScreenPos, FVector& OutWorld) const;
-
     const FWW3MinimapRenderer& GetMinimap() const { return Minimap; }
+
+    /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 MenuSubPage = 0; // 0 = War Room, 1 = Skirmish Setup, 2 = Settings
 
 private:
     struct FClickableRect
@@ -33,20 +34,27 @@ private:
         FVector2D Size;
         FName Action;
         int32 Param = 0;
+        FVector WorldTarget = FVector::ZeroVector;
     };
 
     FWW3MinimapRenderer Minimap;
     TArray<FClickableRect> ClickRects;
-    int32 MenuSubPage = 0; // 0 = Main, 1 = Battle Setup (Factions/Maps), 2 = Settings/Controls
+
+    FString HoverTooltipTitle;
+    FString HoverTooltipLine1;
+    FString HoverTooltipLine2;
+    FLinearColor HoverTooltipAccent = FLinearColor(0.84f, 0.68f, 0.28f, 1.f);
 
     void DrawSupplyLineOverlay();
     void DrawCapturableBadges();
     void DrawUnitBars();
     void DrawMarqueeAndMarkers();
     void DrawTopBar();
-    void DrawBottomCommandBar();
     void DrawTacticalMinimap();
+    void DrawTacticalAlertFeed();
+    void DrawBottomConsole();
+    void DrawHoverTooltip();
+    void DrawVictoryOverlay();
     void DrawMainMenuOverlay();
-    void DrawShadowText(const FString& Text, float X, float Y, const FLinearColor& Color, float Scale = 1.f);
-    void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0);
+    void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector);
 };

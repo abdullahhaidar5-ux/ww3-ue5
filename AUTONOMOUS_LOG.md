@@ -1,11 +1,9 @@
 # WW3 UE 5.8 Autonomous Orchestrator Log (Rolling, Max 15 Active Lines)
-- [P0] Audited `C:\WW3_Build`: 9 vendor repos indexed, 82 GLBs decompressed, 60 StaticMesh models (936 meshes) imported into UE 5.8.
-- [P0] Mounted `Plugins/Tactix` & scaffolded `WW3RTSCore`, `WW3RTSUnits`, `WW3RTSUI`, `WW3`. Git `cdb9678`.
-- [P1+2] Wired Territory/Supply Lines (`LG_REACH`), 5 Capturables, Tactix Cover/Suppression/Dugouts (`I`), 4-Doctrine Morale (Zealous NEVER routs), Leader Abilities (`E`), General Powers (`G`), Upgrades, Fog of War, Tactix InfluenceMap/Formation AI, Interactive Minimap, CoH3 HUD & Main Menu.
-- [P2] Enriched `ww3_spec_manifest.json` to 23 factions (all 22 PLAYABLE + EU) & 53 maps; remapped 1,403 unit/building mesh keys to verified StaticMeshes. Git `10ed38d`.
-- [P1+3] Smoke check PASS (23 factions, 53 maps, 24/24 unique manifest StaticMeshes exist, 13/13 C++ classes loaded).
-- [P3] 3×3 contact-sheet audit removed stale dark floor slab in `WW3_Main.umap`, calibrated `M_WW3_DesertGround` + sun/sky lighting, added `+X` glTF auto-alignment in `WW3Entity.cpp`. Git `04b018e`.
-- [P4] Baked multi-res `Build/Windows/Application.ico` + `_Staging/ww3.ico` (`16x16`..`256x256`).
-- [P4] `RunUAT BuildCookRun` Win64 Development: **BUILD SUCCESSFUL** (5,193 UFS cooked items, ExitCode=0, 494s).
-- [P4] Created `%USERPROFILE%\Desktop\WW3.lnk` -> `C:\WW3_Build\Packaged\Windows\WW3.exe` with custom icon.
-- [P4] 10-second packaged `.exe` launch smoke test: **PASS** (0 crash dialogs, clean boot).
+- [P0-P4] Initial UE 5.8 native multi-module build (`Tactix`, `WW3RTSCore`, `WW3RTSUnits`, `WW3RTSUI`, `WW3`), 23 factions, 53 maps.
+- [CoH3] Converted all 21 previously skipped WebP/quantized hero GLBs -> 82/82 imported into UE 5.8.
+- [CoH3 Audio] Sliced 23 real combat SFX (`sfx_rifle_1..6`, `sfx_mg_1..4`, `sfx_cannon_1..3`, `sfx_rocket_1..3`, `sfx_boomS_1..4`, `sfx_boomL_1..3`) + 4 tactical UI/alert cues into `/Game/Audio/SFX/`; staged 108 voice timing maps in `Content/Data/VoiceMaps/`.
+- [CoH3 Audio] Rewrote `UWW3AudioSubsystem`: multi-mood soundtrack (Menu/Calm/Combat/Victory/Defeat with hysteresis & crossfades), desert wind + combat-reactive rumble + rain ambience, 3D weapon/explosion SFX, exact time-sliced 23-nation VO/radio callouts (fixing 87s overlap bug), live audio mixer.
+- [CoH3 Visuals] Rebuilt 8 CoH3 PBR materials (`M_WW3_CoH3_Terrain`, `Road`, `Concrete`, `Wreck`, `MilContainer`, `Scorch`, `Tracer`, `Blueprint`, `TacticalRing`, `FX`) with crisp Poly Haven 4K tiling, weathered olive containers, charred T-55 wrecks, turbulent fire/smoke FX, hairline rings, and fixed `AEM_HISTOGRAM` golden-hour exposure.
+- [CoH3 Units] Baked Linear Blend Skinning combat-ready rifleman poses directly into `sol_m_pose`, `sol_e_pose`, `sol_w_pose` (0 A-pose, 0 spiky artifacts); added procedural sprint bob/lean/recoil/crouch/prone, tank hull recoil & track dust, aircraft banking, veterancy stars (0..3), and unit-to-unit separation steering (0 overlap pairs).
+- [CoH3 HUD/Menu] Rebuilt full CoH3 tactical HUD (top-center strategic warbar with leader portraits & sector bar, bottom-left tactical radar + clickable alert feed, unit/squad inspector card, 4x2 command grid + tooltips) and 3-page Command War Room menu (Home, 23-Nation/53-Map Skirmish Setup, Audio/Graphics Settings) over live orbiting battlefield.
+- [Playtest] Played 4 automated live DX12 rounds (`-WW3Playtest`, 1600x900) capturing 8 stages each; caught & auto-fixed black manual-exposure bug, UV tiling streaks, Oil Derrick tower scale, plaza Z-layering, A-pose/spiky soldiers, and command card text fit. Final Round 4: 62.1 FPS, 0 overlaps, 0 missing audio assets, 6 barrage hits, active combat & captures.

@@ -3,7 +3,7 @@
   "updated_at": "2026-12-25T16:51:53.406210+00:00",
   "engine": "UE 5.8",
   "project": "C:/WW3_Build/WW3.uproject",
-  "current_phase": "Phase 0 Complete \u2014 _Vendor Wired & MIGRATION_MANIFEST.json Enriched with Visual Audit Schema",
+  "current_phase": "Phase 1 Complete \u2014 Batch Import, Nanite, UCX Collision & M_WW3_MasterPBR Applied",
   "migration_percent": 100,
   "modules": {
     "WW3RTSCore": {
@@ -886,7 +886,7 @@
       "key": "b_barr",
       "source_file": "b_barr.89fd566f29.glb.gz",
       "size_bytes": 7680,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr/StaticMeshes/b_barr",
       "status": "pending",
       "archetype": "building_barracks",
       "target_dimensions_cm": {
@@ -897,15 +897,45 @@
         "max_extent_cm": 3000,
         "min_triangles": 400
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 536,
+        "extents_m": [
+          0.84,
+          1.28,
+          0.84
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_barr/b_barr.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_barr_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_barr_s0",
+        "/Game/Materials/Instances/MI_WW3_b_barr_s1",
+        "/Game/Materials/Instances/MI_WW3_b_barr_s2",
+        "/Game/Materials/Instances/MI_WW3_b_barr_s3"
+      ],
+      "ue_bounds_cm": [
+        85.0,
+        84.7,
+        128.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_barr_me",
       "source_file": "b_barr_me.118f68ab06.glb.gz",
       "size_bytes": 224624,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr_me",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr_me/b_barr_me/StaticMeshes/DESERT_HOUSE_01_WOOD_06_0",
       "status": "pending",
       "archetype": "building_barracks",
       "target_dimensions_cm": {
@@ -916,15 +946,50 @@
         "max_extent_cm": 3000,
         "min_triangles": 400
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr_me",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6797,
+        "extents_m": [
+          65534.0,
+          65534.0,
+          65534.0
+        ],
+        "textures": 7,
+        "mean_luma": [
+          168.2,
+          159.0,
+          187.0,
+          185.0,
+          148.3,
+          178.5,
+          146.2
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_barr_me/b_barr_me.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_barr_me",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_barr_me"
+      ],
+      "ue_bounds_cm": [
+        126568.3,
+        106251.5,
+        9040.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_crane",
       "source_file": "b_crane.5eca41acfc.glb.gz",
       "size_bytes": 90094,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_crane",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_crane/StaticMeshes/Crane_Cylinder",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -935,15 +1000,47 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_crane",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 9918,
+        "extents_m": [
+          1.6,
+          14.607,
+          21.129
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_crane/b_crane.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_crane_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_crane_s0",
+        "/Game/Materials/Instances/MI_WW3_b_crane_s1",
+        "/Game/Materials/Instances/MI_WW3_b_crane_s2",
+        "/Game/Materials/Instances/MI_WW3_b_crane_s3",
+        "/Game/Materials/Instances/MI_WW3_b_crane_s4",
+        "/Game/Materials/Instances/MI_WW3_b_crane_s5"
+      ],
+      "ue_bounds_cm": [
+        168.7,
+        2113.8,
+        1431.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_dock",
       "source_file": "b_dock.6ffd4d3a9b.glb.gz",
       "size_bytes": 122791,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_dock",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_dock/StaticMeshes/b_dock",
       "status": "pending",
       "archetype": "building_dock",
       "target_dimensions_cm": {
@@ -954,15 +1051,50 @@
         "max_extent_cm": 4000,
         "min_triangles": 350
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_dock",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 7438,
+        "extents_m": [
+          0.023,
+          0.029,
+          0.013
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_dock/b_dock.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_dock_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_dock_s0",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s1",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s2",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s3",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s4",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s5",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s6",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s7",
+        "/Game/Materials/Instances/MI_WW3_b_dock_s8"
+      ],
+      "ue_bounds_cm": [
+        240.4,
+        296.9,
+        128.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_fact",
       "source_file": "b_fact.3129194cb4.glb.gz",
       "size_bytes": 261598,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -973,15 +1105,44 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 538,
+        "extents_m": [
+          1.816,
+          1.687,
+          1.386
+        ],
+        "textures": 1,
+        "mean_luma": [
+          107.9
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_fact/b_fact.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_fact",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_fact"
+      ],
+      "ue_bounds_cm": [
+        184.6,
+        139.0,
+        174.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_fact_me",
       "source_file": "b_fact_me.479586a209.glb.gz",
       "size_bytes": 112947,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact_me",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact_me/b_fact_me/StaticMeshes/polySurface6_lambert5_0",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -992,15 +1153,45 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact_me",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3351,
+        "extents_m": [
+          65534.0,
+          29634.0,
+          48204.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          81.3,
+          128.0
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_fact_me/b_fact_me.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_fact_me",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_fact_me"
+      ],
+      "ue_bounds_cm": [
+        2373.9,
+        1634.9,
+        1126.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_hq",
       "source_file": "b_hq.82b9fb5801.glb.gz",
       "size_bytes": 23115,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq",
       "status": "pending",
       "archetype": "building_hq",
       "target_dimensions_cm": {
@@ -1011,15 +1202,45 @@
         "max_extent_cm": 3600,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2138,
+        "extents_m": [
+          2.32,
+          2.48,
+          1.82
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_hq/b_hq.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_hq_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_hq_s0",
+        "/Game/Materials/Instances/MI_WW3_b_hq_s1",
+        "/Game/Materials/Instances/MI_WW3_b_hq_s2",
+        "/Game/Materials/Instances/MI_WW3_b_hq_s3"
+      ],
+      "ue_bounds_cm": [
+        232.9,
+        182.0,
+        248.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_hq_me",
       "source_file": "b_hq_me.1614e0c101.glb.gz",
       "size_bytes": 133560,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq_me",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq_me/b_hq_me/StaticMeshes/Object_15",
       "status": "pending",
       "archetype": "building_hq",
       "target_dimensions_cm": {
@@ -1030,15 +1251,49 @@
         "max_extent_cm": 3600,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq_me",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2205,
+        "extents_m": [
+          65534.0,
+          37796.0,
+          65534.0
+        ],
+        "textures": 6,
+        "mean_luma": [
+          125.1,
+          96.2,
+          105.2,
+          114.4,
+          45.2,
+          110.9
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_hq_me/b_hq_me.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_hq_me",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_hq_me"
+      ],
+      "ue_bounds_cm": [
+        1275.9,
+        1699.2,
+        922.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_pad",
       "source_file": "b_pad.7e37931bf1.glb.gz",
       "size_bytes": 30094,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_pad",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_pad/StaticMeshes/b_pad",
       "status": "pending",
       "archetype": "building_pad",
       "target_dimensions_cm": {
@@ -1049,15 +1304,44 @@
         "max_extent_cm": 3500,
         "min_triangles": 200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_pad",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 454,
+        "extents_m": [
+          0.019,
+          0.005,
+          0.019
+        ],
+        "textures": 1,
+        "mean_luma": [
+          114.6
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_pad/b_pad.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_pad",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_pad"
+      ],
+      "ue_bounds_cm": [
+        190.0,
+        190.7,
+        55.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_radar",
       "source_file": "b_radar.832db7bdf2.glb.gz",
       "size_bytes": 69054,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_radar",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_radar/StaticMeshes/Cube_113_Cube_020",
       "status": "pending",
       "archetype": "building_radar",
       "target_dimensions_cm": {
@@ -1068,15 +1352,42 @@
         "max_extent_cm": 2600,
         "min_triangles": 400
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_radar",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6606,
+        "extents_m": [
+          1.555,
+          1.742,
+          1.36
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_radar/b_radar.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_radar",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_radar"
+      ],
+      "ue_bounds_cm": [
+        131.5,
+        70.6,
+        103.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "b_turret",
       "source_file": "b_turret.b64f4db38c.glb.gz",
       "size_bytes": 12646,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_turret",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_turret/StaticMeshes/turret",
       "status": "pending",
       "archetype": "building_turret",
       "target_dimensions_cm": {
@@ -1087,15 +1398,44 @@
         "max_extent_cm": 1400,
         "min_triangles": 300
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_turret",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 876,
+        "extents_m": [
+          0.09,
+          0.04,
+          0.06
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/b_turret/b_turret.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_b_turret_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_b_turret_s0",
+        "/Game/Materials/Instances/MI_WW3_b_turret_s1",
+        "/Game/Materials/Instances/MI_WW3_b_turret_s2"
+      ],
+      "ue_bounds_cm": [
+        90.3,
+        59.1,
+        41.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "barrel",
       "source_file": "barrel.45a33f49f0.glb.gz",
       "size_bytes": 188910,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/barrel",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/barrel/StaticMeshes/barrel",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -1106,15 +1446,46 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/barrel",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1473,
+        "extents_m": [
+          0.634,
+          0.93,
+          0.639
+        ],
+        "textures": 3,
+        "mean_luma": [
+          139.2,
+          84.0,
+          127.1
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/barrel/barrel.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_barrel",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_barrel"
+      ],
+      "ue_bounds_cm": [
+        65.2,
+        65.0,
+        94.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "boat",
       "source_file": "boat.e41d1ace4a.glb.gz",
       "size_bytes": 16082,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/boat",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/boat/StaticMeshes/boat",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1125,15 +1496,50 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/boat",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 868,
+        "extents_m": [
+          0.1,
+          0.265,
+          0.063
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/boat/boat.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_boat_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_boat_s0",
+        "/Game/Materials/Instances/MI_WW3_boat_s1",
+        "/Game/Materials/Instances/MI_WW3_boat_s2",
+        "/Game/Materials/Instances/MI_WW3_boat_s3",
+        "/Game/Materials/Instances/MI_WW3_boat_s4",
+        "/Game/Materials/Instances/MI_WW3_boat_s5",
+        "/Game/Materials/Instances/MI_WW3_boat_s6",
+        "/Game/Materials/Instances/MI_WW3_boat_s7",
+        "/Game/Materials/Instances/MI_WW3_boat_s8"
+      ],
+      "ue_bounds_cm": [
+        1000.8,
+        2646.1,
+        641.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "container",
       "source_file": "container.6745037308.glb.gz",
       "size_bytes": 14034,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/container",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/container/StaticMeshes/container",
       "status": "pending",
       "archetype": "prop_container",
       "target_dimensions_cm": {
@@ -1144,15 +1550,43 @@
         "max_extent_cm": 1250,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/container",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1336,
+        "extents_m": [
+          0.074,
+          0.036,
+          0.036
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/container/container.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_container_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_container_s0",
+        "/Game/Materials/Instances/MI_WW3_container_s1"
+      ],
+      "ue_bounds_cm": [
+        436.1,
+        209.0,
+        213.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "containerG",
       "source_file": "containerG.ec9d69899e.glb.gz",
       "size_bytes": 27428,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/containerG",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/containerG/StaticMeshes/containerG",
       "status": "pending",
       "archetype": "prop_container",
       "target_dimensions_cm": {
@@ -1163,15 +1597,44 @@
         "max_extent_cm": 1250,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/containerG",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1336,
+        "extents_m": [
+          0.057,
+          0.026,
+          0.026
+        ],
+        "textures": 1,
+        "mean_luma": [
+          219.3
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/containerG/containerG.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_containerG",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_containerG"
+      ],
+      "ue_bounds_cm": [
+        572.0,
+        256.1,
+        263.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "crate",
       "source_file": "crate.8985ca96a7.glb.gz",
       "size_bytes": 319048,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/crate",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/crate/StaticMeshes/old_military_crate_a",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -1182,15 +1645,46 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/crate",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 10476,
+        "extents_m": [
+          0.933,
+          0.36,
+          0.684
+        ],
+        "textures": 3,
+        "mean_luma": [
+          139.9,
+          97.0,
+          170.0
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/crate/crate.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_crate",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_crate"
+      ],
+      "ue_bounds_cm": [
+        81.3,
+        45.3,
+        26.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "drone",
       "source_file": "drone.5bb8efca6f.glb.gz",
       "size_bytes": 15520,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/drone",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/drone/StaticMeshes/group568541430",
       "status": "pending",
       "archetype": "drone",
       "target_dimensions_cm": {
@@ -1201,15 +1695,42 @@
         "max_extent_cm": 1400,
         "min_triangles": 400
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/drone",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 434,
+        "extents_m": [
+          1.766,
+          0.526,
+          1.819
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/drone/drone.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_drone",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_drone"
+      ],
+      "ue_bounds_cm": [
+        18.8,
+        25.3,
+        19.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "fence",
       "source_file": "fence.7288d7c91a.glb.gz",
       "size_bytes": 76953,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/fence",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/fence/StaticMeshes/fence",
       "status": "pending",
       "archetype": "prop_fortification",
       "target_dimensions_cm": {
@@ -1220,15 +1741,45 @@
         "max_extent_cm": 900,
         "min_triangles": 200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/fence",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 218,
+        "extents_m": [
+          0.035,
+          0.029,
+          0.001
+        ],
+        "textures": 1,
+        "mean_luma": [
+          146.2
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/fence/fence.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_fence_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_fence_s0",
+        "/Game/Materials/Instances/MI_WW3_fence_s1"
+      ],
+      "ue_bounds_cm": [
+        355.7,
+        12.2,
+        287.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "heli",
       "source_file": "heli.20f2fe3b5b.glb.gz",
       "size_bytes": 18483,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/heli",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1239,15 +1790,48 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/heli",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1088,
+        "extents_m": [
+          0.413,
+          0.452,
+          0.114
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/heli/heli.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_heli_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_heli_s0",
+        "/Game/Materials/Instances/MI_WW3_heli_s1",
+        "/Game/Materials/Instances/MI_WW3_heli_s2",
+        "/Game/Materials/Instances/MI_WW3_heli_s3",
+        "/Game/Materials/Instances/MI_WW3_heli_s4",
+        "/Game/Materials/Instances/MI_WW3_heli_s5",
+        "/Game/Materials/Instances/MI_WW3_heli_s6"
+      ],
+      "ue_bounds_cm": [
+        4191.0,
+        4681.8,
+        1147.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "hero",
       "source_file": "hero.d0ee3f21d7.glb.gz",
       "size_bytes": 37809,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/hero",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/hero/StaticMeshes/Cube_005",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -1258,15 +1842,45 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/hero",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1105,
+        "extents_m": [
+          0.146,
+          0.05,
+          0.291
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/hero/hero.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_hero_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_hero_s0",
+        "/Game/Materials/Instances/MI_WW3_hero_s1",
+        "/Game/Materials/Instances/MI_WW3_hero_s2",
+        "/Game/Materials/Instances/MI_WW3_hero_s3"
+      ],
+      "ue_bounds_cm": [
+        211.4,
+        90.6,
+        290.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "jet",
       "source_file": "jet.2f35ca9bf9.glb.gz",
       "size_bytes": 16206,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/jet",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/jet/StaticMeshes/jet",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1277,15 +1891,45 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/jet",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1434,
+        "extents_m": [
+          9.951,
+          2.402,
+          11.065
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/jet/jet.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_jet_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_jet_s0",
+        "/Game/Materials/Instances/MI_WW3_jet_s1",
+        "/Game/Materials/Instances/MI_WW3_jet_s2",
+        "/Game/Materials/Instances/MI_WW3_jet_s3"
+      ],
+      "ue_bounds_cm": [
+        995.1,
+        1155.6,
+        287.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_abrams",
       "source_file": "m_abrams.52f6903fc3.glb.gz",
       "size_bytes": 207187,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_abrams",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_abrams/m_abrams/StaticMeshes/m_abrams",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1296,15 +1940,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_abrams",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 11190,
+        "extents_m": [
+          6112.0,
+          7428.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          69.6,
+          66.3
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_abrams/m_abrams.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_abrams_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_abrams_s0",
+        "/Game/Materials/Instances/MI_WW3_m_abrams_s1"
+      ],
+      "ue_bounds_cm": [
+        42.1,
+        111.4,
+        49.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_ah1",
       "source_file": "m_ah1.7160a4596a.glb.gz",
       "size_bytes": 584644,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ah1",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ah1/m_ah1/StaticMeshes/m_ah1",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1315,15 +1990,78 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ah1",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 10128,
+        "extents_m": [
+          16383.0,
+          4388.0,
+          12893.0
+        ],
+        "textures": 27,
+        "mean_luma": [
+          53.7,
+          112.6,
+          142.0,
+          128.7,
+          115.7,
+          141.9,
+          72.3,
+          87.0,
+          140.2,
+          68.8,
+          83.1,
+          142.0,
+          61.0,
+          92.7,
+          142.0,
+          55.4,
+          90.2,
+          142.2,
+          72.5,
+          102.4,
+          142.1,
+          62.2,
+          109.2,
+          143.0,
+          47.3,
+          78.3,
+          142.0
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_ah1/m_ah1.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_ah1_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s0",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s1",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s2",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s3",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s4",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s5",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s6",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s7",
+        "/Game/Materials/Instances/MI_WW3_m_ah1_s8"
+      ],
+      "ue_bounds_cm": [
+        13247.6,
+        10349.8,
+        3597.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_apache",
       "source_file": "m_apache.81cf9d5d7f.glb.gz",
       "size_bytes": 311530,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_apache",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1334,15 +2072,47 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_apache",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3808,
+        "extents_m": [
+          11407.0,
+          5539.0,
+          16383.0
+        ],
+        "textures": 4,
+        "mean_luma": [
+          28.2,
+          39.1,
+          142.0,
+          224.8
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_apache/m_apache.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_apache",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_apache"
+      ],
+      "ue_bounds_cm": [
+        551.4,
+        1550.5,
+        482.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_cbat",
       "source_file": "m_cbat.2289a7a65e.glb.gz",
       "size_bytes": 390713,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_cbat",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_cbat/StaticMeshes/m_cbat",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -1353,15 +2123,42 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_cbat",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 44050,
+        "extents_m": [
+          4412.0,
+          3894.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_cbat/m_cbat.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_cbat",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_cbat"
+      ],
+      "ue_bounds_cm": [
+        882.8,
+        2989.5,
+        792.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_f15",
       "source_file": "m_f15.0b51c20254.glb.gz",
       "size_bytes": 46071,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f15",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f15/StaticMeshes/m_f15_node_2",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1372,15 +2169,44 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f15",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2684,
+        "extents_m": [
+          3953.0,
+          16383.0,
+          10799.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          126.4
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_f15/m_f15.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_f15",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_f15"
+      ],
+      "ue_bounds_cm": [
+        364.4,
+        549.6,
+        135.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_f16",
       "source_file": "m_f16.835f3ab859.glb.gz",
       "size_bytes": 93200,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f16",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f16/StaticMeshes/m_f16_node_0",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1391,15 +2217,46 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f16",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 4504,
+        "extents_m": [
+          10461.0,
+          16383.0,
+          5065.0
+        ],
+        "textures": 3,
+        "mean_luma": [
+          70.9,
+          242.9,
+          47.5
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_f16/m_f16.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_f16",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_f16"
+      ],
+      "ue_bounds_cm": [
+        599.9,
+        905.6,
+        282.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_f18",
       "source_file": "m_f18.6bca2a351c.glb.gz",
       "size_bytes": 78718,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f18",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f18/StaticMeshes/m_f18_node_8",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1410,15 +2267,42 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f18",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 7944,
+        "extents_m": [
+          16383.0,
+          3779.0,
+          11712.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_f18/m_f18.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_f18",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_f18"
+      ],
+      "ue_bounds_cm": [
+        3808.7,
+        4333.2,
+        5824.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_fre",
       "source_file": "m_fre.a91a6623ec.glb.gz",
       "size_bytes": 188976,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_fre",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_fre/StaticMeshes/m_fre",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1429,15 +2313,42 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_fre",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 17183,
+        "extents_m": [
+          1790.0,
+          4135.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_fre/m_fre.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_fre",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_fre"
+      ],
+      "ue_bounds_cm": [
+        134.7,
+        1208.1,
+        308.6
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_frg",
       "source_file": "m_frg.8cdd1a1a69.glb.gz",
       "size_bytes": 121510,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frg",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frg/StaticMeshes/m_frg",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1448,15 +2359,42 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frg",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 15928,
+        "extents_m": [
+          2068.0,
+          2736.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_frg/m_frg.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_frg",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_frg"
+      ],
+      "ue_bounds_cm": [
+        1352.4,
+        11103.6,
+        2033.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_frw",
       "source_file": "m_frw.118212d846.glb.gz",
       "size_bytes": 124935,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frw",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frw/StaticMeshes/m_frw",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1467,15 +2405,42 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frw",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 16086,
+        "extents_m": [
+          2410.0,
+          5494.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_frw/m_frw.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_frw",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_frw"
+      ],
+      "ue_bounds_cm": [
+        1601.3,
+        9693.3,
+        2894.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_g6",
       "source_file": "m_g6.1d565f515f.glb.gz",
       "size_bytes": 322618,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_g6",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1",
       "status": "pending",
       "archetype": "artillery",
       "target_dimensions_cm": {
@@ -1486,15 +2451,47 @@
         "max_extent_cm": 1450,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_g6",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 5986,
+        "extents_m": [
+          5700.0,
+          16383.0,
+          3406.0
+        ],
+        "textures": 4,
+        "mean_luma": [
+          124.8,
+          157.6,
+          143.6,
+          89.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_g6/m_g6.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_g6",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_g6"
+      ],
+      "ue_bounds_cm": [
+        75.9,
+        105.1,
+        32.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_hilux",
       "source_file": "m_hilux.7d78bf2113.glb.gz",
       "size_bytes": 135612,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_hilux",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_hilux/StaticMeshes/m_hilux_node_166",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -1505,15 +2502,42 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_hilux",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 15732,
+        "extents_m": [
+          16383.0,
+          6061.0,
+          5567.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_hilux/m_hilux.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_hilux",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_hilux"
+      ],
+      "ue_bounds_cm": [
+        2240.6,
+        4513.2,
+        4582.6
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_humvee",
       "source_file": "m_humvee.b257f6eb30.glb.gz",
       "size_bytes": 105255,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_humvee",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -1524,15 +2548,44 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_humvee",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 7565,
+        "extents_m": [
+          9452.0,
+          6988.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          206.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_humvee/m_humvee.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_humvee",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_humvee"
+      ],
+      "ue_bounds_cm": [
+        274.8,
+        473.3,
+        214.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_j10",
       "source_file": "m_j10.e52ca276ec.glb.gz",
       "size_bytes": 147689,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_j10",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_j10/StaticMeshes/m_j10_node_0",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1543,15 +2596,46 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_j10",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 5484,
+        "extents_m": [
+          9684.0,
+          4730.0,
+          16383.0
+        ],
+        "textures": 3,
+        "mean_luma": [
+          176.8,
+          159.7,
+          141.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_j10/m_j10.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_j10",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_j10"
+      ],
+      "ue_bounds_cm": [
+        89.2,
+        166.2,
+        62.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_jd550",
       "source_file": "m_jd550.06c1232026.glb.gz",
       "size_bytes": 125237,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_jd550",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_jd550/StaticMeshes/m_jd550",
       "status": "pending",
       "archetype": "dozer",
       "target_dimensions_cm": {
@@ -1562,15 +2646,44 @@
         "max_extent_cm": 1000,
         "min_triangles": 700
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_jd550",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 4562,
+        "extents_m": [
+          16383.0,
+          12304.0,
+          11275.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          47.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_jd550/m_jd550.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_jd550",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_jd550"
+      ],
+      "ue_bounds_cm": [
+        54.2,
+        72.2,
+        49.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_ka52",
       "source_file": "m_ka52.7969a10675.glb.gz",
       "size_bytes": 245993,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ka52",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ka52/m_ka52/StaticMeshes/m_ka52_node_0",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1581,15 +2694,46 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ka52",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 23658,
+        "extents_m": [
+          14738.0,
+          9126.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          161.9
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_ka52/m_ka52.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_ka52_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_ka52_s0",
+        "/Game/Materials/Instances/MI_WW3_m_ka52_s1",
+        "/Game/Materials/Instances/MI_WW3_m_ka52_s2"
+      ],
+      "ue_bounds_cm": [
+        15065.5,
+        27519.1,
+        9957.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_kf51",
       "source_file": "m_kf51.d9f76accc4.glb.gz",
       "size_bytes": 187448,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_kf51",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_kf51/m_kf51/StaticMeshes/m_kf51",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1600,15 +2744,50 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_kf51",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 13395,
+        "extents_m": [
+          5426.0,
+          8720.0,
+          16383.0
+        ],
+        "textures": 4,
+        "mean_luma": [
+          84.2,
+          92.7,
+          92.7,
+          69.5
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_kf51/m_kf51.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_kf51_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_kf51_s0",
+        "/Game/Materials/Instances/MI_WW3_m_kf51_s1",
+        "/Game/Materials/Instances/MI_WW3_m_kf51_s2",
+        "/Game/Materials/Instances/MI_WW3_m_kf51_s3"
+      ],
+      "ue_bounds_cm": [
+        309.7,
+        875.8,
+        475.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_leo2",
       "source_file": "m_leo2.07228e9aa9.glb.gz",
       "size_bytes": 72655,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_leo2",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1619,15 +2798,42 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_leo2",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 11332,
+        "extents_m": [
+          6623.0,
+          4675.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_leo2/m_leo2.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_leo2",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_leo2"
+      ],
+      "ue_bounds_cm": [
+        1486.3,
+        3397.1,
+        993.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_m35",
       "source_file": "m_m35.9518a1023f.glb.gz",
       "size_bytes": 71058,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_m35",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_m35/m_m35/StaticMeshes/m_m35",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -1638,15 +2844,48 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_m35",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3427,
+        "extents_m": [
+          5754.0,
+          6482.0,
+          16383.0
+        ],
+        "textures": 3,
+        "mean_luma": [
+          33.7,
+          34.0,
+          68.2
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_m35/m_m35.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_m35_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_m35_s0",
+        "/Game/Materials/Instances/MI_WW3_m_m35_s1",
+        "/Game/Materials/Instances/MI_WW3_m_m35_s2"
+      ],
+      "ue_bounds_cm": [
+        879.2,
+        2344.1,
+        956.5
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_merkava",
       "source_file": "m_merkava.caaeea9de8.glb.gz",
       "size_bytes": 202615,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_merkava",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_merkava/m_merkava/StaticMeshes/m_merkava",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1657,15 +2896,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_merkava",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 10383,
+        "extents_m": [
+          7330.0,
+          9160.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          73.1,
+          25.4
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_merkava/m_merkava.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_merkava_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_merkava_s0",
+        "/Game/Materials/Instances/MI_WW3_m_merkava_s1"
+      ],
+      "ue_bounds_cm": [
+        243.9,
+        551.2,
+        304.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_mi24",
       "source_file": "m_mi24.d3e55595ff.glb.gz",
       "size_bytes": 114123,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi24",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi24/StaticMeshes/m_mi24_node_151",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1676,15 +2946,42 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi24",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 14449,
+        "extents_m": [
+          11606.0,
+          5441.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_mi24/m_mi24.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_mi24",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_mi24"
+      ],
+      "ue_bounds_cm": [
+        1.8,
+        4.3,
+        2.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_mi28",
       "source_file": "m_mi28.da1fcc344a.glb.gz",
       "size_bytes": 991100,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi28",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi28/m_mi28/StaticMeshes/m_mi28",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1695,15 +2992,215 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi28",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 32224,
+        "extents_m": [
+          13610.0,
+          3822.0,
+          16383.0
+        ],
+        "textures": 94,
+        "mean_luma": [
+          47.9,
+          38.7,
+          25.2,
+          11.6,
+          25.2,
+          11.5,
+          25.2,
+          11.2,
+          25.2,
+          11.1,
+          49.3,
+          39.9,
+          49.3,
+          39.9,
+          49.3,
+          39.9,
+          49.3,
+          39.9,
+          36.8,
+          47.0,
+          55.6,
+          65.3,
+          74.8,
+          85.0,
+          33.2,
+          43.2,
+          38.9,
+          26.8,
+          17.7,
+          123.0,
+          5.0,
+          15.3,
+          111.4,
+          6.7,
+          15.1,
+          111.9,
+          5.7,
+          17.8,
+          112.6,
+          4.8,
+          42.4,
+          141.1,
+          5.8,
+          47.9,
+          90.8,
+          90.1,
+          51.1,
+          118.5,
+          147.9,
+          203.9,
+          121.9,
+          38.8,
+          74.9,
+          20.5,
+          21.1,
+          82.4,
+          73.5,
+          65.8,
+          69.0,
+          17.7,
+          57.3,
+          59.6,
+          50.5,
+          64.4,
+          78.1,
+          23.2,
+          50.8,
+          55.1,
+          73.2,
+          30.7,
+          70.9,
+          78.5,
+          111.7,
+          59.1,
+          24.9,
+          29.3,
+          29.8,
+          60.5,
+          115.2,
+          115.2,
+          73.2,
+          78.9,
+          78.8,
+          83.1,
+          17.8,
+          37.0,
+          18.6,
+          53.9,
+          76.8,
+          95.2,
+          46.5,
+          74.7,
+          53.2,
+          53.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_mi28/m_mi28.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_mi28_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s0",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s1",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s2",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s3",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s4",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s5",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s6",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s7",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s8",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s9",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s10",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s11",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s12",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s13",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s14",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s15",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s16",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s17",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s18",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s19",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s20",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s21",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s22",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s23",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s24",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s25",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s26",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s27",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s28",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s29",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s30",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s31",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s32",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s33",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s34",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s35",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s36",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s37",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s38",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s39",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s40",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s41",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s42",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s43",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s44",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s45",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s46",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s47",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s48",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s49",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s50",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s51",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s52",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s53",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s54",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s55",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s56",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s57",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s58",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s59",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s60",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s61",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s62",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s63",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s64",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s65",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s66",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s67",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s68",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s69",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s70",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s71",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s72",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s73",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s74",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s75",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s76",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s77",
+        "/Game/Materials/Instances/MI_WW3_m_mi28_s78"
+      ],
+      "ue_bounds_cm": [
+        718.6,
+        865.0,
+        201.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_mi8",
       "source_file": "m_mi8.e48c25b717.glb.gz",
       "size_bytes": 160856,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi8",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi8/m_mi8/StaticMeshes/m_mi8",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -1714,15 +3211,63 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi8",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 13171,
+        "extents_m": [
+          4331.0,
+          4450.0,
+          16383.0
+        ],
+        "textures": 7,
+        "mean_luma": [
+          45.2,
+          118.4,
+          114.7,
+          172.0,
+          126.1,
+          105.8,
+          183.8
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_mi8/m_mi8.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_mi8_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s0",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s1",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s2",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s3",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s4",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s5",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s6",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s7",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s8",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s9",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s10",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s11",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s12",
+        "/Game/Materials/Instances/MI_WW3_m_mi8_s13"
+      ],
+      "ue_bounds_cm": [
+        495.3,
+        1856.4,
+        510.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_mig29",
       "source_file": "m_mig29.2cbf21b444.glb.gz",
       "size_bytes": 200232,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mig29",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mig29/StaticMeshes/m_mig29_node_5",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1733,15 +3278,49 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mig29",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3261,
+        "extents_m": [
+          10722.0,
+          3652.0,
+          16383.0
+        ],
+        "textures": 6,
+        "mean_luma": [
+          92.5,
+          234.9,
+          142.0,
+          106.8,
+          220.0,
+          141.5
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_mig29/m_mig29.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_mig29",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_mig29"
+      ],
+      "ue_bounds_cm": [
+        61996.5,
+        94863.6,
+        22446.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_msta",
       "source_file": "m_msta.5d368fd65b.glb.gz",
       "size_bytes": 110082,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_msta",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta",
       "status": "pending",
       "archetype": "artillery",
       "target_dimensions_cm": {
@@ -1752,15 +3331,46 @@
         "max_extent_cm": 1450,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_msta",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6551,
+        "extents_m": [
+          4793.0,
+          6719.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          24.9,
+          39.3
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_msta/m_msta.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_msta_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_msta_s0",
+        "/Game/Materials/Instances/MI_WW3_m_msta_s1"
+      ],
+      "ue_bounds_cm": [
+        347.7,
+        1174.4,
+        480.5
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_oplot",
       "source_file": "m_oplot.02c28622fc.glb.gz",
       "size_bytes": 154122,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_oplot",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_oplot/m_oplot/StaticMeshes/m_oplot",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1771,15 +3381,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_oplot",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 12359,
+        "extents_m": [
+          7017.0,
+          5956.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          52.4,
+          38.2
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_oplot/m_oplot.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_oplot_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_oplot_s0",
+        "/Game/Materials/Instances/MI_WW3_m_oplot_s1"
+      ],
+      "ue_bounds_cm": [
+        402807.7,
+        905354.9,
+        339316.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_ozelot",
       "source_file": "m_ozelot.8c9e4a25c3.glb.gz",
       "size_bytes": 137571,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ozelot",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ozelot/StaticMeshes/m_ozelot_node_10",
       "status": "pending",
       "archetype": "aa_sam",
       "target_dimensions_cm": {
@@ -1790,15 +3431,44 @@
         "max_extent_cm": 1400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ozelot",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 15627,
+        "extents_m": [
+          6379.0,
+          16383.0,
+          9716.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          131.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_ozelot/m_ozelot.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_ozelot",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_ozelot"
+      ],
+      "ue_bounds_cm": [
+        14114.9,
+        35530.5,
+        14237.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_rafale",
       "source_file": "m_rafale.ff23999905.glb.gz",
       "size_bytes": 148136,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_rafale",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_rafale/StaticMeshes/m_rafale_node_0",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1809,15 +3479,47 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_rafale",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6346,
+        "extents_m": [
+          16383.0,
+          10514.0,
+          8324.0
+        ],
+        "textures": 4,
+        "mean_luma": [
+          57.9,
+          39.1,
+          15.1,
+          47.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_rafale/m_rafale.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_rafale",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_rafale"
+      ],
+      "ue_bounds_cm": [
+        55025.8,
+        66474.5,
+        19121.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_spb",
       "source_file": "m_spb.a0d445ddb0.glb.gz",
       "size_bytes": 440102,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_spb",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_spb/StaticMeshes/m_spb",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1828,15 +3530,42 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_spb",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 68628,
+        "extents_m": [
+          5546.0,
+          6448.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_spb/m_spb.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_spb",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_spb"
+      ],
+      "ue_bounds_cm": [
+        409.2,
+        1201.3,
+        472.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_su35",
       "source_file": "m_su35.3da4efd207.glb.gz",
       "size_bytes": 159432,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_su35",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_su35/StaticMeshes/m_su35_node_5",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1847,15 +3576,90 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_su35",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 8616,
+        "extents_m": [
+          11373.0,
+          4654.0,
+          16383.0
+        ],
+        "textures": 15,
+        "mean_luma": [
+          166.8,
+          178.0,
+          100.8,
+          100.5,
+          3.7,
+          55.3,
+          52.3,
+          39.9,
+          155.1,
+          45.6,
+          38.2,
+          48.6,
+          24.6,
+          27.4,
+          23.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_su35/m_su35.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_su35_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_su35_s0",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s1",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s2",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s3",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s4",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s5",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s6",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s7",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s8",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s9",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s10",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s11",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s12",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s13",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s14",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s15",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s16",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s17",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s18",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s19",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s20",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s21",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s22",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s23",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s24",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s25",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s26",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s27",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s28",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s29",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s30",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s31",
+        "/Game/Materials/Instances/MI_WW3_m_su35_s32"
+      ],
+      "ue_bounds_cm": [
+        3753.1,
+        3909.2,
+        1404.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_sube",
       "source_file": "m_sube.51ecb8a685.glb.gz",
       "size_bytes": 289565,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_sube",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_sube/StaticMeshes/m_sube",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1866,15 +3670,44 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_sube",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 14726,
+        "extents_m": [
+          2787.0,
+          3953.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          12.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_sube/m_sube.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_sube",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_sube"
+      ],
+      "ue_bounds_cm": [
+        2216.4,
+        12713.3,
+        3071.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_subm",
       "source_file": "m_subm.baf1f8be83.glb.gz",
       "size_bytes": 362000,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subm",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subm/StaticMeshes/m_subm",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1885,15 +3718,49 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subm",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 20365,
+        "extents_m": [
+          1725.0,
+          3709.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          95.3,
+          41.2
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_subm/m_subm.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_subm_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_subm_s0",
+        "/Game/Materials/Instances/MI_WW3_m_subm_s1",
+        "/Game/Materials/Instances/MI_WW3_m_subm_s2",
+        "/Game/Materials/Instances/MI_WW3_m_subm_s3",
+        "/Game/Materials/Instances/MI_WW3_m_subm_s4"
+      ],
+      "ue_bounds_cm": [
+        97.0,
+        880.0,
+        201.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_subw",
       "source_file": "m_subw.9c784afdb0.glb.gz",
       "size_bytes": 50112,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subw",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subw/StaticMeshes/m_subw",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1904,15 +3771,42 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subw",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6132,
+        "extents_m": [
+          1882.0,
+          3763.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_subw/m_subw.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_subw",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_subw"
+      ],
+      "ue_bounds_cm": [
+        2652.8,
+        21026.5,
+        4972.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_t55",
       "source_file": "m_t55.b5a55503cd.glb.gz",
       "size_bytes": 82995,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t55",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t55/StaticMeshes/m_t55",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1923,15 +3817,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t55",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 12522,
+        "extents_m": [
+          7343.0,
+          4838.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_t55/m_t55.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_t55_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_t55_s0",
+        "/Game/Materials/Instances/MI_WW3_m_t55_s1",
+        "/Game/Materials/Instances/MI_WW3_m_t55_s2",
+        "/Game/Materials/Instances/MI_WW3_m_t55_s3",
+        "/Game/Materials/Instances/MI_WW3_m_t55_s4"
+      ],
+      "ue_bounds_cm": [
+        332.4,
+        748.7,
+        254.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_t62",
       "source_file": "m_t62.163a1d74c2.glb.gz",
       "size_bytes": 100083,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t62",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1942,15 +3867,43 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t62",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 9546,
+        "extents_m": [
+          5863.0,
+          4471.0,
+          16383.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_t62/m_t62.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_t62_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_t62_s0",
+        "/Game/Materials/Instances/MI_WW3_m_t62_s1"
+      ],
+      "ue_bounds_cm": [
+        364.8,
+        988.2,
+        287.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_t72",
       "source_file": "m_t72.b14870e260.glb.gz",
       "size_bytes": 165052,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t72",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1961,15 +3914,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t72",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 12159,
+        "extents_m": [
+          6533.0,
+          6717.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          24.8,
+          19.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_t72/m_t72.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_t72_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_t72_s0",
+        "/Game/Materials/Instances/MI_WW3_m_t72_s1"
+      ],
+      "ue_bounds_cm": [
+        2344.7,
+        5840.0,
+        3039.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_t90",
       "source_file": "m_t90.dfa980544f.glb.gz",
       "size_bytes": 98453,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t90",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t90/StaticMeshes/m_t90_node_24",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -1980,15 +3964,44 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t90",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 10857,
+        "extents_m": [
+          2965.0,
+          1844.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          68.6
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_t90/m_t90.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_t90",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_t90"
+      ],
+      "ue_bounds_cm": [
+        343.8,
+        347.3,
+        101.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_typhoon",
       "source_file": "m_typhoon.cd7fbb91c0.glb.gz",
       "size_bytes": 66897,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_typhoon",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_typhoon/StaticMeshes/m_typhoon_node_0",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -1999,15 +4012,42 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_typhoon",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 7008,
+        "extents_m": [
+          12306.0,
+          16383.0,
+          5126.0
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_typhoon/m_typhoon.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_typhoon",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_typhoon"
+      ],
+      "ue_bounds_cm": [
+        1215.3,
+        1392.7,
+        460.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_uh60",
       "source_file": "m_uh60.5e388a1d87.glb.gz",
       "size_bytes": 162376,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_uh60",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_uh60/m_uh60/StaticMeshes/m_uh60",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -2018,15 +4058,72 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_uh60",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 14959,
+        "extents_m": [
+          4761.0,
+          4280.0,
+          16383.0
+        ],
+        "textures": 7,
+        "mean_luma": [
+          92.5,
+          90.1,
+          158.9,
+          91.0,
+          140.8,
+          21.7,
+          93.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_uh60/m_uh60.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_uh60_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s0",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s1",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s2",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s3",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s4",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s5",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s6",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s7",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s8",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s9",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s10",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s11",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s12",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s13",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s14",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s15",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s16",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s17",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s18",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s19",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s20",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s21",
+        "/Game/Materials/Instances/MI_WW3_m_uh60_s22"
+      ],
+      "ue_bounds_cm": [
+        443.9,
+        1575.2,
+        417.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "m_ural",
       "source_file": "m_ural.859f380e88.glb.gz",
       "size_bytes": 102000,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ural",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ural/m_ural/StaticMeshes/m_ural",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -2037,15 +4134,44 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ural",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 6793,
+        "extents_m": [
+          6592.0,
+          7088.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          74.6
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/m_ural/m_ural.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_m_ural",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_m_ural"
+      ],
+      "ue_bounds_cm": [
+        324.7,
+        791.1,
+        355.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "missile",
       "source_file": "missile.8c2c6ad1ef.glb.gz",
       "size_bytes": 6628,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/missile",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/missile/StaticMeshes/missile",
       "status": "pending",
       "archetype": "missile",
       "target_dimensions_cm": {
@@ -2056,15 +4182,45 @@
         "max_extent_cm": 1500,
         "min_triangles": 250
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/missile",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 656,
+        "extents_m": [
+          1.59,
+          4.97,
+          1.6
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/missile/missile.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_missile_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_missile_s0",
+        "/Game/Materials/Instances/MI_WW3_missile_s1",
+        "/Game/Materials/Instances/MI_WW3_missile_s2",
+        "/Game/Materials/Instances/MI_WW3_missile_s3"
+      ],
+      "ue_bounds_cm": [
+        169.2,
+        170.2,
+        502.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "pallet",
       "source_file": "pallet.7e426f3962.glb.gz",
       "size_bytes": 2556,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/pallet",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/pallet/StaticMeshes/pallet",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -2075,15 +4231,42 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/pallet",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 176,
+        "extents_m": [
+          0.181,
+          0.016,
+          0.02
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/pallet/pallet.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_pallet",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_pallet"
+      ],
+      "ue_bounds_cm": [
+        169.6,
+        145.7,
+        19.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "sam",
       "source_file": "sam.81b2032c15.glb.gz",
       "size_bytes": 26622,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sam",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sam/StaticMeshes/GunsMissileTurret1",
       "status": "pending",
       "archetype": "aa_sam",
       "target_dimensions_cm": {
@@ -2094,15 +4277,43 @@
         "max_extent_cm": 1400,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sam",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1504,
+        "extents_m": [
+          0.036,
+          0.03,
+          0.012
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/sam/sam.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_sam_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_sam_s0",
+        "/Game/Materials/Instances/MI_WW3_sam_s1"
+      ],
+      "ue_bounds_cm": [
+        371.1,
+        229.7,
+        130.6
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "sandbag",
       "source_file": "sandbag.c1c379b785.glb.gz",
       "size_bytes": 49729,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sandbag",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag",
       "status": "pending",
       "archetype": "prop_fortification",
       "target_dimensions_cm": {
@@ -2113,15 +4324,42 @@
         "max_extent_cm": 900,
         "min_triangles": 200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sandbag",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3584,
+        "extents_m": [
+          0.04,
+          0.013,
+          0.016
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/sandbag/sandbag.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_sandbag",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_sandbag"
+      ],
+      "ue_bounds_cm": [
+        237.5,
+        79.2,
+        93.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "ship",
       "source_file": "ship.8e567999af.glb.gz",
       "size_bytes": 228701,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/ship",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/ship/StaticMeshes/polySurface148",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -2132,15 +4370,43 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/ship",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 13088,
+        "extents_m": [
+          9.972,
+          10.234,
+          42.275
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/ship/ship.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_ship_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_ship_s0",
+        "/Game/Materials/Instances/MI_WW3_ship_s1"
+      ],
+      "ue_bounds_cm": [
+        620.3,
+        1594.6,
+        953.8
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "sol_e",
       "source_file": "sol_e.35a536924a.glb.gz",
       "size_bytes": 111297,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_e",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_e_pose/sol_e_pose/StaticMeshes/sol_e_pose",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -2151,15 +4417,44 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_e",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 4498,
+        "extents_m": [
+          65534.0,
+          60238.0,
+          12872.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          95.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/sol_e/sol_e.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_sol_e",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_sol_e"
+      ],
+      "ue_bounds_cm": [
+        80.4,
+        77.4,
+        181.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "sol_m",
       "source_file": "sol_m.a8b139a922.glb.gz",
       "size_bytes": 135639,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -2170,15 +4465,44 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_m",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 4500,
+        "extents_m": [
+          45148.0,
+          65534.0,
+          11504.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          88.0
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/sol_m/sol_m.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_sol_m",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_sol_m"
+      ],
+      "ue_bounds_cm": [
+        80.5,
+        82.6,
+        279.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "sol_w",
       "source_file": "sol_w.327a713009.glb.gz",
       "size_bytes": 129811,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_w",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_w_pose/sol_w_pose/StaticMeshes/sol_w_pose",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -2189,15 +4513,44 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_w",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 4495,
+        "extents_m": [
+          65534.0,
+          61222.0,
+          13024.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          107.7
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/sol_w/sol_w.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_sol_w",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_sol_w"
+      ],
+      "ue_bounds_cm": [
+        76.8,
+        77.1,
+        184.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "soldier",
       "source_file": "soldier.aa367fa8d7.glb.gz",
       "size_bytes": 84155,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/soldier",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -2208,15 +4561,42 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/soldier",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3095,
+        "extents_m": [
+          0.097,
+          1.079,
+          0.29
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/soldier/soldier.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_soldier",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_soldier"
+      ],
+      "ue_bounds_cm": [
+        71.6,
+        81.1,
+        269.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tank",
       "source_file": "tank.21eb4f6d66.glb.gz",
       "size_bytes": 39189,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tank",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -2227,15 +4607,48 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tank",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2796,
+        "extents_m": [
+          0.019,
+          0.046,
+          0.016
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tank/tank.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tank_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tank_s0",
+        "/Game/Materials/Instances/MI_WW3_tank_s1",
+        "/Game/Materials/Instances/MI_WW3_tank_s2",
+        "/Game/Materials/Instances/MI_WW3_tank_s3",
+        "/Game/Materials/Instances/MI_WW3_tank_s4",
+        "/Game/Materials/Instances/MI_WW3_tank_s5",
+        "/Game/Materials/Instances/MI_WW3_tank_s6"
+      ],
+      "ue_bounds_cm": [
+        186.9,
+        457.1,
+        170.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tankE",
       "source_file": "tankE.2ad4dc22c0.glb.gz",
       "size_bytes": 10387,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tankE",
+      "imported_uasset": "/Game/Assets/Upgraded/tankE/tankE/StaticMeshes/tankE_node_24",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -2246,15 +4659,44 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tankE",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 10857,
+        "extents_m": [
+          2965.0,
+          1844.0,
+          16383.0
+        ],
+        "textures": 1,
+        "mean_luma": [
+          68.6
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tankE/tankE.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tankE",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tankE"
+      ],
+      "ue_bounds_cm": [
+        343.8,
+        347.3,
+        101.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "technical",
       "source_file": "technical.793ad4ca01.glb.gz",
       "size_bytes": 224909,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/technical",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -2265,15 +4707,45 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/technical",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 13160,
+        "extents_m": [
+          0.027,
+          0.055,
+          0.02
+        ],
+        "textures": 1,
+        "mean_luma": [
+          221.6
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/technical/technical.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_technical_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_technical_s0",
+        "/Game/Materials/Instances/MI_WW3_technical_s1"
+      ],
+      "ue_bounds_cm": [
+        265.2,
+        558.6,
+        183.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tent",
       "source_file": "tent.9cc9f7eeba.glb.gz",
       "size_bytes": 35867,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tent",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent",
       "status": "pending",
       "archetype": "prop_tent",
       "target_dimensions_cm": {
@@ -2284,15 +4756,48 @@
         "max_extent_cm": 1200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tent",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2535,
+        "extents_m": [
+          0.043,
+          0.011,
+          0.02
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tent/tent.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tent_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tent_s0",
+        "/Game/Materials/Instances/MI_WW3_tent_s1",
+        "/Game/Materials/Instances/MI_WW3_tent_s2",
+        "/Game/Materials/Instances/MI_WW3_tent_s3",
+        "/Game/Materials/Instances/MI_WW3_tent_s4",
+        "/Game/Materials/Instances/MI_WW3_tent_s5",
+        "/Game/Materials/Instances/MI_WW3_tent_s6"
+      ],
+      "ue_bounds_cm": [
+        1917.4,
+        913.0,
+        477.1
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "toontank",
       "source_file": "toontank.0ad5a441e2.glb.gz",
       "size_bytes": 35093,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/toontank",
+      "imported_uasset": "/Game/Assets/Upgraded/toontank/toontank/StaticMeshes/toontank",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -2303,15 +4808,46 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/toontank",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 12159,
+        "extents_m": [
+          6533.0,
+          6717.0,
+          16383.0
+        ],
+        "textures": 2,
+        "mean_luma": [
+          24.8,
+          19.1
+        ],
+        "rewritten_webp": true,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/toontank/toontank.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_toontank_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_toontank_s0",
+        "/Game/Materials/Instances/MI_WW3_toontank_s1"
+      ],
+      "ue_bounds_cm": [
+        2344.7,
+        5840.0,
+        3039.9
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tree1",
       "source_file": "tree1.cd71389139.glb.gz",
       "size_bytes": 35112,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree1",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -2322,15 +4858,43 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree1",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2504,
+        "extents_m": [
+          0.059,
+          0.056,
+          0.1
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tree1/tree1.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tree1_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tree1_s0",
+        "/Game/Materials/Instances/MI_WW3_tree1_s1"
+      ],
+      "ue_bounds_cm": [
+        360.3,
+        347.1,
+        588.6
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tree2",
       "source_file": "tree2.249b6298e5.glb.gz",
       "size_bytes": 21708,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree2",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -2341,15 +4905,43 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree2",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1652,
+        "extents_m": [
+          0.04,
+          0.04,
+          0.12
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tree2/tree2.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tree2_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tree2_s0",
+        "/Game/Materials/Instances/MI_WW3_tree2_s1"
+      ],
+      "ue_bounds_cm": [
+        216.4,
+        216.1,
+        628.0
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tree3",
       "source_file": "tree3.f6cfeb1653.glb.gz",
       "size_bytes": 31511,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree3",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree3/StaticMeshes/tree3",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -2360,15 +4952,43 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree3",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2412,
+        "extents_m": [
+          0.082,
+          0.051,
+          0.108
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tree3/tree3.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tree3_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tree3_s0",
+        "/Game/Materials/Instances/MI_WW3_tree3_s1"
+      ],
+      "ue_bounds_cm": [
+        436.5,
+        277.5,
+        569.7
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tree4",
       "source_file": "tree4.53a5a54201.glb.gz",
       "size_bytes": 14413,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree4",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree4/StaticMeshes/tree4",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -2379,15 +4999,43 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree4",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1044,
+        "extents_m": [
+          0.106,
+          0.085,
+          0.164
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tree4/tree4.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tree4_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tree4_s0",
+        "/Game/Materials/Instances/MI_WW3_tree4_s1"
+      ],
+      "ue_bounds_cm": [
+        349.4,
+        272.8,
+        508.4
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "tree_tex",
       "source_file": "tree_tex.569fadc358.glb.gz",
       "size_bytes": 63843,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree_tex",
+      "imported_uasset": "/Game/Assets/Upgraded/tree_tex/tree_tex/StaticMeshes/tree_tex",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -2398,15 +5046,43 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree_tex",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 2504,
+        "extents_m": [
+          0.059,
+          0.056,
+          0.1
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/tree_tex/tree_tex.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_tree_tex_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_tree_tex_s0",
+        "/Game/Materials/Instances/MI_WW3_tree_tex_s1"
+      ],
+      "ue_bounds_cm": [
+        360.3,
+        347.1,
+        588.6
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "truck",
       "source_file": "truck.69abf86738.glb.gz",
       "size_bytes": 35876,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/truck",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/truck/StaticMeshes/Cube_006_Cube_012",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -2417,15 +5093,46 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/truck",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 3752,
+        "extents_m": [
+          2.637,
+          2.752,
+          5.851
+        ],
+        "textures": 0,
+        "mean_luma": [],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/truck/truck.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_truck_s0",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_truck_s0",
+        "/Game/Materials/Instances/MI_WW3_truck_s1",
+        "/Game/Materials/Instances/MI_WW3_truck_s2",
+        "/Game/Materials/Instances/MI_WW3_truck_s3",
+        "/Game/Materials/Instances/MI_WW3_truck_s4"
+      ],
+      "ue_bounds_cm": [
+        215.0,
+        355.2,
+        87.3
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     },
     {
       "key": "watertower",
       "source_file": "watertower.d291e5d9c2.glb.gz",
       "size_bytes": 23131,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/watertower",
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower",
       "status": "pending",
       "archetype": "prop_tower",
       "target_dimensions_cm": {
@@ -2436,9 +5143,38 @@
         "max_extent_cm": 2600,
         "min_triangles": 200
       },
-      "visual_status": "PENDING",
+      "visual_status": "IMPORTED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/watertower",
-      "master_material": "/Game/Materials/M_WW3_MasterPBR"
+      "master_material": "/Game/Materials/M_WW3_MasterPBR",
+      "glb_stats": {
+        "triangles": 1158,
+        "extents_m": [
+          0.026,
+          0.094,
+          0.027
+        ],
+        "textures": 1,
+        "mean_luma": [
+          219.3
+        ],
+        "rewritten_webp": false,
+        "draco": false
+      },
+      "staged_glb": "C:/WW3_Build/_AssetStaging/watertower/watertower.glb",
+      "material_instance": "/Game/Materials/Instances/MI_WW3_watertower",
+      "material_instances": [
+        "/Game/Materials/Instances/MI_WW3_watertower"
+      ],
+      "ue_bounds_cm": [
+        284.7,
+        290.9,
+        943.2
+      ],
+      "nanite_enabled": true,
+      "collision_hulls": 0,
+      "has_base_tex": true,
+      "has_norm_tex": true,
+      "has_orm_tex": true
     }
   ],
   "blockers": [],
@@ -3586,12 +6322,108 @@
   ],
   "visual_audit_summary": {
     "total_models": 82,
-    "pending": 82,
-    "imported": 0,
+    "pending": 0,
+    "imported": 82,
     "audit_failed": 0,
     "certified": 0,
+    "polyhaven_photogrammetry_count": 7,
     "master_material": "/Game/Materials/M_WW3_MasterPBR",
     "audit_sheets_dir": "C:/WW3_Build/_AuditSheets",
     "audit_failed_dir": "C:/WW3_Build/_AuditFailed"
-  }
+  },
+  "polyhaven_photogrammetry_props": [
+    "ph_concrete_road_barrier",
+    "ph_concrete_road_barrier_02",
+    "ph_ammo_box",
+    "ph_metal_jerrycan_green",
+    "ph_modular_chainlink_fence",
+    "ph_boulder_01",
+    "ph_Barrel_01"
+  ],
+  "polyhaven_imported_assets": [
+    {
+      "id": "ph_concrete_road_barrier",
+      "mesh": "/Game/Assets/Photogrammetry/ph_concrete_road_barrier/concrete_road_barrier_1k/StaticMeshes/ph_concrete_road_barrier",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_concrete_road_barrier",
+      "bounds_cm": [
+        154.6,
+        64.0,
+        83.3
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_concrete_road_barrier_02",
+      "mesh": "/Game/Assets/Photogrammetry/ph_concrete_road_barrier_02/concrete_road_barrier_02_1k/StaticMeshes/ph_concrete_road_barrier_02",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_concrete_road_barrier_02",
+      "bounds_cm": [
+        156.8,
+        44.3,
+        112.2
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_ammo_box",
+      "mesh": "/Game/Assets/Photogrammetry/ph_ammo_box/ammo_box_1k/StaticMeshes/ammo_box",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_ammo_box",
+      "bounds_cm": [
+        8.7,
+        25.9,
+        16.0
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_metal_jerrycan_green",
+      "mesh": "/Game/Assets/Photogrammetry/ph_metal_jerrycan_green/metal_jerrycan_green_1k/StaticMeshes/metal_jerrycan_green_body",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_metal_jerrycan_green",
+      "bounds_cm": [
+        35.4,
+        17.4,
+        48.5
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_modular_chainlink_fence",
+      "mesh": "/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/modular_chainlink_fence_door_frame",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_modular_chainlink_fence_s0",
+      "bounds_cm": [
+        196.6,
+        16.2,
+        255.0
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_boulder_01",
+      "mesh": "/Game/Assets/Photogrammetry/ph_boulder_01/boulder_01_1k/StaticMeshes/ph_boulder_01",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_boulder_01",
+      "bounds_cm": [
+        127.9,
+        184.0,
+        101.1
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    },
+    {
+      "id": "ph_Barrel_01",
+      "mesh": "/Game/Assets/Photogrammetry/ph_Barrel_01/Barrel_01_1k/StaticMeshes/ph_Barrel_01",
+      "mi": "/Game/Materials/Instances/MI_WW3_ph_Barrel_01",
+      "bounds_cm": [
+        57.4,
+        57.2,
+        88.7
+      ],
+      "nanite": true,
+      "collision_hulls": 0
+    }
+  ]
 }

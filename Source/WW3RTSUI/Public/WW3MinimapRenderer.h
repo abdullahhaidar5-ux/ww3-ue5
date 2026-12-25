@@ -4,6 +4,7 @@
 #include "WW3CoreTypes.h"
 
 class UCanvas;
+class UTexture2D;
 class UWW3TerritorySubsystem;
 class UWW3FogOfWarSubsystem;
 
@@ -45,5 +46,7 @@ public:
               const UWW3TerritorySubsystem* Territory,
               const UWW3FogOfWarSubsystem* FoW,
               const TArray<FWW3MinimapBlip>& Blips,
-              const TArray<FWW3MinimapPing>& Pings = TArray<FWW3MinimapPing>()) const;
+              const TArray<FWW3MinimapPing>& Pings = TArray<FWW3MinimapPing>(),
+              UTexture2D* TerrainMapTex = nullptr,
+              float CameraYawDeg = 0.f) const;
 };

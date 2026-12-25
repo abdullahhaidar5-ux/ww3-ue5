@@ -3,6 +3,7 @@
 #include "WW3TerritorySubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
 #include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
 #include "CanvasItem.h"
 
 void FWW3MinimapRenderer::ComputeRect(float ViewportW, float ViewportH)
@@ -37,7 +38,8 @@ FVector2D FWW3MinimapRenderer::WorldToMinimap(const FVector& WorldLoc) const
 
 void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector& CameraFocusWorld, float CameraArmLength,
                                const UWW3TerritorySubsystem* Territory, const UWW3FogOfWarSubsystem* FoW,
-                               const TArray<FWW3MinimapBlip>& Blips, const TArray<FWW3MinimapPing>& Pings) const
+                               const TArray<FWW3MinimapBlip>& Blips, const TArray<FWW3MinimapPing>& Pings,
+                               UTexture2D* TerrainMapTex, float CameraYawDeg) const
 {
     if (!Canvas) return;
 
@@ -47,17 +49,20 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         FLinearColor(0.84f, 0.68f, 0.28f, 0.95f), true);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("TACTICAL RADAR"), RectPos.X + 2.f, RectPos.Y - 18.f, FLinearColor(0.88f, 0.82f, 0.64f, 0.95f), 0.72f);
 
-    // 2. Topographic Desert Terrain Backdrop with subtle elevation bands
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X, RectPos.Y, RectSize.X, RectSize.Y, FLinearColor(0.26f, 0.23f, 0.17f, 0.96f));
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X + RectSize.X * 0.08f, RectPos.Y + RectSize.Y * 0.10f, RectSize.X * 0.84f, RectSize.Y * 0.80f, FLinearColor(0.30f, 0.27f, 0.20f, 0.55f));
-    // Subtle West/East FOB concrete aprons on radar
-    const FVector2D BaseW = WorldToMinimap(FVector(-10800.f, 0.f, 0.f));
-    const FVector2D BaseE = WorldToMinimap(FVector( 10800.f, 0.f, 0.f));
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, BaseW.X - 10.f, BaseW.Y - 14.f, 20.f, 28.f, FLinearColor(0.36f, 0.36f, 0.34f, 0.65f));
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, BaseE.X - 10.f, BaseE.Y - 14.f, 20.f, 28.f, FLinearColor(0.36f, 0.36f, 0.34f, 0.65f));
+    // 2. Real Orthographic Textured Landscape Backdrop (STRAITS OF THUNDER sea strait, bridges, ridges, roads!)
+    if (TerrainMapTex && TerrainMapTex->GetResource())
+    {
+        FCanvasTileItem MapTile(RectPos, TerrainMapTex->GetResource(), RectSize, FLinearColor(0.95f, 0.95f, 0.94f, 1.f));
+        MapTile.BlendMode = SE_BLEND_Opaque;
+        Canvas->DrawItem(MapTile);
+    }
+    else
+    {
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X, RectPos.Y, RectSize.X, RectSize.Y, FLinearColor(0.24f, 0.22f, 0.16f, 0.98f));
+    }
 
-    // Military 4x4 grid lines
-    const FLinearColor GridCol(0.55f, 0.52f, 0.42f, 0.20f);
+    // Subtle military tactical coordinate crosshairs (very low opacity so real terrain shines!)
+    const FLinearColor GridCol(0.75f, 0.78f, 0.70f, 0.12f);
     for (int32 i = 1; i < 4; ++i)
     {
         const float F = i / 4.f;
@@ -156,17 +161,32 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X - R, P.Y + R, P.X - R, P.Y - R, C, 1.6f);
     }
 
-    // 7. Camera viewport frustum box
+    // 7. Crisp White RTS Camera-Frustum Trapezoid (wider at far horizon edge, rotated by CameraYawDeg!)
     const FVector2D CamPt = WorldToMinimap(CameraFocusWorld);
-    const float HalfW = FMath::Clamp((CameraArmLength * 0.70f / WorldExtentUU) * RectSize.X, 12.f, RectSize.X * 0.45f);
-    const float HalfH = HalfW * 0.58f;
-    const FVector2D TL(FMath::Clamp(CamPt.X - HalfW, RectPos.X, RectPos.X + RectSize.X), FMath::Clamp(CamPt.Y - HalfH, RectPos.Y, RectPos.Y + RectSize.Y));
-    const FVector2D BR(FMath::Clamp(CamPt.X + HalfW, RectPos.X, RectPos.X + RectSize.X), FMath::Clamp(CamPt.Y + HalfH, RectPos.Y, RectPos.Y + RectSize.Y));
-    const FLinearColor CamCol(0.98f, 0.96f, 0.88f, 0.92f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, TL.X, TL.Y, BR.X, TL.Y, CamCol, 1.6f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, BR.X, TL.Y, BR.X, BR.Y, CamCol, 1.6f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, BR.X, BR.Y, TL.X, BR.Y, CamCol, 1.6f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, TL.X, BR.Y, TL.X, TL.Y, CamCol, 1.6f);
+    const float HalfH = FMath::Clamp((CameraArmLength * 0.44f / WorldExtentUU) * RectSize.Y, 9.f, RectSize.Y * 0.32f);
+    const float FarHalfW  = HalfH * 1.68f;
+    const float NearHalfW = HalfH * 1.12f;
+    const float YawRad = FMath::DegreesToRadians(CameraYawDeg);
+    const FVector2D Fwd(FMath::Cos(YawRad), FMath::Sin(YawRad));
+    const FVector2D Rgt(-Fwd.Y, Fwd.X);
+
+    auto ClampMinimap = [&](const FVector2D& P) -> FVector2D
+    {
+        return FVector2D(
+            FMath::Clamp(P.X, RectPos.X + 1.f, RectPos.X + RectSize.X - 1.f),
+            FMath::Clamp(P.Y, RectPos.Y + 1.f, RectPos.Y + RectSize.Y - 1.f));
+    };
+
+    const FVector2D FarL  = ClampMinimap(CamPt + Fwd * HalfH - Rgt * FarHalfW);
+    const FVector2D FarR  = ClampMinimap(CamPt + Fwd * HalfH + Rgt * FarHalfW);
+    const FVector2D NearR = ClampMinimap(CamPt - Fwd * HalfH + Rgt * NearHalfW);
+    const FVector2D NearL = ClampMinimap(CamPt - Fwd * HalfH - Rgt * NearHalfW);
+
+    const FLinearColor CamCol(1.0f, 1.0f, 1.0f, 0.96f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, FarL.X,  FarL.Y,  FarR.X,  FarR.Y,  CamCol, 1.8f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, FarR.X,  FarR.Y,  NearR.X, NearR.Y, CamCol, 1.6f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearR.X, NearR.Y, NearL.X, NearL.Y, CamCol, 1.6f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearL.X, NearL.Y, FarL.X,  FarL.Y,  CamCol, 1.6f);
 
     // Inner radar outline
     const FLinearColor InnerCol(0.45f, 0.50f, 0.52f, 0.72f);

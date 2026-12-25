@@ -88,6 +88,7 @@ public:
     void SelectAllCombatUnits();
 
     float GetCurrentArmLength() const { return DesiredArmLength; }
+    float GetCameraYaw() const { return CameraYaw; }
     AWW3Entity* GetPrimarySelectedEntity() const;
     FVector GetCameraFocusWorld() const;
     TArray<FName> GetDozerBuildPalette() const;

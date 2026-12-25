@@ -314,14 +314,14 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(WW3MenuStyle::BackdropDim)
         ]
-        // Single-root clean vertical hub anchored cleanly on left
+        // Single-root clean vertical hub anchored cleanly on left (fits cleanly at 720p-4K with zero bottom clip!)
         + SOverlay::Slot()
         .HAlign(HAlign_Left)
-        .VAlign(VAlign_Fill)
-        .Padding(FMargin(48.f, 40.f, 48.f, 40.f))
+        .VAlign(VAlign_Center)
+        .Padding(FMargin(44.f, 24.f, 44.f, 24.f))
         [
             SNew(SBox)
-            .WidthOverride(520.f)
+            .WidthOverride(480.f)
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
@@ -331,7 +331,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     SNew(SBorder)
                     .BorderImage(WhiteBrush)
                     .BorderBackgroundColor(WW3MenuStyle::GlassBg)
-                    .Padding(FMargin(28.f, 26.f))
+                    .Padding(FMargin(22.f, 18.f))
                     [
                         SAssignNew(DynamicPanelBox, SVerticalBox)
                     ]
@@ -524,12 +524,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         return;
     }
 
-    // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — 1:1 _BrowserSource Parity) ===
+    // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — Clean CommonUI Stack: Skirmish/Play, Multiplayer, Tutorial, Settings, Quit) ===
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("WORLD WAR 3"), TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  500v500 MASS ECS"))
+            MakeSectionHeader(TEXT("WORLD WAR 3"), TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  53 THEATERS"))
         ];
 
         if (bHasSavedGame)
@@ -547,7 +547,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Play"), TEXT("Skirmish Battle, Missions, Tutorial & Load game"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Skirmish / Play"), TEXT("23 Nations, 53 Maps, Missions & Test Range"), true, FOnClicked::CreateLambda([this]()
             {
                 NavigateToScreen(EWW3MenuScreen::Play);
                 return FReply::Handled();
@@ -555,7 +555,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Multiplayer"), TEXT("Play online — Battle only (up to 8 players, lockstep sync)"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Multiplayer"), TEXT("Online Skirmish — up to 8 players with deterministic lockstep"), false, FOnClicked::CreateLambda([this]()
             {
                 NavigateToScreen(EWW3MenuScreen::Multiplayer);
                 return FReply::Handled();
@@ -563,17 +563,32 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Test range"), TEXT("Unlimited ammo & funds — test units up to 500v500 scale"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided combined-arms briefing & field controls"), false, FOnClicked::CreateLambda([this]()
+            {
+                PlayClickAudio();
+                FWW3MenuLaunchRequest Req;
+                Req.ModeIndex = 3;
+                Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : FName(TEXT("IR"));
+                Req.EnemyFaction  = FactionKeys.IsValidIndex(EnemyFacIdx)  ? FactionKeys[EnemyFacIdx]  : FName(TEXT("US"));
+                Req.MapIndex = SelectedMapIdx;
+                Req.Difficulty = 0;
+                Req.MassUnitsPerSide = 48;
+                Req.bFogOfWar = false;
+                OnLaunchMatch.ExecuteIfBound(Req);
+                return FReply::Handled();
+            }))
+        ];
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([this]()
             {
                 NavigateToScreen(EWW3MenuScreen::TestRange);
                 return FReply::Handled();
             }))
         ];
 
-        DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
-
-        // Clean utility row: Settings · Extras · Credits · Quit
-        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 10.f, 0.f, 0.f))
+        // Clean utility row: Settings · Extras · Credits · Quit (always visible, zero bottom clipping!)
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))

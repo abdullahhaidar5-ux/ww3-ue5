@@ -34,5 +34,7 @@ public:
 
     static bool DrawTacticalButton(UCanvas* Canvas, const FString& Label, const FString& SubLabel, float X, float Y, float W, float H,
                                    const FVector2D& MousePos, bool bHighlighted, bool bEnabled, const FLinearColor& AccentColor,
-                                   const FString& HotkeyBadge = FString(), float CooldownRatio01 = 0.f);
+                                   const FString& HotkeyBadge = FString(), float CooldownRatio01 = 0.f, UTexture2D* IconTex = nullptr);
+
+    static void DrawRadialCooldown(UCanvas* Canvas, float CenterX, float CenterY, float Radius, float CooldownRatio01);
 };

@@ -12,82 +12,103 @@ MAP_PATH = "/Game/Maps/WW3_Main"
 unreal.log(f"[WW3] Loading map {MAP_PATH} for CoH3 visual polish & smoke verification...")
 level_sub.load_level(MAP_PATH)
 
-# 1. CoH3 Hyper-Realism Environment Calibration on WW3_Main
+# 1. CoH3 Hyper-Realism Environment Calibration on WW3_Main (audit & remove stale dark slabs!)
 actors = actor_sub.get_all_level_actors()
 found_sun = None
 found_fog = None
 found_sky = None
 found_ground = None
+removed_slabs = []
 
 for a in actors:
     cls = a.get_class().get_name()
     lbl = a.get_actor_label()
+    loc = a.get_actor_location()
+    sc = a.get_actor_scale3d()
+    unreal.log(f"[WW3_MAP_ACTOR] {lbl} ({cls}) loc=({loc.x:.0f},{loc.y:.0f},{loc.z:.0f}) scale=({sc.x:.1f},{sc.y:.1f},{sc.z:.1f})")
     if cls == "DirectionalLight":
         found_sun = a
     elif cls == "ExponentialHeightFog":
         found_fog = a
     elif cls == "SkyLight":
         found_sky = a
-    elif "ground" in lbl.lower() or "floor" in lbl.lower() or "terrain" in lbl.lower() or (cls == "StaticMeshActor" and a.get_actor_scale3d().x > 50):
-        found_ground = a
+    elif cls in ("StaticMeshActor", "Landscape", "LandscapeStreamingProxy"):
+        if lbl == "WW3_Battlefield_Ground" and found_ground is None:
+            found_ground = a
+        else:
+            # Remove any stale floor/dark-grid slabs left from earlier map builds
+            removed_slabs.append(f"{lbl}({cls})")
+            a.destroy_actor()
+
+unreal.log(f"[WW3] Removed {len(removed_slabs)} stale floor/slab actors: {removed_slabs}")
 
 if found_sun:
-    found_sun.set_actor_rotation(unreal.Rotator(-32.0, -48.0, 0.0), False)
+    found_sun.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-36.0, yaw=-45.0), False)
     lc = found_sun.get_component_by_class(unreal.DirectionalLightComponent)
     if lc:
         lc.set_editor_property("intensity", 10.5)
-        lc.set_editor_property("light_color", unreal.Color(255, 240, 214, 255))
+        lc.set_editor_property("light_color", unreal.Color(255, 242, 218, 255))
         lc.set_editor_property("cast_shadows", True)
         lc.set_editor_property("atmosphere_sun_light", True)
 
 if found_fog:
     fc = found_fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
     if fc:
-        fc.set_editor_property("fog_density", 0.008)
-        fc.set_editor_property("fog_inscattering_color", unreal.LinearColor(0.68, 0.62, 0.50, 1.0))
+        try: fc.set_editor_property("fog_density", 0.004)
+        except Exception: pass
+        try: fc.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(0.68, 0.62, 0.50, 1.0))
+        except Exception: pass
 
 if found_sky:
     sc = found_sky.get_component_by_class(unreal.SkyLightComponent)
     if sc:
-        sc.set_editor_property("real_time_capture", True)
-        sc.set_editor_property("intensity", 1.2)
+        try: sc.set_editor_property("real_time_capture", True)
+        except Exception: pass
+        try: sc.set_editor_property("intensity", 1.35)
+        except Exception: pass
 
-# Ensure large CoH3 desert battlefield ground plane exists and covers full 500m x 400m arena
+# Ensure single clean sunlit CoH3 desert ground plane at Z = 0
 if not found_ground:
     plane_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Plane")
-    found_ground = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    found_ground = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=0))
     found_ground.set_actor_label("WW3_Battlefield_Ground")
     smc = found_ground.get_component_by_class(unreal.StaticMeshComponent)
     if smc and plane_mesh:
         smc.set_static_mesh(plane_mesh)
-        smc.set_world_scale3D(unreal.Vector(560.0, 440.0, 1.0))
 
-# Build a clean sandy-earth CoH3 battlefield Material Instance if not already present
+found_ground.set_actor_location(unreal.Vector(0, 0, 0), False, False)
+found_ground.set_actor_rotation(unreal.Rotator(roll=0, pitch=0, yaw=0), False)
+
+# Rebuild sunlit CoH3 Levant/North Africa desert sandstone terrain material (Noise output_min=0, output_max=1!)
 mat_pkg = "/Game/Materials/M_WW3_DesertGround"
-if not unreal.EditorAssetLibrary.does_asset_exist(mat_pkg):
+if unreal.EditorAssetLibrary.does_asset_exist(mat_pkg):
+    mat = unreal.EditorAssetLibrary.load_asset(mat_pkg)
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(mat)
+else:
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    mat_factory = unreal.MaterialFactoryNew()
-    mat = asset_tools.create_asset("M_WW3_DesertGround", "/Game/Materials", unreal.Material, mat_factory)
-    if mat:
-        mel = unreal.MaterialEditingLibrary
-        # Procedural layered desert sand + tactical noise variation (roughness 0.88, realistic ochre-sand albedo)
-        c1 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -500, -160)
-        c1.set_editor_property("constant", unreal.LinearColor(0.42, 0.35, 0.24, 1.0))
-        c2 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -500, 0)
-        c2.set_editor_property("constant", unreal.LinearColor(0.29, 0.25, 0.18, 1.0))
-        noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -500, 180)
-        noise.set_editor_property("scale", 0.0008)
-        noise.set_editor_property("levels", 4)
-        lerp = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -240, -40)
-        mel.connect_material_expressions(c1, "", lerp, "A")
-        mel.connect_material_expressions(c2, "", lerp, "B")
-        mel.connect_material_expressions(noise, "", lerp, "Alpha")
-        mel.connect_material_property(lerp, "", unreal.MaterialProperty.MP_BASE_COLOR)
-        rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -240, 140)
-        rough.set_editor_property("r", 0.88)
-        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-        mel.recompile_material(mat)
-        unreal.EditorAssetLibrary.save_asset(mat_pkg)
+    mat = asset_tools.create_asset("M_WW3_DesertGround", "/Game/Materials", unreal.Material, unreal.MaterialFactoryNew())
+
+if mat:
+    mel = unreal.MaterialEditingLibrary
+    c1 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -500, -160)
+    c1.set_editor_property("constant", unreal.LinearColor(0.56, 0.46, 0.32, 1.0))
+    c2 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -500, 0)
+    c2.set_editor_property("constant", unreal.LinearColor(0.39, 0.32, 0.22, 1.0))
+    noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -500, 180)
+    noise.set_editor_property("scale", 0.00055)
+    noise.set_editor_property("levels", 4)
+    noise.set_editor_property("output_min", 0.0)
+    noise.set_editor_property("output_max", 1.0)
+    lerp = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -240, -40)
+    mel.connect_material_expressions(c1, "", lerp, "A")
+    mel.connect_material_expressions(c2, "", lerp, "B")
+    mel.connect_material_expressions(noise, "", lerp, "Alpha")
+    mel.connect_material_property(lerp, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -240, 140)
+    rough.set_editor_property("r", 0.90)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_asset(mat_pkg)
 
 ground_mat = unreal.EditorAssetLibrary.load_asset(mat_pkg)
 if found_ground and ground_mat:
@@ -152,37 +173,40 @@ for cpath in cpp_classes:
 def spawn_static(mesh_path, loc, rot, target_dim):
     mesh = unreal.EditorAssetLibrary.load_asset(mesh_path)
     if not mesh:
+        unreal.log_warning(f"[WW3_DIORAMA] Failed to load {mesh_path}")
         return None
     a = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, loc, rot)
     smc = a.get_component_by_class(unreal.StaticMeshComponent)
+    smc.set_mobility(unreal.ComponentMobility.MOVABLE)
     smc.set_static_mesh(mesh)
     b = mesh.get_bounds()
-    max_h = max(b.box_extent.x * 2.0, b.box_extent.y * 2.0, 1.0)
+    max_h = max(b.box_extent.x * 2.0, b.box_extent.y * 2.0, b.box_extent.z * 2.0, 1.0)
     sc = target_dim / max_h
     smc.set_world_scale3d(unreal.Vector(sc, sc, sc))
     bottom_z = (b.origin.z - b.box_extent.z) * sc
     a.set_actor_location(unreal.Vector(loc.x, loc.y, -bottom_z), False, False)
+    unreal.log(f"[WW3_DIORAMA] {mesh_path.split('/')[-1]} bounds_ext=({b.box_extent.x:.1f},{b.box_extent.y:.1f},{b.box_extent.z:.1f}) origin=({b.origin.x:.1f},{b.origin.y:.1f},{b.origin.z:.1f}) sc={sc:.2f}")
     return a
 
 temp_actors = []
 diorama = [
-    ("/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq", unreal.Vector(-3000, 0, 0), unreal.Rotator(0, 0, 0), 1200.0),
-    ("/Game/ImportedFromBrowser/Models/b_barr/StaticMeshes/b_barr", unreal.Vector(-3000, 1600, 0), unreal.Rotator(0, 0, 0), 850.0),
-    ("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact", unreal.Vector(-3000, -1600, 0), unreal.Rotator(0, 0, 0), 950.0),
-    ("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62", unreal.Vector(-1100, -350, 0), unreal.Rotator(0, 12, 0), 680.0),
-    ("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62", unreal.Vector(-1100, 420, 0), unreal.Rotator(0, -8, 0), 680.0),
-    ("/Game/ImportedFromBrowser/Models/m_jd550/StaticMeshes/m_jd550", unreal.Vector(-1900, -900, 0), unreal.Rotator(0, 35, 0), 520.0),
-    ("/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank", unreal.Vector(1300, -300, 0), unreal.Rotator(0, 172, 0), 700.0),
-    ("/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2", unreal.Vector(1400, 450, 0), unreal.Rotator(0, 185, 0), 720.0),
-    ("/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq", unreal.Vector(3400, 0, 0), unreal.Rotator(0, 180, 0), 1200.0),
-    ("/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower", unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0), 520.0),
-    ("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent", unreal.Vector(-400, -1500, 0), unreal.Rotator(0, 0, 0), 620.0),
-    ("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag", unreal.Vector(-450, 260, 0), unreal.Rotator(0, 0, 0), 380.0),
-    ("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag", unreal.Vector(450, -260, 0), unreal.Rotator(0, 180, 0), 380.0),
-    ("/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli", unreal.Vector(-400, 1100, 0), unreal.Rotator(0, -20, 0), 780.0),
-    ("/Game/ImportedFromBrowser/Models/jet/StaticMeshes/jet", unreal.Vector(700, -1100, 0), unreal.Rotator(0, 155, 0), 920.0),
-    ("/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1", unreal.Vector(-800, 2100, 0), unreal.Rotator(0, 0, 0), 650.0),
-    ("/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2", unreal.Vector(800, -2100, 0), unreal.Rotator(0, 45, 0), 650.0),
+    ("/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq", unreal.Vector(-3000, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 1200.0),
+    ("/Game/ImportedFromBrowser/Models/b_barr/StaticMeshes/b_barr", unreal.Vector(-3000, 1600, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 850.0),
+    ("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact", unreal.Vector(-3000, -1600, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 950.0),
+    ("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62", unreal.Vector(-1100, -350, 0), unreal.Rotator(roll=0, pitch=0, yaw=12), 680.0),
+    ("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62", unreal.Vector(-1100, 420, 0), unreal.Rotator(roll=0, pitch=0, yaw=-8), 680.0),
+    ("/Game/ImportedFromBrowser/Models/m_jd550/StaticMeshes/m_jd550", unreal.Vector(-1900, -900, 0), unreal.Rotator(roll=0, pitch=0, yaw=35), 520.0),
+    ("/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank", unreal.Vector(1300, -300, 0), unreal.Rotator(roll=0, pitch=0, yaw=172), 700.0),
+    ("/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2", unreal.Vector(1400, 450, 0), unreal.Rotator(roll=0, pitch=0, yaw=185), 720.0),
+    ("/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq", unreal.Vector(3400, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=180), 1200.0),
+    ("/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower", unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 520.0),
+    ("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent", unreal.Vector(-400, -1500, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 620.0),
+    ("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag", unreal.Vector(-450, 260, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 380.0),
+    ("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag", unreal.Vector(450, -260, 0), unreal.Rotator(roll=0, pitch=0, yaw=180), 380.0),
+    ("/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli", unreal.Vector(-400, 1100, 0), unreal.Rotator(roll=0, pitch=0, yaw=-20), 780.0),
+    ("/Game/ImportedFromBrowser/Models/jet/StaticMeshes/jet", unreal.Vector(700, -1100, 0), unreal.Rotator(roll=0, pitch=0, yaw=155), 920.0),
+    ("/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1", unreal.Vector(-800, 2100, 0), unreal.Rotator(roll=0, pitch=0, yaw=0), 650.0),
+    ("/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2", unreal.Vector(800, -2100, 0), unreal.Rotator(roll=0, pitch=0, yaw=45), 650.0),
 ]
 for mp, loc, rot, dim in diorama:
     act = spawn_static(mp, loc, rot, dim)
@@ -191,28 +215,31 @@ for mp, loc, rot, dim in diorama:
         if "jet" in mp: act.set_actor_location(unreal.Vector(loc.x, loc.y, 880.0), False, False)
         temp_actors.append(act)
 
-# Capture 8 labeled angles via SceneCapture2D + TextureRenderTarget2D
+# Capture 8 labeled CoH3 angles using LookAt rotation helper (guaranteed pitch-down toward target!)
 rt = unreal.RenderingLibrary.create_render_target2d(world, 640, 360, unreal.TextureRenderTargetFormat.RTF_RGBA8)
-cap_actor = actor_sub.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 2500), unreal.Rotator(-42, 0, 0))
+cap_actor = actor_sub.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 2500), unreal.Rotator(roll=0, pitch=-42, yaw=0))
 cap_comp = cap_actor.capture_component2d
-cap_comp.texture_target = rt
-cap_comp.capture_source = unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
-cap_comp.b_capture_every_frame = False
-cap_comp.b_capture_on_movement = False
+cap_comp.set_editor_property("texture_target", rt)
+cap_comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
+try: cap_comp.set_editor_property("capture_every_frame", False)
+except Exception: pass
+try: cap_comp.set_editor_property("capture_on_movement", False)
+except Exception: pass
 
 shots = [
-    ("01_tactical_overview", unreal.Vector(0, -4200, 3200), unreal.Rotator(-38, 90, 0)),
-    ("02_west_base_hq", unreal.Vector(-4800, -2200, 1800), unreal.Rotator(-34, 42, 0)),
-    ("03_east_base_armor", unreal.Vector(3400, -2400, 1700), unreal.Rotator(-34, 128, 0)),
-    ("04_center_oil_sandbags", unreal.Vector(0, -1600, 950), unreal.Rotator(-30, 90, 0)),
-    ("05_t62_closeup", unreal.Vector(-2100, -950, 520), unreal.Rotator(-24, 30, 0)),
-    ("06_abrams_leo2_closeup", unreal.Vector(2400, -800, 540), unreal.Rotator(-24, 148, 0)),
-    ("07_air_support_heli_jet", unreal.Vector(-1800, 2400, 1650), unreal.Rotator(-28, -52, 0)),
-    ("08_high_strategic", unreal.Vector(0, -6800, 5800), unreal.Rotator(-46, 90, 0)),
+    ("01_tactical_overview",    unreal.Vector(0, -4400, 2800),     unreal.Vector(0, 0, 0)),
+    ("02_west_base_hq",         unreal.Vector(-4600, -2200, 1650), unreal.Vector(-2800, 200, 120)),
+    ("03_east_base_armor",      unreal.Vector(3600, -2200, 1550),  unreal.Vector(1900, 100, 100)),
+    ("04_center_oil_sandbags",  unreal.Vector(0, -1650, 880),      unreal.Vector(0, 0, 120)),
+    ("05_t62_closeup",          unreal.Vector(-1850, -900, 480),   unreal.Vector(-1100, -100, 120)),
+    ("06_abrams_leo2_closeup",  unreal.Vector(2200, -850, 480),    unreal.Vector(1350, 80, 120)),
+    ("07_air_support_heli_jet", unreal.Vector(-1600, 2600, 1550),  unreal.Vector(100, 100, 520)),
+    ("08_high_strategic",       unreal.Vector(0, -6800, 5200),     unreal.Vector(0, 0, 0)),
 ]
 
 captured = []
-for name, loc, rot in shots:
+for name, loc, target in shots:
+    rot = unreal.MathLibrary.find_look_at_rotation(loc, target)
     cap_actor.set_actor_location_and_rotation(loc, rot, False, False)
     cap_comp.capture_scene()
     unreal.RenderingLibrary.export_render_target(world, rt, SHOT_DIR, f"{name}.png")

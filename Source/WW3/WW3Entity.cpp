@@ -183,11 +183,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const float UniformScale = TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz);
         const float BottomZ = (B.Origin.Z - B.BoxExtent.Z) * UniformScale;
 
+        // Auto-align glTF vehicles/aircraft/ships whose long axis imported along Y to UE +X forward
+        const bool bAlignYaw90 = (Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Aircraft || Def.Category == EWW3Category::Naval)
+                              && (Size.Y > Size.X * 1.20f);
+        const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
+        const FVector LocalOffset = MeshRot.RotateVector(FVector(-B.Origin.X * UniformScale, -B.Origin.Y * UniformScale, 0.f));
+
         Body->SetStaticMesh(Custom);
-        // Do NOT overwrite GLB PBR materials! Leave original materials intact for CoH3 hyper-realism.
-        Body->SetRelativeLocation(FVector(-B.Origin.X * UniformScale, -B.Origin.Y * UniformScale, -BottomZ));
+        // Preserve imported GLB PBR materials for CoH3 hyper-realism!
+        Body->SetRelativeLocation(FVector(LocalOffset.X, LocalOffset.Y, -BottomZ));
         Body->SetRelativeScale3D(FVector(UniformScale));
-        Body->SetRelativeRotation(FRotator::ZeroRotator);
+        Body->SetRelativeRotation(MeshRot);
         Body->SetVisibility(true);
 
         // Hide primitive placeholders when real 3D mesh is present

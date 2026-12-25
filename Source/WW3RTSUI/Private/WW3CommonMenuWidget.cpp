@@ -303,8 +303,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
 
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
 
-    return SNew(SInvalidationPanel)
-    [
+    TSharedRef<SWidget> Root =
         SNew(SOverlay)
         // Subtle edge-to-edge vignette dim so menu typography stays razor-sharp at 1080p-4K
         + SOverlay::Slot()
@@ -315,14 +314,14 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(WW3MenuStyle::BackdropDim)
         ]
-        // Single-root clean vertical hub anchored cleanly on left (Main Menu) or center-left (Pause Menu)
+        // Single-root clean vertical hub anchored cleanly on left
         + SOverlay::Slot()
         .HAlign(HAlign_Left)
         .VAlign(VAlign_Fill)
         .Padding(FMargin(48.f, 40.f, 48.f, 40.f))
         [
             SNew(SBox)
-            .WidthOverride(540.f)
+            .WidthOverride(520.f)
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
@@ -338,8 +337,11 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     ]
                 ]
             ]
-        ]
-    ];
+        ];
+
+    // Populate initial screen immediately now that DynamicPanelBox is constructed!
+    RebuildCurrentScreenSlate();
+    return Root;
 }
 
 TSharedRef<SWidget> UWW3CommonMenuWidget::MakeSectionHeader(const FString& Title, const FString& Subtitle)

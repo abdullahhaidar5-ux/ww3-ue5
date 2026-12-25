@@ -1,9 +1,9 @@
 {
   "schema": "ww3_ue58_migration_manifest/1",
-  "updated_at": "2026-12-25T17:12:53.063182+00:00",
+  "updated_at": "2026-12-25T17:28:32.524082+00:00",
   "engine": "UE 5.8",
   "project": "C:/WW3_Build/WW3.uproject",
-  "current_phase": "Phase 2 Complete \u2014 82/82 Models + 7 Poly Haven Photogrammetry Assets CERTIFIED (2-Pass Audit)",
+  "current_phase": "Phase 4 Complete \u2014 Win64 Shipping Packaged, Boot-to-Main-Menu Verified & 89/89 Assets Certified",
   "migration_percent": 100,
   "modules": {
     "WW3RTSCore": {
@@ -7087,8 +7087,8 @@
     "team0_alive": 500,
     "team1_alive": 500,
     "ticks": 120,
-    "avg_tick_ms": 0.8628,
-    "max_tick_ms": 1.618,
+    "avg_tick_ms": 0.8713,
+    "max_tick_ms": 1.2262,
     "checksum_a": "11444892401474335445",
     "checksum_b": "11444892401474335445",
     "deterministic_match": true,
@@ -7284,5 +7284,27 @@
       "pass2_status": "CERTIFIED",
       "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     }
-  ]
+  ],
+  "packaged_smoke_test": {
+    "exe_path": "C:\\WW3_Build\\Packaged\\Windows\\WW3.exe",
+    "exe_size_bytes": 215040,
+    "crashed_early": false,
+    "still_running_after_boot": true,
+    "boot_verify_file": "C:\\Users\\abdul\\AppData\\Local\\WW3\\Saved\\Logs\\WW3_BootVerify.txt",
+    "boot_to_main_menu_pass": true,
+    "boot_verify_content": "WW3_BOOT_TO_MAIN_MENU=PASS\nMap=L_MainMenu\nGameMode=AWW3MainMenuGameMode\nPlayerController=AWW3MainMenuPlayerController\nCommonUI=UWW3CommonMenuWidget\nScreen=TopLevel\nCursorVisible=1\nFactions=23\nMaps=53\nMenuParity=PASS (MENU_PARITY: 15/15 exact browser labels verified (Campaign/Conquest excluded))",
+    "window_title": "WW3  ",
+    "live_screenshot": "C:\\WW3_Build\\_Staging\\Logs\\phase4_mainmenu_live.png",
+    "crash_dirs_found": 0,
+    "overall_pass": true
+  },
+  "boot_to_main_menu": {
+    "default_map": "/Game/Maps/L_MainMenu",
+    "game_mode": "/Script/WW3.WW3MainMenuGameMode",
+    "player_controller": "/Script/WW3.WW3MainMenuPlayerController",
+    "game_instance": "/Script/WW3.WW3GameInstance",
+    "common_ui_root": "UWW3CommonMenuWidget",
+    "verified": true
+  },
+  "desktop_shortcut": "C:/Users/abdul/Desktop/WW3.lnk"
 }

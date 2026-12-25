@@ -9,6 +9,8 @@ class AWW3GameMode;
 class AWW3CameraPawn;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UInputMappingContext;
+class UInputAction;
 
 UENUM(BlueprintType)
 enum class EWW3CommandMode : uint8
@@ -115,6 +117,21 @@ private:
     UPROPERTY() TObjectPtr<AActor> GhostActor;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> GhostMesh;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GhostMID;
+
+    // UE 5.8 Enhanced Input programmatic mapping context & actions (1:1 browser controls)
+    UPROPERTY(Transient) TObjectPtr<UInputMappingContext> RTSInputContext;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_ZoomIn;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_ZoomOut;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_ResetNorth;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_JumpHQ;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_Stop;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_DigIn;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_LeaderAbility;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_GeneralPower;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_SupplyOverlay;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_Superweapon;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> IA_PauseMenu;
+    void InitEnhancedInputMappings();
 
     AWW3GameMode* GetWW3GM() const;
     AWW3CameraPawn* GetCamPawn() const;

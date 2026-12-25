@@ -1,0 +1,199 @@
+#include "WW3MainMenuPlayerController.h"
+#include "WW3MainMenuGameMode.h"
+#include "WW3GameInstance.h"
+#include "WW3.h"
+#include "WW3FX.h"
+#include "WW3CommonMenuWidget.h"
+#include "WW3AudioSubsystem.h"
+#include "Engine/World.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+AWW3MainMenuPlayerController::AWW3MainMenuPlayerController()
+{
+    bShowMouseCursor = true;
+    DefaultMouseCursor = EMouseCursor::Default;
+    bEnableClickEvents = true;
+    bEnableMouseOverEvents = true;
+    PrimaryActorTick.bCanEverTick = true;
+}
+
+void AWW3MainMenuPlayerController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    if (InputComponent)
+    {
+        InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3MainMenuPlayerController::HandleEscapePressed);
+    }
+}
+
+void AWW3MainMenuPlayerController::BeginPlay()
+{
+    Super::BeginPlay();
+
+    ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
+
+    // Allow automated 500v500 stress test / playtest CLI flags to transition cleanly into WW3_Main
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")) || FParse::Param(FCommandLine::Get(), TEXT("WW3Playtest")))
+    {
+        UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
+        return;
+    }
+
+    if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
+    {
+        Cam->SetActorLocation(FVector(0.f, 0.f, 0.f));
+        if (Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = 2400.f;
+            Cam->Arm->SetRelativeRotation(FRotator(-24.f, 0.f, 0.f));
+        }
+        SetViewTarget(Cam);
+    }
+
+    UWorld* W = GetWorld();
+    AWW3MainMenuGameMode* GM = W ? W->GetAuthGameMode<AWW3MainMenuGameMode>() : nullptr;
+    UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance());
+
+    MainMenuWidget = CreateWidget<UWW3CommonMenuWidget>(this, UWW3CommonMenuWidget::StaticClass());
+    if (MainMenuWidget)
+    {
+        TArray<FName> Keys = GM ? GM->FactionKeys : TArray<FName>{ TEXT("IR"), TEXT("US") };
+        TArray<FString> Names = GM ? GM->FactionDisplayNames : TArray<FString>{ TEXT("[IR] Iran"), TEXT("[US] United States") };
+        TArray<FString> Maps = GM ? GM->MapNames : TArray<FString>{ TEXT("Straits of Thunder") };
+
+        const FName DefaultP = GI ? GI->PendingMatch.PlayerFaction : FName(TEXT("IR"));
+        const FName DefaultE = GI ? GI->PendingMatch.EnemyFaction : FName(TEXT("US"));
+        const int32 DefaultMap = GI ? GI->PendingMatch.MapIndex : 0;
+
+        MainMenuWidget->SetPauseMenuMode(false);
+        MainMenuWidget->ConfigureMenuData(Keys, Names, Maps, false, DefaultP, DefaultE, DefaultMap);
+
+        if (GI)
+        {
+            MainMenuWidget->SyncSettingsState(
+                GI->MasterVolume, GI->MusicVolume, GI->SFXVolume, GI->VoiceVolume,
+                GI->QualityPreset, GI->bShadowsEnabled, GI->bWeatherFxEnabled, GI->bVSyncEnabled,
+                GI->bEdgeScrollEnabled, GI->bConfineMouseToWindow, GI->bDeselectAfterOrder);
+        }
+
+        MainMenuWidget->OnLaunchMatch.BindLambda([this, GI, W](const FWW3MenuLaunchRequest& Req)
+        {
+            if (GI)
+            {
+                GI->PendingMatch.bConfigured = true;
+                GI->PendingMatch.ModeIndex = Req.ModeIndex;
+                GI->PendingMatch.PlayerFaction = Req.PlayerFaction;
+                GI->PendingMatch.EnemyFaction = Req.EnemyFaction;
+                GI->PendingMatch.MapIndex = Req.MapIndex;
+                GI->PendingMatch.Difficulty = Req.Difficulty;
+                GI->PendingMatch.ConditionIndex = Req.ConditionIndex;
+                GI->PendingMatch.SeasonIndex = Req.SeasonIndex;
+                GI->PendingMatch.PlayerCountMode = Req.PlayerCountMode;
+                GI->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
+                GI->PendingMatch.MissionIndex = Req.MissionIndex;
+                GI->PendingMatch.bFogOfWar = Req.bFogOfWar;
+            }
+            if (W)
+            {
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->PlayUISFX(TEXT("confirm"), 0.75f);
+                }
+            }
+            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LAUNCH_MATCH: Mode=%d Player=%s Enemy=%s Map=%d Mass=%d"),
+                Req.ModeIndex, *Req.PlayerFaction.ToString(), *Req.EnemyFaction.ToString(), Req.MapIndex, Req.MassUnitsPerSide);
+            UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
+        });
+
+        MainMenuWidget->OnAudioChanged.BindLambda([GI, W](float Master, float Music, float Sfx, float Voice)
+        {
+            if (GI)
+            {
+                GI->MasterVolume = Master;
+                GI->MusicVolume = Music;
+                GI->SFXVolume = Sfx;
+                GI->VoiceVolume = Voice;
+            }
+            if (W)
+            {
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->MasterVolume = Master;
+                    Aud->MusicVolume = Music;
+                    Aud->SFXVolume = Sfx;
+                    Aud->VOVolume = Voice;
+                    Aud->ApplyMixVolumes();
+                }
+            }
+        });
+
+        MainMenuWidget->OnGraphicsChanged.BindLambda([GI](int32 Quality, bool bShadows, bool bWeather, bool bVSync)
+        {
+            if (GI)
+            {
+                GI->ApplyGraphicsSettings(Quality, bShadows, bWeather, bVSync);
+            }
+        });
+
+        MainMenuWidget->AddToViewport(50);
+        MainMenuWidget->SetVisibility(ESlateVisibility::Visible);
+        MainMenuWidget->ActivateWidget();
+
+        // UI-focused input mode with visible mouse cursor (Esc & clicks work reliably without trapping input)
+        FInputModeGameAndUI InputMode;
+        InputMode.SetWidgetToFocus(MainMenuWidget->TakeWidget());
+        InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        InputMode.SetHideCursorDuringCapture(false);
+        SetInputMode(InputMode);
+        SetShowMouseCursor(true);
+
+        FString ParityReport;
+        const bool bParity = MainMenuWidget->VerifyBrowserMenuParity(ParityReport);
+        const FString BootReport = FString::Printf(
+            TEXT("WW3_BOOT_TO_MAIN_MENU=PASS\nMap=%s\nGameMode=AWW3MainMenuGameMode\nPlayerController=AWW3MainMenuPlayerController\nCommonUI=UWW3CommonMenuWidget\nScreen=TopLevel\nCursorVisible=%d\nFactions=%d\nMaps=%d\nMenuParity=%s (%s)\n"),
+            *W->GetMapName(),
+            bShowMouseCursor ? 1 : 0,
+            Keys.Num(),
+            Maps.Num(),
+            bParity ? TEXT("PASS") : TEXT("WARN"),
+            *ParityReport);
+        FFileHelper::SaveStringToFile(BootReport, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_BootVerify.txt")));
+        UE_LOG(LogTemp, Display, TEXT("WW3_MAIN_MENU_ACTIVE: CommonUI=UWW3CommonMenuWidget Screen=TopLevel Cursor=Visible Parity=%s (%s)"),
+            bParity ? TEXT("PASS") : TEXT("WARN"), *ParityReport);
+    }
+}
+
+void AWW3MainMenuPlayerController::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->TickAudio(DeltaSeconds, true, 0, false);
+        }
+    }
+
+    // Gentle war-room diorama camera orbit over L_MainMenu backdrop (non-combat showcase)
+    if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
+    {
+        DioramaOrbitDeg = FMath::Fmod(DioramaOrbitDeg + DeltaSeconds * 3.8f, 360.f);
+        const float Rad = FMath::DegreesToRadians(DioramaOrbitDeg);
+        Cam->SetActorLocation(FVector(FMath::Cos(Rad) * 650.f + 420.f, FMath::Sin(Rad) * 420.f, 80.f));
+        Cam->SetActorRotation(FRotator(0.f, DioramaOrbitDeg + 25.f, 0.f));
+    }
+}
+
+void AWW3MainMenuPlayerController::HandleEscapePressed()
+{
+    if (MainMenuWidget)
+    {
+        MainMenuWidget->HandleBackOrEscape();
+    }
+}

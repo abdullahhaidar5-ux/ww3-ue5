@@ -1,0 +1,198 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "MassEntityTypes.h"
+#include "WW3CoreTypes.h"
+#include "WW3MassFragments.generated.h"
+
+/** Deterministic 64-bit fixed-point 2D coordinate (millimeters: 1 UU = 10 mm).
+ *  Guarantees bit-identical movement & distances across all clients for 8-player lockstep. */
+USTRUCT(BlueprintType)
+struct WW3RTSCORE_API FWW3FixedVec2
+{
+    GENERATED_BODY()
+
+    static constexpr int64 MmPerUU = 10;
+
+    UPROPERTY() int64 Xmm = 0;
+    UPROPERTY() int64 Ymm = 0;
+
+    FWW3FixedVec2() = default;
+    FWW3FixedVec2(int64 InXmm, int64 InYmm) : Xmm(InXmm), Ymm(InYmm) {}
+
+    static FWW3FixedVec2 FromWorld(const FVector& WorldPos)
+    {
+        return FWW3FixedVec2(
+            FMath::RoundToInt64(static_cast<double>(WorldPos.X) * static_cast<double>(MmPerUU)),
+            FMath::RoundToInt64(static_cast<double>(WorldPos.Y) * static_cast<double>(MmPerUU))
+        );
+    }
+
+    FVector ToWorld(float Z = 0.f) const
+    {
+        return FVector(
+            static_cast<float>(Xmm) / static_cast<float>(MmPerUU),
+            static_cast<float>(Ymm) / static_cast<float>(MmPerUU),
+            Z
+        );
+    }
+
+    int64 DistSqMm(const FWW3FixedVec2& Other) const
+    {
+        const int64 Dx = Xmm - Other.Xmm;
+        const int64 Dy = Ymm - Other.Ymm;
+        return Dx * Dx + Dy * Dy;
+    }
+
+    /** Deterministic integer square root (floor) for exact lockstep distance calculations. */
+    static int64 ISqrt64(int64 Value)
+    {
+        if (Value <= 0) return 0;
+        uint64 N = static_cast<uint64>(Value);
+        uint64 X = N;
+        uint64 Y = (X + 1ULL) >> 1;
+        while (Y < X)
+        {
+            X = Y;
+            Y = (X + N / X) >> 1;
+        }
+        return static_cast<int64>(X);
+    }
+};
+
+/** Unit class categories driving tiered 3D meshes, directional armor, and weapon matchups. */
+UENUM(BlueprintType)
+enum class EWW3MassUnitClass : uint8
+{
+    Infantry     = 0,
+    LightVehicle = 1,
+    HeavyArmor   = 2,
+    Artillery    = 3,
+    Aircraft     = 4
+};
+
+/** Tactical order issued to a Mass combat unit. */
+UENUM(BlueprintType)
+enum class EWW3MassOrderType : uint8
+{
+    Idle         = 0,
+    Move         = 1,
+    AttackMove   = 2,
+    AttackTarget = 3,
+    Guard        = 4,
+    Dugout       = 5,
+    Retreat      = 6
+};
+
+/** Tag identifying all active WW3 Mass combat units. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3UnitTag : public FMassTag
+{
+    GENERATED_BODY()
+};
+
+/** Identity, archetype, and tiered 3D LOD metadata. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3UnitIdentityFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    uint32 DeterministicId = 0;
+    FName FactionKey = NAME_None;
+    FName UnitKey = NAME_None;
+    EWW3MassUnitClass UnitClass = EWW3MassUnitClass::Infantry;
+    uint8 MeshArchetypeIdx = 0;
+    uint8 CurrentLOD = 2; // 0 = Close Skeletal/Articulated, 1 = Mid VAT Static, 2 = Far ISM
+};
+
+/** Deterministic spatial transform, heading, turret yaw, and kinematic velocity. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3TransformFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    FWW3FixedVec2 FixedPos;
+    FVector WorldPos = FVector::ZeroVector;
+    FVector2D Velocity = FVector2D::ZeroVector;
+    float YawDeg = 0.f;
+    float TurretYawDeg = 0.f;
+    float RadiusUU = 55.f;
+    float MoveSpeedUU = 450.f;
+    float VisualScale = 1.f;
+    float AnimPhase = 0.f;
+};
+
+/** Health and directional armor (Front / Side / Rear) for CoH3 / Modern Warfare realism. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3HealthFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    float HP = 150.f;
+    float MaxHP = 150.f;
+    float FrontArmorMult = 1.0f;  // < 45 deg impact arc
+    float SideArmorMult  = 1.50f; // 45..135 deg flanking arc
+    float RearArmorMult  = 2.25f; // > 135 deg rear penetration arc
+    uint8 ArmorClass = 0;         // 0=Inf, 1=Light, 2=Heavy, 3=Air
+    uint8 bAlive = 1;
+};
+
+/** Combat stats, staggered targeting cadence, ammo supply, and ballistic fire state. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3CombatFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    float Damage = 18.f;
+    float RangeUU = 1900.f;
+    float FireCooldownSec = 0.9f;
+    float CooldownRemaining = 0.f;
+    float SplashRadiusUU = 0.f;
+    int32 Ammo = 12;
+    int32 MaxAmmo = 12;
+    uint8 WeaponClass = 0; // 0=Rifle/MG, 1=Autocannon, 2=AT/Tank, 3=Artillery/Rocket, 4=AA
+    uint32 TargetDeterministicId = 0;
+    uint32 NextTargetScanTick = 0;
+    float MuzzleFlashTimer = 0.f;
+};
+
+/** Faction ownership, morale doctrine, supply connectivity, and player selection flags. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3FactionFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    int32 TeamId = 0;
+    EWW3MoraleDoctrine MoraleDoctrine = EWW3MoraleDoctrine::Professional;
+    uint8 bInSupplyArea = 1;
+    uint8 bSelected = 0;
+    uint8 bInDugout = 0;
+    uint8 CoverLevel = 0; // EWW3CoverLevel
+};
+
+/** Morale, suppression, veterancy, and Zealous fervor state (Zealous NEVER routs). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3MoraleFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    float Morale01 = 1.0f;
+    float Suppression01 = 0.0f;
+    float FervorDamageBonus = 0.0f;
+    uint8 bRouting = 0;
+    uint8 VeterancyRank = 0;
+    uint16 Kills = 0;
+};
+
+/** Active player or AI tactical order. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3OrderFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    EWW3MassOrderType OrderType = EWW3MassOrderType::Idle;
+    FWW3FixedVec2 GoalFixedPos;
+    FVector GoalWorldPos = FVector::ZeroVector;
+    uint32 TargetDeterministicId = 0;
+    uint8 bGoalReached = 1;
+};

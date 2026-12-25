@@ -1,11 +1,16 @@
 #include "WW3HUD.h"
 #include "WW3GameMode.h"
+#include "WW3GameInstance.h"
 #include "WW3PlayerController.h"
 #include "WW3Entity.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
 #include "WW3AudioSubsystem.h"
+#include "WW3MassBattleSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
+#include "WW3CommonMenuWidget.h"
+#include "Blueprint/UserWidget.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -26,9 +31,15 @@ void AWW3HUD::DrawHUD()
     AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
 
-    if (GM && GM->bInMainMenu)
+    const bool bWantMenu = (GM && GM->bInMainMenu);
+    SyncCommonMenuVisibility(bWantMenu);
+    if (bWantMenu)
     {
-        DrawMainMenuOverlay();
+        // CommonUI overlay handles 1:1 browser menu tree over the live 3D battlefield diorama
+        if (!CommonMenuWidget)
+        {
+            DrawMainMenuOverlay();
+        }
         return;
     }
 
@@ -45,6 +56,146 @@ void AWW3HUD::DrawHUD()
     if (GM && GM->WinnerTeam >= 0)
     {
         DrawVictoryOverlay();
+    }
+}
+
+void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!W || !GM || !PC) return;
+
+    if (bShouldShow && !CommonMenuWidget)
+    {
+        CommonMenuWidget = CreateWidget<UWW3CommonMenuWidget>(PC, UWW3CommonMenuWidget::StaticClass());
+        if (CommonMenuWidget)
+        {
+            UWW3GameInstance* GI = Cast<UWW3GameInstance>(W->GetGameInstance());
+            CommonMenuWidget->SetPauseMenuMode(true);
+            CommonMenuWidget->OnResumeGame.BindLambda([GM, PC]()
+            {
+                GM->bInMainMenu = false;
+                FInputModeGameAndUI Mode;
+                Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+                Mode.SetHideCursorDuringCapture(false);
+                PC->SetInputMode(Mode);
+                PC->SetShowMouseCursor(true);
+            });
+            CommonMenuWidget->OnRestartMatch.BindLambda([GM, PC, W]()
+            {
+                GM->bInMainMenu = false;
+                GM->RestartMatch(GM->MatchMode, GM->PlayerFaction, GM->EnemyFaction, GM->SelectedMapIndex);
+                PC->JumpCameraToHQ();
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->PlayUISFX(TEXT("confirm"), 0.72f);
+                }
+            });
+            CommonMenuWidget->OnReturnToMainMenu.BindLambda([GM, GI, W]()
+            {
+                GM->bInMainMenu = false;
+                if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+                {
+                    MassSys->ClearAllUnits();
+                }
+                if (GI)
+                {
+                    GI->ResetMatchConfig();
+                }
+                UE_LOG(LogTemp, Display, TEXT("WW3_RETURN_TO_MAIN_MENU: Cleanly returning to /Game/Maps/L_MainMenu"));
+                UGameplayStatics::OpenLevel(W, TEXT("/Game/Maps/L_MainMenu"));
+            });
+            CommonMenuWidget->OnLaunchMatch.BindLambda([GM, PC, W](const FWW3MenuLaunchRequest& Req)
+            {
+                GM->bInMainMenu = false;
+                GM->AIDifficulty = FMath::Clamp(Req.Difficulty, 0, 3);
+                GM->SelectedConditionIndex = Req.ConditionIndex;
+                GM->SelectedSeasonIndex = Req.SeasonIndex;
+                GM->SelectedPlayerCountMode = Req.PlayerCountMode;
+                GM->bFogOfWarEnabled = Req.bFogOfWar;
+                GM->MassUnitsPerSide = Req.MassUnitsPerSide;
+                EWW3MatchMode Mode = EWW3MatchMode::Battle;
+                if (Req.ModeIndex == 1) Mode = EWW3MatchMode::TestRange;
+                else if (Req.ModeIndex == 2) Mode = EWW3MatchMode::Mission;
+                else if (Req.ModeIndex == 3) Mode = EWW3MatchMode::Tutorial;
+                GM->RestartMatch(Mode, Req.PlayerFaction, Req.EnemyFaction, Req.MapIndex);
+                PC->JumpCameraToHQ();
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->PlayUISFX(TEXT("confirm"), 0.72f);
+                }
+            });
+            CommonMenuWidget->OnAudioChanged.BindLambda([GI, W](float Master, float Music, float Sfx, float Voice)
+            {
+                if (GI)
+                {
+                    GI->MasterVolume = Master;
+                    GI->MusicVolume = Music;
+                    GI->SFXVolume = Sfx;
+                    GI->VoiceVolume = Voice;
+                }
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->MasterVolume = Master;
+                    Aud->MusicVolume = Music;
+                    Aud->SFXVolume = Sfx;
+                    Aud->VOVolume = Voice;
+                    Aud->ApplyMixVolumes();
+                }
+            });
+            CommonMenuWidget->OnGraphicsChanged.BindLambda([GI](int32 Quality, bool bShadows, bool bWeather, bool bVSync)
+            {
+                if (GI)
+                {
+                    GI->ApplyGraphicsSettings(Quality, bShadows, bWeather, bVSync);
+                }
+            });
+            CommonMenuWidget->AddToViewport(50);
+        }
+    }
+
+    if (CommonMenuWidget && bShouldShow != bCommonMenuVisible)
+    {
+        bCommonMenuVisible = bShouldShow;
+        if (bShouldShow)
+        {
+            TArray<FString> FacNames;
+            for (const FName& FK : GM->FactionOrder)
+            {
+                const FWW3FactionDef* FD = GM->GetFaction(FK);
+                FacNames.Add(FD ? FString::Printf(TEXT("[%s] %s"), *FK.ToString(), *FD->Name) : FK.ToString());
+            }
+            TArray<FString> MapTitles;
+            for (const FWW3MapDef& MD : GM->Maps) MapTitles.Add(MD.Name);
+            CommonMenuWidget->SetPauseMenuMode(true);
+            CommonMenuWidget->ConfigureMenuData(GM->FactionOrder, FacNames, MapTitles, true, GM->PlayerFaction, GM->EnemyFaction, GM->SelectedMapIndex);
+            if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(W->GetGameInstance()))
+            {
+                CommonMenuWidget->SyncSettingsState(
+                    GI->MasterVolume, GI->MusicVolume, GI->SFXVolume, GI->VoiceVolume,
+                    GI->QualityPreset, GI->bShadowsEnabled, GI->bWeatherFxEnabled, GI->bVSyncEnabled,
+                    GI->bEdgeScrollEnabled, GI->bConfineMouseToWindow, GI->bDeselectAfterOrder);
+            }
+            CommonMenuWidget->SetVisibility(ESlateVisibility::Visible);
+            CommonMenuWidget->ActivateWidget();
+            FInputModeGameAndUI Mode;
+            Mode.SetWidgetToFocus(CommonMenuWidget->TakeWidget());
+            Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            Mode.SetHideCursorDuringCapture(false);
+            PC->SetInputMode(Mode);
+            PC->SetShowMouseCursor(true);
+        }
+        else
+        {
+            CommonMenuWidget->DeactivateWidget();
+            CommonMenuWidget->SetVisibility(ESlateVisibility::Collapsed);
+            FInputModeGameAndUI Mode;
+            Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            Mode.SetHideCursorDuringCapture(false);
+            PC->SetInputMode(Mode);
+            PC->SetShowMouseCursor(true);
+        }
     }
 }
 
@@ -94,6 +245,19 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
                 else if (!Why.IsEmpty()) PC->ShowNotice(Why, 2.f);
             }
             else if (R.Action == TEXT("MenuToggle"))  { GM->bInMainMenu = !GM->bInMainMenu; MenuSubPage = 0; }
+            else if (R.Action == TEXT("ReturnToMainMenu"))
+            {
+                GM->bInMainMenu = false;
+                if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+                {
+                    MassSys->ClearAllUnits();
+                }
+                if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(W->GetGameInstance()))
+                {
+                    GI->ResetMatchConfig();
+                }
+                UGameplayStatics::OpenLevel(W, TEXT("/Game/Maps/L_MainMenu"));
+            }
             else if (R.Action == TEXT("MenuResume"))  { GM->bInMainMenu = false; PC->JumpCameraToHQ(); }
             else if (R.Action == TEXT("MenuSetup"))   { MenuSubPage = 1; }
             else if (R.Action == TEXT("MenuSettings")){ MenuSubPage = 2; }
@@ -454,6 +618,24 @@ void AWW3HUD::DrawTacticalMinimap()
         B.bHero = E->Def.bLeader;
         B.SizePx = (E->Def.Category == EWW3Category::Vehicle) ? 4.2f : 3.0f;
         Blips.Add(B);
+    }
+
+    if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+    {
+        TArray<UWW3MassBattleSubsystem::FUnitSummary> MassSnap;
+        MassSys->GatherRenderSnapshots(MassSnap);
+        Blips.Reserve(Blips.Num() + MassSnap.Num());
+        for (const auto& U : MassSnap)
+        {
+            if (U.TeamId != PC->PlayerTeam && FoW && !FoW->IsLocationVisible(U.WorldPos)) continue;
+            FWW3MinimapBlip B;
+            B.WorldLoc = U.WorldPos;
+            B.Color = (U.TeamId == PC->PlayerTeam) ? FLinearColor(0.26f, 0.96f, 0.48f) : FLinearColor(0.96f, 0.28f, 0.22f);
+            B.bBuilding = false;
+            B.bHero = false;
+            B.SizePx = (U.UnitClass == EWW3MassUnitClass::HeavyArmor) ? 3.5f : 2.2f;
+            Blips.Add(B);
+        }
     }
 
     TArray<FWW3MinimapPing> Pings;
@@ -869,8 +1051,8 @@ void AWW3HUD::DrawVictoryOverlay()
 
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REMATCH"), TEXT("Redeploy instantly"), BX + 32.f, BY + 142.f, 214.f, 44.f, MousePos, true, true, FLinearColor(0.24f, 0.92f, 0.44f));
     RegisterClickRect(BX + 32.f, BY + 142.f, 214.f, 44.f, TEXT("StartBattle"));
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("WAR ROOM"), TEXT("Change Nation & Map"), BX + BW - 246.f, BY + 142.f, 214.f, 44.f, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.26f));
-    RegisterClickRect(BX + BW - 246.f, BY + 142.f, 214.f, 44.f, TEXT("MenuToggle"));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MAIN MENU"), TEXT("Return to L_MainMenu"), BX + BW - 246.f, BY + 142.f, 214.f, 44.f, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.26f));
+    RegisterClickRect(BX + BW - 246.f, BY + 142.f, 214.f, 44.f, TEXT("ReturnToMainMenu"));
 }
 
 void AWW3HUD::DrawMainMenuOverlay()

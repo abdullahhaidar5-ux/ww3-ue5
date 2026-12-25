@@ -4,6 +4,7 @@
 #include "WW3Entity.h"
 #include "WW3FX.h"
 #include "WW3HUD.h"
+#include "WW3CommonMenuWidget.h"
 #include "WW3AISubsystem.h"
 #include "WW3AudioSubsystem.h"
 #include "Engine/World.h"
@@ -18,6 +19,11 @@
 #include "Misc/Paths.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "WW3TerritorySubsystem.h"
+#include "WW3MassBattleSubsystem.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputAction.h"
 
 AWW3PlayerController::AWW3PlayerController()
 {
@@ -48,6 +54,7 @@ FVector AWW3PlayerController::GetCameraFocusWorld() const
 void AWW3PlayerController::BeginPlay()
 {
     Super::BeginPlay();
+    InitEnhancedInputMappings();
     FInputModeGameAndUI Mode;
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     Mode.SetHideCursorDuringCapture(false);
@@ -95,30 +102,66 @@ void AWW3PlayerController::BeginPlay()
     }
 }
 
+void AWW3PlayerController::InitEnhancedInputMappings()
+{
+    ULocalPlayer* LP = GetLocalPlayer();
+    if (!LP) return;
+    UEnhancedInputLocalPlayerSubsystem* InputSys = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+    if (!InputSys) return;
+
+    if (!RTSInputContext)
+    {
+        RTSInputContext = NewObject<UInputMappingContext>(this, TEXT("IMC_WW3_RTS"));
+        auto MakeKeyAction = [&](TObjectPtr<UInputAction>& OutAction, const TCHAR* Name, const FKey& Key)
+        {
+            OutAction = NewObject<UInputAction>(this, Name);
+            OutAction->ValueType = EInputActionValueType::Boolean;
+            RTSInputContext->MapKey(OutAction, Key);
+        };
+        MakeKeyAction(IA_ZoomIn,        TEXT("IA_WW3_ZoomIn"),        EKeys::MouseScrollUp);
+        MakeKeyAction(IA_ZoomOut,       TEXT("IA_WW3_ZoomOut"),       EKeys::MouseScrollDown);
+        MakeKeyAction(IA_ResetNorth,    TEXT("IA_WW3_ResetNorth"),    EKeys::Home);
+        MakeKeyAction(IA_JumpHQ,        TEXT("IA_WW3_JumpHQ"),        EKeys::H);
+        MakeKeyAction(IA_Stop,          TEXT("IA_WW3_Stop"),          EKeys::X);
+        MakeKeyAction(IA_DigIn,         TEXT("IA_WW3_DigIn"),         EKeys::I);
+        MakeKeyAction(IA_LeaderAbility, TEXT("IA_WW3_LeaderAbility"), EKeys::E);
+        MakeKeyAction(IA_GeneralPower,  TEXT("IA_WW3_GeneralPower"),  EKeys::G);
+        MakeKeyAction(IA_SupplyOverlay, TEXT("IA_WW3_SupplyOverlay"), EKeys::L);
+        MakeKeyAction(IA_Superweapon,   TEXT("IA_WW3_Superweapon"),   EKeys::U);
+        MakeKeyAction(IA_PauseMenu,     TEXT("IA_WW3_PauseMenu"),     EKeys::Escape);
+    }
+
+    InputSys->AddMappingContext(RTSInputContext, 0);
+
+    if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(InputComponent))
+    {
+        if (IA_ZoomIn)        EIC->BindAction(IA_ZoomIn,        ETriggerEvent::Started, this, &AWW3PlayerController::OnZoomIn);
+        if (IA_ZoomOut)       EIC->BindAction(IA_ZoomOut,       ETriggerEvent::Started, this, &AWW3PlayerController::OnZoomOut);
+        if (IA_ResetNorth)    EIC->BindAction(IA_ResetNorth,    ETriggerEvent::Started, this, &AWW3PlayerController::OnResetCameraYaw);
+        if (IA_JumpHQ)        EIC->BindAction(IA_JumpHQ,        ETriggerEvent::Started, this, &AWW3PlayerController::JumpCameraToHQ);
+        if (IA_Stop)          EIC->BindAction(IA_Stop,          ETriggerEvent::Started, this, &AWW3PlayerController::StopSelectedUnits);
+        if (IA_DigIn)         EIC->BindAction(IA_DigIn,         ETriggerEvent::Started, this, &AWW3PlayerController::OrderSelectedDigIn);
+        if (IA_LeaderAbility) EIC->BindAction(IA_LeaderAbility, ETriggerEvent::Started, this, &AWW3PlayerController::ActivateLeaderAbility);
+        if (IA_GeneralPower)  EIC->BindAction(IA_GeneralPower,  ETriggerEvent::Started, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
+        if (IA_SupplyOverlay) EIC->BindAction(IA_SupplyOverlay, ETriggerEvent::Started, this, &AWW3PlayerController::ToggleSupplyOverlay);
+        if (IA_Superweapon)   EIC->BindAction(IA_Superweapon,   ETriggerEvent::Started, this, &AWW3PlayerController::BeginSuperweaponTargeting);
+        if (IA_PauseMenu)     EIC->BindAction(IA_PauseMenu,     ETriggerEvent::Started, this, &AWW3PlayerController::ToggleMainMenu);
+    }
+}
+
 void AWW3PlayerController::SetupInputComponent()
 {
     Super::SetupInputComponent();
     if (!InputComponent) return;
 
-    InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
-    InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AWW3PlayerController::OnZoomOut);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AWW3PlayerController::OnLeftPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AWW3PlayerController::OnLeftReleased);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWW3PlayerController::OnRightPressed);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &AWW3PlayerController::OnRightReleased);
     InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Pressed, this, &AWW3PlayerController::OnMiddlePressed);
     InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Released, this, &AWW3PlayerController::OnMiddleReleased);
-    InputComponent->BindKey(EKeys::Home, IE_Pressed, this, &AWW3PlayerController::OnResetCameraYaw);
-    InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AWW3PlayerController::JumpCameraToHQ);
     InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AWW3PlayerController::JumpToLastAlert);
-    InputComponent->BindKey(EKeys::X, IE_Pressed, this, &AWW3PlayerController::StopSelectedUnits);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AWW3PlayerController::RetreatSelectedUnits);
-    InputComponent->BindKey(EKeys::I, IE_Pressed, this, &AWW3PlayerController::OrderSelectedDigIn);
-    InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AWW3PlayerController::ActivateLeaderAbility);
-    InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
-    InputComponent->BindKey(EKeys::L, IE_Pressed, this, &AWW3PlayerController::ToggleSupplyOverlay);
-    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3PlayerController::ToggleMainMenu);
-    InputComponent->BindKey(EKeys::U, IE_Pressed, this, &AWW3PlayerController::BeginSuperweaponTargeting);
     InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AWW3PlayerController::OnSlot1);
     InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AWW3PlayerController::OnSlot2);
     InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AWW3PlayerController::OnSlot3);
@@ -127,6 +170,22 @@ void AWW3PlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AWW3PlayerController::OnSlot6);
     InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &AWW3PlayerController::OnSlot7);
     InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &AWW3PlayerController::OnSlot8);
+
+    // Fallback bindings if EnhancedInputComponent is unavailable
+    if (!Cast<UEnhancedInputComponent>(InputComponent))
+    {
+        InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
+        InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AWW3PlayerController::OnZoomOut);
+        InputComponent->BindKey(EKeys::Home, IE_Pressed, this, &AWW3PlayerController::OnResetCameraYaw);
+        InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AWW3PlayerController::JumpCameraToHQ);
+        InputComponent->BindKey(EKeys::X, IE_Pressed, this, &AWW3PlayerController::StopSelectedUnits);
+        InputComponent->BindKey(EKeys::I, IE_Pressed, this, &AWW3PlayerController::OrderSelectedDigIn);
+        InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AWW3PlayerController::ActivateLeaderAbility);
+        InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
+        InputComponent->BindKey(EKeys::L, IE_Pressed, this, &AWW3PlayerController::ToggleSupplyOverlay);
+        InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3PlayerController::ToggleMainMenu);
+        InputComponent->BindKey(EKeys::U, IE_Pressed, this, &AWW3PlayerController::BeginSuperweaponTargeting);
+    }
 }
 
 void AWW3PlayerController::Tick(float Dt)
@@ -453,12 +512,20 @@ void AWW3PlayerController::OnRightReleased()
 void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd)
 {
     PruneSelection();
-    if (Selected.Num() == 0) return;
+    UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    const bool bHasMassSelection = MassSys && MassSys->GetSelectedCount() > 0;
+    if (Selected.Num() == 0 && !bHasMassSelection) return;
 
     AWW3GameMode* GM = GetWW3GM();
     UWorld* W = GetWorld();
     const bool bAttackTarget = HitEnt && HitEnt->IsAlive() && GM && GM->AreEnemies(PlayerTeam, HitEnt->Team);
     const bool bAttackMove = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::F);
+
+    if (bHasMassSelection)
+    {
+        const EWW3MassOrderType MassOrd = bAttackMove ? EWW3MassOrderType::AttackMove : EWW3MassOrderType::Move;
+        MassSys->IssueOrderToSelected(MassOrd, Pt, 0, bLineFormation, LineStart, LineEnd);
+    }
 
     LastOrderWorld = bAttackTarget ? HitEnt->GetActorLocation() : Pt;
     bLastOrderAttack = bAttackTarget || bAttackMove;
@@ -531,6 +598,10 @@ void AWW3PlayerController::ClearSelection()
         if (AWW3Entity* E = W.Get()) E->SetSelected(false);
     }
     Selected.Reset();
+    if (UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+    {
+        MassSys->ClearSelection();
+    }
 }
 
 void AWW3PlayerController::PruneSelection()
@@ -640,6 +711,10 @@ void AWW3PlayerController::ApplySelection()
     }
     const TArray<AWW3Entity*>& Picked = UnitsHit.Num() > 0 ? UnitsHit : BldsHit;
     for (AWW3Entity* E : Picked) { E->SetSelected(true); Selected.AddUnique(E); }
+    if (UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+    {
+        MassSys->SelectUnitsInScreenBox(this, FVector2D(MinX, MinY), FVector2D(MaxX, MaxY), PlayerTeam, bAdditive);
+    }
 }
 
 void AWW3PlayerController::BeginBuildPlacement(FName BuildingKey)
@@ -703,6 +778,14 @@ void AWW3PlayerController::OrderSelectedDigIn()
     {
         if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && E->OrderDigIn()) ++Dug;
     }
+    if (UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+    {
+        if (MassSys->GetSelectedCount() > 0)
+        {
+            MassSys->OrderSelectedDigIn();
+            Dug += MassSys->GetSelectedCount();
+        }
+    }
     if (Dug > 0) ShowNotice(FString::Printf(TEXT("%d squad(s) dug into fortified dugout"), Dug), 2.5f);
     else         ShowNotice(TEXT("Select infantry to Dig In [I]"), 2.f);
 }
@@ -722,7 +805,24 @@ void AWW3PlayerController::ToggleMainMenu()
     }
     if (AWW3GameMode* GM = GetWW3GM())
     {
-        GM->bInMainMenu = !GM->bInMainMenu;
+        if (GM->bInMainMenu)
+        {
+            if (AWW3HUD* H = Cast<AWW3HUD>(GetHUD()))
+            {
+                if (UWW3CommonMenuWidget* MenuW = H->GetCommonMenuWidget())
+                {
+                    if (MenuW->HandleBackOrEscape())
+                    {
+                        return;
+                    }
+                }
+            }
+            GM->bInMainMenu = false;
+        }
+        else
+        {
+            GM->bInMainMenu = true;
+        }
     }
 }
 
@@ -832,7 +932,12 @@ void AWW3PlayerController::SelectAllCombatUnits()
             Selected.Add(E);
         }
     }
-    ShowNotice(FString::Printf(TEXT("Selected %d combat units (dugouts held)"), Selected.Num()), 2.f);
+    int32 MassSel = 0;
+    if (UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+    {
+        MassSel = MassSys->SelectAllCombatUnits(PlayerTeam, true);
+    }
+    ShowNotice(FString::Printf(TEXT("Selected %d combat units (dugouts held)"), Selected.Num() + MassSel), 2.f);
 }
 
 void AWW3PlayerController::StopSelectedUnits()
@@ -840,6 +945,10 @@ void AWW3PlayerController::StopSelectedUnits()
     for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
     {
         if (AWW3Entity* E = W.Get(); E && E->IsAlive() && !E->IsBuilding()) E->OrderStop();
+    }
+    if (UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+    {
+        MassSys->StopSelectedUnits();
     }
 }
 

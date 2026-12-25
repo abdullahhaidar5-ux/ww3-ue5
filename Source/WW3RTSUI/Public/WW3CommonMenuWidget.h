@@ -1,0 +1,161 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "CommonActivatableWidget.h"
+#include "Styling/SlateTypes.h"
+#include "WW3CommonMenuWidget.generated.h"
+
+class SVerticalBox;
+
+/** Browser 1:1 Menu Screen IDs mirroring _BrowserSource/CLAUDE.md & Content/Data/ww3_menu_schema.json. */
+UENUM(BlueprintType)
+enum class EWW3MenuScreen : uint8
+{
+    TopLevel,
+    Play,
+    BattleSetup,
+    Multiplayer,
+    TestRange,
+    Missions,
+    LoadGame,
+    Settings,
+    Extras,
+    Credits
+};
+
+/** Callback payload when the player launches a match from the CommonUI menu. */
+struct WW3RTSUI_API FWW3MenuLaunchRequest
+{
+    int32 ModeIndex = 0;       // 0=Battle, 1=TestRange, 2=Mission, 3=Tutorial
+    FName PlayerFaction = TEXT("IR");
+    FName EnemyFaction = TEXT("US");
+    int32 MapIndex = 0;
+    int32 Difficulty = 1;      // 0=Easy, 1=Medium, 2=Hard, 3=Brutal
+    int32 ConditionIndex = 1;  // 0=Random..7=Snow
+    int32 SeasonIndex = 0;     // 0=Default..3=Winter
+    int32 PlayerCountMode = 0; // 0=1v1(500), 1=2v2(500), 2=4v4(300)
+    int32 MassUnitsPerSide = 500;
+    int32 MissionIndex = 0;
+    bool bFogOfWar = true;
+};
+
+DECLARE_DELEGATE_OneParam(FOnWW3MenuLaunch, const FWW3MenuLaunchRequest&);
+DECLARE_DELEGATE(FOnWW3MenuResume);
+DECLARE_DELEGATE(FOnWW3MenuRestart);
+DECLARE_DELEGATE(FOnWW3MenuReturnToMain);
+DECLARE_DELEGATE_FourParams(FOnWW3AudioSettingsChanged, float /*Master*/, float /*Music*/, float /*SFX*/, float /*Voice*/);
+DECLARE_DELEGATE_FourParams(FOnWW3GraphicsSettingsChanged, int32 /*Quality*/, bool /*Shadows*/, bool /*Weather*/, bool /*VSync*/);
+
+/** AAA Modern Military CommonUI Single-Root Activatable Menu Stack:
+ *  - Supports dedicated Main Menu mode (L_MainMenu) and In-Game Pause Menu mode (WW3_Main)
+ *  - Clean navigation stack with visible Back button AND Escape key popping one level at a time
+ *  - High-contrast Normal/Hover/Pressed button styles & responsive DPI scaling (1080p-4K)
+ *  - Zero overlapping panels and 1:1 _BrowserSource menu parity. */
+UCLASS()
+class WW3RTSUI_API UWW3CommonMenuWidget : public UCommonActivatableWidget
+{
+    GENERATED_BODY()
+
+public:
+    UWW3CommonMenuWidget(const FObjectInitializer& ObjectInitializer);
+
+    FOnWW3MenuLaunch OnLaunchMatch;
+    FOnWW3MenuResume OnResumeGame;
+    FOnWW3MenuRestart OnRestartMatch;
+    FOnWW3MenuReturnToMain OnReturnToMainMenu;
+    FOnWW3AudioSettingsChanged OnAudioChanged;
+    FOnWW3GraphicsSettingsChanged OnGraphicsChanged;
+
+    /** Switch between Main Menu hub (false, on L_MainMenu) and In-Game Pause Menu (true, on WW3_Main). */
+    void SetPauseMenuMode(bool bPauseMode);
+    bool IsPauseMenuMode() const { return bInGamePauseMode; }
+
+    /** Sync persisted audio/graphics/mouse settings from GameInstance. */
+    void SyncSettingsState(
+        float InMaster, float InMusic, float InSfx, float InVoice,
+        int32 InQuality, bool bInShadows, bool bInWeather, bool bInVSync,
+        bool bInEdgeScroll, bool bInPointerLock, bool bInDeselectAfterOrder);
+
+    /** Populates faction & map names from active GameMode + loads ww3_menu_schema.json. */
+    void ConfigureMenuData(
+        const TArray<FName>& InFactionKeys,
+        const TArray<FString>& InFactionDisplayNames,
+        const TArray<FString>& InMapNames,
+        bool bHasActiveBattle,
+        FName CurrentPlayerFac,
+        FName CurrentEnemyFac,
+        int32 CurrentMapIdx);
+
+    void NavigateToScreen(EWW3MenuScreen NewScreen);
+    bool PopScreen();
+    bool HandleBackOrEscape();
+    void ResetToRootScreen();
+    EWW3MenuScreen GetCurrentScreen() const { return CurrentScreen; }
+
+    /** Validates every required browser menu label from ww3_menu_schema.json is present (1:1 parity gate). */
+    bool VerifyBrowserMenuParity(FString& OutReport) const;
+
+protected:
+    virtual TSharedRef<SWidget> RebuildWidget() override;
+    virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
+
+private:
+    EWW3MenuScreen CurrentScreen = EWW3MenuScreen::TopLevel;
+    TArray<EWW3MenuScreen> ScreenStack;
+    bool bInGamePauseMode = false;
+    bool bHasBattleInProgress = false;
+    bool bHasSavedGame = false;
+
+    // Live setup selections (exact browser parity)
+    TArray<FName> FactionKeys;
+    TArray<FString> FactionNames;
+    TArray<FString> MapNames;
+    int32 PlayerFacIdx = 0;
+    int32 EnemyFacIdx = 5;
+    int32 SelectedMapIdx = 0;
+    int32 DifficultyIdx = 1;       // Easy / Medium / Hard / Brutal
+    int32 ConditionIdx = 1;        // Random / Day / Dusk / Night / Live day / Rain / Sandstorm / Snow
+    int32 SeasonIdx = 0;           // Map default / Summer / Autumn mud / Winter snow
+    int32 PlayerCountIdx = 0;      // 1v1 (500 cap) / 2v2 (500 cap) / 4v4 (300 cap)
+    int32 TestRangeScaleIdx = 2;   // Standard / Heavy Clash (200v200) / 500v500 Full Scale
+    bool bFogOfWar = true;
+
+    // Settings state
+    int32 SettingsTabIdx = 0; // 0=Audio, 1=Graphics, 2=Mouse & Controls
+    float MasterVol = 0.90f;
+    float MusicVol = 0.55f;
+    float SfxVol = 0.85f;
+    float VoiceVol = 0.90f;
+    int32 QualityIdx = 2; // Low/Med/High/Ultra
+    bool bShadowsOn = true;
+    bool bWeatherFxOn = true;
+    bool bVSyncOn = false;
+    bool bEdgeScrollOn = true;
+    bool bPointerLockOn = false;
+    bool bDeselectAfterOrder = false;
+
+    // Loaded schema data from Content/Data/ww3_menu_schema.json
+    TArray<FString> MissionTitles;
+    TArray<FString> MissionSummaries;
+    TArray<FString> CreditLines;
+    FString StatusBannerText;
+
+    // Persistent high-contrast Slate button styles (Normal / Hovered / Pressed)
+    FButtonStyle PrimaryBtnStyle;
+    FButtonStyle SecondaryBtnStyle;
+    FButtonStyle DangerBtnStyle;
+    FButtonStyle StepBtnStyle;
+    bool bStylesInitialized = false;
+
+    // Slate root container rebuilt cleanly on screen transitions inside InvalidationPanel
+    TSharedPtr<SVerticalBox> DynamicPanelBox;
+
+    void InitButtonStyles();
+    void LoadMenuSchemaJson();
+    void RebuildCurrentScreenSlate();
+    void PlayClickAudio() const;
+
+    TSharedRef<SWidget> MakeMenuButton(const FString& Label, const FString& SubLabel, bool bPrimary, FOnClicked OnClick, bool bDanger = false);
+    TSharedRef<SWidget> MakeOptionRow(const FString& Label, const FString& ValueText, FOnClicked OnPrev, FOnClicked OnNext);
+    TSharedRef<SWidget> MakeSectionHeader(const FString& Title, const FString& Subtitle);
+};

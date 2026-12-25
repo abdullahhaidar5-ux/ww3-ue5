@@ -5,6 +5,8 @@
 #include "WW3MinimapRenderer.h"
 #include "WW3HUD.generated.h"
 
+class UWW3CommonMenuWidget;
+
 /** Company of Heroes 3-grade Tactical HUD & Command War Room Menu:
  *  - Top-Center Strategic Match Header (Leader Portraits, Funds/Power/Morale, Sector Control Bar, Match Clock, K/L)
  *  - Bottom-Left Tactical Radar Minimap + Quick Utility Bar + Clickable Tactical Event Alert Feed
@@ -27,7 +29,12 @@ public:
     /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 MenuSubPage = 0; // 0 = War Room, 1 = Skirmish Setup, 2 = Settings
 
+    UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
+
 private:
+    UPROPERTY(Transient) TObjectPtr<UWW3CommonMenuWidget> CommonMenuWidget = nullptr;
+    bool bCommonMenuVisible = false;
+    void SyncCommonMenuVisibility(bool bShouldShow);
     struct FClickableRect
     {
         FVector2D Pos;

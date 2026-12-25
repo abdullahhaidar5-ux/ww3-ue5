@@ -13,8 +13,12 @@ public class WW3RTSUI : ModuleRules
             "Engine",
             "InputCore",
             "UMG",
+            "CommonUI",
+            "CommonInput",
             "Slate",
             "SlateCore",
+            "Json",
+            "JsonUtilities",
             "WW3RTSCore",
             "WW3RTSUnits"
         });

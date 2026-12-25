@@ -45,11 +45,16 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") FName PlayerFaction = TEXT("IR");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") FName EnemyFaction = TEXT("US");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedMapIndex = 0;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 AIDifficulty = 1; // 0=Standard, 1=Hard, 2=Expert
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 AIDifficulty = 1; // 0=Easy, 1=Medium, 2=Hard, 3=Brutal
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedConditionIndex = 1; // 0=Random, 1=Day, 2=Dusk, 3=Night, 4=Live day, 5=Rain, 6=Sandstorm, 7=Snow
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedSeasonIndex = 0;    // 0=Map default, 1=Summer, 2=Autumn mud, 3=Winter snow
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedPlayerCountMode = 0;// 0=1v1 (500 cap), 1=2v2 (500 cap), 2=4v4 (300 cap)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") bool bFogOfWarEnabled = true;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MassUnitsPerSide = 500;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Match") bool bInMainMenu = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float UUPerSimPx = 10.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float BaseSeparation = 22000.f;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 300;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 500;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") TArray<FWW3TeamState> Teams;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") int32 WinnerTeam = -1;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") float MatchTime = 0.f;
@@ -119,6 +124,7 @@ public:
 
     // ---- public match & command API
     void RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, FName NewEnemyFaction, int32 NewMapIdx);
+    void LaunchMassBattle500v500(int32 UnitsPerSide = 500);
     const FWW3FactionDef* GetFaction(FName Key) const { return Factions.Find(Key); }
     const FWW3FactionDef* GetTeamFaction(int32 TeamId) const;
     const FWW3MapDef* GetCurrentMap() const { return Maps.IsValidIndex(SelectedMapIndex) ? &Maps[SelectedMapIndex] : nullptr; }

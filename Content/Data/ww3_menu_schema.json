@@ -1,0 +1,819 @@
+{
+  "source": "_BrowserSource/CLAUDE.md + index.pck/data/ui/*.json",
+  "top_level": [
+    {
+      "id": "continue",
+      "label": "Continue",
+      "conditional": "save_exists",
+      "primary": true
+    },
+    {
+      "id": "play",
+      "label": "Play",
+      "primary": true,
+      "opens": "play_screen"
+    },
+    {
+      "id": "multiplayer",
+      "label": "Multiplayer",
+      "primary": true,
+      "opens": "multiplayer_screen"
+    },
+    {
+      "id": "test_range",
+      "label": "Test range",
+      "primary": true,
+      "opens": "test_range_screen"
+    }
+  ],
+  "top_level_utility": [
+    {
+      "id": "settings",
+      "label": "Settings",
+      "opens": "settings_screen"
+    },
+    {
+      "id": "extras",
+      "label": "Extras",
+      "opens": "extras_screen"
+    },
+    {
+      "id": "credits",
+      "label": "Credits",
+      "opens": "credits_screen"
+    },
+    {
+      "id": "quit",
+      "label": "Quit",
+      "desktop_only": true
+    }
+  ],
+  "screens": {
+    "play_screen": {
+      "title": "Play",
+      "primary_item": {
+        "id": "battle",
+        "label": "Battle",
+        "description": "Build a base, hold supply lines and crush every enemy structure",
+        "opens": "battle_setup_screen"
+      },
+      "secondary_items": [
+        {
+          "id": "missions",
+          "label": "Missions",
+          "opens": "missions_screen"
+        },
+        {
+          "id": "tutorial",
+          "label": "Tutorial",
+          "action": "start_tutorial"
+        },
+        {
+          "id": "load_game",
+          "label": "Load game",
+          "opens": "load_game_screen"
+        }
+      ],
+      "back_label": "Back"
+    },
+    "battle_setup_screen": {
+      "title": "Battle",
+      "controls": {
+        "player_nation": {
+          "label": "Your Nation",
+          "groups": [
+            {
+              "key": "S",
+              "name": "Shia and allies",
+              "members": [
+                "IR",
+                "RS",
+                "DW",
+                "RV",
+                "OB"
+              ]
+            },
+            {
+              "key": "W",
+              "name": "West",
+              "members": [
+                "US",
+                "GB",
+                "FR",
+                "DE",
+                "IL",
+                "UA"
+              ]
+            },
+            {
+              "key": "E",
+              "name": "East",
+              "members": [
+                "RU",
+                "CN",
+                "KP"
+              ]
+            },
+            {
+              "key": "R",
+              "name": "Regional",
+              "members": [
+                "IN",
+                "JP",
+                "KR",
+                "PK",
+                "SA",
+                "AE",
+                "TR",
+                "EG"
+              ]
+            }
+          ],
+          "order": [
+            "IR",
+            "RS",
+            "DW",
+            "RV",
+            "OB",
+            "US",
+            "GB",
+            "FR",
+            "DE",
+            "IL",
+            "UA",
+            "RU",
+            "CN",
+            "KP",
+            "IN",
+            "JP",
+            "KR",
+            "PK",
+            "SA",
+            "AE",
+            "TR",
+            "EG"
+          ]
+        },
+        "enemy_nation": {
+          "label": "Opponent Nation",
+          "groups": [
+            {
+              "key": "S",
+              "name": "Shia and allies",
+              "members": [
+                "IR",
+                "RS",
+                "DW",
+                "RV",
+                "OB"
+              ]
+            },
+            {
+              "key": "W",
+              "name": "West",
+              "members": [
+                "US",
+                "GB",
+                "FR",
+                "DE",
+                "IL",
+                "UA"
+              ]
+            },
+            {
+              "key": "E",
+              "name": "East",
+              "members": [
+                "RU",
+                "CN",
+                "KP"
+              ]
+            },
+            {
+              "key": "R",
+              "name": "Regional",
+              "members": [
+                "IN",
+                "JP",
+                "KR",
+                "PK",
+                "SA",
+                "AE",
+                "TR",
+                "EG"
+              ]
+            }
+          ],
+          "order": [
+            "IR",
+            "RS",
+            "DW",
+            "RV",
+            "OB",
+            "US",
+            "GB",
+            "FR",
+            "DE",
+            "IL",
+            "UA",
+            "RU",
+            "CN",
+            "KP",
+            "IN",
+            "JP",
+            "KR",
+            "PK",
+            "SA",
+            "AE",
+            "TR",
+            "EG"
+          ]
+        },
+        "map": {
+          "label": "Map",
+          "order": [
+            "bm_splitridge",
+            "bm_ferryquarter",
+            "bm_breakwater",
+            "bm_fourmills",
+            "bm_sixroads",
+            "lebanon",
+            "gulf",
+            "euphrates",
+            "tihama",
+            "zagros",
+            "caribbean",
+            "hormuzgate",
+            "taiwan",
+            "arctic",
+            "khyber",
+            "hajar",
+            "marshes",
+            "blacksea",
+            "yemen",
+            "hawizeh",
+            "islands",
+            "donbas",
+            "mesopotamia",
+            "persia",
+            "taiga",
+            "aegean",
+            "dmziron",
+            "rubalkhali",
+            "oasis",
+            "atoll",
+            "hindukush",
+            "kuwait",
+            "rhine",
+            "yangtze",
+            "plateau"
+          ]
+        },
+        "difficulty": {
+          "label": "Difficulty",
+          "options": [
+            {
+              "text": "Easy",
+              "value": "0",
+              "tip": "Slow to build and attack, small waves, no tricks",
+              "on": false
+            },
+            {
+              "text": "Medium",
+              "value": "1",
+              "tip": "A fair fight",
+              "on": true
+            },
+            {
+              "text": "Hard",
+              "value": "2",
+              "tip": "Fast, rich and cunning: early attacks, flanking, focus fire, pulls back damaged units",
+              "on": false
+            },
+            {
+              "text": "Brutal",
+              "value": "3",
+              "tip": "Hard's tactics, sharper: faster thinking, more flanking, focus fire, raids on supply trucks, damaged units pulled back to repair. No extra money and no extra vision",
+              "on": false
+            }
+          ]
+        },
+        "condition": {
+          "label": "Conditions",
+          "options": [
+            {
+              "w": -1,
+              "n": "Random",
+              "t": "The seed picks day, dusk, night or the weather that suits this map"
+            },
+            {
+              "w": 0,
+              "n": "Day",
+              "t": "Clear daylight"
+            },
+            {
+              "w": 3,
+              "n": "Dusk",
+              "t": "Low red sun, long shadows; units see a little less far. Gunfire lights the field"
+            },
+            {
+              "w": 4,
+              "n": "Night",
+              "t": "Dark battlefield: units see a little less far (tanks, aircraft, commandos and recon keep thermal sight); fire and flashes light the field"
+            },
+            {
+              "w": 9,
+              "n": "Live day",
+              "t": "The sun moves: a full day passes in 48 game minutes, starting at an hour the battle picks. Night cuts sight, and fog, sandstorms and thunderstorms (aircraft grounded) roll in"
+            },
+            {
+              "w": 7,
+              "n": "Rain",
+              "th": [
+                "green"
+              ],
+              "t": "Rain: vision and accuracy a little down, mud slows ground units. Temperate maps only"
+            },
+            {
+              "w": 6,
+              "n": "Sandstorm",
+              "th": [
+                "desert"
+              ],
+              "t": "Brown haze: units see a little less far and shoot a little worse. Desert and Gulf maps only"
+            },
+            {
+              "w": 8,
+              "n": "Snow",
+              "th": [
+                "snow"
+              ],
+              "t": "Snowfall: white haze, deep snow slows ground units. Snow maps only"
+            }
+          ]
+        },
+        "season": {
+          "label": "Season",
+          "options": [
+            "Map default",
+            "Summer",
+            "Autumn mud",
+            "Winter snow"
+          ]
+        },
+        "players": {
+          "label": "Players",
+          "options": [
+            "1v1 (500 cap)",
+            "2v2 (500 cap)",
+            "4v4 (300 cap)"
+          ]
+        },
+        "fog_of_war": {
+          "label": "Fog of War",
+          "type": "toggle",
+          "default": true
+        }
+      },
+      "primary_action": {
+        "id": "start_battle",
+        "label": "Start Battle"
+      },
+      "back_label": "Back"
+    },
+    "multiplayer_screen": {
+      "title": "Multiplayer",
+      "mode_restriction": "Battle only",
+      "primary_action": {
+        "id": "play_online",
+        "label": "Play online"
+      },
+      "sections": [
+        {
+          "id": "open_games",
+          "label": "Open games"
+        },
+        {
+          "id": "invite_code",
+          "label": "Join by invite code or link"
+        }
+      ],
+      "back_label": "Back"
+    },
+    "test_range_screen": {
+      "title": "Test range",
+      "description": "Sandbox proving ground \u2014 unlimited funds, unlimited ammo, instant spawn & 500v500 battle stress test",
+      "controls": {
+        "player_nation": {
+          "label": "Your Nation",
+          "order": [
+            "IR",
+            "RS",
+            "DW",
+            "RV",
+            "OB",
+            "US",
+            "GB",
+            "FR",
+            "DE",
+            "IL",
+            "UA",
+            "RU",
+            "CN",
+            "KP",
+            "IN",
+            "JP",
+            "KR",
+            "PK",
+            "SA",
+            "AE",
+            "TR",
+            "EG"
+          ]
+        },
+        "enemy_nation": {
+          "label": "Target Nation",
+          "order": [
+            "IR",
+            "RS",
+            "DW",
+            "RV",
+            "OB",
+            "US",
+            "GB",
+            "FR",
+            "DE",
+            "IL",
+            "UA",
+            "RU",
+            "CN",
+            "KP",
+            "IN",
+            "JP",
+            "KR",
+            "PK",
+            "SA",
+            "AE",
+            "TR",
+            "EG"
+          ]
+        },
+        "map": {
+          "label": "Map",
+          "order": [
+            "bm_splitridge",
+            "bm_ferryquarter",
+            "bm_breakwater",
+            "bm_fourmills",
+            "bm_sixroads",
+            "lebanon",
+            "gulf",
+            "euphrates",
+            "tihama",
+            "zagros",
+            "caribbean",
+            "hormuzgate",
+            "taiwan",
+            "arctic",
+            "khyber",
+            "hajar",
+            "marshes",
+            "blacksea"
+          ]
+        },
+        "scale": {
+          "label": "Unit Scale",
+          "options": [
+            "Standard",
+            "Heavy Clash (200v200)",
+            "500v500 Full Scale"
+          ]
+        }
+      },
+      "primary_action": {
+        "id": "start_test_range",
+        "label": "Enter Test Range"
+      },
+      "back_label": "Back"
+    },
+    "missions_screen": {
+      "title": "Missions",
+      "difficulty": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "missions": [
+        {
+          "index": 0,
+          "name": "Mission 1",
+          "nation": "RS",
+          "map": "beqaa",
+          "summary": ""
+        },
+        {
+          "index": 1,
+          "name": "Mission 2",
+          "nation": "DW",
+          "map": "tihama",
+          "summary": ""
+        },
+        {
+          "index": 2,
+          "name": "Mission 3",
+          "nation": "IR",
+          "map": "zagros",
+          "summary": ""
+        },
+        {
+          "index": 3,
+          "name": "Mission 4",
+          "nation": "RS",
+          "map": "golan",
+          "summary": ""
+        },
+        {
+          "index": 4,
+          "name": "Mission 5",
+          "nation": "IR",
+          "map": "caspian",
+          "summary": ""
+        },
+        {
+          "index": 5,
+          "name": "Mission 6",
+          "nation": "RV",
+          "map": "euphrates",
+          "summary": ""
+        }
+      ],
+      "back_label": "Back"
+    },
+    "load_game_screen": {
+      "title": "Load game",
+      "empty_text": "No Battle or Mission saves found.",
+      "back_label": "Back"
+    },
+    "settings_screen": {
+      "title": "Settings",
+      "tabs": [
+        {
+          "id": "audio",
+          "label": "Audio",
+          "items": [
+            {
+              "id": "master_vol",
+              "label": "Master volume",
+              "type": "slider",
+              "default": 0.9
+            },
+            {
+              "id": "music_vol",
+              "label": "Music volume",
+              "type": "slider",
+              "default": 0.55
+            },
+            {
+              "id": "sfx_vol",
+              "label": "SFX volume",
+              "type": "slider",
+              "default": 0.85
+            },
+            {
+              "id": "voice_vol",
+              "label": "Voice volume",
+              "type": "slider",
+              "default": 0.9
+            }
+          ]
+        },
+        {
+          "id": "graphics",
+          "label": "Graphics",
+          "items": [
+            {
+              "id": "quality",
+              "label": "Quality preset",
+              "type": "select",
+              "options": [
+                "Low",
+                "Medium",
+                "High",
+                "Ultra"
+              ],
+              "default": "High"
+            },
+            {
+              "id": "shadows",
+              "label": "Shadows",
+              "type": "toggle",
+              "default": true
+            },
+            {
+              "id": "weather_fx",
+              "label": "Weather & volumetric fog",
+              "type": "toggle",
+              "default": true
+            },
+            {
+              "id": "vsync",
+              "label": "VSync",
+              "type": "toggle",
+              "default": false
+            }
+          ]
+        },
+        {
+          "id": "mouse",
+          "label": "Mouse & Controls",
+          "items": [
+            {
+              "id": "edge_scroll",
+              "label": "Edge scrolling",
+              "type": "toggle",
+              "default": true
+            },
+            {
+              "id": "pointer_lock",
+              "label": "Confine mouse to window",
+              "type": "toggle",
+              "default": false
+            },
+            {
+              "id": "deselect_after_order",
+              "label": "Deselect units after order",
+              "type": "toggle",
+              "default": false
+            },
+            {
+              "id": "pan_speed",
+              "label": "Camera scroll speed",
+              "type": "slider",
+              "default": 0.65
+            }
+          ]
+        }
+      ],
+      "back_label": "Back"
+    },
+    "extras_screen": {
+      "title": "Extras",
+      "items": [
+        {
+          "id": "replays",
+          "label": "Replays"
+        },
+        {
+          "id": "map_editor",
+          "label": "Map Editor"
+        },
+        {
+          "id": "encyclopedia",
+          "label": "Encyclopedia"
+        },
+        {
+          "id": "medals",
+          "label": "Medals"
+        }
+      ],
+      "excluded_by_spec": [
+        "Campaign",
+        "Conquest"
+      ],
+      "back_label": "Back"
+    },
+    "credits_screen": {
+      "title": "Credits",
+      "lines": [
+        "World War 3 \u2014 Native UE 5.8 Hyper-Realistic RTS",
+        "Architecture: Mass Entity ECS (500v500 / 1,000-Unit Deterministic Lockstep)",
+        "Audio & Voices: CC0 / CC-BY Free Military SFX & Native Language Radio VO (No National Anthems)",
+        "3D Assets & Materials: PBR Military Hardware, Nanite Terrain, Lumen Tactical Lighting"
+      ],
+      "back_label": "Back"
+    }
+  },
+  "hud_controls": {
+    "camera": [
+      "WASD scroll",
+      "Q/Shift+Q rotate 45deg",
+      "Hold Q/MMB orbit",
+      "Home north-up",
+      "Scroll wheel zoom"
+    ],
+    "selection": [
+      "LMB select",
+      "LMB drag box",
+      "Shift+LMB add",
+      "Double-click same type",
+      "Ctrl+A whole army (excl. dugouts)"
+    ],
+    "orders": [
+      "RMB move/attack",
+      "RMB drag infantry line",
+      "F+click attack-move",
+      "G+click guard",
+      "Ctrl+click force-fire",
+      "Alt+click waypoints",
+      "X stop",
+      "I dig in (dugout)"
+    ],
+    "deployment": [
+      "LMB place building / rally flag (RMB cancels)",
+      "RMB Generals powers / Strike launch / road jobs (LMB cancels)"
+    ],
+    "overlays_and_abilities": [
+      "L supply lines overlay",
+      "E / Shift+E leader ability",
+      "Esc pause / menu"
+    ]
+  },
+  "tutorial_steps": [
+    {
+      "key": "gen",
+      "order": 0,
+      "text": "Welcome to Battle! Air defense, the Strike Center, radio and the Airfield need power. Build a Generator; capturing map power plants adds more.",
+      "action": "Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
+      "action_shown": "\u25b6 Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
+      "script_js": {
+        "ok": "()=>!!tutBld('gen')",
+        "hl": "()=>tutBPlace('gen',-100,-110)",
+        "cam": "()=>tutHQ()"
+      }
+    },
+    {
+      "key": "dep",
+      "order": 1,
+      "text": "Your Supply Trucks haul money to the Command Center. A Supply Depot next to a far supply field shortens the trip.",
+      "action": "Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
+      "action_shown": "\u25b6 Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
+      "script_js": {
+        "ok": "()=>!!tutBld('depot')",
+        "hl": "()=>tutBPlace('depot',-130,90)",
+        "cam": "()=>tutHQ()"
+      }
+    },
+    {
+      "key": "bar",
+      "order": 2,
+      "text": "Barracks train infantry, and they unlock the rest of your tech tree.",
+      "action": "Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
+      "action_shown": "\u25b6 Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
+      "script_js": {
+        "ok": "()=>!!tutBld('barracks')",
+        "hl": "()=>tutBPlace('barracks',120,90)",
+        "cam": "()=>tutHQ()"
+      }
+    },
+    {
+      "key": "fac",
+      "order": 3,
+      "text": "The War Factory builds tanks and other vehicles. It needs a Barracks first.",
+      "action": "With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
+      "action_shown": "\u25b6 With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
+      "script_js": {
+        "ok": "()=>!!tutBld('factory')",
+        "hl": "()=>tutBPlace('factory',150,-60)",
+        "cam": "()=>tutHQ()"
+      }
+    },
+    {
+      "key": "sup",
+      "order": 4,
+      "text": "SUPPLY LINES: troops refill ammo near your buildings and along your supply roads (green). Outside them they fight until empty, then must come back or get an Ammo Truck (War Factory). Craters and blown bridges cut a line.",
+      "action": "Press L to show your supply lines (the minimap shows them too).",
+      "action_shown": "\u25b6 Press L to show your supply lines (the minimap shows them too).",
+      "script_js": {
+        "ok": "()=>!!(typeof LGU!=='undefined'&&LGU.on)",
+        "hl": "()=>({d:'#mm'})",
+        "cam": "()=>tutHQ()"
+      }
+    },
+    {
+      "key": "veh",
+      "order": 5,
+      "text": "Now put the factory to work. A selected production building shows what it can make and its own queue. Vehicles are built only in the War Factory.",
+      "action": "Click your War Factory, then click a vehicle to train it.",
+      "action_shown": "\u25b6 Click your War Factory, then click a vehicle to train it.",
+      "script_js": {
+        "ok": "()=>tutMob().length>TUTS.k0",
+        "hl": "()=>{const b=tutBld('factory');if(!b)return{w:tutHQ()};return G.sel.includes(b)?{d:'#u_tank'}:{w:b};}",
+        "cam": "()=>tutBld('factory')",
+        "enter": "()=>{TUTS.k0=tutMob().length;}"
+      }
+    },
+    {
+      "key": "atk",
+      "order": 6,
+      "text": "Your army is ready. Select it (Ctrl+A selects everything), then send it at the enemy with a right-click. Keep an eye on its ammo bar far from your supply lines. Destroy every enemy building to win.",
+      "action": "Select your army and right-click an enemy building.",
+      "action_shown": "\u25b6 Select your army and right-click an enemy building.",
+      "script_js": {
+        "ok": "()=>false",
+        "hl": "()=>({w:tutFoeHQ()})",
+        "cam": "()=>tutFoeHQ()",
+        "enter": "()=>{G.teams[ME].credits+=2500;}"
+      }
+    }
+  ]
+}

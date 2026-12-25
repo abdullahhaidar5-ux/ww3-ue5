@@ -1,4 +1,5 @@
 #include "WW3GameMode.h"
+#include "WW3GameInstance.h"
 #include "WW3.h"
 #include "WW3Entity.h"
 #include "WW3FX.h"
@@ -10,6 +11,8 @@
 #include "WW3AISubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
 #include "WW3AudioSubsystem.h"
+#include "WW3MassBattleSubsystem.h"
+#include "WW3LockstepSubsystem.h"
 #include "WW3CapturableActor.h"
 #include "WW3CoverPropActor.h"
 #include "WW3ProjectileActor.h"
@@ -393,7 +396,33 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
     if (WeatherKinds.Num() == 0) { FWW3WeatherDef Clear; WeatherKinds.Add(Clear.Key, Clear); }
     CurrentWeather = WeatherKinds.Contains(TEXT("clear")) ? WeatherKinds[TEXT("clear")] : WeatherKinds.CreateConstIterator().Value();
 
-    // Start directly on active battlefield so launch is instant & playable; Esc opens full Menu anytime.
+    // Consume match configuration passed from L_MainMenu via UWW3GameInstance
+    if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()))
+    {
+        if (GI->PendingMatch.bConfigured)
+        {
+            if (GI->PendingMatch.ModeIndex == 1)      MatchMode = EWW3MatchMode::TestRange;
+            else if (GI->PendingMatch.ModeIndex == 2) MatchMode = EWW3MatchMode::Mission;
+            else if (GI->PendingMatch.ModeIndex == 3) MatchMode = EWW3MatchMode::Tutorial;
+            else                                      MatchMode = EWW3MatchMode::Battle;
+
+            if (Factions.Contains(GI->PendingMatch.PlayerFaction)) PlayerFaction = GI->PendingMatch.PlayerFaction;
+            if (Factions.Contains(GI->PendingMatch.EnemyFaction))  EnemyFaction = GI->PendingMatch.EnemyFaction;
+            if (Maps.IsValidIndex(GI->PendingMatch.MapIndex))      SelectedMapIndex = GI->PendingMatch.MapIndex;
+
+            AIDifficulty = FMath::Clamp(GI->PendingMatch.Difficulty, 0, 3);
+            SelectedConditionIndex = GI->PendingMatch.ConditionIndex;
+            SelectedSeasonIndex = GI->PendingMatch.SeasonIndex;
+            SelectedPlayerCountMode = GI->PendingMatch.PlayerCountMode;
+            MassUnitsPerSide = FMath::Clamp(GI->PendingMatch.MassUnitsPerSide, 48, 500);
+            bFogOfWarEnabled = GI->PendingMatch.bFogOfWar;
+            UE_LOG(LogTemp, Display, TEXT("WW3_MATCH_CONFIG_APPLIED: Mode=%d Player=%s Enemy=%s Map=%d Diff=%d Mass=%d FoW=%d"),
+                GI->PendingMatch.ModeIndex, *PlayerFaction.ToString(), *EnemyFaction.ToString(), SelectedMapIndex, AIDifficulty, MassUnitsPerSide, bFogOfWarEnabled ? 1 : 0);
+        }
+    }
+
+    // WW3_Main starts in live match mode (L_MainMenu handles boot-to-main-menu); Esc opens Pause Menu anytime.
+    bInMainMenu = false;
     int32 MenuFlag = 0;
     if (FParse::Value(FCommandLine::Get(), TEXT("WW3Menu="), MenuFlag)) bInMainMenu = (MenuFlag != 0);
 }
@@ -408,6 +437,35 @@ void AWW3GameMode::BeginPlay()
     }
     SetupEnvironment();
     SetupMatch();
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")))
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+            {
+                const auto Rep = MassSys->Run500v500StressAndParityTest(500, 120, 20261225LL);
+                const FString JsonOut = FString::Printf(
+                    TEXT("{\n  \"total_units\": %d,\n  \"team0_alive\": %d,\n  \"team1_alive\": %d,\n  \"ticks\": %d,\n  \"avg_tick_ms\": %.4f,\n  \"max_tick_ms\": %.4f,\n  \"checksum_a\": \"%llu\",\n  \"checksum_b\": \"%llu\",\n  \"deterministic_match\": %s,\n  \"under_4ms_budget\": %s\n}\n"),
+                    Rep.TotalUnitsSpawned, Rep.Team0Alive, Rep.Team1Alive, Rep.TicksSimulated,
+                    Rep.AvgTickMs, Rep.MaxTickMs,
+                    static_cast<unsigned long long>(Rep.ChecksumRunA),
+                    static_cast<unsigned long long>(Rep.ChecksumRunB),
+                    Rep.bDeterministicMatch ? TEXT("true") : TEXT("false"),
+                    Rep.bUnder4msBudget ? TEXT("true") : TEXT("false"));
+                const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_StressTest500.json"));
+                FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+                UE_LOG(LogTemp, Display, TEXT("WW3_STRESS500_RESULT: Units=%d AvgTickMs=%.3f MaxTickMs=%.3f DetMatch=%d Under4ms=%d Checksum=%llu"),
+                    Rep.TotalUnitsSpawned, Rep.AvgTickMs, Rep.MaxTickMs,
+                    Rep.bDeterministicMatch ? 1 : 0, Rep.bUnder4msBudget ? 1 : 0,
+                    static_cast<unsigned long long>(Rep.ChecksumRunA));
+            }
+        }
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupEnvironment()
@@ -453,6 +511,31 @@ void AWW3GameMode::ClearMatchActors()
     ScorchActors.Reset();
     TacticalAlerts.Reset();
     LastCapturableOwners.Reset();
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            MassSys->ClearAllUnits();
+        }
+    }
+}
+
+void AWW3GameMode::LaunchMassBattle500v500(int32 UnitsPerSide)
+{
+    MassUnitsPerSide = FMath::Clamp(UnitsPerSide, 50, 500);
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, MassUnitsPerSide, 20261225LL);
+            PushTacticalAlert(
+                FString::Printf(TEXT("%dv%d MASS BATTLE ACTIVE"), MassUnitsPerSide, MassUnitsPerSide),
+                TEXT("Deterministic Mass Entity ECS (LOD0/1/2)"),
+                FVector::ZeroVector,
+                FLinearColor(0.28f, 0.88f, 0.96f, 1.f),
+                9.f);
+        }
+    }
 }
 
 void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, FName NewEnemyFaction, int32 NewMapIdx)
@@ -466,6 +549,35 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     WinnerTeam = -1;
     MatchTime = 0.f;
     SetupMatch();
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")))
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+            {
+                const auto Rep = MassSys->Run500v500StressAndParityTest(500, 120, 20261225LL);
+                const FString JsonOut = FString::Printf(
+                    TEXT("{\n  \"total_units\": %d,\n  \"team0_alive\": %d,\n  \"team1_alive\": %d,\n  \"ticks\": %d,\n  \"avg_tick_ms\": %.4f,\n  \"max_tick_ms\": %.4f,\n  \"checksum_a\": \"%llu\",\n  \"checksum_b\": \"%llu\",\n  \"deterministic_match\": %s,\n  \"under_4ms_budget\": %s\n}\n"),
+                    Rep.TotalUnitsSpawned, Rep.Team0Alive, Rep.Team1Alive, Rep.TicksSimulated,
+                    Rep.AvgTickMs, Rep.MaxTickMs,
+                    static_cast<unsigned long long>(Rep.ChecksumRunA),
+                    static_cast<unsigned long long>(Rep.ChecksumRunB),
+                    Rep.bDeterministicMatch ? TEXT("true") : TEXT("false"),
+                    Rep.bUnder4msBudget ? TEXT("true") : TEXT("false"));
+                const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_StressTest500.json"));
+                FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+                UE_LOG(LogTemp, Display, TEXT("WW3_STRESS500_RESULT: Units=%d AvgTickMs=%.3f MaxTickMs=%.3f DetMatch=%d Under4ms=%d Checksum=%llu"),
+                    Rep.TotalUnitsSpawned, Rep.AvgTickMs, Rep.MaxTickMs,
+                    Rep.bDeterministicMatch ? 1 : 0, Rep.bUnder4msBudget ? 1 : 0,
+                    static_cast<unsigned long long>(Rep.ChecksumRunA));
+            }
+        }
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupMatch()
@@ -506,7 +618,7 @@ void AWW3GameMode::SetupMatch()
         if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>()) Terr->ResetTerritory();
         if (UWW3FogOfWarSubsystem* FoW = W->GetSubsystem<UWW3FogOfWarSubsystem>())
         {
-            FoW->bFogDisabled = (MatchMode == EWW3MatchMode::TestRange);
+            FoW->bFogDisabled = (MatchMode == EWW3MatchMode::TestRange) || !bFogOfWarEnabled;
             FoW->ResetFog(FoW->bFogDisabled);
         }
     }
@@ -515,6 +627,15 @@ void AWW3GameMode::SetupMatch()
     ApplyMapThemeTint();
     SpawnStartingBase(0, Base0, 0.f);
     SpawnStartingBase(1, Base1, 180.f);
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            const bool bForce500 = FParse::Param(FCommandLine::Get(), TEXT("WW3Mass500"));
+            const int32 PerSide = (bForce500 || MatchMode == EWW3MatchMode::TestRange) ? MassUnitsPerSide : 48;
+            MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, PerSide, 20261225LL);
+        }
+    }
     RecomputePower();
     TickTerritoryAndFoW(0.1f);
     PushTacticalAlert(TEXT("OPERATIONS COMMENCED"), GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish"), Base0, FLinearColor(0.86f, 0.72f, 0.28f, 1.f), 7.f);
@@ -839,6 +960,47 @@ void AWW3GameMode::Tick(float Dt)
     if (UWorld* W = GetWorld())
     {
         if (UWW3MoraleSubsystem* Mor = W->GetSubsystem<UWW3MoraleSubsystem>()) Mor->TickLeaderBuffs(Dt);
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            FVector CamFocus = FVector::ZeroVector;
+            if (APlayerController* PC = W->GetFirstPlayerController())
+            {
+                if (const AWW3PlayerController* WPC = Cast<AWW3PlayerController>(PC)) CamFocus = WPC->GetCameraFocusWorld();
+            }
+            MassSys->TickMassBattle(Dt, CamFocus);
+
+            TArray<FWW3MassCombatEvent> MassEvents;
+            MassSys->ConsumeCombatEvents(MassEvents);
+            const int32 MaxFXPerFrame = FMath::Min(MassEvents.Num(), 18);
+            for (int32 ei = 0; ei < MaxFXPerFrame; ++ei)
+            {
+                const FWW3MassCombatEvent& Ev = MassEvents[ei];
+                if (Ev.Kind == FWW3MassCombatEvent::EKind::Tracer)
+                {
+                    SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 0 ? TEXT("rifle") : TEXT("auto"), false);
+                }
+                else if (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion)
+                {
+                    SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 3 ? TEXT("arty") : TEXT("tank"), true);
+                    SpawnImpactFX(Ev.EndWorld, 160.f * Ev.Scale, FLinearColor(1.0f, 0.62f, 0.18f), 0.55f);
+                }
+                else if (Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater)
+                {
+                    SpawnImpactFX(Ev.StartWorld, 340.f, FLinearColor(1.0f, 0.48f, 0.12f), 0.85f);
+                    SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 80.f), 260.f, 2.2f);
+                    SpawnScorchMark(Ev.StartWorld, 340.f);
+                    if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                    {
+                        Terr->RegisterCrater(Ev.StartWorld, 340.f);
+                    }
+                }
+                else if (Ev.Kind == FWW3MassCombatEvent::EKind::UnitDestroyed)
+                {
+                    SpawnImpactFX(Ev.StartWorld, 200.f * Ev.Scale, FLinearColor(1.0f, 0.52f, 0.15f), 0.7f);
+                    SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 50.f), 190.f * Ev.Scale, 1.8f);
+                }
+            }
+        }
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
             int32 Outcome = 0;
@@ -960,6 +1122,11 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     FoW->StampVision(E->GetActorLocation(), E->SightRadiusUU());
                 }
             }
+            if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+            {
+                MassSys->StampFriendlyVisionToFoW(0);
+            }
+            FoW->FlushVisionToGPU(0.25f);
             // Hide unseen enemy mobile units under Fog of War
             for (AWW3Entity* E : Entities)
             {

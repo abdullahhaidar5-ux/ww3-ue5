@@ -8,6 +8,7 @@
 
 class UStaticMesh;
 class USoundBase;
+class UTexture2D;
 
 /** DataTable row schema for batch-imported WW3 units & buildings (parsed from ww3_spec_manifest.json). */
 USTRUCT(BlueprintType)
@@ -43,6 +44,7 @@ class WW3RTSUNITS_API UWW3UnitDataAsset : public UPrimaryDataAsset
 public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Unit") FWW3UnitTableRow Stats;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Unit") TSoftObjectPtr<UStaticMesh> MeshAsset;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Unit") TSoftObjectPtr<UTexture2D> PortraitTexture;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Unit") TSoftObjectPtr<USoundBase> FireSound;
 };
 
@@ -59,6 +61,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") EWW3MoraleDoctrine MoraleDoctrine = EWW3MoraleDoctrine::Professional;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") FString HeroName;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") FString SuperweaponName;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") TSoftObjectPtr<UTexture2D> FlagTexture;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") TSoftObjectPtr<UTexture2D> LeaderPortraitTexture;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") TArray<FName> UnitKeys;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Faction") TArray<FName> BuildingKeys;
 };

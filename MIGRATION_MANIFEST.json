@@ -1,9 +1,9 @@
 {
   "schema": "ww3_ue58_migration_manifest/1",
-  "updated_at": "2026-12-25T06:14:59.527262+00:00",
+  "updated_at": "2026-12-25T16:51:53.406210+00:00",
   "engine": "UE 5.8",
   "project": "C:/WW3_Build/WW3.uproject",
-  "current_phase": "Phase 4 (Complete)",
+  "current_phase": "Phase 0 Complete \u2014 _Vendor Wired & MIGRATION_MANIFEST.json Enriched with Visual Audit Schema",
   "migration_percent": 100,
   "modules": {
     "WW3RTSCore": {
@@ -42,6 +42,26 @@
     },
     "Metasound": {
       "status": "done",
+      "source": "Engine"
+    },
+    "MassGameplay": {
+      "status": "enabled",
+      "source": "Engine"
+    },
+    "MassAI": {
+      "status": "enabled",
+      "source": "Engine"
+    },
+    "MassCrowd": {
+      "status": "enabled",
+      "source": "Engine"
+    },
+    "ZoneGraph": {
+      "status": "enabled",
+      "source": "Engine"
+    },
+    "CommonUI": {
+      "status": "enabled",
       "source": "Engine"
     }
   },
@@ -116,7 +136,8 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "RS",
@@ -130,7 +151,8 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "DW",
@@ -144,7 +166,8 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "RV",
@@ -158,7 +181,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "OB",
@@ -172,7 +196,8 @@
       "upgrade_count": 0,
       "power_count": 0,
       "in_spec_manifest": false,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "US",
@@ -186,7 +211,8 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "GB",
@@ -200,7 +226,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "FR",
@@ -214,7 +241,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "DE",
@@ -228,7 +256,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "IL",
@@ -242,7 +271,8 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "UA",
@@ -256,7 +286,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "RU",
@@ -270,7 +301,8 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "CN",
@@ -284,7 +316,8 @@
       "upgrade_count": 10,
       "power_count": 9,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "KP",
@@ -298,7 +331,8 @@
       "upgrade_count": 9,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "IN",
@@ -312,7 +346,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "JP",
@@ -326,7 +361,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "KR",
@@ -340,7 +376,8 @@
       "upgrade_count": 0,
       "power_count": 0,
       "in_spec_manifest": false,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "PK",
@@ -354,7 +391,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "SA",
@@ -368,7 +406,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "AE",
@@ -382,7 +421,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "TR",
@@ -396,7 +436,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     },
     {
       "key": "EG",
@@ -410,7 +451,8 @@
       "upgrade_count": 10,
       "power_count": 8,
       "in_spec_manifest": true,
-      "status": "done"
+      "status": "done",
+      "visual_status": "PENDING"
     }
   ],
   "maps": [
@@ -845,575 +887,2711 @@
       "source_file": "b_barr.89fd566f29.glb.gz",
       "size_bytes": 7680,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_barracks",
+      "target_dimensions_cm": {
+        "length": 1400,
+        "width": 1000,
+        "height": 550,
+        "min_extent_cm": 400,
+        "max_extent_cm": 3000,
+        "min_triangles": 400
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_barr_me",
       "source_file": "b_barr_me.118f68ab06.glb.gz",
       "size_bytes": 224624,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr_me",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_barracks",
+      "target_dimensions_cm": {
+        "length": 1400,
+        "width": 1000,
+        "height": 550,
+        "min_extent_cm": 400,
+        "max_extent_cm": 3000,
+        "min_triangles": 400
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr_me",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_crane",
       "source_file": "b_crane.5eca41acfc.glb.gz",
       "size_bytes": 90094,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_crane",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_factory",
+      "target_dimensions_cm": {
+        "length": 1700,
+        "width": 1300,
+        "height": 700,
+        "min_extent_cm": 500,
+        "max_extent_cm": 3400,
+        "min_triangles": 450
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_crane",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_dock",
       "source_file": "b_dock.6ffd4d3a9b.glb.gz",
       "size_bytes": 122791,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_dock",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_dock",
+      "target_dimensions_cm": {
+        "length": 2000,
+        "width": 1400,
+        "height": 650,
+        "min_extent_cm": 500,
+        "max_extent_cm": 4000,
+        "min_triangles": 350
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_dock",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_fact",
       "source_file": "b_fact.3129194cb4.glb.gz",
       "size_bytes": 261598,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_factory",
+      "target_dimensions_cm": {
+        "length": 1700,
+        "width": 1300,
+        "height": 700,
+        "min_extent_cm": 500,
+        "max_extent_cm": 3400,
+        "min_triangles": 450
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_fact_me",
       "source_file": "b_fact_me.479586a209.glb.gz",
       "size_bytes": 112947,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact_me",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_factory",
+      "target_dimensions_cm": {
+        "length": 1700,
+        "width": 1300,
+        "height": 700,
+        "min_extent_cm": 500,
+        "max_extent_cm": 3400,
+        "min_triangles": 450
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact_me",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_hq",
       "source_file": "b_hq.82b9fb5801.glb.gz",
       "size_bytes": 23115,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_hq",
+      "target_dimensions_cm": {
+        "length": 1800,
+        "width": 1600,
+        "height": 850,
+        "min_extent_cm": 600,
+        "max_extent_cm": 3600,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_hq_me",
       "source_file": "b_hq_me.1614e0c101.glb.gz",
       "size_bytes": 133560,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq_me",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_hq",
+      "target_dimensions_cm": {
+        "length": 1800,
+        "width": 1600,
+        "height": 850,
+        "min_extent_cm": 600,
+        "max_extent_cm": 3600,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq_me",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_pad",
       "source_file": "b_pad.7e37931bf1.glb.gz",
       "size_bytes": 30094,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_pad",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_pad",
+      "target_dimensions_cm": {
+        "length": 1600,
+        "width": 1600,
+        "height": 220,
+        "min_extent_cm": 400,
+        "max_extent_cm": 3500,
+        "min_triangles": 200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_pad",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_radar",
       "source_file": "b_radar.832db7bdf2.glb.gz",
       "size_bytes": 69054,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_radar",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_radar",
+      "target_dimensions_cm": {
+        "length": 900,
+        "width": 900,
+        "height": 1100,
+        "min_extent_cm": 350,
+        "max_extent_cm": 2600,
+        "min_triangles": 400
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_radar",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "b_turret",
       "source_file": "b_turret.b64f4db38c.glb.gz",
       "size_bytes": 12646,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/b_turret",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "building_turret",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 380,
+        "min_extent_cm": 200,
+        "max_extent_cm": 1400,
+        "min_triangles": 300
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_turret",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "barrel",
       "source_file": "barrel.45a33f49f0.glb.gz",
       "size_bytes": 188910,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/barrel",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_industrial",
+      "target_dimensions_cm": {
+        "length": 250,
+        "width": 200,
+        "height": 200,
+        "min_extent_cm": 50,
+        "max_extent_cm": 1600,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/barrel",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "boat",
       "source_file": "boat.e41d1ace4a.glb.gz",
       "size_bytes": 16082,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/boat",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/boat",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "container",
       "source_file": "container.6745037308.glb.gz",
       "size_bytes": 14034,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/container",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_container",
+      "target_dimensions_cm": {
+        "length": 606,
+        "width": 244,
+        "height": 259,
+        "min_extent_cm": 200,
+        "max_extent_cm": 1250,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/container",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "containerG",
       "source_file": "containerG.ec9d69899e.glb.gz",
       "size_bytes": 27428,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/containerG",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_container",
+      "target_dimensions_cm": {
+        "length": 606,
+        "width": 244,
+        "height": 259,
+        "min_extent_cm": 200,
+        "max_extent_cm": 1250,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/containerG",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "crate",
       "source_file": "crate.8985ca96a7.glb.gz",
       "size_bytes": 319048,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/crate",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_industrial",
+      "target_dimensions_cm": {
+        "length": 250,
+        "width": 200,
+        "height": 200,
+        "min_extent_cm": 50,
+        "max_extent_cm": 1600,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/crate",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "drone",
       "source_file": "drone.5bb8efca6f.glb.gz",
       "size_bytes": 15520,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/drone",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "drone",
+      "target_dimensions_cm": {
+        "length": 450,
+        "width": 700,
+        "height": 140,
+        "min_extent_cm": 150,
+        "max_extent_cm": 1400,
+        "min_triangles": 400
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/drone",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "fence",
       "source_file": "fence.7288d7c91a.glb.gz",
       "size_bytes": 76953,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/fence",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_fortification",
+      "target_dimensions_cm": {
+        "length": 350,
+        "width": 140,
+        "height": 140,
+        "min_extent_cm": 80,
+        "max_extent_cm": 900,
+        "min_triangles": 200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/fence",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "heli",
       "source_file": "heli.20f2fe3b5b.glb.gz",
       "size_bytes": 18483,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/heli",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/heli",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "hero",
       "source_file": "hero.d0ee3f21d7.glb.gz",
       "size_bytes": 37809,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/hero",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "infantry",
+      "target_dimensions_cm": {
+        "length": 65,
+        "width": 75,
+        "height": 180,
+        "min_extent_cm": 120,
+        "max_extent_cm": 260,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/hero",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "jet",
       "source_file": "jet.2f35ca9bf9.glb.gz",
       "size_bytes": 16206,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/jet",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/jet",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_abrams",
       "source_file": "m_abrams.52f6903fc3.glb.gz",
       "size_bytes": 207187,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_abrams",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_abrams",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_ah1",
       "source_file": "m_ah1.7160a4596a.glb.gz",
       "size_bytes": 584644,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ah1",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ah1",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_apache",
       "source_file": "m_apache.81cf9d5d7f.glb.gz",
       "size_bytes": 311530,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_apache",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_apache",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_cbat",
       "source_file": "m_cbat.2289a7a65e.glb.gz",
       "size_bytes": 390713,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_cbat",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "ifv_apc",
+      "target_dimensions_cm": {
+        "length": 670,
+        "width": 310,
+        "height": 260,
+        "min_extent_cm": 300,
+        "max_extent_cm": 1200,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_cbat",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_f15",
       "source_file": "m_f15.0b51c20254.glb.gz",
       "size_bytes": 46071,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f15",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f15",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_f16",
       "source_file": "m_f16.835f3ab859.glb.gz",
       "size_bytes": 93200,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f16",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f16",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_f18",
       "source_file": "m_f18.6bca2a351c.glb.gz",
       "size_bytes": 78718,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f18",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f18",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_fre",
       "source_file": "m_fre.a91a6623ec.glb.gz",
       "size_bytes": 188976,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_fre",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_fre",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_frg",
       "source_file": "m_frg.8cdd1a1a69.glb.gz",
       "size_bytes": 121510,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frg",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frg",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_frw",
       "source_file": "m_frw.118212d846.glb.gz",
       "size_bytes": 124935,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frw",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frw",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_g6",
       "source_file": "m_g6.1d565f515f.glb.gz",
       "size_bytes": 322618,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_g6",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "artillery",
+      "target_dimensions_cm": {
+        "length": 850,
+        "width": 340,
+        "height": 300,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1450,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_g6",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_hilux",
       "source_file": "m_hilux.7d78bf2113.glb.gz",
       "size_bytes": 135612,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_hilux",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "ifv_apc",
+      "target_dimensions_cm": {
+        "length": 670,
+        "width": 310,
+        "height": 260,
+        "min_extent_cm": 300,
+        "max_extent_cm": 1200,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_hilux",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_humvee",
       "source_file": "m_humvee.b257f6eb30.glb.gz",
       "size_bytes": 105255,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_humvee",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "ifv_apc",
+      "target_dimensions_cm": {
+        "length": 670,
+        "width": 310,
+        "height": 260,
+        "min_extent_cm": 300,
+        "max_extent_cm": 1200,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_humvee",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_j10",
       "source_file": "m_j10.e52ca276ec.glb.gz",
       "size_bytes": 147689,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_j10",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_j10",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_jd550",
       "source_file": "m_jd550.06c1232026.glb.gz",
       "size_bytes": 125237,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_jd550",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "dozer",
+      "target_dimensions_cm": {
+        "length": 560,
+        "width": 300,
+        "height": 290,
+        "min_extent_cm": 280,
+        "max_extent_cm": 1000,
+        "min_triangles": 700
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_jd550",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_ka52",
       "source_file": "m_ka52.7969a10675.glb.gz",
       "size_bytes": 245993,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ka52",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ka52",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_kf51",
       "source_file": "m_kf51.d9f76accc4.glb.gz",
       "size_bytes": 187448,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_kf51",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_kf51",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_leo2",
       "source_file": "m_leo2.07228e9aa9.glb.gz",
       "size_bytes": 72655,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_leo2",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_leo2",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_m35",
       "source_file": "m_m35.9518a1023f.glb.gz",
       "size_bytes": 71058,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_m35",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "truck_utility",
+      "target_dimensions_cm": {
+        "length": 650,
+        "width": 250,
+        "height": 270,
+        "min_extent_cm": 280,
+        "max_extent_cm": 1150,
+        "min_triangles": 700
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_m35",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_merkava",
       "source_file": "m_merkava.caaeea9de8.glb.gz",
       "size_bytes": 202615,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_merkava",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_merkava",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_mi24",
       "source_file": "m_mi24.d3e55595ff.glb.gz",
       "size_bytes": 114123,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi24",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi24",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_mi28",
       "source_file": "m_mi28.da1fcc344a.glb.gz",
       "size_bytes": 991100,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi28",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi28",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_mi8",
       "source_file": "m_mi8.e48c25b717.glb.gz",
       "size_bytes": 160856,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi8",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi8",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_mig29",
       "source_file": "m_mig29.2cbf21b444.glb.gz",
       "size_bytes": 200232,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mig29",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mig29",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_msta",
       "source_file": "m_msta.5d368fd65b.glb.gz",
       "size_bytes": 110082,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_msta",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "artillery",
+      "target_dimensions_cm": {
+        "length": 850,
+        "width": 340,
+        "height": 300,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1450,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_msta",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_oplot",
       "source_file": "m_oplot.02c28622fc.glb.gz",
       "size_bytes": 154122,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_oplot",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_oplot",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_ozelot",
       "source_file": "m_ozelot.8c9e4a25c3.glb.gz",
       "size_bytes": 137571,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ozelot",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "aa_sam",
+      "target_dimensions_cm": {
+        "length": 780,
+        "width": 320,
+        "height": 340,
+        "min_extent_cm": 320,
+        "max_extent_cm": 1400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ozelot",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_rafale",
       "source_file": "m_rafale.ff23999905.glb.gz",
       "size_bytes": 148136,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_rafale",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_rafale",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_spb",
       "source_file": "m_spb.a0d445ddb0.glb.gz",
       "size_bytes": 440102,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_spb",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_spb",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_su35",
       "source_file": "m_su35.3da4efd207.glb.gz",
       "size_bytes": 159432,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_su35",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_su35",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_sube",
       "source_file": "m_sube.51ecb8a685.glb.gz",
       "size_bytes": 289565,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_sube",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_sube",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_subm",
       "source_file": "m_subm.baf1f8be83.glb.gz",
       "size_bytes": 362000,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subm",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subm",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_subw",
       "source_file": "m_subw.9c784afdb0.glb.gz",
       "size_bytes": 50112,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subw",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subw",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_t55",
       "source_file": "m_t55.b5a55503cd.glb.gz",
       "size_bytes": 82995,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t55",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t55",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_t62",
       "source_file": "m_t62.163a1d74c2.glb.gz",
       "size_bytes": 100083,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t62",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t62",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_t72",
       "source_file": "m_t72.b14870e260.glb.gz",
       "size_bytes": 165052,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t72",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t72",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_t90",
       "source_file": "m_t90.dfa980544f.glb.gz",
       "size_bytes": 98453,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t90",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t90",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_typhoon",
       "source_file": "m_typhoon.cd7fbb91c0.glb.gz",
       "size_bytes": 66897,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_typhoon",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "jet",
+      "target_dimensions_cm": {
+        "length": 1650,
+        "width": 1150,
+        "height": 480,
+        "min_extent_cm": 600,
+        "max_extent_cm": 2600,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_typhoon",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_uh60",
       "source_file": "m_uh60.5e388a1d87.glb.gz",
       "size_bytes": 162376,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_uh60",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "helicopter",
+      "target_dimensions_cm": {
+        "length": 1500,
+        "width": 450,
+        "height": 420,
+        "min_extent_cm": 500,
+        "max_extent_cm": 2400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_uh60",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "m_ural",
       "source_file": "m_ural.859f380e88.glb.gz",
       "size_bytes": 102000,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ural",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "truck_utility",
+      "target_dimensions_cm": {
+        "length": 650,
+        "width": 250,
+        "height": 270,
+        "min_extent_cm": 280,
+        "max_extent_cm": 1150,
+        "min_triangles": 700
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ural",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "missile",
       "source_file": "missile.8c2c6ad1ef.glb.gz",
       "size_bytes": 6628,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/missile",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "missile",
+      "target_dimensions_cm": {
+        "length": 600,
+        "width": 80,
+        "height": 80,
+        "min_extent_cm": 100,
+        "max_extent_cm": 1500,
+        "min_triangles": 250
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/missile",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "pallet",
       "source_file": "pallet.7e426f3962.glb.gz",
       "size_bytes": 2556,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/pallet",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_industrial",
+      "target_dimensions_cm": {
+        "length": 250,
+        "width": 200,
+        "height": 200,
+        "min_extent_cm": 50,
+        "max_extent_cm": 1600,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/pallet",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "sam",
       "source_file": "sam.81b2032c15.glb.gz",
       "size_bytes": 26622,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/sam",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "aa_sam",
+      "target_dimensions_cm": {
+        "length": 780,
+        "width": 320,
+        "height": 340,
+        "min_extent_cm": 320,
+        "max_extent_cm": 1400,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sam",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "sandbag",
       "source_file": "sandbag.c1c379b785.glb.gz",
       "size_bytes": 49729,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/sandbag",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_fortification",
+      "target_dimensions_cm": {
+        "length": 350,
+        "width": 140,
+        "height": 140,
+        "min_extent_cm": 80,
+        "max_extent_cm": 900,
+        "min_triangles": 200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sandbag",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "ship",
       "source_file": "ship.8e567999af.glb.gz",
       "size_bytes": 228701,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/ship",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "naval",
+      "target_dimensions_cm": {
+        "length": 2400,
+        "width": 600,
+        "height": 700,
+        "min_extent_cm": 400,
+        "max_extent_cm": 6000,
+        "min_triangles": 600
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/ship",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "sol_e",
       "source_file": "sol_e.35a536924a.glb.gz",
       "size_bytes": 111297,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_e",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "infantry",
+      "target_dimensions_cm": {
+        "length": 65,
+        "width": 75,
+        "height": 180,
+        "min_extent_cm": 120,
+        "max_extent_cm": 260,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_e",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "sol_m",
       "source_file": "sol_m.a8b139a922.glb.gz",
       "size_bytes": 135639,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "infantry",
+      "target_dimensions_cm": {
+        "length": 65,
+        "width": 75,
+        "height": 180,
+        "min_extent_cm": 120,
+        "max_extent_cm": 260,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_m",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "sol_w",
       "source_file": "sol_w.327a713009.glb.gz",
       "size_bytes": 129811,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_w",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "infantry",
+      "target_dimensions_cm": {
+        "length": 65,
+        "width": 75,
+        "height": 180,
+        "min_extent_cm": 120,
+        "max_extent_cm": 260,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_w",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "soldier",
       "source_file": "soldier.aa367fa8d7.glb.gz",
       "size_bytes": 84155,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/soldier",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "infantry",
+      "target_dimensions_cm": {
+        "length": 65,
+        "width": 75,
+        "height": 180,
+        "min_extent_cm": 120,
+        "max_extent_cm": 260,
+        "min_triangles": 500
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/soldier",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tank",
       "source_file": "tank.21eb4f6d66.glb.gz",
       "size_bytes": 39189,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tank",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tank",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tankE",
       "source_file": "tankE.2ad4dc22c0.glb.gz",
       "size_bytes": 10387,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tankE",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tankE",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "technical",
       "source_file": "technical.793ad4ca01.glb.gz",
       "size_bytes": 224909,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/technical",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "ifv_apc",
+      "target_dimensions_cm": {
+        "length": 670,
+        "width": 310,
+        "height": 260,
+        "min_extent_cm": 300,
+        "max_extent_cm": 1200,
+        "min_triangles": 900
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/technical",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tent",
       "source_file": "tent.9cc9f7eeba.glb.gz",
       "size_bytes": 35867,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tent",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_tent",
+      "target_dimensions_cm": {
+        "length": 600,
+        "width": 400,
+        "height": 300,
+        "min_extent_cm": 200,
+        "max_extent_cm": 1200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tent",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "toontank",
       "source_file": "toontank.0ad5a441e2.glb.gz",
       "size_bytes": 35093,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/toontank",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "mbt",
+      "target_dimensions_cm": {
+        "length": 820,
+        "width": 360,
+        "height": 250,
+        "min_extent_cm": 350,
+        "max_extent_cm": 1400,
+        "min_triangles": 1200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/toontank",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tree1",
       "source_file": "tree1.cd71389139.glb.gz",
       "size_bytes": 35112,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tree1",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_foliage",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 900,
+        "min_extent_cm": 150,
+        "max_extent_cm": 2200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree1",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tree2",
       "source_file": "tree2.249b6298e5.glb.gz",
       "size_bytes": 21708,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tree2",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_foliage",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 900,
+        "min_extent_cm": 150,
+        "max_extent_cm": 2200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree2",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tree3",
       "source_file": "tree3.f6cfeb1653.glb.gz",
       "size_bytes": 31511,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tree3",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_foliage",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 900,
+        "min_extent_cm": 150,
+        "max_extent_cm": 2200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree3",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tree4",
       "source_file": "tree4.53a5a54201.glb.gz",
       "size_bytes": 14413,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tree4",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_foliage",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 900,
+        "min_extent_cm": 150,
+        "max_extent_cm": 2200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree4",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "tree_tex",
       "source_file": "tree_tex.569fadc358.glb.gz",
       "size_bytes": 63843,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/tree_tex",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_foliage",
+      "target_dimensions_cm": {
+        "length": 500,
+        "width": 500,
+        "height": 900,
+        "min_extent_cm": 150,
+        "max_extent_cm": 2200,
+        "min_triangles": 150
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree_tex",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "truck",
       "source_file": "truck.69abf86738.glb.gz",
       "size_bytes": 35876,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/truck",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "truck_utility",
+      "target_dimensions_cm": {
+        "length": 650,
+        "width": 250,
+        "height": 270,
+        "min_extent_cm": 280,
+        "max_extent_cm": 1150,
+        "min_triangles": 700
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/truck",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     },
     {
       "key": "watertower",
       "source_file": "watertower.d291e5d9c2.glb.gz",
       "size_bytes": 23131,
       "imported_uasset": "/Game/ImportedFromBrowser/Models/watertower",
-      "status": "pending"
+      "status": "pending",
+      "archetype": "prop_tower",
+      "target_dimensions_cm": {
+        "length": 550,
+        "width": 550,
+        "height": 1200,
+        "min_extent_cm": 300,
+        "max_extent_cm": 2600,
+        "min_triangles": 200
+      },
+      "visual_status": "PENDING",
+      "asset_staging_dir": "C:/WW3_Build/_AssetStaging/watertower",
+      "master_material": "/Game/Materials/M_WW3_MasterPBR"
     }
   ],
-  "blockers": []
+  "blockers": [],
+  "menu_tree": {
+    "source": "_BrowserSource/CLAUDE.md + index.pck/data/ui/*.json",
+    "top_level": [
+      {
+        "id": "continue",
+        "label": "Continue",
+        "conditional": "save_exists",
+        "primary": true
+      },
+      {
+        "id": "play",
+        "label": "Play",
+        "primary": true,
+        "opens": "play_screen"
+      },
+      {
+        "id": "multiplayer",
+        "label": "Multiplayer",
+        "primary": true,
+        "opens": "multiplayer_screen"
+      },
+      {
+        "id": "test_range",
+        "label": "Test range",
+        "primary": true,
+        "opens": "test_range_screen"
+      }
+    ],
+    "top_level_utility": [
+      {
+        "id": "settings",
+        "label": "Settings",
+        "opens": "settings_screen"
+      },
+      {
+        "id": "extras",
+        "label": "Extras",
+        "opens": "extras_screen"
+      },
+      {
+        "id": "credits",
+        "label": "Credits",
+        "opens": "credits_screen"
+      },
+      {
+        "id": "quit",
+        "label": "Quit",
+        "desktop_only": true
+      }
+    ],
+    "screens": {
+      "play_screen": {
+        "title": "Play",
+        "primary_item": {
+          "id": "battle",
+          "label": "Battle",
+          "description": "Build a base, hold supply lines and crush every enemy structure",
+          "opens": "battle_setup_screen"
+        },
+        "secondary_items": [
+          {
+            "id": "missions",
+            "label": "Missions",
+            "opens": "missions_screen"
+          },
+          {
+            "id": "tutorial",
+            "label": "Tutorial",
+            "action": "start_tutorial"
+          },
+          {
+            "id": "load_game",
+            "label": "Load game",
+            "opens": "load_game_screen"
+          }
+        ],
+        "back_label": "Back"
+      },
+      "battle_setup_screen": {
+        "title": "Battle",
+        "controls": {
+          "player_nation": {
+            "label": "Your Nation",
+            "groups": [
+              {
+                "key": "S",
+                "name": "Shia and allies",
+                "members": [
+                  "IR",
+                  "RS",
+                  "DW",
+                  "RV",
+                  "OB"
+                ]
+              },
+              {
+                "key": "W",
+                "name": "West",
+                "members": [
+                  "US",
+                  "GB",
+                  "FR",
+                  "DE",
+                  "IL",
+                  "UA"
+                ]
+              },
+              {
+                "key": "E",
+                "name": "East",
+                "members": [
+                  "RU",
+                  "CN",
+                  "KP"
+                ]
+              },
+              {
+                "key": "R",
+                "name": "Regional",
+                "members": [
+                  "IN",
+                  "JP",
+                  "KR",
+                  "PK",
+                  "SA",
+                  "AE",
+                  "TR",
+                  "EG"
+                ]
+              }
+            ],
+            "order": [
+              "IR",
+              "RS",
+              "DW",
+              "RV",
+              "OB",
+              "US",
+              "GB",
+              "FR",
+              "DE",
+              "IL",
+              "UA",
+              "RU",
+              "CN",
+              "KP",
+              "IN",
+              "JP",
+              "KR",
+              "PK",
+              "SA",
+              "AE",
+              "TR",
+              "EG"
+            ]
+          },
+          "enemy_nation": {
+            "label": "Opponent Nation",
+            "groups": [
+              {
+                "key": "S",
+                "name": "Shia and allies",
+                "members": [
+                  "IR",
+                  "RS",
+                  "DW",
+                  "RV",
+                  "OB"
+                ]
+              },
+              {
+                "key": "W",
+                "name": "West",
+                "members": [
+                  "US",
+                  "GB",
+                  "FR",
+                  "DE",
+                  "IL",
+                  "UA"
+                ]
+              },
+              {
+                "key": "E",
+                "name": "East",
+                "members": [
+                  "RU",
+                  "CN",
+                  "KP"
+                ]
+              },
+              {
+                "key": "R",
+                "name": "Regional",
+                "members": [
+                  "IN",
+                  "JP",
+                  "KR",
+                  "PK",
+                  "SA",
+                  "AE",
+                  "TR",
+                  "EG"
+                ]
+              }
+            ],
+            "order": [
+              "IR",
+              "RS",
+              "DW",
+              "RV",
+              "OB",
+              "US",
+              "GB",
+              "FR",
+              "DE",
+              "IL",
+              "UA",
+              "RU",
+              "CN",
+              "KP",
+              "IN",
+              "JP",
+              "KR",
+              "PK",
+              "SA",
+              "AE",
+              "TR",
+              "EG"
+            ]
+          },
+          "map": {
+            "label": "Map",
+            "order": [
+              "bm_splitridge",
+              "bm_ferryquarter",
+              "bm_breakwater",
+              "bm_fourmills",
+              "bm_sixroads",
+              "lebanon",
+              "gulf",
+              "euphrates",
+              "tihama",
+              "zagros",
+              "caribbean",
+              "hormuzgate",
+              "taiwan",
+              "arctic",
+              "khyber",
+              "hajar",
+              "marshes",
+              "blacksea",
+              "yemen",
+              "hawizeh",
+              "islands",
+              "donbas",
+              "mesopotamia",
+              "persia",
+              "taiga",
+              "aegean",
+              "dmziron",
+              "rubalkhali",
+              "oasis",
+              "atoll",
+              "hindukush",
+              "kuwait",
+              "rhine",
+              "yangtze",
+              "plateau"
+            ]
+          },
+          "difficulty": {
+            "label": "Difficulty",
+            "options": [
+              {
+                "text": "Easy",
+                "value": "0",
+                "tip": "Slow to build and attack, small waves, no tricks",
+                "on": false
+              },
+              {
+                "text": "Medium",
+                "value": "1",
+                "tip": "A fair fight",
+                "on": true
+              },
+              {
+                "text": "Hard",
+                "value": "2",
+                "tip": "Fast, rich and cunning: early attacks, flanking, focus fire, pulls back damaged units",
+                "on": false
+              },
+              {
+                "text": "Brutal",
+                "value": "3",
+                "tip": "Hard's tactics, sharper: faster thinking, more flanking, focus fire, raids on supply trucks, damaged units pulled back to repair. No extra money and no extra vision",
+                "on": false
+              }
+            ]
+          },
+          "condition": {
+            "label": "Conditions",
+            "options": [
+              {
+                "w": -1,
+                "n": "Random",
+                "t": "The seed picks day, dusk, night or the weather that suits this map"
+              },
+              {
+                "w": 0,
+                "n": "Day",
+                "t": "Clear daylight"
+              },
+              {
+                "w": 3,
+                "n": "Dusk",
+                "t": "Low red sun, long shadows; units see a little less far. Gunfire lights the field"
+              },
+              {
+                "w": 4,
+                "n": "Night",
+                "t": "Dark battlefield: units see a little less far (tanks, aircraft, commandos and recon keep thermal sight); fire and flashes light the field"
+              },
+              {
+                "w": 9,
+                "n": "Live day",
+                "t": "The sun moves: a full day passes in 48 game minutes, starting at an hour the battle picks. Night cuts sight, and fog, sandstorms and thunderstorms (aircraft grounded) roll in"
+              },
+              {
+                "w": 7,
+                "n": "Rain",
+                "th": [
+                  "green"
+                ],
+                "t": "Rain: vision and accuracy a little down, mud slows ground units. Temperate maps only"
+              },
+              {
+                "w": 6,
+                "n": "Sandstorm",
+                "th": [
+                  "desert"
+                ],
+                "t": "Brown haze: units see a little less far and shoot a little worse. Desert and Gulf maps only"
+              },
+              {
+                "w": 8,
+                "n": "Snow",
+                "th": [
+                  "snow"
+                ],
+                "t": "Snowfall: white haze, deep snow slows ground units. Snow maps only"
+              }
+            ]
+          },
+          "season": {
+            "label": "Season",
+            "options": [
+              "Map default",
+              "Summer",
+              "Autumn mud",
+              "Winter snow"
+            ]
+          },
+          "players": {
+            "label": "Players",
+            "options": [
+              "1v1 (500 cap)",
+              "2v2 (500 cap)",
+              "4v4 (300 cap)"
+            ]
+          },
+          "fog_of_war": {
+            "label": "Fog of War",
+            "type": "toggle",
+            "default": true
+          }
+        },
+        "primary_action": {
+          "id": "start_battle",
+          "label": "Start Battle"
+        },
+        "back_label": "Back"
+      },
+      "multiplayer_screen": {
+        "title": "Multiplayer",
+        "mode_restriction": "Battle only",
+        "primary_action": {
+          "id": "play_online",
+          "label": "Play online"
+        },
+        "sections": [
+          {
+            "id": "open_games",
+            "label": "Open games"
+          },
+          {
+            "id": "invite_code",
+            "label": "Join by invite code or link"
+          }
+        ],
+        "back_label": "Back"
+      },
+      "test_range_screen": {
+        "title": "Test range",
+        "description": "Sandbox proving ground \u2014 unlimited funds, unlimited ammo, instant spawn & 500v500 battle stress test",
+        "controls": {
+          "player_nation": {
+            "label": "Your Nation",
+            "order": [
+              "IR",
+              "RS",
+              "DW",
+              "RV",
+              "OB",
+              "US",
+              "GB",
+              "FR",
+              "DE",
+              "IL",
+              "UA",
+              "RU",
+              "CN",
+              "KP",
+              "IN",
+              "JP",
+              "KR",
+              "PK",
+              "SA",
+              "AE",
+              "TR",
+              "EG"
+            ]
+          },
+          "enemy_nation": {
+            "label": "Target Nation",
+            "order": [
+              "IR",
+              "RS",
+              "DW",
+              "RV",
+              "OB",
+              "US",
+              "GB",
+              "FR",
+              "DE",
+              "IL",
+              "UA",
+              "RU",
+              "CN",
+              "KP",
+              "IN",
+              "JP",
+              "KR",
+              "PK",
+              "SA",
+              "AE",
+              "TR",
+              "EG"
+            ]
+          },
+          "map": {
+            "label": "Map",
+            "order": [
+              "bm_splitridge",
+              "bm_ferryquarter",
+              "bm_breakwater",
+              "bm_fourmills",
+              "bm_sixroads",
+              "lebanon",
+              "gulf",
+              "euphrates",
+              "tihama",
+              "zagros",
+              "caribbean",
+              "hormuzgate",
+              "taiwan",
+              "arctic",
+              "khyber",
+              "hajar",
+              "marshes",
+              "blacksea"
+            ]
+          },
+          "scale": {
+            "label": "Unit Scale",
+            "options": [
+              "Standard",
+              "Heavy Clash (200v200)",
+              "500v500 Full Scale"
+            ]
+          }
+        },
+        "primary_action": {
+          "id": "start_test_range",
+          "label": "Enter Test Range"
+        },
+        "back_label": "Back"
+      },
+      "missions_screen": {
+        "title": "Missions",
+        "difficulty": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ],
+        "missions": [
+          {
+            "index": 0,
+            "name": "Mission 1",
+            "nation": "RS",
+            "map": "beqaa",
+            "summary": ""
+          },
+          {
+            "index": 1,
+            "name": "Mission 2",
+            "nation": "DW",
+            "map": "tihama",
+            "summary": ""
+          },
+          {
+            "index": 2,
+            "name": "Mission 3",
+            "nation": "IR",
+            "map": "zagros",
+            "summary": ""
+          },
+          {
+            "index": 3,
+            "name": "Mission 4",
+            "nation": "RS",
+            "map": "golan",
+            "summary": ""
+          },
+          {
+            "index": 4,
+            "name": "Mission 5",
+            "nation": "IR",
+            "map": "caspian",
+            "summary": ""
+          },
+          {
+            "index": 5,
+            "name": "Mission 6",
+            "nation": "RV",
+            "map": "euphrates",
+            "summary": ""
+          }
+        ],
+        "back_label": "Back"
+      },
+      "load_game_screen": {
+        "title": "Load game",
+        "empty_text": "No Battle or Mission saves found.",
+        "back_label": "Back"
+      },
+      "settings_screen": {
+        "title": "Settings",
+        "tabs": [
+          {
+            "id": "audio",
+            "label": "Audio",
+            "items": [
+              {
+                "id": "master_vol",
+                "label": "Master volume",
+                "type": "slider",
+                "default": 0.9
+              },
+              {
+                "id": "music_vol",
+                "label": "Music volume",
+                "type": "slider",
+                "default": 0.55
+              },
+              {
+                "id": "sfx_vol",
+                "label": "SFX volume",
+                "type": "slider",
+                "default": 0.85
+              },
+              {
+                "id": "voice_vol",
+                "label": "Voice volume",
+                "type": "slider",
+                "default": 0.9
+              }
+            ]
+          },
+          {
+            "id": "graphics",
+            "label": "Graphics",
+            "items": [
+              {
+                "id": "quality",
+                "label": "Quality preset",
+                "type": "select",
+                "options": [
+                  "Low",
+                  "Medium",
+                  "High",
+                  "Ultra"
+                ],
+                "default": "High"
+              },
+              {
+                "id": "shadows",
+                "label": "Shadows",
+                "type": "toggle",
+                "default": true
+              },
+              {
+                "id": "weather_fx",
+                "label": "Weather & volumetric fog",
+                "type": "toggle",
+                "default": true
+              },
+              {
+                "id": "vsync",
+                "label": "VSync",
+                "type": "toggle",
+                "default": false
+              }
+            ]
+          },
+          {
+            "id": "mouse",
+            "label": "Mouse & Controls",
+            "items": [
+              {
+                "id": "edge_scroll",
+                "label": "Edge scrolling",
+                "type": "toggle",
+                "default": true
+              },
+              {
+                "id": "pointer_lock",
+                "label": "Confine mouse to window",
+                "type": "toggle",
+                "default": false
+              },
+              {
+                "id": "deselect_after_order",
+                "label": "Deselect units after order",
+                "type": "toggle",
+                "default": false
+              },
+              {
+                "id": "pan_speed",
+                "label": "Camera scroll speed",
+                "type": "slider",
+                "default": 0.65
+              }
+            ]
+          }
+        ],
+        "back_label": "Back"
+      },
+      "extras_screen": {
+        "title": "Extras",
+        "items": [
+          {
+            "id": "replays",
+            "label": "Replays"
+          },
+          {
+            "id": "map_editor",
+            "label": "Map Editor"
+          },
+          {
+            "id": "encyclopedia",
+            "label": "Encyclopedia"
+          },
+          {
+            "id": "medals",
+            "label": "Medals"
+          }
+        ],
+        "excluded_by_spec": [
+          "Campaign",
+          "Conquest"
+        ],
+        "back_label": "Back"
+      },
+      "credits_screen": {
+        "title": "Credits",
+        "lines": [
+          "World War 3 \u2014 Native UE 5.8 Hyper-Realistic RTS",
+          "Architecture: Mass Entity ECS (500v500 / 1,000-Unit Deterministic Lockstep)",
+          "Audio & Voices: CC0 / CC-BY Free Military SFX & Native Language Radio VO (No National Anthems)",
+          "3D Assets & Materials: PBR Military Hardware, Nanite Terrain, Lumen Tactical Lighting"
+        ],
+        "back_label": "Back"
+      }
+    },
+    "hud_controls": {
+      "camera": [
+        "WASD scroll",
+        "Q/Shift+Q rotate 45deg",
+        "Hold Q/MMB orbit",
+        "Home north-up",
+        "Scroll wheel zoom"
+      ],
+      "selection": [
+        "LMB select",
+        "LMB drag box",
+        "Shift+LMB add",
+        "Double-click same type",
+        "Ctrl+A whole army (excl. dugouts)"
+      ],
+      "orders": [
+        "RMB move/attack",
+        "RMB drag infantry line",
+        "F+click attack-move",
+        "G+click guard",
+        "Ctrl+click force-fire",
+        "Alt+click waypoints",
+        "X stop",
+        "I dig in (dugout)"
+      ],
+      "deployment": [
+        "LMB place building / rally flag (RMB cancels)",
+        "RMB Generals powers / Strike launch / road jobs (LMB cancels)"
+      ],
+      "overlays_and_abilities": [
+        "L supply lines overlay",
+        "E / Shift+E leader ability",
+        "Esc pause / menu"
+      ]
+    },
+    "tutorial_steps": [
+      {
+        "key": "gen",
+        "order": 0,
+        "text": "Welcome to Battle! Air defense, the Strike Center, radio and the Airfield need power. Build a Generator; capturing map power plants adds more.",
+        "action": "Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
+        "action_shown": "\u25b6 Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
+        "script_js": {
+          "ok": "()=>!!tutBld('gen')",
+          "hl": "()=>tutBPlace('gen',-100,-110)",
+          "cam": "()=>tutHQ()"
+        }
+      },
+      {
+        "key": "dep",
+        "order": 1,
+        "text": "Your Supply Trucks haul money to the Command Center. A Supply Depot next to a far supply field shortens the trip.",
+        "action": "Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
+        "action_shown": "\u25b6 Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
+        "script_js": {
+          "ok": "()=>!!tutBld('depot')",
+          "hl": "()=>tutBPlace('depot',-130,90)",
+          "cam": "()=>tutHQ()"
+        }
+      },
+      {
+        "key": "bar",
+        "order": 2,
+        "text": "Barracks train infantry, and they unlock the rest of your tech tree.",
+        "action": "Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
+        "action_shown": "\u25b6 Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
+        "script_js": {
+          "ok": "()=>!!tutBld('barracks')",
+          "hl": "()=>tutBPlace('barracks',120,90)",
+          "cam": "()=>tutHQ()"
+        }
+      },
+      {
+        "key": "fac",
+        "order": 3,
+        "text": "The War Factory builds tanks and other vehicles. It needs a Barracks first.",
+        "action": "With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
+        "action_shown": "\u25b6 With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
+        "script_js": {
+          "ok": "()=>!!tutBld('factory')",
+          "hl": "()=>tutBPlace('factory',150,-60)",
+          "cam": "()=>tutHQ()"
+        }
+      },
+      {
+        "key": "sup",
+        "order": 4,
+        "text": "SUPPLY LINES: troops refill ammo near your buildings and along your supply roads (green). Outside them they fight until empty, then must come back or get an Ammo Truck (War Factory). Craters and blown bridges cut a line.",
+        "action": "Press L to show your supply lines (the minimap shows them too).",
+        "action_shown": "\u25b6 Press L to show your supply lines (the minimap shows them too).",
+        "script_js": {
+          "ok": "()=>!!(typeof LGU!=='undefined'&&LGU.on)",
+          "hl": "()=>({d:'#mm'})",
+          "cam": "()=>tutHQ()"
+        }
+      },
+      {
+        "key": "veh",
+        "order": 5,
+        "text": "Now put the factory to work. A selected production building shows what it can make and its own queue. Vehicles are built only in the War Factory.",
+        "action": "Click your War Factory, then click a vehicle to train it.",
+        "action_shown": "\u25b6 Click your War Factory, then click a vehicle to train it.",
+        "script_js": {
+          "ok": "()=>tutMob().length>TUTS.k0",
+          "hl": "()=>{const b=tutBld('factory');if(!b)return{w:tutHQ()};return G.sel.includes(b)?{d:'#u_tank'}:{w:b};}",
+          "cam": "()=>tutBld('factory')",
+          "enter": "()=>{TUTS.k0=tutMob().length;}"
+        }
+      },
+      {
+        "key": "atk",
+        "order": 6,
+        "text": "Your army is ready. Select it (Ctrl+A selects everything), then send it at the enemy with a right-click. Keep an eye on its ammo bar far from your supply lines. Destroy every enemy building to win.",
+        "action": "Select your army and right-click an enemy building.",
+        "action_shown": "\u25b6 Select your army and right-click an enemy building.",
+        "script_js": {
+          "ok": "()=>false",
+          "hl": "()=>({w:tutFoeHQ()})",
+          "cam": "()=>tutFoeHQ()",
+          "enter": "()=>{G.teams[ME].credits+=2500;}"
+        }
+      }
+    ]
+  },
+  "economy_and_rules": {
+    "pop_cap_up_to_4p": 500,
+    "pop_cap_5_to_8p": 300,
+    "sell_time_sec": 3,
+    "sell_refund_pct": 0.5,
+    "repair_time_sec": 40,
+    "repair_cost_pct": 0.25,
+    "oil_hp": 1500,
+    "capturable_hp": 1200,
+    "capturable_buildings": {
+      "quarry": {
+        "name": "Quarry",
+        "inc": 14,
+        "eff": "Pays you steady income, as much as an oil derrick, while you hold it."
+      },
+      "mine": {
+        "name": "Mine",
+        "inc": 18,
+        "eff": "Pays you steady income, 30% more than a quarry or an oil derrick, while you hold it."
+      },
+      "plant": {
+        "name": "Power plant",
+        "pwr": 1,
+        "eff": "Gives you its power on top of your own generators. Lose it and that power is gone."
+      },
+      "hosp": {
+        "name": "Field Hospital",
+        "r": 260,
+        "heal": 0.015,
+        "eff": "Heals your infantry within 260 m (1.5% of their health every second). Infantry you train come out as veterans (rank 1) while you hold it."
+      }
+    },
+    "econ_rate": [
+      1,
+      0.75,
+      0.55,
+      0.4
+    ],
+    "morale_styles": {
+      "zeal": {
+        "n": "Zealous",
+        "rout": 0,
+        "cour": 1.6,
+        "loss": 0.2,
+        "ferv": 0.07,
+        "taken": 1.07,
+        "zeal": 1,
+        "desc": "Slow to break; fervor rises as comrades fall and banners rally the faithful. They hold their ground, so they take heavier losses."
+      },
+      "prof": {
+        "n": "Professional",
+        "rout": 0.15,
+        "cour": 1.25,
+        "loss": 1.3,
+        "art": 0.7,
+        "off": 1.9,
+        "desc": "Steady under artillery and quick to rally near officers; heavy losses sap them more than other armies."
+      },
+      "home": {
+        "n": "Home defenders",
+        "rout": 0.2,
+        "routHome": 0.08,
+        "cour": 1,
+        "loss": 1,
+        "home": 1.4,
+        "desc": "Much braver inside their own supply area (near their buildings, depots and supply lines); ordinary soldiers beyond it."
+      },
+      "fire": {
+        "n": "Firepower-reliant",
+        "rout": 0.25,
+        "cour": 0.85,
+        "loss": 1.15,
+        "lone": 1.5,
+        "sup": 1.1,
+        "taken": 0.95,
+        "desc": "Lowest morale: they break sooner, especially with no armor, artillery or air support nearby. Balanced by stronger fire support and sturdier modern gear."
+      }
+    },
+    "power_table": {
+      "make": {
+        "hq": 10,
+        "gen": 30
+      },
+      "use": {
+        "sam": 8,
+        "coast": 8,
+        "uplink": 20,
+        "radio": 5,
+        "airfield": 10
+      },
+      "plant": 20
+    },
+    "veterancy_ranks": [
+      0,
+      2500,
+      7000,
+      14000,
+      24000,
+      38000,
+      56000,
+      80000,
+      110000
+    ],
+    "armor_vs_weapon_matrix": {
+      "gun": {
+        "light": 1,
+        "heavy": 0.3,
+        "bld": 0.2,
+        "air": 0.5
+      },
+      "at": {
+        "light": 0.45,
+        "heavy": 1.6,
+        "bld": 1.1,
+        "air": 1
+      },
+      "cannon": {
+        "light": 0.7,
+        "heavy": 1.2,
+        "bld": 1,
+        "air": 0
+      },
+      "shell": {
+        "light": 1,
+        "heavy": 0.9,
+        "bld": 1.3,
+        "air": 0
+      },
+      "torp": {
+        "light": 0.3,
+        "heavy": 1.4,
+        "bld": 0.8,
+        "air": 0
+      },
+      "boom": {
+        "light": 1,
+        "heavy": 1,
+        "bld": 1.5,
+        "air": 0.3
+      },
+      "tower": {
+        "light": 1,
+        "heavy": 1,
+        "bld": 0.3,
+        "air": 0
+      },
+      "flak": {
+        "light": 0.6,
+        "heavy": 0.2,
+        "bld": 0.1,
+        "air": 1.6
+      },
+      "missile": {
+        "light": 0.5,
+        "heavy": 1,
+        "bld": 0.6,
+        "air": 1.5
+      },
+      "snipe": {
+        "light": 3,
+        "heavy": 0.08,
+        "bld": 0.05,
+        "air": 0
+      },
+      "bb": {
+        "light": 1,
+        "heavy": 1,
+        "bld": 1.6,
+        "air": 0
+      },
+      "bomb": {
+        "light": 1,
+        "heavy": 1.3,
+        "bld": 1.4,
+        "air": 0
+      },
+      "super": {
+        "light": 1,
+        "heavy": 1,
+        "bld": 1,
+        "air": 0.5
+      },
+      "demo": {
+        "light": 0,
+        "heavy": 0,
+        "bld": 1,
+        "air": 0
+      }
+    }
+  },
+  "nation_groups": [
+    {
+      "key": "S",
+      "name": "Shia and allies",
+      "members": [
+        "IR",
+        "RS",
+        "DW",
+        "RV",
+        "OB"
+      ]
+    },
+    {
+      "key": "W",
+      "name": "West",
+      "members": [
+        "US",
+        "GB",
+        "FR",
+        "DE",
+        "IL",
+        "UA"
+      ]
+    },
+    {
+      "key": "E",
+      "name": "East",
+      "members": [
+        "RU",
+        "CN",
+        "KP"
+      ]
+    },
+    {
+      "key": "R",
+      "name": "Regional",
+      "members": [
+        "IN",
+        "JP",
+        "KR",
+        "PK",
+        "SA",
+        "AE",
+        "TR",
+        "EG"
+      ]
+    }
+  ],
+  "playable_nation_order": [
+    "IR",
+    "RS",
+    "DW",
+    "RV",
+    "OB",
+    "US",
+    "GB",
+    "FR",
+    "DE",
+    "IL",
+    "UA",
+    "RU",
+    "CN",
+    "KP",
+    "IN",
+    "JP",
+    "KR",
+    "PK",
+    "SA",
+    "AE",
+    "TR",
+    "EG"
+  ],
+  "stress_test_500v500": {
+    "total_units": 1000,
+    "team0_alive": 500,
+    "team1_alive": 500,
+    "ticks": 120,
+    "avg_tick_ms": 0.8628,
+    "max_tick_ms": 1.618,
+    "checksum_a": "11444892401474335445",
+    "checksum_b": "11444892401474335445",
+    "deterministic_match": true,
+    "under_4ms_budget": true
+  },
+  "packaged_shipping_exe": "C:/WW3_Build/Packaged/Windows/WW3.exe",
+  "packaged_smoke_test_10s": true,
+  "vendor_repos": [
+    {
+      "name": "age_of_heros",
+      "path": "C:/WW3_Build/_Vendor/age_of_heros",
+      "status": "vendored"
+    },
+    {
+      "name": "Argus",
+      "path": "C:/WW3_Build/_Vendor/Argus",
+      "status": "vendored"
+    },
+    {
+      "name": "dll-mass-units",
+      "path": "C:/WW3_Build/_Vendor/dll-mass-units",
+      "status": "vendored"
+    },
+    {
+      "name": "IsvulfesFogOfWarUE5",
+      "path": "C:/WW3_Build/_Vendor/IsvulfesFogOfWarUE5",
+      "status": "vendored"
+    },
+    {
+      "name": "MassSample",
+      "path": "C:/WW3_Build/_Vendor/MassSample",
+      "status": "vendored"
+    },
+    {
+      "name": "OpenRTSCamera",
+      "path": "C:/WW3_Build/_Vendor/OpenRTSCamera",
+      "status": "vendored"
+    },
+    {
+      "name": "Tactix",
+      "path": "C:/WW3_Build/_Vendor/Tactix",
+      "status": "vendored"
+    },
+    {
+      "name": "UE5_PerspectiveMinimap",
+      "path": "C:/WW3_Build/_Vendor/UE5_PerspectiveMinimap",
+      "status": "vendored"
+    },
+    {
+      "name": "VehiclePrototyping",
+      "path": "C:/WW3_Build/_Vendor/VehiclePrototyping",
+      "status": "vendored"
+    }
+  ],
+  "visual_audit_summary": {
+    "total_models": 82,
+    "pending": 82,
+    "imported": 0,
+    "audit_failed": 0,
+    "certified": 0,
+    "master_material": "/Game/Materials/M_WW3_MasterPBR",
+    "audit_sheets_dir": "C:/WW3_Build/_AuditSheets",
+    "audit_failed_dir": "C:/WW3_Build/_AuditFailed"
+  }
 }

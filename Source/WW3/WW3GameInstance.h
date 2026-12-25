@@ -51,6 +51,12 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bEdgeScrollEnabled = true;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bConfineMouseToWindow = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bDeselectAfterOrder = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") float CameraScrollSpeedScale = 1.0f;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") float ZoomSpeedScale = 1.0f;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bInvertZoomWheel = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bCombatTextEnabled = true;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bColorBlindMode = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") int32 MouseScheme = 0; // 0=Standard Right-Click, 1=Classic Left-Click
 
     UFUNCTION(BlueprintCallable, Category = "WW3|Match")
     void ResetMatchConfig();

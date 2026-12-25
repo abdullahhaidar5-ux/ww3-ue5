@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "WW3Types.h"
+#include "WW3PathfindingSubsystem.h"
+#include "WW3PhysicsSubsystem.h"
 #include "WW3Entity.generated.h"
 
 class AWW3GameMode;
@@ -47,6 +49,25 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bDead = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 KillCount = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 VetRank = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3TacticalStance Stance = EWW3TacticalStance::Normal;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3VehicleKit VehicleKit = EWW3VehicleKit::None;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3RoofTurret RoofTurret = EWW3RoofTurret::None;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 SmokeCharges = 4;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SmokeCooldown = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bIsRepairing = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bIsSelling = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SellTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bGuardOrder = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") FVector GuardAnchor = FVector::ZeroVector;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3SpyJob ActiveSpyJob = EWW3SpyJob::StealFunds;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float DisabledTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float StealthRevealTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SpecialCooldown = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 AirWingPips = 4;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float AirWingRegenTimer = 0.f;
+    float LastFireTime = -99.f;
+    float LastHitTime = -99.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") TArray<FName> CarriedUnitKeys;
     UPROPERTY() TArray<FWW3ProductionItem> Queue;
     UPROPERTY() FVector RallyPoint = FVector::ZeroVector;
     UPROPERTY() bool bHasRally = false;
@@ -55,16 +76,37 @@ public:
     // --- orders
     void OrderMove(const FVector& Dest, bool bAttackMove = false);
     void OrderAttack(AWW3Entity* Target);
+    void OrderGuard(const FVector& Anchor);
     void OrderStop();
     void OrderBuild(AWW3Entity* Site);
     bool OrderDigIn();
     void OrderRetreat();
+    void SetStance(EWW3TacticalStance NewStance);
+    bool TryPopSmoke();
+    bool ToggleRepair();
+    bool BeginSell();
+    bool ApplyVehicleKit(EWW3VehicleKit NewKit);
+    bool ApplyRoofTurret(EWW3RoofTurret NewTurret);
+    bool CancelLastQueueItem(float& OutRefund);
+    bool TryBoardInto(AWW3Entity* Container, FString* OutMsg = nullptr);
+    int32 UnloadCarriedUnits(const FVector& DropLoc);
+    bool TryExecuteSpyJob(AWW3Entity* Target, FString* OutMsg = nullptr);
+    bool TryActivateUnitSpecial(const FVector& TargetLoc, FString* OutMsg = nullptr);
+    void SetDisabled(float Seconds);
+    void RevealStealth(float Seconds);
+    bool IsCloaked() const { return Def.bStealth && StealthRevealTimer <= 0.f; }
+    bool IsDisabled() const { return DisabledTimer > 0.f; }
+    void ConvertToTeam(int32 NewTeam);
 
-    // --- combat / morale / veterancy
-    void ApplyHit(float Damage, AWW3Entity* Attacker, FName WeaponType = TEXT("rifle"));
+    // --- combat / morale / veterancy / physics
+    void ApplyHit(float Damage, AWW3Entity* Attacker, FName WeaponType = TEXT("rifle"), const FVector& ImpactDir = FVector::ZeroVector);
+    void ApplyBlastImpulse(const FVector& BlastCenter, float BlastRadiusUU, float ExplosiveYieldKg);
     void AddMoraleShock(float Amount);
     void AwardKill();
     void SetSelected(bool bNew);
+    EWW3NavDomain GetNavDomain() const;
+    float GetMassTons() const { return VehiclePhys.MassTons; }
+    FVector2D GetVelocity2D() const { return CurrentVel2D; }
 
     bool IsBuilding() const { return Def.IsBuilding(); }
     bool IsAlive() const { return !bDead && Health > 0.f; }
@@ -95,6 +137,10 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> AttachmentParts;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> CompoundProps;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> FlagBannerMesh;
+    UPROPERTY() TObjectPtr<USceneComponent> RotorPivot;
     UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> SkelParts;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> SquadPivots;
 
@@ -132,6 +178,26 @@ private:
     float BaseZ = 0.f;
     float ShotCounter = 0.f;
     int32 LastAliveMembers = 4;
+    bool bAmbushFirstShotReady = true;
+    float ShootScootReverseTimer = 0.f;
+    // --- Intelligent Pathfinding state
+    TArray<FVector> PathWaypoints;
+    int32 PathWaypointIdx = 0;
+    float PathReplanTimer = 0.f;
+    FVector StuckCheckPos = FVector::ZeroVector;
+    float StuckAccum = 0.f;
+    bool bRegisteredNavObstacle = false;
+
+    // --- Hyper-Realistic Physics & Suspension state
+    FWW3VehiclePhysicsParams VehiclePhys;
+    FWW3SuspensionState Suspension;
+    FVector2D CurrentVel2D = FVector2D::ZeroVector;
+    float LastForwardSpeed = 0.f;
+    float LastYawDeg = 0.f;
+
+    void RequestPathTo(const FVector& DestWorld, bool bAvoidThreat = false);
+    void BuildCompoundDressing(const FWW3FactionDef& Faction);
+    void RebuildAttachmentVisuals();
 
     void BuildVisuals(const FWW3FactionDef& Faction);
     void UpdateSquadAndPostureVisuals(float Dt);

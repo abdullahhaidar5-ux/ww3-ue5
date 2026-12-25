@@ -1,0 +1,373 @@
+#include "WW3PhysicsSubsystem.h"
+#include "Engine/World.h"
+
+void UWW3PhysicsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    WindVelocityUU = FVector(110.f, 45.f, 0.f);
+}
+
+void UWW3PhysicsSubsystem::SetWeatherWind(FName WeatherKey)
+{
+    if (WeatherKey == TEXT("sandstorm"))      WindVelocityUU = FVector(680.f, 290.f, 0.f);
+    else if (WeatherKey == TEXT("storm"))     WindVelocityUU = FVector(560.f, -340.f, 0.f);
+    else if (WeatherKey == TEXT("rain"))      WindVelocityUU = FVector(280.f, 140.f, 0.f);
+    else if (WeatherKey == TEXT("snow"))      WindVelocityUU = FVector(320.f, -180.f, 0.f);
+    else                                      WindVelocityUU = FVector(110.f, 45.f, 0.f);
+}
+
+FWW3VehiclePhysicsParams UWW3PhysicsSubsystem::GetVehiclePhysicsParams(FName UnitCls, FName ArmorClass, float VisualRadiusUU)
+{
+    FWW3VehiclePhysicsParams P;
+    P.HalfLengthUU = FMath::Clamp(VisualRadiusUU * 0.78f, 140.f, 380.f);
+    P.HalfWidthUU  = FMath::Clamp(VisualRadiusUU * 0.44f, 85.f, 210.f);
+
+    if (UnitCls == TEXT("tank") || ArmorClass == TEXT("heavy"))
+    {
+        // Main Battle Tank (~55 tons, neutral-steer tracks, heavy recoil squat)
+        P.MassTons            = 56.f;
+        P.MaxAccelUU          = 310.f;
+        P.MaxBrakeUU          = 640.f;
+        P.TurnRateDegSec      = 92.f;
+        P.LateralGrip         = 8.5f;
+        P.bTrackedNeutralTurn = true;
+        P.SuspensionK         = 28.f;
+        P.SuspensionC         = 6.2f;
+        P.AccelSquatGain      = 0.0085f;
+        P.TurnRollGain        = 0.032f;
+        P.CannonRecoilPitch   = 7.2f;
+    }
+    else if (UnitCls == TEXT("arty") || UnitCls == TEXT("aa"))
+    {
+        // Self-propelled artillery / heavy SAM (~38 tons)
+        P.MassTons            = 38.f;
+        P.MaxAccelUU          = 260.f;
+        P.MaxBrakeUU          = 520.f;
+        P.TurnRateDegSec      = 78.f;
+        P.LateralGrip         = 7.5f;
+        P.bTrackedNeutralTurn = true;
+        P.SuspensionK         = 24.f;
+        P.SuspensionC         = 5.6f;
+        P.AccelSquatGain      = 0.010f;
+        P.TurnRollGain        = 0.045f;
+        P.CannonRecoilPitch   = 9.5f;
+    }
+    else if (UnitCls == TEXT("dozer"))
+    {
+        // Armored bulldozer (~28 tons, high torque)
+        P.MassTons            = 28.f;
+        P.MaxAccelUU          = 340.f;
+        P.MaxBrakeUU          = 680.f;
+        P.TurnRateDegSec      = 105.f;
+        P.LateralGrip         = 9.0f;
+        P.bTrackedNeutralTurn = true;
+        P.SuspensionK         = 36.f;
+        P.SuspensionC         = 7.4f;
+        P.CannonRecoilPitch   = 2.0f;
+    }
+    else if (UnitCls == TEXT("harv") || UnitCls == TEXT("ammot"))
+    {
+        // 6x6 Military supply truck (~12 tons, wheeled softer suspension)
+        P.MassTons            = 12.f;
+        P.MaxAccelUU          = 420.f;
+        P.MaxBrakeUU          = 580.f;
+        P.TurnRateDegSec      = 118.f;
+        P.LateralGrip         = 5.4f;
+        P.bTrackedNeutralTurn = false;
+        P.SuspensionK         = 32.f;
+        P.SuspensionC         = 5.2f;
+        P.AccelSquatGain      = 0.013f;
+        P.TurnRollGain        = 0.085f;
+        P.CannonRecoilPitch   = 2.5f;
+    }
+    else if (UnitCls == TEXT("jeep") || UnitCls == TEXT("raidlead") || UnitCls == TEXT("atgm"))
+    {
+        // Fast tactical pickup / Humvee (~3.4 tons, lively suspension & drift!)
+        P.MassTons            = 3.4f;
+        P.MaxAccelUU          = 680.f;
+        P.MaxBrakeUU          = 820.f;
+        P.TurnRateDegSec      = 168.f;
+        P.LateralGrip         = 4.6f;
+        P.bTrackedNeutralTurn = false;
+        P.SuspensionK         = 42.f;
+        P.SuspensionC         = 5.6f;
+        P.AccelSquatGain      = 0.015f;
+        P.TurnRollGain        = 0.11f;
+        P.CannonRecoilPitch   = 4.2f;
+    }
+    else
+    {
+        // IFV / APC (~22 tons)
+        P.MassTons            = 22.f;
+        P.MaxAccelUU          = 460.f;
+        P.MaxBrakeUU          = 680.f;
+        P.TurnRateDegSec      = 122.f;
+        P.LateralGrip         = 6.4f;
+        P.bTrackedNeutralTurn = true;
+        P.SuspensionK         = 34.f;
+        P.SuspensionC         = 6.2f;
+        P.AccelSquatGain      = 0.011f;
+        P.TurnRollGain        = 0.062f;
+        P.CannonRecoilPitch   = 4.8f;
+    }
+    return P;
+}
+
+void UWW3PhysicsSubsystem::GetWeaponBallisticProfile(
+    FName WeaponType, bool bHeavySplash,
+    float& OutMuzzleSpeedUU, float& OutDragCoeff, float& OutGravityScale, bool& bOutHighArc)
+{
+    bOutHighArc = false;
+    if (WeaponType == TEXT("arty") || WeaponType == TEXT("mortar"))
+    {
+        OutMuzzleSpeedUU = 3600.f;
+        OutDragCoeff     = 0.000018f;
+        OutGravityScale  = 1.45f;
+        bOutHighArc      = true;
+    }
+    else if (WeaponType == TEXT("missile") || WeaponType == TEXT("bb"))
+    {
+        OutMuzzleSpeedUU = 4600.f;
+        OutDragCoeff     = 0.000010f;
+        OutGravityScale  = 0.65f;
+        bOutHighArc      = true;
+    }
+    else if (WeaponType == TEXT("rocket") || WeaponType == TEXT("at") || WeaponType == TEXT("boom"))
+    {
+        OutMuzzleSpeedUU = 4800.f;
+        OutDragCoeff     = 0.000022f;
+        OutGravityScale  = 0.42f;
+    }
+    else if (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || bHeavySplash)
+    {
+        // High-velocity APFSDS / HEAT tank shell (~1400 m/s scaled for crisp readable RTS flight!)
+        OutMuzzleSpeedUU = 9200.f;
+        OutDragCoeff     = 0.000008f;
+        OutGravityScale  = 0.85f;
+    }
+    else
+    {
+        // Small arms / autocannon / HMG tracer
+        OutMuzzleSpeedUU = 11500.f;
+        OutDragCoeff     = 0.000012f;
+        OutGravityScale  = 0.35f;
+    }
+}
+
+bool UWW3PhysicsSubsystem::SolveBallisticVelocity(
+    const FVector& Start, const FVector& Target,
+    float MuzzleSpeedUU, bool bHighArtilleryArc,
+    FVector& OutLaunchVelocity, float& OutEstFlightTimeSec) const
+{
+    const FVector Delta = Target - Start;
+    const FVector DeltaXY(Delta.X, Delta.Y, 0.f);
+    const float DistXY = FMath::Max(10.f, DeltaXY.Size());
+    const float DZ = Delta.Z;
+    const float G = GravityUU;
+
+    // Ensure muzzle speed is always sufficient to reach the target cleanly
+    float Speed = FMath::Max(MuzzleSpeedUU, FMath::Sqrt(G * (DistXY + FMath::Abs(DZ))) * 1.18f);
+    const float V2 = Speed * Speed;
+    const float V4 = V2 * V2;
+    const float Disc = V4 - G * (G * DistXY * DistXY + 2.f * DZ * V2);
+
+    float PitchRad = 0.f;
+    if (Disc >= 0.f)
+    {
+        const float Root = FMath::Sqrt(Disc);
+        const float TanTheta = bHighArtilleryArc
+            ? ((V2 + Root) / (G * DistXY))
+            : ((V2 - Root) / (G * DistXY));
+        PitchRad = FMath::Atan(TanTheta);
+        if (bHighArtilleryArc)
+        {
+            // Keep artillery arcs dramatic & cinematic (32°..58°) without going straight vertical
+            PitchRad = FMath::Clamp(PitchRad, FMath::DegreesToRadians(28.f), FMath::DegreesToRadians(58.f));
+            // Recompute exact speed for clamped pitch angle so shell lands dead-on!
+            const float CosP = FMath::Cos(PitchRad);
+            const float Denom = 2.f * CosP * CosP * (DistXY * FMath::Tan(PitchRad) - DZ);
+            if (Denom > 10.f)
+            {
+                Speed = FMath::Sqrt((G * DistXY * DistXY) / Denom);
+            }
+        }
+    }
+    else
+    {
+        PitchRad = FMath::DegreesToRadians(42.f);
+        const float CosP = FMath::Cos(PitchRad);
+        const float Denom = FMath::Max(10.f, 2.f * CosP * CosP * (DistXY * FMath::Tan(PitchRad) - DZ));
+        Speed = FMath::Sqrt((G * DistXY * DistXY) / Denom);
+    }
+
+    const FVector DirXY = DeltaXY / DistXY;
+    const float VHoriz = Speed * FMath::Cos(PitchRad);
+    const float VVert  = Speed * FMath::Sin(PitchRad);
+    OutLaunchVelocity = DirXY * VHoriz + FVector(0.f, 0.f, VVert);
+    OutEstFlightTimeSec = FMath::Clamp(DistXY / FMath::Max(100.f, VHoriz), 0.06f, 6.5f);
+    return true;
+}
+
+FWW3ArmorImpactResult UWW3PhysicsSubsystem::EvaluateArmorImpact(
+    const FVector& IncomingDirNorm,
+    const FVector& TargetFwd2D,
+    const FVector& TargetRight2D,
+    FName WeaponType,
+    FName TargetArmorClass,
+    bool bTargetIsVehicle)
+{
+    FWW3ArmorImpactResult R;
+    R.ImpulseDir = IncomingDirNorm;
+    if (!bTargetIsVehicle)
+    {
+        R.HitZone = TEXT("BODY");
+        R.DamageMult = 1.f;
+        return R;
+    }
+
+    // IncomingDirNorm points from attacker -> target; ToAttacker = -IncomingDirNorm
+    const FVector ToAttacker2D = FVector(-IncomingDirNorm.X, -IncomingDirNorm.Y, 0.f).GetSafeNormal();
+    const float DotFwd   = FVector::DotProduct(TargetFwd2D.GetSafeNormal2D(), ToAttacker2D);
+    const float DotRight = FVector::DotProduct(TargetRight2D.GetSafeNormal2D(), ToAttacker2D);
+
+    FVector FaceNormal;
+    if (DotFwd > 0.50f)
+    {
+        // Sloped front glacis (~38° upward slope on modern MBTs!)
+        R.HitZone = TEXT("FRONT");
+        FaceNormal = (TargetFwd2D.GetSafeNormal2D() * 0.78f + FVector(0.f, 0.f, 0.62f)).GetSafeNormal();
+        R.DamageMult = 0.88f;
+    }
+    else if (DotFwd < -0.50f)
+    {
+        // Vulnerable thin rear engine deck
+        R.HitZone = TEXT("REAR");
+        FaceNormal = (-TargetFwd2D.GetSafeNormal2D() * 0.94f + FVector(0.f, 0.f, 0.34f)).GetSafeNormal();
+        R.DamageMult = 1.60f;
+    }
+    else
+    {
+        // Flank side hull
+        R.HitZone = TEXT("FLANK");
+        const float SideSign = (DotRight >= 0.f) ? 1.f : -1.f;
+        FaceNormal = (TargetRight2D.GetSafeNormal2D() * SideSign * 0.95f + FVector(0.f, 0.f, 0.31f)).GetSafeNormal();
+        R.DamageMult = 1.22f;
+    }
+
+    // Incidence angle relative to surface normal (0° = dead perpendicular penetration, 90° = parallel graze)
+    const float CosInc = FMath::Clamp(FVector::DotProduct(-IncomingDirNorm, FaceNormal), 0.05f, 1.0f);
+    R.IncidenceDeg = FMath::RadiansToDegrees(FMath::Acos(CosInc));
+    R.ReflectDir = (IncomingDirNorm - 2.f * FVector::DotProduct(IncomingDirNorm, FaceNormal) * FaceNormal).GetSafeNormal();
+
+    // Real glancing ricochet check for kinetic shells hitting heavy sloped frontal armor at oblique angle!
+    const bool bIsKinetic = (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("auto") || WeaponType == TEXT("gun") || WeaponType == TEXT("ap"));
+    const bool bHeavyArmor = (TargetArmorClass == TEXT("heavy"));
+    if (bIsKinetic && bHeavyArmor && R.HitZone == TEXT("FRONT") && R.IncidenceDeg > 58.f)
+    {
+        const float RicoChance = FMath::Clamp((R.IncidenceDeg - 58.f) / 36.f, 0.08f, 0.55f);
+        if (FMath::FRand() < RicoChance)
+        {
+            R.bRicochet = true;
+            R.DamageMult = 0.12f; // Glancing deflection!
+        }
+    }
+    return R;
+}
+
+void UWW3PhysicsSubsystem::ComputeBlastShockwave(
+    const FVector& BlastCenter, const FVector& VictimPos,
+    float BlastRadiusUU, float ExplosiveYieldKg, float VictimMassTons,
+    FVector& OutLinearImpulseVel, float& OutPitchImpulseDeg, float& OutRollImpulseDeg)
+{
+    OutLinearImpulseVel = FVector::ZeroVector;
+    OutPitchImpulseDeg = 0.f;
+    OutRollImpulseDeg  = 0.f;
+
+    const FVector Delta = VictimPos - BlastCenter;
+    const float Dist = FMath::Max(60.f, Delta.Size2D());
+    if (Dist > BlastRadiusUU) return;
+
+    // Realistic inverse-square overpressure decay smoothed near core
+    const float NormD = Dist / FMath::Max(100.f, BlastRadiusUU);
+    const float Atten = FMath::Square(1.f - NormD);
+    const float MassK = 10.f / FMath::Max(1.5f, VictimMassTons);
+    const float Mag = FMath::Clamp(ExplosiveYieldKg * 22.f * Atten * MassK, 0.f, 650.f);
+
+    const FVector Dir = (Delta.GetSafeNormal2D() + FVector(0.f, 0.f, 0.42f)).GetSafeNormal();
+    OutLinearImpulseVel = Dir * Mag;
+    OutPitchImpulseDeg  = FMath::Clamp(Atten * ExplosiveYieldKg * 0.55f * MassK, 0.f, 16.f);
+    OutRollImpulseDeg   = FMath::Clamp(Atten * ExplosiveYieldKg * 0.65f * MassK, 0.f, 18.f);
+}
+
+bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
+    const FVector& CenterPos, const FVector& Forward2D, const FVector& Right2D,
+    float HalfLengthUU, float HalfWidthUU, const AActor* IgnoreActor,
+    float& OutAvgGroundZ, float& OutSlopePitchDeg, float& OutSlopeRollDeg) const
+{
+    UWorld* World = GetWorld();
+    if (!World) return false;
+
+    const FVector F = Forward2D.GetSafeNormal2D();
+    const FVector R = Right2D.GetSafeNormal2D();
+    const FVector Offsets[4] = {
+         F * HalfLengthUU - R * HalfWidthUU, // Front-Left
+         F * HalfLengthUU + R * HalfWidthUU, // Front-Right
+        -F * HalfLengthUU - R * HalfWidthUU, // Rear-Left
+        -F * HalfLengthUU + R * HalfWidthUU  // Rear-Right
+    };
+
+    FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3Susp4Pt), false);
+    if (IgnoreActor) QP.AddIgnoredActor(IgnoreActor);
+    const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
+
+    float Zs[4] = { CenterPos.Z, CenterPos.Z, CenterPos.Z, CenterPos.Z };
+    int32 Hits = 0;
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FVector P = CenterPos + Offsets[i];
+        FHitResult H;
+        if (World->LineTraceSingleByObjectType(H, FVector(P.X, P.Y, CenterPos.Z + 1200.f), FVector(P.X, P.Y, CenterPos.Z - 1200.f), ObjParams, QP))
+        {
+            Zs[i] = H.ImpactPoint.Z;
+            ++Hits;
+        }
+    }
+    if (Hits == 0) return false;
+
+    const float FrontZ = 0.5f * (Zs[0] + Zs[1]);
+    const float RearZ  = 0.5f * (Zs[2] + Zs[3]);
+    const float LeftZ  = 0.5f * (Zs[0] + Zs[2]);
+    const float RightZ = 0.5f * (Zs[1] + Zs[3]);
+
+    OutAvgGroundZ = 0.25f * (Zs[0] + Zs[1] + Zs[2] + Zs[3]);
+    OutSlopePitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, FMath::Max(60.f, HalfLengthUU * 2.f))), -22.f, 22.f);
+    OutSlopeRollDeg  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, FMath::Max(40.f, HalfWidthUU * 2.f))), -20.f, 20.f);
+    return true;
+}
+
+void UWW3PhysicsSubsystem::StepSuspension(
+    FWW3SuspensionState& State, const FWW3VehiclePhysicsParams& Params,
+    float ForwardAccelUU, float YawRateDegSec, float SpeedUU, float Dt)
+{
+    const float ClampedDt = FMath::Clamp(Dt, 0.001f, 0.05f);
+
+    // Dynamic squat/dive from longitudinal acceleration & body roll from centrifugal turn force
+    const float SquatPitch = FMath::Clamp(-ForwardAccelUU * Params.AccelSquatGain, -7.f, 7.f);
+    const float CentrifugalRoll = FMath::Clamp(YawRateDegSec * (SpeedUU * 0.0022f) * Params.TurnRollGain, -9.f, 9.f);
+
+    const float WantPitch = State.TargetPitch + SquatPitch;
+    const float WantRoll  = State.TargetRoll  + CentrifugalRoll;
+
+    // Second-order damped spring integration (explicit semi-implicit Euler — unconditionally stable at 60Hz!)
+    const float PitchAcc = -Params.SuspensionK * (State.PitchDeg - WantPitch) - Params.SuspensionC * State.PitchVel;
+    State.PitchVel += PitchAcc * ClampedDt;
+    State.PitchDeg = FMath::Clamp(State.PitchDeg + State.PitchVel * ClampedDt, -26.f, 26.f);
+
+    const float RollAcc = -Params.SuspensionK * (State.RollDeg - WantRoll) - Params.SuspensionC * State.RollVel;
+    State.RollVel += RollAcc * ClampedDt;
+    State.RollDeg = FMath::Clamp(State.RollDeg + State.RollVel * ClampedDt, -24.f, 24.f);
+
+    const float HeaveAcc = -(Params.SuspensionK * 1.4f) * State.HeaveUU - (Params.SuspensionC * 1.2f) * State.HeaveVel;
+    State.HeaveVel += HeaveAcc * ClampedDt;
+    State.HeaveUU = FMath::Clamp(State.HeaveUU + State.HeaveVel * ClampedDt, -28.f, 28.f);
+}

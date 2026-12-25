@@ -337,6 +337,136 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     ]
                 ]
             ]
+        ]
+        // Compact ww3rts.pages.dev Soundtrack Control Strip (top-right on Main Menu & Pause Menu)
+        + SOverlay::Slot()
+        .HAlign(HAlign_Right)
+        .VAlign(VAlign_Top)
+        .Padding(FMargin(0.f, 16.f, 16.f, 0.f))
+        [
+            SNew(SBorder)
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(FLinearColor(0.88f, 0.72f, 0.28f, 0.72f))
+            .Padding(FMargin(1.5f))
+            [
+                SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(FLinearColor(0.05f, 0.07f, 0.085f, 0.94f))
+                .Padding(FMargin(8.f, 5.f))
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(6.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        {
+                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackPrevTrack();
+                            PlayClickAudio();
+                            return FReply::Handled();
+                        }))
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT("|<"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(6.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        {
+                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackTogglePlayPause();
+                            PlayClickAudio();
+                            return FReply::Handled();
+                        }))
+                        [
+                            SNew(STextBlock)
+                            .Text_Lambda([this]()
+                            {
+                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                {
+                                    const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
+                                    return FText::FromString((S.bYouTubePlaying || (!S.bYouTubeStandby && !S.bUserPaused && !S.bYouTubeEnabled)) ? TEXT("||") : TEXT(">"));
+                                }
+                                return FText::FromString(TEXT(">"));
+                            })
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(6.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        {
+                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackNextTrack();
+                            PlayClickAudio();
+                            return FReply::Handled();
+                        }))
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT(">|"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+                    [
+                        SNew(SBox).MaxDesiredWidth(210.f)
+                        [
+                            SNew(STextBlock)
+                            .Text_Lambda([this]()
+                            {
+                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                {
+                                    const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
+                                    FString T = FString::Printf(TEXT("[%s] %s"), *S.MoodTag.ToUpper(), *S.TrackTitle);
+                                    if (T.Len() > 34) T = T.Left(32) + TEXT("..");
+                                    return FText::FromString(T);
+                                }
+                                return FText::FromString(TEXT("[MENU] Soundtrack"));
+                            })
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(7.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        {
+                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->CycleSoundtrackMode();
+                            PlayClickAudio();
+                            return FReply::Handled();
+                        }))
+                        [
+                            SNew(STextBlock)
+                            .Text_Lambda([this]()
+                            {
+                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                {
+                                    return FText::FromString(A->GetModeDisplayLabel());
+                                }
+                                return FText::FromString(TEXT("Mix"));
+                            })
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(6.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        {
+                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->ToggleYouTubeVideoOverlay();
+                            PlayClickAudio();
+                            return FReply::Handled();
+                        }))
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT("YT"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
+                    ]
+                ]
+            ]
         ];
 
     // Populate initial screen immediately now that DynamicPanelBox is constructed!
@@ -915,6 +1045,54 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Voice volume"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(VoiceVol * 100.f)),
                 FOnClicked::CreateLambda([this, StepVol]() { StepVol(VoiceVol, -0.1f); return FReply::Handled(); }),
                 FOnClicked::CreateLambda([this, StepVol]() { StepVol(VoiceVol, +0.1f); return FReply::Handled(); })) ];
+
+            // ww3rts.pages.dev Intelligent Faction Soundtrack controls
+            UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
+            const FWW3SoundtrackUIState St = Aud ? Aud->GetSoundtrackUIState() : FWW3SoundtrackUIState();
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("YouTube playlists"), St.bYouTubeEnabled ? TEXT("ON (22 Factions)") : TEXT("OFF (Built-in Score)"),
+                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Action matching"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always Faction"),
+                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            const FString StyleStr = Aud ? Aud->GetModeDisplayLabel() : TEXT("Mix");
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Soundtrack style"), StyleStr,
+                FOnClicked::CreateLambda([this]() {
+                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                    {
+                        const EWW3SoundtrackMode Cur = A->GetSoundtrackUIState().Mode;
+                        const EWW3SoundtrackMode Prev = (Cur == EWW3SoundtrackMode::Mix) ? EWW3SoundtrackMode::Cultural : (Cur == EWW3SoundtrackMode::Cultural ? EWW3SoundtrackMode::Orchestral : EWW3SoundtrackMode::Mix);
+                        A->SetSoundtrackMode(Prev);
+                    }
+                    PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled();
+                }),
+                FOnClicked::CreateLambda([this]() {
+                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->CycleSoundtrackMode();
+                    PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled();
+                })) ];
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+                [ MakeMenuButton(TEXT("Next Track"), TEXT(""), false, FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); PlayClickAudio(); return FReply::Handled(); })) ]
+                + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+                [ MakeMenuButton(St.bVideoExpanded ? TEXT("Hide YT Player") : TEXT("Show YT Player"), TEXT(""), false, FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->ToggleYouTubeVideoOverlay(); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ]
+            ];
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
+            [
+                SNew(STextBlock)
+                .Text_Lambda([this]()
+                {
+                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                    {
+                        return FText::FromString(A->GetSoundtrackUIState().StatusText);
+                    }
+                    return FText::FromString(TEXT("Soundtrack ready"));
+                })
+                .Font(WW3MenuStyle::Font(10, false))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .AutoWrapText(true)
+            ];
         }
         else if (SettingsTabIdx == 1)
         {

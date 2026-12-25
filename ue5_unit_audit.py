@@ -328,7 +328,7 @@ def run_pass2():
     # Collect all IMPORTED manifest models + Poly Haven photogrammetry assets
     capture_queue = []
     for m in manifest.get("models", []):
-        if m.get("visual_status") == "IMPORTED" and m.get("imported_uasset"):
+        if m.get("visual_status") in ("IMPORTED", "CERTIFIED") and m.get("imported_uasset"):
             capture_queue.append({
                 "id": m["key"],
                 "mesh": m["imported_uasset"],

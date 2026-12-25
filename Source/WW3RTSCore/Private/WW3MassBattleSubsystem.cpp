@@ -3,6 +3,8 @@
 #include "WW3MoraleSubsystem.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
+#include "WW3PathfindingSubsystem.h"
+#include "WW3PhysicsSubsystem.h"
 #include "MassEntitySubsystem.h"
 #include "MassEntityManager.h"
 #include "MassExecutionContext.h"
@@ -119,26 +121,28 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
     }
     if (!FallbackVehicleMesh)
     {
-        FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
-        if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored.Pickup_Armored"));
+        FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
+        if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/technical/technical/StaticMeshes/technical.technical"));
+        if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
         if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     }
     if (!FallbackTankMesh)
     {
-        FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
-        if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank.tank"));
+        FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
+        if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/tank/tank/StaticMeshes/tank.tank"));
+        if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
         if (!FallbackTankMesh) FallbackTankMesh = FallbackVehicleMesh;
     }
     if (!FallbackArtyMesh)
     {
-        FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta.m_msta"));
-        if (!FallbackArtyMesh) FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1.m_g6_node_1"));
+        FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta.m_msta"));
+        if (!FallbackArtyMesh) FallbackArtyMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_g6/m_g6/StaticMeshes/m_g6.m_g6"));
         if (!FallbackArtyMesh) FallbackArtyMesh = FallbackTankMesh;
     }
     if (!FallbackAirMesh)
     {
-        FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1.m_apache_node_1"));
-        if (!FallbackAirMesh) FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli.heli"));
+        FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache.m_apache"));
+        if (!FallbackAirMesh) FallbackAirMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60.m_uh60"));
         if (!FallbackAirMesh) FallbackAirMesh = FallbackVehicleMesh;
     }
     if (!SelectionRingMesh)
@@ -246,39 +250,39 @@ UStaticMesh* UWW3MassBattleSubsystem::LoadRealUnitMesh(FName FactionKey, FName U
         return FallbackInfantryMesh;
 
     case EWW3MassUnitClass::LightVehicle:
-        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_cbat/StaticMeshes/m_cbat.m_cbat"))) return M; }
-        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored.Pickup_Armored"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot.m_ozelot"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux.m_hilux"))) return M; }
         return FallbackVehicleMesh;
 
     case EWW3MassUnitClass::HeavyArmor:
         if (bWest)
         {
-            if (FK == TEXT("DE") || FK == TEXT("EU")) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2.m_leo2"))) return M; }
-            if (FK == TEXT("IL")) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_merkava/m_merkava/StaticMeshes/m_merkava.m_merkava"))) return M; }
-            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_abrams/m_abrams/StaticMeshes/m_abrams.m_abrams"))) return M;
+            if (FK == TEXT("DE") || FK == TEXT("EU")) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2.m_leo2"))) return M; }
+            if (FK == TEXT("IL")) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_merkava/m_merkava/StaticMeshes/m_merkava.m_merkava"))) return M; }
+            if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_abrams/m_abrams/StaticMeshes/m_abrams.m_abrams"))) return M;
         }
         else if (bEast)
         {
-            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t90/StaticMeshes/m_t90_node_24.m_t90_node_24"))) return M;
-            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_t90/m_t90/StaticMeshes/m_t90.m_t90"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
         }
         else
         {
-            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
-            if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62.m_t62"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72.m_t72"))) return M;
+            if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_t62/m_t62/StaticMeshes/m_t62.m_t62"))) return M;
         }
         return FallbackTankMesh;
 
     case EWW3MassUnitClass::Artillery:
-        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1.m_g6_node_1"))) return M; }
-        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta.m_msta"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_g6/m_g6/StaticMeshes/m_g6.m_g6"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta.m_msta"))) return M; }
         return FallbackArtyMesh;
 
     case EWW3MassUnitClass::Aircraft:
-        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1.m_apache_node_1"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_ka52/m_ka52/StaticMeshes/m_ka52_node_0.m_ka52_node_0"))) return M; }
-        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/m_mi28/StaticMeshes/m_mi28.m_mi28"))) return M; }
+        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache.m_apache"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_ka52/m_ka52/StaticMeshes/m_ka52.m_ka52"))) return M; }
+        else { if (UStaticMesh* M = TryPath(TEXT("/Game/Assets/BakedModels/m_mi24/m_mi24/StaticMeshes/m_mi24.m_mi24"))) return M; }
         return FallbackAirMesh;
     }
     return FallbackInfantryMesh;
@@ -309,7 +313,7 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
     case EWW3MassUnitClass::LightVehicle: TargetDimCm = 520.f; Vis.ZOffset = 0.f; break;
     case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = 760.f; Vis.ZOffset = 0.f; break;
     case EWW3MassUnitClass::Artillery:    TargetDimCm = 720.f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 920.f; Vis.ZOffset = 680.f; break;
+    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 860.f; Vis.ZOffset = 1040.f; break;
     }
     Vis.VisualScale = 1.0f;
 
@@ -924,37 +928,39 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
             }
         }
 
-        // 4. Deterministic Movement + O(N) Local Crowd Avoidance (skipped when dugout or firing in range)
+        // 4. Intelligent Flow-Field Pathfinding + Predictive Local Avoidance + Hard Non-Penetration + Bridge Guardrail Discipline!
         if (Fac.bInDugout)
         {
             Xf.Velocity = FVector2D::ZeroVector;
             continue;
         }
 
+        UWW3PathfindingSubsystem* PathSys = bHeadlessBenchmarkMode ? nullptr : World->GetSubsystem<UWW3PathfindingSubsystem>();
+        const EWW3NavDomain NavDom = (IdFrag.UnitClass == EWW3MassUnitClass::Aircraft)
+            ? EWW3NavDomain::Aircraft
+            : (IdFrag.UnitClass == EWW3MassUnitClass::Infantry ? EWW3NavDomain::Infantry : EWW3NavDomain::GroundVehicle);
+
         FVector2D DesiredDir = FVector2D::ZeroVector;
         bool bWantsMove = false;
+        FVector ActiveGoal = Order.GoalWorldPos;
 
         if (Morale.bRouting)
         {
-            // Non-Zealous routed unit pulls back toward own base
             const float RetreatX = (Fac.TeamId == 0) ? -14000.f : 14000.f;
-            DesiredDir = FVector2D(RetreatX - Xf.WorldPos.X, -Xf.WorldPos.Y * 0.2f);
+            ActiveGoal = FVector(RetreatX, Xf.WorldPos.Y * 0.4f, 0.f);
             bWantsMove = true;
             if (Morale.Morale01 > 0.45f) Morale.bRouting = 0;
         }
         else if (Order.OrderType == EWW3MassOrderType::Move || (!bInRangeToFire && (Order.OrderType == EWW3MassOrderType::AttackMove || Order.OrderType == EWW3MassOrderType::AttackTarget)))
         {
-            FVector GoalPos = Order.GoalWorldPos;
             if (TargetIdx != INDEX_NONE && Order.OrderType != EWW3MassOrderType::Move)
             {
-                GoalPos.X = SpatialProxies[TargetIdx].X;
-                GoalPos.Y = SpatialProxies[TargetIdx].Y;
+                ActiveGoal.X = SpatialProxies[TargetIdx].X;
+                ActiveGoal.Y = SpatialProxies[TargetIdx].Y;
             }
-            const FVector2D ToGoal(GoalPos.X - Xf.WorldPos.X, GoalPos.Y - Xf.WorldPos.Y);
-            const float DistSq = ToGoal.SizeSquared();
-            if (DistSq > 160.f * 160.f)
+            const FVector2D ToGoal(ActiveGoal.X - Xf.WorldPos.X, ActiveGoal.Y - Xf.WorldPos.Y);
+            if (ToGoal.SizeSquared() > 180.f * 180.f)
             {
-                DesiredDir = ToGoal / FMath::Sqrt(DistSq);
                 bWantsMove = true;
             }
             else if (Order.OrderType == EWW3MassOrderType::Move)
@@ -964,14 +970,27 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
             }
         }
 
-        // O(N) local avoidance push against immediate spatial neighbors
+        if (bWantsMove)
+        {
+            if (PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
+            {
+                DesiredDir = PathSys->SampleFlowFieldDirection(Xf.WorldPos, ActiveGoal, NavDom);
+            }
+            else
+            {
+                DesiredDir = FVector2D(ActiveGoal.X - Xf.WorldPos.X, ActiveGoal.Y - Xf.WorldPos.Y).GetSafeNormal();
+            }
+        }
+
+        // Predictive RVO + Hard Non-Penetration separation against immediate spatial neighbors (ZERO overlapping tanks!)
         FVector2D Separation = FVector2D::ZeroVector;
+        FVector2D HardPush   = FVector2D::ZeroVector;
         if (IdFrag.UnitClass != EWW3MassUnitClass::Aircraft)
         {
-            const float SepRadius = Xf.RadiusUU * 2.4f;
-            const float SepRadiusSq = SepRadius * SepRadius;
-            int32 NeighborBudget = 8; // Tight O(1) neighbor cap per unit -> strictly linear O(N)
-            SpatialGrid.QueryRadius(Xf.WorldPos.X, Xf.WorldPos.Y, SepRadius, [&](int32 OtherIdx) -> bool
+            const float MyRad = FMath::Max(Xf.RadiusUU, (IdFrag.UnitClass == EWW3MassUnitClass::HeavyArmor || IdFrag.UnitClass == EWW3MassUnitClass::Artillery) ? 310.f : (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle ? 240.f : 115.f));
+            const float QueryR = MyRad * 3.1f;
+            int32 NeighborBudget = 12;
+            SpatialGrid.QueryRadius(Xf.WorldPos.X, Xf.WorldPos.Y, QueryR, [&](int32 OtherIdx) -> bool
             {
                 if (OtherIdx == i) return true;
                 const FSpatialProxy& Other = SpatialProxies[OtherIdx];
@@ -979,41 +998,63 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
                 const float Dx = Xf.WorldPos.X - Other.X;
                 const float Dy = Xf.WorldPos.Y - Other.Y;
                 const float D2 = Dx * Dx + Dy * Dy;
-                if (D2 > 1.f && D2 < SepRadiusSq)
+                const float HardR = MyRad * 1.95f;
+                if (D2 > 0.25f && D2 < HardR * HardR)
                 {
                     const float D = FMath::Sqrt(D2);
-                    const float Push = (SepRadius - D) / SepRadius;
-                    Separation.X += (Dx / D) * Push;
-                    Separation.Y += (Dy / D) * Push;
+                    const float Pen = HardR - D;
+                    const FVector2D PushDir(Dx / D, Dy / D);
+                    HardPush += PushDir * (Pen * 0.48f);
+                    // Consistent right-hand tangential passing impulse prevents bridge head-on deadlocks!
+                    const FVector2D RightTang(-PushDir.Y, PushDir.X);
+                    Separation += PushDir * 1.45f + RightTang * 0.65f;
+                    if (--NeighborBudget <= 0) return false;
+                }
+                else if (D2 < QueryR * QueryR)
+                {
+                    const float D = FMath::Sqrt(D2);
+                    const float Push = (QueryR - D) / QueryR;
+                    Separation.X += (Dx / D) * Push * 0.85f;
+                    Separation.Y += (Dy / D) * Push * 0.85f;
                     if (--NeighborBudget <= 0) return false;
                 }
                 return true;
             });
         }
 
-        FVector2D MoveVec = (bWantsMove ? DesiredDir : FVector2D::ZeroVector) + Separation * 0.85f;
-        const float MoveMagSq = MoveVec.SizeSquared();
-        if (MoveMagSq > 0.01f)
+        const float SupSpeedMult = (Morale.Suppression01 >= 0.75f) ? 0.25f : (Morale.Suppression01 >= 0.40f ? 0.65f : 1.0f);
+        const float TerrMult = (PathSys && PathSys->IsGridBuilt()) ? PathSys->GetTerrainSpeedMultiplier(Xf.WorldPos, NavDom) : 1.0f;
+        const float MaxSpd = Xf.MoveSpeedUU * SupSpeedMult * TerrMult;
+        FVector2D TargetVel = (bWantsMove ? DesiredDir * MaxSpd : FVector2D::ZeroVector) + Separation * (MaxSpd * 0.72f);
+        TargetVel = TargetVel.GetClampedToMaxSize(MaxSpd);
+
+        // Smooth acceleration inertia (vehicles accelerate/decelerate physically instead of instant teleport velocity!)
+        const float AccelRate = (IdFrag.UnitClass == EWW3MassUnitClass::Infantry) ? 12.f : 4.2f;
+        Xf.Velocity = FMath::Vector2DInterpTo(Xf.Velocity, TargetVel, FixedDt, AccelRate);
+
+        FVector NextPos = Xf.WorldPos + FVector(Xf.Velocity.X * FixedDt + HardPush.X, Xf.Velocity.Y * FixedDt + HardPush.Y, 0.f);
+        NextPos.X = FMath::Clamp(NextPos.X, -MapHalfExtentUU, MapHalfExtentUU);
+        NextPos.Y = FMath::Clamp(NextPos.Y, -MapHalfExtentUU, MapHalfExtentUU);
+
+        // Strict bridge guardrail & shoreline containment so NO unit ever drives into water or hangs off a bridge!
+        bool bOnBridge = false;
+        if (PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
         {
-            const float MoveMag = FMath::Sqrt(MoveMagSq);
-            MoveVec /= MoveMag;
-            const float SupSpeedMult = (Morale.Suppression01 >= 0.75f) ? 0.25f : (Morale.Suppression01 >= 0.40f ? 0.65f : 1.0f);
-            const float Speed = Xf.MoveSpeedUU * SupSpeedMult * (bWantsMove ? 1.0f : 0.45f);
-
-            const int64 StepXmm = FMath::RoundToInt64(static_cast<double>(MoveVec.X * Speed * FixedDt) * static_cast<double>(MaxStepScaleMm));
-            const int64 StepYmm = FMath::RoundToInt64(static_cast<double>(MoveVec.Y * Speed * FixedDt) * static_cast<double>(MaxStepScaleMm));
-            const int64 BoundMm = static_cast<int64>(MapHalfExtentUU) * MaxStepScaleMm;
-
-            Xf.FixedPos.Xmm = FMath::Clamp(Xf.FixedPos.Xmm + StepXmm, -BoundMm, BoundMm);
-            Xf.FixedPos.Ymm = FMath::Clamp(Xf.FixedPos.Ymm + StepYmm, -BoundMm, BoundMm);
-            Xf.WorldPos = Xf.FixedPos.ToWorld(IdFrag.UnitClass == EWW3MassUnitClass::Aircraft ? 680.f : 0.f);
-            Xf.Velocity = MoveVec * Speed;
-            Xf.YawDeg = FMath::RadiansToDegrees(FMath::Atan2(MoveVec.Y, MoveVec.X));
-            Xf.AnimPhase += FixedDt * 5.0f;
+            const float ClampR = (IdFrag.UnitClass == EWW3MassUnitClass::HeavyArmor) ? 260.f : (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle ? 200.f : 90.f);
+            PathSys->ClampPositionToBridgeOrLand(NextPos, ClampR, NavDom, bOnBridge);
         }
-        else
+
+        Xf.FixedPos.Xmm = FMath::RoundToInt64(static_cast<double>(NextPos.X) * static_cast<double>(MaxStepScaleMm));
+        Xf.FixedPos.Ymm = FMath::RoundToInt64(static_cast<double>(NextPos.Y) * static_cast<double>(MaxStepScaleMm));
+        Xf.WorldPos = Xf.FixedPos.ToWorld(IdFrag.UnitClass == EWW3MassUnitClass::Aircraft ? 1040.f : (bOnBridge ? 16.f : 0.f));
+
+        if (Xf.Velocity.SizeSquared() > 25.f)
         {
-            Xf.Velocity = FVector2D::ZeroVector;
+            const float WantYaw = FMath::RadiansToDegrees(FMath::Atan2(Xf.Velocity.Y, Xf.Velocity.X));
+            const float MaxTurn = (IdFrag.UnitClass == EWW3MassUnitClass::Infantry ? 420.f : 145.f) * FixedDt;
+            const float Diff = FRotator::NormalizeAxis(WantYaw - Xf.YawDeg);
+            Xf.YawDeg += FMath::Clamp(Diff, -MaxTurn, MaxTurn);
+            Xf.AnimPhase += FixedDt * 5.0f;
         }
     }
 

@@ -13,9 +13,12 @@
 #include "WW3AudioSubsystem.h"
 #include "WW3MassBattleSubsystem.h"
 #include "WW3LockstepSubsystem.h"
+#include "WW3PathfindingSubsystem.h"
+#include "WW3PhysicsSubsystem.h"
 #include "WW3CapturableActor.h"
 #include "WW3CoverPropActor.h"
 #include "WW3ProjectileActor.h"
+#include "WW3DebrisActor.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -399,6 +402,8 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
 {
     Super::InitGame(MapName, Options, ErrorMessage);
     if (!LoadManifest()) { Factions.Reset(); FactionOrder.Reset(); LoadBuiltinFallback(); }
+    PopulateWW3PagesDevMetadata();
+    PopulateAll40MapsAndMedals();
     if (WeatherKinds.Num() == 0) { FWW3WeatherDef Clear; WeatherKinds.Add(Clear.Key, Clear); }
     CurrentWeather = WeatherKinds.Contains(TEXT("clear")) ? WeatherKinds[TEXT("clear")] : WeatherKinds.CreateConstIterator().Value();
 
@@ -520,6 +525,13 @@ void AWW3GameMode::ClearMatchActors()
     for (AActor* S : ScorchActors) { if (IsValid(S)) S->Destroy(); }
     ScorchActors.Reset();
     TacticalAlerts.Reset();
+    FloatingTexts.Reset();
+    SmokeZones.Reset();
+    RevetmentZones.Reset();
+    TeamPings.Reset();
+    MapStrokes.Reset();
+    RecentKillTimestamps.Reset();
+    ActiveRideMissile = nullptr;
     LastCapturableOwners.Reset();
     if (UWorld* W = GetWorld())
     {
@@ -608,12 +620,29 @@ void AWW3GameMode::SetupMatch()
         if (EnemyFaction.IsNone()) EnemyFaction = PlayerFaction;
     }
 
+    if (MatchMode == EWW3MatchMode::Tutorial)
+    {
+        if (Factions.Contains(TEXT("RS"))) PlayerFaction = TEXT("RS");
+        TutorialStep = 0;
+    }
+    if (MatchMode == EWW3MatchMode::TestRange)
+    {
+        TestRangeAIMode = EWW3TestRangeAI::Passive;
+        bGodInfAmmo = true;
+        bGodInvincible = false;
+        bGodInstBuild = false;
+        bTestRangeClickToSpawn = false;
+        bTestRangeControlBoth = true;
+        bTestRangeStageFreeze = false;
+        bTestRangeAutoOrbit = false;
+        MatchSpeedScale = 1.f;
+    }
     Teams.SetNum(2);
     Teams[0] = FWW3TeamState(); Teams[0].TeamId = 0; Teams[0].Faction = PlayerFaction; Teams[0].bAI = false;
     Teams[1] = FWW3TeamState(); Teams[1].TeamId = 1; Teams[1].Faction = EnemyFaction; Teams[1].bAI = true;
     for (FWW3TeamState& T : Teams)
     {
-        T.Funds = (MatchMode == EWW3MatchMode::TestRange) ? 25000.f : 3200.f;
+        T.Funds = (MatchMode == EWW3MatchMode::TestRange) ? 50000.f : (MatchMode == EWW3MatchMode::Tutorial ? 4500.f : 3200.f);
         T.AIWaveSize = AIWaveStart;
         T.AIFirstWaveAt = AIFirstWave;
         T.AIThink = 1.5f;
@@ -634,20 +663,65 @@ void AWW3GameMode::SetupMatch()
     }
 
     BuildBattlefieldTerrainAndCover(Base0, Base1);
+    BuildDistinctMapFeatures(GetCurrentMap(), Base0, Base1);
     ApplyMapThemeTint();
+
+    // Build 256x200 terrain/water/bridge/slope/road Navigation Grid BEFORE spawning bases & armies!
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>())
+        {
+            PathSys->ResetNavigation();
+            const FWW3MapDef* CM = GetCurrentMap();
+            PathSys->BuildNavigationGridFromWorld(CM ? CM->bHasWater : true);
+        }
+        if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+        {
+            PhysSys->SetWeatherWind(CurrentWeather.Key);
+        }
+    }
+
     SpawnStartingBase(0, Base0, 0.f);
     SpawnStartingBase(1, Base1, 180.f);
+    if (MatchMode == EWW3MatchMode::TestRange)
+    {
+        // Clean ww3rts.pages.dev Test Range: spawn a live Red target range outpost right across midfield for instant testing!
+        TestRangeSpawnEnemyOutpost((Base0 + Base1) * 0.5f + FVector(2200.f, 0.f, 0.f));
+    }
     if (UWorld* W = GetWorld())
     {
         if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
         {
             const bool bForce500 = FParse::Param(FCommandLine::Get(), TEXT("WW3Mass500"));
-            const int32 PerSide = (bForce500 || MatchMode == EWW3MatchMode::TestRange) ? MassUnitsPerSide : 48;
-            MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, PerSide, 20261225LL);
+            if (bForce500)
+            {
+                MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, MassUnitsPerSide, 20261225LL);
+            }
+            else if (MatchMode != EWW3MatchMode::TestRange)
+            {
+                MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, 48, 20261225LL);
+            }
         }
     }
     RecomputePower();
     TickTerritoryAndFoW(0.1f);
+    RecentSoundtrackStrikes.Reset();
+    SoundtrackSceneAccum = 0.f;
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()))
+            {
+                Aud->MasterVolume = GI->MasterVolume;
+                Aud->MusicVolume = GI->MusicVolume;
+                Aud->SFXVolume = GI->SFXVolume;
+                Aud->VOVolume = GI->VoiceVolume;
+                Aud->ApplyMixVolumes();
+            }
+            Aud->NotifyMatchStarted(PlayerFaction, MatchMode == EWW3MatchMode::TestRange);
+        }
+    }
     PushTacticalAlert(TEXT("OPERATIONS COMMENCED"), GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish"), Base0, FLinearColor(0.86f, 0.72f, 0.28f, 1.f), 7.f);
 }
 
@@ -773,7 +847,133 @@ void AWW3GameMode::NotifyPlayerUnderAttack(AWW3Entity* Victim)
     {
         Aud->PlayFactionVO(Victim->FactionKey, bIsBase ? TEXT("base_attack") : TEXT("underfire"), 0.85f);
         if (bIsBase) Aud->PlayUISFX(TEXT("alert"), 0.65f);
+        Aud->NotifySoundtrackEvent(bIsBase ? EWW3SoundtrackEvent::BaseUnderAttack : EWW3SoundtrackEvent::TroopsUnderFire);
     }
+}
+
+void AWW3GameMode::RecordSoundtrackStrike(const FVector& WorldLoc)
+{
+    RecentSoundtrackStrikes.Add(TPair<FVector, float>(WorldLoc, 5.5f));
+    if (RecentSoundtrackStrikes.Num() > 16)
+    {
+        RecentSoundtrackStrikes.RemoveAt(0);
+    }
+}
+
+void AWW3GameMode::TickSoundtrackSceneAnalyzer(float Dt)
+{
+    for (int32 i = RecentSoundtrackStrikes.Num() - 1; i >= 0; --i)
+    {
+        RecentSoundtrackStrikes[i].Value -= Dt;
+        if (RecentSoundtrackStrikes[i].Value <= 0.f)
+        {
+            RecentSoundtrackStrikes.RemoveAt(i);
+        }
+    }
+
+    SoundtrackSceneAccum += Dt;
+    if (SoundtrackSceneAccum < 0.5f) return;
+    SoundtrackSceneAccum = 0.f;
+
+    UWorld* W = GetWorld();
+    if (!W || bInMainMenu || WinnerTeam >= 0) return;
+    UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>();
+    if (!Aud) return;
+
+    APlayerController* PC = W->GetFirstPlayerController();
+    int32 ViewW = 1280, ViewH = 720;
+    if (PC) PC->GetViewportSize(ViewW, ViewH);
+    const float MarginX = ViewW * 0.12f;
+    const float MarginY = ViewH * 0.12f;
+
+    auto IsOnScreen = [&](const FVector& WorldLoc) -> bool
+    {
+        if (!PC || ViewW <= 0 || ViewH <= 0) return true;
+        FVector2D SP;
+        if (!PC->ProjectWorldLocationToScreen(WorldLoc, SP, true)) return false;
+        return SP.X >= -MarginX && SP.X <= ViewW + MarginX && SP.Y >= -MarginY && SP.Y <= ViewH + MarginY;
+    };
+
+    const float NowSec = W->GetTimeSeconds();
+    FWW3BattleSceneSnapshot Snap;
+    Snap.MatchTime = MatchTime;
+    Snap.bIsSandbox = (MatchMode == EWW3MatchMode::TestRange);
+
+    for (AWW3Entity* E : Entities)
+    {
+        if (!E || !E->IsAlive() || E->Team < 0) continue;
+        const bool bIsMe = (E->Team == 0);
+        const bool bConstructedBld = E->IsBuilding() ? E->bConstructed : true;
+
+        // Force-balance totals for Last Stand detection (ytFactionLosing)
+        if (bConstructedBld)
+        {
+            const float HP = FMath::Max(0.f, E->Health);
+            if (bIsMe)
+            {
+                Snap.MyTotalHP += HP;
+                if (E->IsBuilding())
+                {
+                    Snap.MyBuildings++;
+                    if (E->Def.Key == TEXT("hq"))
+                    {
+                        Snap.MyHQCount++;
+                        if (E->MaxHealth > 0.f && HP < E->MaxHealth * 0.45f) Snap.bHQLow = true;
+                    }
+                }
+            }
+            else
+            {
+                Snap.FoeTotalHP += HP;
+            }
+        }
+
+        const bool bOn = IsOnScreen(E->GetActorLocation());
+        const bool bFiring = (E->LastFireTime > 0.f && (NowSec - E->LastFireTime) < 2.2f);
+        const bool bHit = (E->LastHitTime > 0.f && (NowSec - E->LastHitTime) < 2.4f);
+        const bool bIsAir = (E->Def.Category == EWW3Category::Aircraft);
+        const bool bIsHeavy = (E->Def.Category == EWW3Category::Vehicle || E->Def.Category == EWW3Category::Naval || E->Def.Armor == TEXT("heavy") || (E->IsBuilding() && E->Def.Weapon.Damage > 0.f));
+
+        if (bOn)
+        {
+            if (!E->IsBuilding() && !E->Def.bNoAttack)
+            {
+                if (bIsMe) Snap.ScrMyUnits++;
+                else Snap.ScrFoeUnits++;
+            }
+            if (bFiring) Snap.ScrFire += (bIsHeavy || bIsAir) ? 1.8f : 1.0f;
+            if (bHit) Snap.ScrHit++;
+            if ((bFiring || bHit) && bIsHeavy) Snap.ScrHeavy++;
+            if ((bFiring || bHit) && bIsAir) Snap.ScrAir++;
+            if (bHit && E->IsBuilding())
+            {
+                if (bIsMe) Snap.ScrMyBldHit++;
+                else Snap.ScrFoeBldHit++;
+            }
+        }
+        else if (bIsMe && bHit)
+        {
+            Snap.OffMyHit++;
+            if (E->IsBuilding()) Snap.OffMyBldHit++;
+        }
+    }
+
+    for (const TPair<FVector, float>& St : RecentSoundtrackStrikes)
+    {
+        if (IsOnScreen(St.Key)) Snap.ScrStrike++;
+    }
+
+    for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It)
+    {
+        AWW3ProjectileActor* P = *It;
+        if (!P || !IsValid(P)) continue;
+        if (IsOnScreen(P->GetActorLocation()))
+        {
+            Snap.ScrProj++;
+        }
+    }
+
+    Aud->UpdateBattleScene(Snap);
 }
 
 void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const FVector& Base1)
@@ -791,13 +991,13 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     const FVector Mid = (Base0 + Base1) * 0.5f;
     struct FSiteSpec { EWW3CapturableKind Kind; FVector Pos; const TCHAR* MeshPath; };
     const TArray<FSiteSpec> Sites = {
-        { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower") },
-        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/container/StaticMeshes/container") },
-        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/ImportedFromBrowser/Models/containerG/StaticMeshes/containerG") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
-        { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f), TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") },
-        { EWW3CapturableKind::FieldHospital, Mid + FVector(4600.f, 3400.f, 0.f),   TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") }
+        { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower") },
+        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container") },
+        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/BakedModels/containerG/containerG/StaticMeshes/containerG") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact") },
+        { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f), TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent") },
+        { EWW3CapturableKind::FieldHospital, Mid + FVector(4600.f, 3400.f, 0.f),   TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent") }
     };
 
     FActorSpawnParameters P;
@@ -825,12 +1025,12 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
         }
     }
 
-    // Spawn CoH3 directional cover props (real 3D sandbag walls, fences, barrels, trees — ZERO blocky cubes!)
-    UStaticMesh* SandbagMesh = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag"), NAME_None);
-    UStaticMesh* FenceMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/fence/StaticMeshes/fence"), NAME_None);
-    UStaticMesh* CrateMesh   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/barrel/StaticMeshes/barrel"), NAME_None);
-    UStaticMesh* TreeMesh    = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1"), NAME_None);
-    UStaticMesh* TreeMesh2   = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2"), NAME_None);
+    // Spawn CoH3 directional cover props (real 3D sandbag walls, fences, barrels, realistic trees!)
+    UStaticMesh* SandbagMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
+    UStaticMesh* FenceMesh   = ResolveMesh(TEXT("/Game/Assets/BakedModels/fence/fence/StaticMeshes/fence"), NAME_None);
+    UStaticMesh* CrateMesh   = ResolveMesh(TEXT("/Game/Assets/BakedModels/barrel/barrel/StaticMeshes/barrel"), NAME_None);
+    UStaticMesh* TreeMesh    = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree1/tree1/StaticMeshes/tree1"), NAME_None);
+    UStaticMesh* TreeMesh2   = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree2/tree2/StaticMeshes/tree2"), NAME_None);
 
     auto SpawnCover = [&](const FVector& Pos, float Yaw, EWW3CoverLevel Lv, UStaticMesh* M, float TargetSpanUU)
     {
@@ -862,7 +1062,7 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     }
 
     // Realistic military perimeter fortifications (weathered olive shipping containers, sandbags, fences)
-    UStaticMesh* ContMesh = ResolveMesh(TEXT("/Game/ImportedFromBrowser/Models/container/StaticMeshes/container"), NAME_None);
+    UStaticMesh* ContMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
     UMaterialInterface* ContMat = GetMilContainerMaterial();
     for (int32 i = 0; i < 28; ++i)
     {
@@ -1083,6 +1283,7 @@ void AWW3GameMode::Tick(float Dt)
         }
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
+            TickSoundtrackSceneAnalyzer(Dt);
             int32 Outcome = 0;
             if (WinnerTeam >= 0) Outcome = (WinnerTeam == 0) ? 1 : -1;
             const bool bRain = CurrentWeather.Key == TEXT("rain") || CurrentWeather.Key == TEXT("storm");
@@ -1097,7 +1298,17 @@ void AWW3GameMode::Tick(float Dt)
         if (TacticalAlerts[i].TimeRemaining <= 0.f) TacticalAlerts.RemoveAt(i);
     }
 
+    if (MatchMode == EWW3MatchMode::TestRange && bTestRangeStageFreeze)
+    {
+        return;
+    }
+
+    TickTacticalZones(Dt);
+    TickTutorial(Dt);
+    for (int32 i = TeamPings.Num() - 1; i >= 0; --i) { TeamPings[i].TimeRemaining -= Dt; if (TeamPings[i].TimeRemaining <= 0.f) TeamPings.RemoveAt(i); }
+    for (int32 i = MapStrokes.Num() - 1; i >= 0; --i) { MapStrokes[i].TimeRemaining -= Dt; if (MapStrokes[i].TimeRemaining <= 0.f) MapStrokes.RemoveAt(i); }
     TickEconomy(Dt);
+    TickAutoBuild(Dt);
     TickTerritoryAndFoW(Dt);
     TickInfluenceMap(Dt);
 
@@ -1109,7 +1320,22 @@ void AWW3GameMode::Tick(float Dt)
 
     for (int32 i = 0; i < Teams.Num(); ++i)
     {
-        if (Teams[i].bAI && !Teams[i].bDefeated && WinnerTeam < 0) TickAI(i, Dt);
+        if (Teams[i].bAI && !Teams[i].bDefeated && WinnerTeam < 0)
+        {
+            if (MatchMode == EWW3MatchMode::TestRange)
+            {
+                // In Test Range, AI only acts when mode is Easy/Normal/Hard/Brutal (never in Passive or Defend Only!)
+                if ((int32)TestRangeAIMode >= (int32)EWW3TestRangeAI::Easy)
+                {
+                    AIDifficulty = (int32)TestRangeAIMode - (int32)EWW3TestRangeAI::Easy;
+                    TickAI(i, Dt);
+                }
+            }
+            else
+            {
+                TickAI(i, Dt);
+            }
+        }
     }
 }
 
@@ -1281,13 +1507,50 @@ void AWW3GameMode::TickEconomy(float Dt)
                 Income += EconIncomePerSec;
             }
         }
+        const FWW3FactionDef* F = GetTeamFaction(T.TeamId);
+        // Force Commander passive income + Bloc Economy buildings + Emergency Fund penalty
+        if (F && !T.bCommanderLost)
+        {
+            Income += F->Commander.PassiveIncomePerSec;
+        }
+        Income += T.BlocEconBuilt * 11.f;
+        if (T.EmergencyFundPenaltyTimer > 0.f)
+        {
+            Income *= 0.50f;
+        }
         T.LastIncomePerSec = Income;
         T.Funds += Income * Step;
+        if (MatchMode == EWW3MatchMode::TestRange && T.Funds < 25000.f)
+        {
+            T.Funds = 50000.f; // Unlimited Test Range sandbox treasury for BOTH Blue and Red!
+        }
         T.Morale = NUnits ? MoraleSum / NUnits : 100.f;
-        const FWW3FactionDef* F = GetTeamFaction(T.TeamId);
+        T.BattlePoints = FMath::Min(999.f, T.BattlePoints + Step * 0.85f);
         if (F && HasBuilding(T.TeamId, TEXT("uplink")) && !T.HasLowPower())
         {
-            T.SuperCharge = FMath::Min(F->Superweapon.ChargeSec, T.SuperCharge + Step);
+            T.SuperCharge = FMath::Min(F->Superweapon.ChargeSec, T.SuperCharge + Step * (bGodInstBuild && MatchMode == EWW3MatchMode::TestRange ? 15.f : 1.f));
+        }
+        // Cooldown decay for all ww3rts.pages.dev General's Powers & High-Stakes Orders
+        const float CdMul = (T.ActivePosture == EWW3StrategicPosture::DeepStrike) ? 1.25f : 1.f;
+        T.LeaderAbilityCooldown = FMath::Max(0.f, T.LeaderAbilityCooldown - Step * CdMul);
+        T.GeneralPowerCooldown  = FMath::Max(0.f, T.GeneralPowerCooldown - Step * CdMul);
+        T.AirborneCooldown      = FMath::Max(0.f, T.AirborneCooldown - Step * CdMul);
+        T.RepairPowerCooldown   = FMath::Max(0.f, T.RepairPowerCooldown - Step * CdMul);
+        T.BunkerBusterCooldown  = FMath::Max(0.f, T.BunkerBusterCooldown - Step * CdMul);
+        T.NationPowerCooldown   = FMath::Max(0.f, T.NationPowerCooldown - Step * CdMul);
+        T.BlocSignatureCooldown = FMath::Max(0.f, T.BlocSignatureCooldown - Step * CdMul);
+        if (T.SurgeProdTimer > 0.f)
+        {
+            T.SurgeProdTimer = FMath::Max(0.f, T.SurgeProdTimer - Step);
+            if (T.SurgeProdTimer <= 0.f) T.SurgeRetoolTimer = 20.f;
+        }
+        else if (T.SurgeRetoolTimer > 0.f)
+        {
+            T.SurgeRetoolTimer = FMath::Max(0.f, T.SurgeRetoolTimer - Step);
+        }
+        if (T.EmergencyFundPenaltyTimer > 0.f)
+        {
+            T.EmergencyFundPenaltyTimer = FMath::Max(0.f, T.EmergencyFundPenaltyTimer - Step);
         }
     }
 }
@@ -1495,10 +1758,16 @@ bool AWW3GameMode::TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* O
 bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
 {
     FWW3TeamState* T = GetTeam(TeamId);
-    if (!T) return false;
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F) return false;
+    if (T->bCommanderLost)
+    {
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("%s WAS KILLED IN ACTION — LAST STAND LOST PERMANENTLY!"), *F->Commander.Name.ToUpper());
+        return false;
+    }
     if (T->LeaderAbilityCooldown > 0.f)
     {
-        if (OutMsg) *OutMsg = FString::Printf(TEXT("Leader Ability ready in %.0fs"), T->LeaderAbilityCooldown);
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("%s ready in %.0fs"), *F->Commander.LastStandName, T->LeaderAbilityCooldown);
         return false;
     }
     AWW3Entity* Anchor = FindLeader(TeamId);
@@ -1509,15 +1778,23 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
     {
         const TArray<FWW3LeaderAbilityDef> Abs = Mor->GetLeaderAbilitiesForFaction(T->Faction);
         const FWW3LeaderAbilityDef A = Abs.Num() > 0 ? Abs[0] : FWW3LeaderAbilityDef();
-        Mor->TriggerLeaderBuff(TeamId, Anchor->GetActorLocation(), A.RadiusUU, A.DurationSec, A.DamageBonus, A.bGrantsFearless);
+        Mor->TriggerLeaderBuff(TeamId, Anchor->GetActorLocation(), A.RadiusUU * 1.35f, FMath::Max(20.f, A.DurationSec), FMath::Max(0.22f, A.DamageBonus), true);
         T->LeaderAbilityCooldown = A.CooldownSec;
-        SpawnImpactFX(Anchor->GetActorLocation() + FVector(0, 0, 140.f), 520.f, FLinearColor(1.f, 0.85f, 0.22f), 1.4f);
+        SpawnImpactFX(Anchor->GetActorLocation() + FVector(0, 0, 140.f), 580.f, FLinearColor(1.f, 0.85f, 0.22f), 1.5f);
+        // Also reinforce with 2 rapid airborne/guard infantry squads around the commander!
+        for (int32 k = 0; k < 2; ++k)
+        {
+            const FVector Drop = Anchor->GetActorLocation() + FVector(FMath::FRandRange(-420.f, 420.f), FMath::FRandRange(-420.f, 420.f), 0.f);
+            SpawnEntity(TeamId, TEXT("inf"), false, Drop, true, TeamId == 0 ? 0.f : 180.f);
+        }
+        PushTacticalAlert(TEXT("LAST STAND ACTIVATED"), FString::Printf(TEXT("%s: %s"), *F->Commander.Name, *F->Commander.LastStandName), Anchor->GetActorLocation(), FLinearColor(1.f, 0.82f, 0.24f, 1.f), 9.f);
         if (UWW3AudioSubsystem* Aud = GetWorld()->GetSubsystem<UWW3AudioSubsystem>())
         {
-            Aud->PlayFactionVO(T->Faction, TEXT("hab"), 0.90f);
-            Aud->PlayUISFX(TEXT("capture"), 0.65f);
+            Aud->PlayFactionVO(T->Faction, TEXT("hab"), 0.92f);
+            Aud->PlayUISFX(TEXT("capture"), 0.70f);
+            if (TeamId == 0) Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorVictoryMoment);
         }
-        if (OutMsg) *OutMsg = FString::Printf(TEXT("LEADER ABILITY: %s! (+%.0f%% DMG & Fearless)"), *A.Name, A.DamageBonus * 100.f);
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("LAST STAND: %s (%s)! +22%% DMG, Fearless & Reinforcements!"), *F->Commander.LastStandName, *F->Commander.Name);
         return true;
     }
     return false;
@@ -1546,11 +1823,13 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
             }
         }
     }
+    RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
         Aud->PlayExplosionSFX(Target, true, 0.95f);
         Aud->PlayFactionVO(T->Faction, TEXT("msl"), 0.85f);
-        Aud->ReportCombatEvent(0.55f);
+        Aud->ReportCombatEvent(0.35f);
+        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
     SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 780.f);
     TriggerCameraShake(Target, 0.85f);
@@ -1586,7 +1865,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     {
         const FVector Impact = Target + FVector(FMath::FRandRange(-SW.Spread * UUPerSimPx, SW.Spread * UUPerSimPx),
                                                 FMath::FRandRange(-SW.Spread * UUPerSimPx, SW.Spread * UUPerSimPx), 0.f);
-        SpawnProjectile(Origin, Impact, TEXT("arty"), true);
+        SpawnProjectile(Origin, Impact, TEXT("arty"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Impact + FVector(0, 0, 100.f), SW.Radius * UUPerSimPx * 1.4f, FLinearColor(1.f, 0.35f, 0.05f), 1.6f);
         const float R2 = FMath::Square(SW.Radius * UUPerSimPx);
         TArray<AWW3Entity*> Victims;
@@ -1596,12 +1875,14 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         }
         for (AWW3Entity* E : Victims) { E->ApplyHit(SW.Damage, nullptr, TEXT("arty")); ++Hits; }
     }
+    RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
         Aud->PlayExplosionSFX(Target, true, 1.f);
         Aud->PlayFactionVO(F->Key, TEXT("msl"), 0.95f);
         Aud->PlayUISFX(TEXT("alert"), 0.85f);
-        Aud->ReportCombatEvent(0.85f);
+        Aud->ReportCombatEvent(0.50f);
+        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
     SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 1150.f);
     TriggerCameraShake(Target, 1.35f);
@@ -1663,10 +1944,32 @@ UMaterialInterface* AWW3GameMode::GetMilContainerMaterial()
     return MilContainerMaterial.Get();
 }
 
+UMaterialInterface* AWW3GameMode::GetConcreteMaterial()
+{
+    if (!ConcreteMaterial)
+    {
+        ConcreteMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_Concrete.M_WW3_CoH3_Concrete"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    return ConcreteMaterial ? ConcreteMaterial.Get() : BaseMaterial.Get();
+}
+
+UMaterialInterface* AWW3GameMode::GetWreckMaterial()
+{
+    if (!WreckMaterial)
+    {
+        WreckMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_Wreck.M_WW3_CoH3_Wreck"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    return WreckMaterial ? WreckMaterial.Get() : GetMilContainerMaterial();
+}
+
 UTexture2D* AWW3GameMode::ResolveTexture(const FString& Key)
 {
     if (Key.IsEmpty() || MissingAssets.Contains(Key)) return nullptr;
-    if (TObjectPtr<UTexture2D>* Found = TextureCache.Find(Key)) return Found->Get();
+    if (TObjectPtr<UTexture2D>* Found = TextureCache.Find(Key))
+    {
+        if (IsValid(Found->Get())) return Found->Get();
+        TextureCache.Remove(Key);
+    }
     UTexture2D* Tex = nullptr;
     if (FPackageName::IsValidLongPackageName(Key) && FPackageName::DoesPackageExist(Key))
     {
@@ -1764,34 +2067,156 @@ void AWW3GameMode::TriggerCameraShake(const FVector& WorldLoc, float Intensity)
     }
 }
 
-void AWW3GameMode::SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash)
+AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
+    const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash,
+    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn)
+{
+    UWorld* W = GetWorld();
+    if (!W) return nullptr;
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AWW3ProjectileActor* Proj = W->SpawnActor<AWW3ProjectileActor>(AWW3ProjectileActor::StaticClass(), Start, FRotator::ZeroRotator, P))
+    {
+        float MuzzleSpd = 9000.f, DragC = 0.00001f, GravS = 1.f;
+        bool bHighArc = false;
+        UWW3PhysicsSubsystem::GetWeaponBallisticProfile(WeaponType, bHeavySplash, MuzzleSpd, DragC, GravS, bHighArc);
+
+        FVector LaunchVel = (End - Start).GetSafeNormal() * MuzzleSpd;
+        float EstSec = 0.25f;
+        if (UWW3PhysicsSubsystem* Phys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+        {
+            Phys->SolveBallisticVelocity(Start, End, MuzzleSpd, bHighArc, LaunchVel, EstSec);
+        }
+
+        const FLinearColor Col = bHighArc ? FLinearColor(1.f, 0.48f, 0.12f) : (bHeavySplash ? FLinearColor(1.f, 0.78f, 0.28f) : FLinearColor(1.f, 0.92f, 0.56f));
+        TWeakObjectPtr<AWW3ProjectileActor> WeakProj(Proj);
+        FWW3OnProjectileImpact Del;
+        if (OnImpactFn)
+        {
+            Del.BindLambda([WeakProj, OnImpactFn](const FVector& HitPos, const FVector& HitDir, bool bHitTerr)
+            {
+                OnImpactFn(WeakProj.Get(), HitPos, HitDir, bHitTerr);
+            });
+        }
+        Proj->LaunchBallistic(Start, End, LaunchVel, EstSec, DragC, GravS, SphereMesh, GetTracerMaterial(), Col, bHeavySplash ? 58.f : 26.f, bHeavySplash, Del);
+        return Proj;
+    }
+    return nullptr;
+}
+
+void AWW3GameMode::SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding)
 {
     UWorld* W = GetWorld();
     if (!W) return;
+    int32 ActiveDebris = 0;
+    for (TActorIterator<AWW3DebrisActor> It(W); It; ++It) { if (++ActiveDebris > 28) return; }
+
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    UMaterialInterface* WreckM = GetWreckMaterial();
+
+    // 1. Charred smoking Chaos rigid-body hull hulk (jolted upward & twisted by internal ammo-rack detonation!)
+    if (!bIsBuilding && SourceMesh)
+    {
+        if (AWW3DebrisActor* Hulk = W->SpawnActor<AWW3DebrisActor>(AWW3DebrisActor::StaticClass(), Loc + FVector(0.f, 0.f, 22.f), Rot, P))
+        {
+            const FVector HulkVel(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(120.f, 220.f));
+            const FVector HulkAng(FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(-50.f, 50.f));
+            Hulk->InitDebris(SourceMesh, WreckM, MeshScale, HulkVel, HulkAng, 2800.f, 24.f, true);
+        }
+    }
+
+    // 2. 3-5 explosive flying armor / concrete debris chunks simulated via UE5 Chaos physics!
+    const int32 NumChunks = bIsBuilding ? 5 : 3;
+    for (int32 i = 0; i < NumChunks; ++i)
+    {
+        const float Ang = FMath::FRandRange(0.f, 2.f * PI);
+        const float HorizSpd = FMath::FRandRange(320.f, 820.f);
+        const FVector Vel(FMath::Cos(Ang) * HorizSpd, FMath::Sin(Ang) * HorizSpd, FMath::FRandRange(420.f, 920.f));
+        const FVector AngVel(FMath::FRandRange(-280.f, 280.f), FMath::FRandRange(-280.f, 280.f), FMath::FRandRange(-280.f, 280.f));
+        const FVector SpawnP = Loc + FVector(FMath::Cos(Ang) * VisualRadiusUU * 0.35f, FMath::Sin(Ang) * VisualRadiusUU * 0.35f, 65.f);
+        if (AWW3DebrisActor* Chunk = W->SpawnActor<AWW3DebrisActor>(AWW3DebrisActor::StaticClass(), SpawnP, FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0.f), P))
+        {
+            const FVector Sc(FMath::FRandRange(0.45f, 1.15f), FMath::FRandRange(0.35f, 0.95f), FMath::FRandRange(0.22f, 0.55f));
+            Chunk->InitDebris(CubeMesh, WreckM, Sc, Vel, AngVel, 180.f, 14.f, false);
+        }
+    }
+}
+
+void AWW3GameMode::ApplyExplosionShockwaveToNearby(const FVector& Center, float RadiusUU, float YieldKg)
+{
+    const float R2 = RadiusUU * RadiusUU;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && !E->IsBuilding() && FVector::DistSquared2D(E->GetActorLocation(), Center) <= R2)
+        {
+            E->ApplyBlastImpulse(Center, RadiusUU, YieldKg);
+        }
+    }
+}
+
+AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam)
+{
+    UWorld* W = GetWorld();
+    if (!W) return nullptr;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3ProjectileActor* Proj = W->SpawnActor<AWW3ProjectileActor>(AWW3ProjectileActor::StaticClass(), Start, FRotator::ZeroRotator, P))
     {
         const bool bArc = (WeaponType == TEXT("arty") || WeaponType == TEXT("rocket") || WeaponType == TEXT("mortar"));
         const float Dist = FVector::Dist2D(Start, End);
-        const float FlightSec = bArc ? FMath::Clamp(Dist / 4200.f, 0.35f, 1.35f) : FMath::Clamp(Dist / 10500.f, 0.065f, 0.32f);
-        const float ArcH = bArc ? FMath::Clamp(Dist * 0.28f, 450.f, 2200.f) : 35.f;
+        const float FlightSec = bTrackForRideCam ? 3.8f : (bArc ? FMath::Clamp(Dist / 4200.f, 0.35f, 1.35f) : FMath::Clamp(Dist / 10500.f, 0.065f, 0.32f));
+        const float ArcH = bTrackForRideCam ? 3200.f : (bArc ? FMath::Clamp(Dist * 0.28f, 450.f, 2200.f) : 35.f);
         const FLinearColor Col = bArc ? FLinearColor(1.f, 0.48f, 0.12f) : (bHeavySplash ? FLinearColor(1.f, 0.78f, 0.28f) : FLinearColor(1.f, 0.92f, 0.56f));
         Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, bHeavySplash ? 62.f : 26.f, bHeavySplash);
+        if (bTrackForRideCam)
+        {
+            ActiveRideMissile = Proj;
+        }
+        return Proj;
     }
+    return nullptr;
 }
 
 void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
 {
     if (!E) return;
-    if (Teams.IsValidIndex(E->Team)) Teams[E->Team].Losses++;
-    if (Killer && Teams.IsValidIndex(Killer->Team)) Teams[Killer->Team].Kills++;
+    if (Teams.IsValidIndex(E->Team))
+    {
+        Teams[E->Team].Losses++;
+        // Permanent Force Commander death check (ww3rts.pages.dev rule!)
+        if (E->Def.bLeader && !Teams[E->Team].bCommanderLost)
+        {
+            Teams[E->Team].bCommanderLost = true;
+            const FWW3FactionDef* FD = GetTeamFaction(E->Team);
+            const FString Cmdr = FD ? FD->Commander.Name : TEXT("Force Commander");
+            PushTacticalAlert(TEXT("FORCE COMMANDER KILLED!"), FString::Printf(TEXT("%s lost permanently!"), *Cmdr), E->GetActorLocation(), FLinearColor(1.f, 0.16f, 0.12f, 1.f), 14.f);
+        }
+    }
+    if (Killer && Teams.IsValidIndex(Killer->Team))
+    {
+        Teams[Killer->Team].Kills++;
+        AwardGeneralXP(Killer->Team, E->IsBuilding() ? 450 : FMath::Max(120, E->Def.CostFunds / 3), E->IsBuilding() ? 18.f : 6.f);
+        RecordKillForHighlight(E->GetActorLocation());
+        if (Killer->Team == 0 && Teams[0].Kills >= 10) UnlockMedal(TEXT("vet_commander"));
+    }
 
     for (AWW3Entity* O : Entities)
     {
         if (O && O != E && O->IsAlive() && O->Team == E->Team && FVector::DistSquared2D(O->GetActorLocation(), E->GetActorLocation()) < FMath::Square(1600.f))
         {
             O->AddMoraleShock(E->IsBuilding() ? 18.f : 10.f);
+        }
+    }
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        if (E->Team == 0)
+        {
+            Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::UnitLost);
+        }
+        else if (Killer && Killer->Team == 0)
+        {
+            Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::EnemyDestroyed);
         }
     }
     CheckVictory();
@@ -1808,7 +2233,19 @@ void AWW3GameMode::CheckVictory()
         T.bDefeated = !bAny;
         if (bAny) Alive.Add(T.TeamId);
     }
-    if (Alive.Num() == 1) WinnerTeam = Alive[0];
+    if (Alive.Num() == 1)
+    {
+        WinnerTeam = Alive[0];
+        PlayerProfile.MatchesPlayed++;
+        if (WinnerTeam == 0)
+        {
+            PlayerProfile.MatchesWon++;
+            UnlockMedal(FName(*FString::Printf(TEXT("win_%s"), *PlayerFaction.ToString())));
+            if (AIDifficulty >= 2) UnlockMedal(TEXT("outnumbered"));
+            if (const FWW3MapDef* CM = GetCurrentMap(); CM && CM->Theme == TEXT("mountain")) UnlockMedal(TEXT("hold_mountain"));
+        }
+        SavePlayerProfile();
+    }
 }
 
 FVector AWW3GameMode::FindBuildSpot(int32 TeamId, float R) const

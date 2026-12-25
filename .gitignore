@@ -29,6 +29,13 @@ _Staging/Downloads/
 _Staging/Logs/
 _Staging/Converted/
 _Staging/References/
+_Staging/UI_Processed/
 _BrowserSource/
+_AssetStaging/
+_AuditSheets/
+_AuditFailed/
+_Vendor/
+__pycache__/
+*.pyc
 Content/ImportedFromBrowser/Models/*.gz
 

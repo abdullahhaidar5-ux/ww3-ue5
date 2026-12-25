@@ -1,0 +1,1361 @@
+#include "WW3GameMode.h"
+#include "WW3Entity.h"
+#include "WW3AudioSubsystem.h"
+#include "WW3MoraleSubsystem.h"
+#include "WW3ProjectileActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+
+void AWW3GameMode::PopulateWW3PagesDevMetadata()
+{
+    struct FCmdrRow
+    {
+        const TCHAR* Key;
+        EWW3GeopoliticalBloc Bloc;
+        const TCHAR* CmdrName;
+        const TCHAR* CmdrTitle;
+        const TCHAR* Passive;
+        const TCHAR* LastStand;
+        float PassiveInc;
+        float DmgBonus;
+        float SpdBonus;
+        float RngBonus;
+        const TCHAR* SigName;
+        const TCHAR* SigDesc;
+        int32 SigCost;
+    };
+
+    static const FCmdrRow Rows[] = {
+        { TEXT("IR"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Mojtaba Khamenei"), TEXT("Supreme Leader"),
+          TEXT("Steadfast infantry, rallying banners & artillery/drone fire"), TEXT("Sermon"), 2.f, 0.08f, 0.f, 0.06f,
+          TEXT("Pop-Up Missile City"), TEXT("Concealed silo fires a Shahed wave + ballistic missile"), 400 },
+        { TEXT("RS"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Sheikh Naim Qassem"), TEXT("Secretary-General"),
+          TEXT("Hardened cover & tunnels, ambush bonus & fast rockets"), TEXT("Steadfast Line"), 1.5f, 0.10f, 0.04f, 0.05f,
+          TEXT("Subterranean Breach"), TEXT("Opens breach tunnel behind enemy lines with Radwan ambushers"), 350 },
+        { TEXT("DW"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Abdul-Malik al-Houthi"), TEXT("Leader of the Revolution"),
+          TEXT("Faster raiders & technicals, quick rockets & coastal launchers"), TEXT("Highland Rally"), 1.5f, 0.06f, 0.12f, 0.05f,
+          TEXT("Toofan Raid Salvo"), TEXT("High-speed desert raiders + long-range ballistic rocket salvo"), 350 },
+        { TEXT("RV"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Ahmad al-Hamidawi"), TEXT("Brigades Leader"),
+          TEXT("Blast-resistant troops, base-defense bonus & rallying banners"), TEXT("Shrine Guard"), 1.5f, 0.08f, 0.03f, 0.04f,
+          TEXT("Shrine Volunteer Levy"), TEXT("Calls in battle-hardened Hashd infantry & heavy mortars"), 350 },
+        { TEXT("OB"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Khalil al-Hayya"), TEXT("Chairman, Political Bureau"),
+          TEXT("Stealthy cover ambushes & self-mending tunnels"), TEXT("Alley Ambush"), 1.5f, 0.10f, 0.06f, 0.f,
+          TEXT("Urban Tunnel Ambush"), TEXT("Deploys cloaked Al-Yassin AT hunters in target sector"), 300 },
+
+        { TEXT("US"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Gen. Dan Caine"), TEXT("Chairman, Joint Chiefs of Staff"),
+          TEXT("+$3/s logistics income & +50% faster armor/air veteran ranks"), TEXT("Shock and Awe"), 3.f, 0.08f, 0.04f, 0.05f,
+          TEXT("Strategic Air-Bridge"), TEXT("Air-drops airborne squads, JLTVs & forward supply pallet"), 900 },
+        { TEXT("GB"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("ACM Sir Richard Knighton"), TEXT("Chief of the Defense Staff"),
+          TEXT("Steady defenders, quick rally & stealth detection"), TEXT("Hold the Line"), 2.f, 0.07f, 0.04f, 0.05f,
+          TEXT("SAS Deep Strike"), TEXT("Inserts elite SAS commando fireteam with precision laser lock"), 500 },
+        { TEXT("FR"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Gen. Fabien Mandon"), TEXT("Chief of the Defense Staff"),
+          TEXT("Faster vehicles, APCs & quick-reloading artillery"), TEXT("Rapid Strike"), 2.f, 0.06f, 0.10f, 0.06f,
+          TEXT("Rafale Precision Run"), TEXT("High-speed Rafale strike along target corridor"), 550 },
+        { TEXT("DE"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Gen. Carsten Breuer"), TEXT("Chief of Defense"),
+          TEXT("Hard-hitting, steady tanks"), TEXT("Mission Command"), 2.f, 0.10f, 0.06f, 0.04f,
+          TEXT("Battlefield Recovery"), TEXT("Field-repairs damaged armor & recovers battlefield wrecks"), 350 },
+        { TEXT("IL"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Lt. Gen. Eyal Zamir"), TEXT("IDF Chief of the General Staff"),
+          TEXT("Longer AA/Iron Dome reach & missile-resistant units"), TEXT("Iron Shield"), 2.f, 0.08f, 0.03f, 0.10f,
+          TEXT("Iron Dome Umbrella"), TEXT("Deploys mobile intercept dome shielding friendly forces"), 500 },
+        { TEXT("UA"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Gen. Mykhailo Drapatyi"), TEXT("Commander-in-Chief"),
+          TEXT("Faster drone output & tough building defenders"), TEXT("Drone Swarm"), 2.f, 0.07f, 0.05f, 0.06f,
+          TEXT("FPV Workshop Swarm"), TEXT("Launches rapid wave of loitering FPV strike drones"), 350 },
+
+        { TEXT("RU"), EWW3GeopoliticalBloc::Eurasian, TEXT("Gen. Valery Gerasimov"), TEXT("Chief of the General Staff"),
+          TEXT("Longer, faster artillery, rockets & jamming trucks"), TEXT("Maskirovka"), 2.f, 0.08f, 0.02f, 0.10f,
+          TEXT("Maskirovka Radar Decoys"), TEXT("Deploys decoy armor + electronic jamming screen"), 150 },
+        { TEXT("CN"), EWW3GeopoliticalBloc::Eurasian, TEXT("Gen. Zhang Shengmin"), TEXT("CMC Vice Chairman"),
+          TEXT("+$4/s income, faster factories & rapid-fire infantry"), TEXT("Information Dominance"), 4.f, 0.07f, 0.05f, 0.05f,
+          TEXT("Cyber Blackout Pulse"), TEXT("Disrupts enemy strike electronics & boosts friendly rof"), 450 },
+        { TEXT("KP"), EWW3GeopoliticalBloc::Eurasian, TEXT("Kim Jong Un"), TEXT("Supreme Leader"),
+          TEXT("Faster production, quick artillery & tough wounded units"), TEXT("Supreme Order"), 2.f, 0.08f, 0.05f, 0.06f,
+          TEXT("Mass Artillery Barrage"), TEXT("Unleashes dense rocket artillery saturation on sector"), 400 },
+
+        { TEXT("IN"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. N. S. Raja Subramani"), TEXT("Chief of Defense Staff"),
+          TEXT("Faster training & self-healing infantry"), TEXT("Cold Start"), 2.f, 0.07f, 0.06f, 0.05f,
+          TEXT("High-Altitude Outpost"), TEXT("Builds fortified forward ridge fire-base & repair zone"), 450 },
+        { TEXT("JP"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Hiroaki Uchikura"), TEXT("Chief of Staff, Joint Staff"),
+          TEXT("Longer ship/AA/radar reach, stealth spotting & vehicle repair"), TEXT("Precision Lock"), 2.5f, 0.07f, 0.04f, 0.10f,
+          TEXT("Type-12 Precision Salvo"), TEXT("Launches precision stand-off cruise missile strike"), 500 },
+        { TEXT("KR"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Jin Yong-seung"), TEXT("Chairman, Joint Chiefs of Staff"),
+          TEXT("Longer, faster artillery & faster War Factories"), TEXT("Firestorm Answer"), 2.5f, 0.08f, 0.04f, 0.10f,
+          TEXT("K9 Thunder Firestorm"), TEXT("Rapid counter-battery K9 artillery volley"), 450 },
+        { TEXT("PK"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Field Marshal Asim Munir"), TEXT("Chief of Defense Forces"),
+          TEXT("Deadlier AT/tanks in cover & faster jet rearm"), TEXT("Killbox Ambush"), 2.f, 0.10f, 0.05f, 0.06f,
+          TEXT("Nasr Tactical Strike"), TEXT("Short-range tactical ballistic strike on armor spearheads"), 500 },
+        { TEXT("SA"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Fayyad al-Ruwaili"), TEXT("Chief of the General Staff"),
+          TEXT("+$5/s war-chest income & faster jet rearm"), TEXT("Royal Air Umbrella"), 5.f, 0.06f, 0.04f, 0.06f,
+          TEXT("Petrodollar Air Support"), TEXT("Calls in heavy precision air strike & armor reinforcements"), 600 },
+        { TEXT("AE"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Lt. Gen. Issa Saif Al Mazrouei"), TEXT("Chief of Staff, Armed Forces"),
+          TEXT("Faster vehicle/air builds, missile protection & repair"), TEXT("Precision Command"), 4.f, 0.07f, 0.06f, 0.06f,
+          TEXT("High-Tech Strike Package"), TEXT("Deploys precision EW cover + rapid strike armor"), 550 },
+        { TEXT("TR"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Selcuk Bayraktaroglu"), TEXT("Chief of the General Staff"),
+          TEXT("Faster, rapid-fire drones & spotted-target artillery bonus"), TEXT("Drone Hunt"), 2.f, 0.08f, 0.06f, 0.08f,
+          TEXT("Bayraktar TB2 Hunt"), TEXT("Launches loitering UCAV strike wave on enemy armor"), 450 },
+        { TEXT("EG"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Lt. Gen. Ahmed Khalifa"), TEXT("Chief of Staff, Armed Forces"),
+          TEXT("10% cheaper infantry & tanks, vehicle repair & steady morale"), TEXT("Crossing Smoke"), 2.f, 0.07f, 0.06f, 0.04f,
+          TEXT("Suez Smoke Crossing"), TEXT("Deploys wide defensive smoke screen + M1A1 spearhead"), 350 }
+    };
+
+    for (const FCmdrRow& R : Rows)
+    {
+        if (FWW3FactionDef* F = Factions.Find(FName(R.Key)))
+        {
+            F->Bloc = R.Bloc;
+            F->Commander.Name = R.CmdrName;
+            F->Commander.Title = R.CmdrTitle;
+            F->Commander.PassiveDesc = R.Passive;
+            F->Commander.LastStandName = R.LastStand;
+            F->Commander.LastStandDesc = FString::Printf(TEXT("Active [E]: %s — +22%% DMG, Fearless aura & immediate reinforcements (Lost forever if commander falls!)"), R.LastStand);
+            F->Commander.PassiveIncomePerSec = R.PassiveInc;
+            F->Commander.DmgBonus = R.DmgBonus;
+            F->Commander.SpeedBonus = R.SpdBonus;
+            F->Commander.RangeBonus = R.RngBonus;
+            F->Commander.bPermanentIfLost = true;
+            F->HeroName = R.CmdrName;
+            F->HeroTitle = R.CmdrTitle;
+            F->BlocSignatureName = R.SigName;
+            F->BlocSignatureDesc = R.SigDesc;
+            F->BlocSignatureCost = R.SigCost;
+
+            // Inject full ww3rts.pages.dev Phase 2 Specialized & Tier-3 Super-Units for every nation!
+            auto MakeUnit = [](FName Key, const FString& Name, EWW3Category Cat, FName Cls, FName At, int32 Cost, float Time, float HP, FName Arm, float Spd, float Rad, float Dmg, float Rng, float Rof, float Splash, int32 AA, FName Wpn, const FString& Mesh)
+            {
+                FWW3EntityDef U;
+                U.Key = Key; U.Name = Name; U.Category = Cat; U.Cls = Cls; U.ProducedAt = At;
+                U.CostFunds = Cost; U.BuildTimeSec = Time; U.HP = HP; U.Armor = Arm; U.Speed = Spd; U.Radius = Rad;
+                U.Weapon.Damage = Dmg; U.Weapon.Range = Rng; U.Weapon.CooldownSec = Rof; U.Weapon.Splash = Splash; U.Weapon.AntiAir = AA; U.Weapon.Type = Wpn;
+                U.bNoAttack = (Dmg <= 0.f);
+                U.MeshKey = Mesh;
+                return U;
+            };
+
+            const FName FK(R.Key);
+            // 1. Infiltrator (Spy) - 5 jobs
+            if (!F->Units.Contains(TEXT("spy")))
+            {
+                FWW3EntityDef Spy = MakeUnit(TEXT("spy"), TEXT("Infiltrator"), EWW3Category::Infantry, TEXT("inf"), TEXT("barracks"), 1200, 18.f, 95.f, TEXT("light"), 58.f, 7.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose"));
+                Spy.bStealth = true; Spy.bSpy = true; Spy.bLeader = true;
+                F->Units.Add(Spy.Key, Spy);
+            }
+            // 2. Tier-3 Super-Heavy Command Tank (supports Modular Roof Turrets!)
+            {
+                FString STName = TEXT("Command Dreadnought");
+                if (FK == TEXT("US")) STName = TEXT("M1A3 Dreadnought");
+                else if (FK == TEXT("RU")) STName = TEXT("T-14 Armata Command");
+                else if (FK == TEXT("CN")) STName = TEXT("Type-99G Command");
+                else if (FK == TEXT("IL")) STName = TEXT("Merkava Titan");
+                else if (FK == TEXT("IR")) STName = TEXT("Karrar-X Command");
+                else if (FK == TEXT("DE")) STName = TEXT("Leopard 2A8 Command");
+                else if (FK == TEXT("IN")) STName = TEXT("Arjun Mk2 Command");
+                const TCHAR* STMesh = TEXT("/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51");
+                if (FK == TEXT("US")) STMesh = TEXT("/Game/Assets/BakedModels/m_abrams/m_abrams/StaticMeshes/m_abrams");
+                else if (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("IN")) STMesh = TEXT("/Game/Assets/BakedModels/m_t90/m_t90/StaticMeshes/m_t90");
+                else if (FK == TEXT("IL")) STMesh = TEXT("/Game/Assets/BakedModels/m_merkava/m_merkava/StaticMeshes/m_merkava");
+                else if (FK == TEXT("IR")) STMesh = TEXT("/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72");
+                else if (FK == TEXT("DE")) STMesh = TEXT("/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2");
+                FWW3EntityDef ST = MakeUnit(TEXT("super_tank"), STName, EWW3Category::Vehicle, TEXT("tank"), TEXT("factory"), 2800, 22.f, 1650.f, TEXT("heavy"), 50.f, 18.f, 135.f, 260.f, 1.8f, 38.f, 1, TEXT("cannon"), STMesh);
+                ST.TechTier = 3;
+                F->Units.Add(ST.Key, ST);
+            }
+            // 3. Mobile 5x Drone Carrier
+            {
+                FString DCName = TEXT("Mobile Drone Carrier");
+                if (FK == TEXT("IR")) DCName = TEXT("Shahed-Carrier 8x8");
+                else if (FK == TEXT("RS")) DCName = TEXT("Radwan Drone Carrier");
+                else if (FK == TEXT("RU")) DCName = TEXT("Geran-Carrier Kamaz");
+                else if (FK == TEXT("CN")) DCName = TEXT("PHL Drone Carrier");
+                else if (FK == TEXT("TR")) DCName = TEXT("Bayraktar-Carrier");
+                FWW3EntityDef DC = MakeUnit(TEXT("drone_carrier"), DCName, EWW3Category::Vehicle, TEXT("arty"), TEXT("factory"), 1800, 16.f, 520.f, TEXT("heavy"), 58.f, 15.f, 32.f, 260.f, 2.2f, 25.f, 0, TEXT("rocket"), TEXT("/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"));
+                DC.bDroneCarrier = true; DC.TechTier = 2;
+                F->Units.Add(DC.Key, DC);
+            }
+            // 4. EW Jamming Truck
+            {
+                FWW3EntityDef EW = MakeUnit(TEXT("ew"), TEXT("EW Jamming Truck"), EWW3Category::Vehicle, TEXT("aa"), TEXT("factory"), 900, 11.f, 440.f, TEXT("heavy"), 62.f, 13.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"));
+                EW.bEWJammer = true;
+                F->Units.Add(EW.Key, EW);
+            }
+            // 5. Mobile Iron Dome Battery
+            {
+                FWW3EntityDef ID = MakeUnit(TEXT("idome"), TEXT("Iron Dome Battery"), EWW3Category::Vehicle, TEXT("aa"), TEXT("factory"), 1100, 12.f, 460.f, TEXT("heavy"), 54.f, 13.f, 35.f, 340.f, 0.9f, 0.f, 2, TEXT("missile"), TEXT("/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"));
+                ID.bIronDome = true;
+                F->Units.Add(ID.Key, ID);
+            }
+            // 6. Tier-3 Heavy Gunship & Transport Helicopter (real UH-60 Black Hawk / Mi-8 Hip with rotors!)
+            {
+                FString GSName = (FK == TEXT("US")) ? TEXT("AC-130J Ghostrider") : (FK == TEXT("IL") ? TEXT("Heron Heavy Gunship") : TEXT("Heavy Strike Gunship"));
+                const bool bEastAir = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB") || FK == TEXT("UA"));
+                const TCHAR* GSMesh = bEastAir ? TEXT("/Game/Assets/BakedModels/m_mi28/m_mi28/StaticMeshes/m_mi28") : TEXT("/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache");
+                const TCHAR* ALMesh = bEastAir ? TEXT("/Game/Assets/BakedModels/m_mi8/m_mi8/StaticMeshes/m_mi8") : TEXT("/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60");
+                FWW3EntityDef GS = MakeUnit(TEXT("gunship"), GSName, EWW3Category::Aircraft, TEXT("heli"), TEXT("airfield"), 2600, 20.f, 1100.f, TEXT("air"), 88.f, 18.f, 95.f, 310.f, 1.0f, 52.f, 1, TEXT("shell"), GSMesh);
+                GS.TechTier = 3;
+                F->Units.Add(GS.Key, GS);
+                FWW3EntityDef AL = MakeUnit(TEXT("airlift"), TEXT("Transport Helicopter"), EWW3Category::Aircraft, TEXT("heli"), TEXT("airfield"), 800, 10.f, 520.f, TEXT("air"), 115.f, 15.f, 12.f, 170.f, 0.6f, 0.f, 1, TEXT("gun"), ALMesh);
+                AL.TransportCapacity = 6; AL.bCarryVehicles = false;
+                F->Units.Add(AL.Key, AL);
+            }
+            // 7. Naval Task Force: Aircraft Carrier (4-pip), Stealth Submarine (Sonar), Destroyer (Naval Barrage), Landing Craft
+            {
+                FString CName = TEXT("Fleet Aircraft Carrier");
+                if (FK == TEXT("US")) CName = TEXT("Ford-class Carrier");
+                else if (FK == TEXT("IN")) CName = TEXT("INS Vikrant Carrier");
+                else if (FK == TEXT("RU")) CName = TEXT("Kuznetsov-class Carrier");
+                else if (FK == TEXT("CN")) CName = TEXT("Fujian-class Carrier");
+                const bool bEastNav = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV"));
+                const TCHAR* SubMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_sube/m_sube/StaticMeshes/m_sube") : TEXT("/Game/Assets/BakedModels/m_subw/m_subw/StaticMeshes/m_subw");
+                const TCHAR* FrgMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_fre/m_fre/StaticMeshes/m_fre") : TEXT("/Game/Assets/BakedModels/m_frw/m_frw/StaticMeshes/m_frw");
+                FWW3EntityDef Car = MakeUnit(TEXT("carrier"), CName, EWW3Category::Naval, TEXT("ship"), TEXT("shipyard"), 3600, 28.f, 2400.f, TEXT("heavy"), 42.f, 26.f, 45.f, 340.f, 0.8f, 0.f, 2, TEXT("flak"), TEXT("/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"));
+                Car.bAircraftCarrier = true; Car.TechTier = 3;
+                F->Units.Add(Car.Key, Car);
+
+                FWW3EntityDef Sub = MakeUnit(TEXT("sub"), TEXT("Attack Submarine"), EWW3Category::Naval, TEXT("sub"), TEXT("shipyard"), 1500, 15.f, 620.f, TEXT("heavy"), 54.f, 18.f, 210.f, 340.f, 3.8f, 35.f, 0, TEXT("torp"), SubMesh);
+                Sub.bStealth = true; Sub.bSubmarine = true;
+                F->Units.Add(Sub.Key, Sub);
+
+                FWW3EntityDef Shp = MakeUnit(TEXT("ship"), TEXT("Guided-Missile Destroyer"), EWW3Category::Naval, TEXT("ship"), TEXT("shipyard"), 2200, 20.f, 1450.f, TEXT("heavy"), 48.f, 22.f, 95.f, 480.f, 2.8f, 55.f, 2, TEXT("shell"), FrgMesh);
+                F->Units.Add(Shp.Key, Shp);
+
+                FWW3EntityDef Lnd = MakeUnit(TEXT("lander"), TEXT("Landing Craft"), EWW3Category::Naval, TEXT("boat"), TEXT("shipyard"), 600, 8.f, 680.f, TEXT("heavy"), 74.f, 16.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"));
+                Lnd.TransportCapacity = 8; Lnd.bCarryVehicles = true;
+                F->Units.Add(Lnd.Key, Lnd);
+            }
+
+            // Ensure Tunnel Network & Mountain Fortress flags + production rosters are wired!
+            if (FWW3EntityDef* Tun = F->Buildings.Find(TEXT("tunnel"))) { Tun->bTunnelNetwork = true; }
+            else
+            {
+                FWW3EntityDef T; T.Key = TEXT("tunnel"); T.Name = TEXT("Tunnel Network"); T.Category = EWW3Category::Building; T.Cls = TEXT("building");
+                T.CostFunds = 600; T.BuildTimeSec = 9.f; T.HP = 950.f; T.Armor = TEXT("bld"); T.Footprint = 45.f; T.bTunnelNetwork = true;
+                T.Weapon.Damage = 18.f; T.Weapon.Range = 220.f; T.Weapon.CooldownSec = 0.5f; T.Weapon.Type = TEXT("gun"); T.Weapon.AntiAir = 1;
+                T.MeshKey = TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me");
+                F->Buildings.Add(T.Key, T);
+            }
+            if (FWW3EntityDef* Frt = F->Buildings.Find(TEXT("fort"))) { Frt->bMountainFortress = true; Frt->bTunnelNetwork = true; }
+            else
+            {
+                FWW3EntityDef M; M.Key = TEXT("fort"); M.Name = TEXT("Mountain Fortress"); M.Category = EWW3Category::Building; M.Cls = TEXT("building");
+                M.CostFunds = 2600; M.BuildTimeSec = 24.f; M.HP = 5000.f; M.Armor = TEXT("bld"); M.Footprint = 65.f; M.bMountainFortress = true; M.bTunnelNetwork = true;
+                M.Weapon.Damage = 26.f; M.Weapon.Range = 260.f; M.Weapon.CooldownSec = 0.45f; M.Weapon.Type = TEXT("gun"); M.Weapon.AntiAir = 1;
+                M.MeshKey = TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me");
+                F->Buildings.Add(M.Key, M);
+            }
+
+            if (FWW3EntityDef* Bar = F->Buildings.Find(TEXT("barracks"))) { Bar->Produces.AddUnique(TEXT("spy")); }
+            if (FWW3EntityDef* Fac = F->Buildings.Find(TEXT("factory")))
+            {
+                Fac->Produces.AddUnique(TEXT("super_tank"));
+                Fac->Produces.AddUnique(TEXT("drone_carrier"));
+                Fac->Produces.AddUnique(TEXT("ew"));
+                Fac->Produces.AddUnique(TEXT("idome"));
+            }
+            if (FWW3EntityDef* Air = F->Buildings.Find(TEXT("airfield")))
+            {
+                Air->Produces.AddUnique(TEXT("gunship"));
+                Air->Produces.AddUnique(TEXT("airlift"));
+            }
+            if (FWW3EntityDef* Shy = F->Buildings.Find(TEXT("shipyard")))
+            {
+                Shy->Produces.AddUnique(TEXT("lander"));
+                Shy->Produces.AddUnique(TEXT("sub"));
+                Shy->Produces.AddUnique(TEXT("ship"));
+                Shy->Produces.AddUnique(TEXT("carrier"));
+            }
+        }
+    }
+}
+
+FString AWW3GameMode::GetBlocDisplayName(EWW3GeopoliticalBloc Bloc)
+{
+    switch (Bloc)
+    {
+    case EWW3GeopoliticalBloc::AxisOfResistance: return TEXT("Axis of Resistance");
+    case EWW3GeopoliticalBloc::WesternEuropean:  return TEXT("Western & European");
+    case EWW3GeopoliticalBloc::Eurasian:         return TEXT("Eurasian Bloc");
+    case EWW3GeopoliticalBloc::IndoPacific:      return TEXT("Indo-Pacific Bloc");
+    }
+    return TEXT("Coalition");
+}
+
+FString AWW3GameMode::GetBlocEconomyName(EWW3GeopoliticalBloc Bloc)
+{
+    switch (Bloc)
+    {
+    case EWW3GeopoliticalBloc::AxisOfResistance: return TEXT("Hidden Tunnel Stash (+$11/s)");
+    case EWW3GeopoliticalBloc::WesternEuropean:  return TEXT("Supply Drop Zone (+$11/s)");
+    case EWW3GeopoliticalBloc::Eurasian:         return TEXT("State Resource Hub (+$11/s)");
+    case EWW3GeopoliticalBloc::IndoPacific:      return TEXT("Trade & Tech Center (+$11/s)");
+    }
+    return TEXT("Resource Hub");
+}
+
+FString AWW3GameMode::GetBlocDoctrineStepName(EWW3GeopoliticalBloc Bloc, int32 Step1To3)
+{
+    if (Bloc == EWW3GeopoliticalBloc::AxisOfResistance)
+    {
+        if (Step1To3 == 1) return TEXT("R1 Tunnel & Rubble Camo");
+        if (Step1To3 == 2) return TEXT("R2 Saturation Salvo");
+        return TEXT("R3 City-Wide Uprising");
+    }
+    if (Bloc == EWW3GeopoliticalBloc::WesternEuropean)
+    {
+        if (Step1To3 == 1) return TEXT("R1 Forward Recon Drone");
+        if (Step1To3 == 2) return TEXT("R2 Precision Air Strike");
+        return TEXT("R3 Gunship Overwatch");
+    }
+    if (Bloc == EWW3GeopoliticalBloc::Eurasian)
+    {
+        if (Step1To3 == 1) return TEXT("R1 Jamming Smoke Screen");
+        if (Step1To3 == 2) return TEXT("R2 Thermobaric Rocket Volley");
+        return TEXT("R3 Strategic Breakthrough");
+    }
+    if (Step1To3 == 1) return TEXT("R1 Linked Radar Sweep");
+    if (Step1To3 == 2) return TEXT("R2 Counter-Battery Lock");
+    return TEXT("R3 Stand-Off Missile Barrage");
+}
+
+void AWW3GameMode::PushFloatingCombatText(const FString& Text, const FVector& WorldLoc, const FLinearColor& Color, float Duration)
+{
+    FWW3FloatingCombatText FT;
+    FT.Text = Text;
+    FT.WorldLoc = WorldLoc;
+    FT.Color = Color;
+    FT.TimeRemaining = Duration;
+    FT.TotalTime = Duration;
+    FloatingTexts.Add(FT);
+    if (FloatingTexts.Num() > 32) FloatingTexts.RemoveAt(0);
+}
+
+void AWW3GameMode::SpawnSmokeZone(const FVector& WorldLoc, float RadiusUU, float Duration)
+{
+    FWW3SmokeZone Z;
+    Z.Location = WorldLoc;
+    Z.RadiusUU = RadiusUU;
+    Z.TimeRemaining = Duration;
+    SmokeZones.Add(Z);
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FVector Off(FMath::FRandRange(-240.f, 240.f), FMath::FRandRange(-240.f, 240.f), 50.f);
+        SpawnSmokePuff(WorldLoc + Off, 380.f, FMath::Min(Duration, 6.f));
+    }
+}
+
+bool AWW3GameMode::IsLocationInSmoke(const FVector& WorldLoc) const
+{
+    for (const FWW3SmokeZone& Z : SmokeZones)
+    {
+        if (FVector::DistSquared2D(Z.Location, WorldLoc) <= Z.RadiusUU * Z.RadiusUU) return true;
+    }
+    return false;
+}
+
+bool AWW3GameMode::IsNearFriendlyRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& WorldLoc) const
+{
+    for (const FWW3RevetmentZone& R : RevetmentZones)
+    {
+        if (R.Team == TeamId && R.Kind == Kind && FVector::DistSquared2D(R.Location, WorldLoc) <= R.RadiusUU * R.RadiusUU)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void AWW3GameMode::TickTacticalZones(float Dt)
+{
+    for (int32 i = FloatingTexts.Num() - 1; i >= 0; --i)
+    {
+        FloatingTexts[i].TimeRemaining -= Dt;
+        FloatingTexts[i].WorldLoc.Z += 75.f * Dt;
+        if (FloatingTexts[i].TimeRemaining <= 0.f) FloatingTexts.RemoveAt(i);
+    }
+    for (int32 i = SmokeZones.Num() - 1; i >= 0; --i)
+    {
+        SmokeZones[i].TimeRemaining -= Dt;
+        if (FMath::FRand() < Dt * 1.4f)
+        {
+            SpawnSmokePuff(SmokeZones[i].Location + FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 45.f), 320.f, 2.5f);
+        }
+        if (SmokeZones[i].TimeRemaining <= 0.f) SmokeZones.RemoveAt(i);
+    }
+    for (int32 i = RevetmentZones.Num() - 1; i >= 0; --i)
+    {
+        RevetmentZones[i].TimeRemaining -= Dt;
+        if (RevetmentZones[i].TimeRemaining <= 0.f) RevetmentZones.RemoveAt(i);
+    }
+}
+
+void AWW3GameMode::AwardGeneralXP(int32 TeamId, int32 XPAmount, float BPAmount)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return;
+    T->GeneralXP += XPAmount;
+    T->BattlePoints = FMath::Min(999.f, T->BattlePoints + BPAmount);
+    static const int32 RankThresh[9] = { 0, 1200, 3200, 6400, 11000, 18000, 28000, 42000, 60000 };
+    int32 NewRank = 1;
+    for (int32 r = 8; r >= 0; --r)
+    {
+        if (T->GeneralXP >= RankThresh[r]) { NewRank = r + 1; break; }
+    }
+    if (NewRank > T->GeneralRank)
+    {
+        T->GeneralPoints += (NewRank - T->GeneralRank);
+        T->GeneralRank = NewRank;
+        if (TeamId == 0)
+        {
+            AWW3Entity* HQ = FindHQ(0);
+            PushTacticalAlert(FString::Printf(TEXT("PROMOTED: GENERAL RANK %d"), NewRank), TEXT("+1 General Power Point"), HQ ? HQ->GetActorLocation() : FVector::ZeroVector, FLinearColor(1.f, 0.84f, 0.24f, 1.f), 8.f);
+        }
+    }
+}
+
+bool AWW3GameMode::TryUseAirborneDrop(int32 TeamId, const FVector& Target, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (T->AirborneCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Airborne ready in %.0fs"), T->AirborneCooldown); return false; }
+    T->AirborneCooldown = 95.f;
+    for (int32 i = 0; i < 3; ++i)
+    {
+        const FVector Pt = Target + FVector(FMath::FRandRange(-380.f, 380.f), FMath::FRandRange(-380.f, 380.f), 0.f);
+        SpawnEntity(TeamId, (i == 2 && GetTeamFaction(TeamId)->Units.Contains(TEXT("at"))) ? TEXT("at") : TEXT("inf"), false, Pt, true, TeamId == 0 ? 0.f : 180.f);
+    }
+    SpawnSmokeZone(Target, 550.f, 8.f);
+    PushTacticalAlert(TEXT("AIRBORNE DROP"), TEXT("3 paratrooper squads deployed"), Target, FLinearColor(0.32f, 0.86f, 0.98f, 1.f), 7.f);
+    if (OutMsg) *OutMsg = TEXT("AIRBORNE DROP: 3 paratrooper fireteams deployed!");
+    return true;
+}
+
+bool AWW3GameMode::TryUseAreaRepair(int32 TeamId, const FVector& Target, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (T->RepairPowerCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Field Repair ready in %.0fs"), T->RepairPowerCooldown); return false; }
+    T->RepairPowerCooldown = 80.f;
+    int32 Fixed = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && E->Team == TeamId && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(1800.f))
+        {
+            E->Health = FMath::Min(E->MaxHealth, E->Health + E->MaxHealth * 0.55f);
+            E->Ammo = E->MaxAmmo;
+            ++Fixed;
+        }
+    }
+    SpawnImpactFX(Target + FVector(0, 0, 90.f), 420.f, FLinearColor(0.24f, 0.94f, 0.48f, 1.f), 1.2f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("FIELD REPAIR: Restored %d friendly unit(s) + ammo!"), Fixed);
+    return true;
+}
+
+bool AWW3GameMode::TryUseBunkerBuster(int32 TeamId, const FVector& Target, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (T->BunkerBusterCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Bunker Buster ready in %.0fs"), T->BunkerBusterCooldown); return false; }
+    T->BunkerBusterCooldown = 120.f;
+    const FVector Origin = Target + FVector((TeamId == 0 ? -7200.f : 7200.f), 0.f, 4200.f);
+    SpawnProjectile(Origin, Target, TEXT("arty"), true, bRideMissileArmed);
+    SpawnImpactFX(Target + FVector(0, 0, 120.f), 820.f, FLinearColor(1.f, 0.36f, 0.08f, 1.f), 1.6f);
+    SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 920.f);
+    TriggerCameraShake(Target, 1.2f);
+    int32 Hits = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(920.f))
+        {
+            const float Dmg = E->IsBuilding() ? 1600.f : 650.f;
+            E->ApplyHit(Dmg, nullptr, TEXT("bb"));
+            ++Hits;
+        }
+    }
+    RecordSoundtrackStrike(Target);
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
+    }
+    PushTacticalAlert(TEXT("BUNKER BUSTER IMPACT"), FString::Printf(TEXT("%d fortified target(s) hit"), Hits), Target, FLinearColor(1.f, 0.42f, 0.14f, 1.f), 8.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("BUNKER BUSTER: Deep-penetrating strike (%d hits)!"), Hits);
+    return true;
+}
+
+bool AWW3GameMode::TryUseNationPower(int32 TeamId, const FVector& Target, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F) return false;
+    if (T->NationPowerCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Nation Power ready in %.0fs"), T->NationPowerCooldown); return false; }
+    T->NationPowerCooldown = 110.f;
+    const FString PowName = F->GeneralPowers.Num() > 0 ? F->GeneralPowers[0].Name : F->BlocSignatureName;
+
+    // Combined precision drone/missile strike + tactical reinforcement tailored to the nation
+    const FVector Origin = Target + FVector((TeamId == 0 ? -6800.f : 6800.f), 0.f, 3200.f);
+    int32 Hits = 0;
+    for (int32 i = 0; i < 6; ++i)
+    {
+        const FVector Imp = Target + FVector(FMath::FRandRange(-780.f, 780.f), FMath::FRandRange(-780.f, 780.f), 0.f);
+        SpawnProjectile(Origin, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
+        SpawnImpactFX(Imp + FVector(0, 0, 80.f), 500.f, F->Color, 1.2f);
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(640.f))
+            {
+                E->ApplyHit(240.f, nullptr, TEXT("rocket"));
+                ++Hits;
+            }
+        }
+    }
+    RecordSoundtrackStrike(Target);
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
+    }
+    TriggerCameraShake(Target, 0.9f);
+    PushTacticalAlert(TEXT("NATIONAL POWER"), PowName, Target, F->Color, 8.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("%s UNLEASHED (%d hits)!"), *PowName.ToUpper(), Hits);
+    return true;
+}
+
+bool AWW3GameMode::TryBuildRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& Loc, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T || Kind == EWW3RevetmentKind::None) return false;
+    const int32 Cost = 320;
+    if (T->Funds < Cost) { if (OutMsg) *OutMsg = TEXT("Need $320 for Field Revetment"); return false; }
+    T->Funds -= Cost;
+    FWW3RevetmentZone Z;
+    Z.Team = TeamId;
+    Z.Kind = Kind;
+    Z.Location = Loc;
+    Z.RadiusUU = (Kind == EWW3RevetmentKind::ElectronicWarfare) ? 2900.f : 1450.f;
+    Z.TimeRemaining = 180.f;
+    RevetmentZones.Add(Z);
+    const TCHAR* Name = (Kind == EWW3RevetmentKind::Repair) ? TEXT("REV:REP (+12HP/s + Ammo)")
+        : (Kind == EWW3RevetmentKind::ElectronicWarfare ? TEXT("REV:EW (Drone/Missile Jam)")
+        : (Kind == EWW3RevetmentKind::AntiAir ? TEXT("REV:AA Fortification") : TEXT("REV:AT Fortification")));
+    SpawnImpactFX(Loc + FVector(0, 0, 50.f), 260.f, FLinearColor(0.32f, 0.88f, 0.56f, 1.f), 1.0f);
+    PushFloatingCombatText(Name, Loc + FVector(0, 0, 140.f), FLinearColor(0.32f, 0.96f, 0.56f, 1.f), 2.2f);
+
+    // Spawn visible 3D Field Revetment sandbag ring + equipment hub on the terrain!
+    if (UWorld* W = GetWorld())
+    {
+        FActorSpawnParameters P;
+        P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        UStaticMesh* SB = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
+        UStaticMesh* Hub = (Kind == EWW3RevetmentKind::ElectronicWarfare) ? CylinderMesh.Get() : ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
+        if (!Hub) Hub = CubeMesh.Get();
+        const FLinearColor RingCol = (Kind == EWW3RevetmentKind::Repair) ? FLinearColor(0.24f, 0.96f, 0.48f, 0.72f)
+            : (Kind == EWW3RevetmentKind::ElectronicWarfare ? FLinearColor(0.68f, 0.46f, 1.f, 0.72f) : FLinearColor(0.96f, 0.78f, 0.24f, 0.72f));
+
+        if (AActor* RevAct = W->SpawnActor<AActor>(AActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
+        {
+            USceneComponent* RRoot = NewObject<USceneComponent>(RevAct, TEXT("RevRoot"));
+            RevAct->SetRootComponent(RRoot);
+            RRoot->RegisterComponent();
+
+            // Glowing tactical radius ring on ground
+            if (PlaneMesh)
+            {
+                UStaticMeshComponent* Ring = NewObject<UStaticMeshComponent>(RevAct);
+                Ring->SetupAttachment(RRoot);
+                Ring->SetStaticMesh(PlaneMesh);
+                Ring->SetRelativeLocation(FVector(0.f, 0.f, 10.f));
+                Ring->SetRelativeScale3D(FVector(6.2f, 6.2f, 1.f));
+                Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                if (UMaterialInterface* RM = GetTacticalRingMaterial())
+                {
+                    UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(RM, RevAct);
+                    MID->SetVectorParameterValue(TEXT("Color"), RingCol);
+                    Ring->SetMaterial(0, MID);
+                }
+                Ring->RegisterComponent();
+            }
+            // 4 sandbag perimeter walls
+            if (SB)
+            {
+                for (int32 s = 0; s < 4; ++s)
+                {
+                    const float Ang = s * 90.f;
+                    const float Rad = FMath::DegreesToRadians(Ang);
+                    UStaticMeshComponent* Wall = NewObject<UStaticMeshComponent>(RevAct);
+                    Wall->SetupAttachment(RRoot);
+                    Wall->SetStaticMesh(SB);
+                    Wall->SetRelativeLocation(FVector(FMath::Cos(Rad) * 260.f, FMath::Sin(Rad) * 260.f, 0.f));
+                    Wall->SetRelativeRotation(FRotator(0.f, Ang + 90.f, 0.f));
+                    Wall->SetRelativeScale3D(FVector(1.6f));
+                    Wall->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Wall->RegisterComponent();
+                }
+            }
+            // Center equipment hub
+            if (Hub)
+            {
+                UStaticMeshComponent* Core = NewObject<UStaticMeshComponent>(RevAct);
+                Core->SetupAttachment(RRoot);
+                Core->SetStaticMesh(Hub);
+                Core->SetRelativeLocation(FVector(0.f, 0.f, Kind == EWW3RevetmentKind::ElectronicWarfare ? 120.f : 10.f));
+                Core->SetRelativeScale3D(Kind == EWW3RevetmentKind::ElectronicWarfare ? FVector(0.55f, 0.55f, 2.4f) : FVector(0.85f));
+                Core->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                if (UMaterialInterface* CM = GetMilContainerMaterial()) Core->SetMaterial(0, CM);
+                Core->RegisterComponent();
+            }
+            BattlefieldProps.Add(RevAct);
+        }
+    }
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Deployed %s ($320)"), Name);
+    return true;
+}
+
+bool AWW3GameMode::TryBuyVehicleKit(AWW3Entity* Unit, EWW3VehicleKit Kit, FString* OutMsg)
+{
+    if (!Unit || !Unit->IsAlive() || Unit->Def.Category != EWW3Category::Vehicle) { if (OutMsg) *OutMsg = TEXT("Select a vehicle/tank"); return false; }
+    FWW3TeamState* T = GetTeam(Unit->Team);
+    if (!T || T->Funds < 250.f) { if (OutMsg) *OutMsg = TEXT("Need $250 for Vehicle Field Kit"); return false; }
+    if (!Unit->ApplyVehicleKit(Kit)) { if (OutMsg) *OutMsg = TEXT("Kit already installed"); return false; }
+    T->Funds -= 250.f;
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Installed vehicle field kit on %s ($250)"), *Unit->Def.Name);
+    return true;
+}
+
+bool AWW3GameMode::TryBuyRoofTurret(AWW3Entity* Unit, EWW3RoofTurret Turret, FString* OutMsg)
+{
+    if (!Unit || !Unit->IsAlive() || Unit->Def.Category != EWW3Category::Vehicle) { if (OutMsg) *OutMsg = TEXT("Select heavy armor"); return false; }
+    FWW3TeamState* T = GetTeam(Unit->Team);
+    if (!T || T->Funds < 650.f) { if (OutMsg) *OutMsg = TEXT("Need $650 for Modular Roof Turret"); return false; }
+    if (!Unit->ApplyRoofTurret(Turret)) { if (OutMsg) *OutMsg = TEXT("Roof turret already mounted"); return false; }
+    T->Funds -= 650.f;
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Mounted modular roof turret on %s ($650)"), *Unit->Def.Name);
+    return true;
+}
+
+bool AWW3GameMode::TryUnlockTechTier(int32 TeamId, int32 TierIdx, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (TierIdx == 0)
+    {
+        if (T->bTechHeavyGround) { if (OutMsg) *OutMsg = TEXT("Heavy Ground already unlocked"); return false; }
+        if (T->Funds < 1200.f) { if (OutMsg) *OutMsg = TEXT("Need $1200 for Heavy Ground"); return false; }
+        T->Funds -= 1200.f;
+        T->bTechHeavyGround = true;
+        T->UpgradeHPMult *= 1.10f;
+        for (AWW3Entity* E : Entities) { if (E && E->IsAlive() && E->Team == TeamId && E->Def.Category == EWW3Category::Vehicle) { E->MaxHealth *= 1.10f; E->Health *= 1.10f; } }
+        if (OutMsg) *OutMsg = TEXT("TECH UNLOCKED: Heavy Ground (+10% Tank/APC HP)!");
+        return true;
+    }
+    if (TierIdx == 1)
+    {
+        if (T->bTechAirFire) { if (OutMsg) *OutMsg = TEXT("Air/Drones/Fire already unlocked"); return false; }
+        if (T->Funds < 1200.f) { if (OutMsg) *OutMsg = TEXT("Need $1200 for Air/Drones/Fire"); return false; }
+        T->Funds -= 1200.f;
+        T->bTechAirFire = true;
+        T->UpgradeDamageMult *= 1.08f;
+        if (OutMsg) *OutMsg = TEXT("TECH UNLOCKED: Air/Drones/Fire (+10% Arty/Air/Drone Reach)!");
+        return true;
+    }
+    if (TierIdx == 2)
+    {
+        if (T->bTechTotalWar) { if (OutMsg) *OutMsg = TEXT("Tier 3 Total War already active"); return false; }
+        if (T->Funds < 2400.f) { if (OutMsg) *OutMsg = TEXT("Need $2400 for Tier 3 Total War"); return false; }
+        T->Funds -= 2400.f;
+        T->bTechTotalWar = true;
+        T->UpgradeDamageMult *= 1.12f;
+        T->UpgradeHPMult *= 1.10f;
+        PushTacticalAlert(TEXT("TIER 3: TOTAL WAR"), TEXT("Infantry AT/Armor equipped + Strategic Postures unlocked"), FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.98f, 0.72f, 0.22f, 1.f), 9.f);
+        if (OutMsg) *OutMsg = TEXT("TIER 3 TOTAL WAR UNLOCKED! Postures & Battle Plans active!");
+        return true;
+    }
+    return false;
+}
+
+bool AWW3GameMode::TryUnlockBlocDoctrine(int32 TeamId, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F) return false;
+    if (T->BlocDoctrineLevel >= 3) { if (OutMsg) *OutMsg = TEXT("Bloc Doctrine Track mastered (R3)"); return false; }
+    const float CostBP = (T->BlocDoctrineLevel == 0) ? 30.f : (T->BlocDoctrineLevel == 1 ? 65.f : 110.f);
+    if (T->BattlePoints < CostBP) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Need %.0f BP (have %.0f)"), CostBP, T->BattlePoints); return false; }
+    T->BattlePoints -= CostBP;
+    T->BlocDoctrineLevel++;
+    T->UpgradeDamageMult *= 1.07f;
+    T->UpgradeHPMult *= 1.05f;
+    const FString StepName = GetBlocDoctrineStepName(F->Bloc, T->BlocDoctrineLevel);
+    PushTacticalAlert(TEXT("BLOC DOCTRINE"), StepName, FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, F->Color, 8.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("UNLOCKED %s!"), *StepName);
+    return true;
+}
+
+bool AWW3GameMode::TrySetStrategicPosture(int32 TeamId, EWW3StrategicPosture Posture, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (!T->bTechTotalWar) { if (OutMsg) *OutMsg = TEXT("Unlock Tier 3 Total War ($2400) first"); return false; }
+    T->ActivePosture = Posture;
+    const TCHAR* Name = (Posture == EWW3StrategicPosture::Blitz) ? TEXT("BLITZ (+15% Speed, +10% DMG)")
+        : (Posture == EWW3StrategicPosture::HoldTheLine ? TEXT("HOLD THE LINE (-18% DMG Taken)") : TEXT("DEEP STRIKE (+25% Power Cooldown Speed)"));
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Strategic Posture -> %s"), Name);
+    return true;
+}
+
+bool AWW3GameMode::TrySelectBattlePlan(int32 TeamId, EWW3BattlePlan Plan, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (!T->bTechTotalWar) { if (OutMsg) *OutMsg = TEXT("Unlock Tier 3 Total War ($2400) first"); return false; }
+    if (T->PermanentPlan != EWW3BattlePlan::None) { if (OutMsg) *OutMsg = TEXT("Permanent Battle Plan already committed"); return false; }
+    T->PermanentPlan = Plan;
+    const TCHAR* Name = (Plan == EWW3BattlePlan::DeepStrikeDoctrine) ? TEXT("Deep-Strike Doctrine (+18% Air/Arty DMG)") : TEXT("Total Mobilization (+25% Production Speed)");
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Committed Battle Plan: %s"), Name);
+    return true;
+}
+
+bool AWW3GameMode::TryExecuteHighStakesOrder(int32 TeamId, int32 OrderIdx, AWW3Entity* TargetBld, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return false;
+    if (OrderIdx == 0) // Surge Production
+    {
+        if (T->SurgeProdTimer > 0.f || T->SurgeRetoolTimer > 0.f) { if (OutMsg) *OutMsg = TEXT("Surge Production cooling/retooling"); return false; }
+        T->SurgeProdTimer = 30.f;
+        if (OutMsg) *OutMsg = TEXT("HIGH-STAKES: SURGE PRODUCTION! (2x build speed for 30s, then 20s retool)");
+        return true;
+    }
+    if (OrderIdx == 1) // +$2000 Emergency Fund
+    {
+        if (T->EmergencyFundPenaltyTimer > 0.f) { if (OutMsg) *OutMsg = TEXT("Emergency War Fund already active"); return false; }
+        T->Funds += 2000.f;
+        T->EmergencyFundPenaltyTimer = 60.f;
+        if (OutMsg) *OutMsg = TEXT("HIGH-STAKES: +$2,000 EMERGENCY FUND (-50% passive income for 60s)");
+        return true;
+    }
+    if (OrderIdx == 2) // Deny Position
+    {
+        if (!TargetBld || !TargetBld->IsAlive() || !TargetBld->IsBuilding() || TargetBld->Team != TeamId || TargetBld->Def.Key == TEXT("hq"))
+        {
+            if (OutMsg) *OutMsg = TEXT("Select a non-HQ friendly building to scuttled-blast");
+            return false;
+        }
+        const FVector Loc = TargetBld->GetActorLocation();
+        SpawnImpactFX(Loc + FVector(0, 0, 120.f), 850.f, FLinearColor(1.f, 0.35f, 0.08f, 1.f), 1.5f);
+        SpawnScorchMark(FVector(Loc.X, Loc.Y, 5.2f), 900.f);
+        TriggerCameraShake(Loc, 1.1f);
+        int32 Hits = 0;
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Loc) <= FMath::Square(1250.f))
+            {
+                E->ApplyHit(650.f, nullptr, TEXT("boom"));
+                ++Hits;
+            }
+        }
+        TargetBld->ApplyHit(TargetBld->MaxHealth * 2.f, nullptr, TEXT("demo"));
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("DENY POSITION! Scuttled structure blasted %d enemy unit(s)!"), Hits);
+        return true;
+    }
+    return false;
+}
+
+bool AWW3GameMode::TryUseBlocSignature(int32 TeamId, const FVector& Target, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F) return false;
+    if (T->BlocSignatureCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("%s ready in %.0fs"), *F->BlocSignatureName, T->BlocSignatureCooldown); return false; }
+    if (T->Funds < F->BlocSignatureCost) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Need $%d for %s"), F->BlocSignatureCost, *F->BlocSignatureName); return false; }
+    T->Funds -= F->BlocSignatureCost;
+    T->BlocSignatureCooldown = 75.f;
+
+    // Execute thematic bloc signature at target (reinforcements + strike + smoke/revetment)
+    if (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance)
+    {
+        for (int32 i = 0; i < 2; ++i)
+        {
+            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(FMath::FRandRange(-280.f, 280.f), FMath::FRandRange(-280.f, 280.f), 0.f), true, TeamId == 0 ? 0.f : 180.f);
+        }
+        const FVector Orig = Target + FVector((TeamId == 0 ? -5500.f : 5500.f), 0.f, 2400.f);
+        SpawnProjectile(Orig, Target, TEXT("rocket"), true, bRideMissileArmed);
+        SpawnImpactFX(Target + FVector(0, 0, 80.f), 540.f, FLinearColor(1.f, 0.52f, 0.14f, 1.f), 1.2f);
+    }
+    else if (F->Bloc == EWW3GeopoliticalBloc::WesternEuropean)
+    {
+        for (int32 i = 0; i < 3; ++i)
+        {
+            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(FMath::FRandRange(-320.f, 320.f), FMath::FRandRange(-320.f, 320.f), 0.f), true, TeamId == 0 ? 0.f : 180.f);
+        }
+        SpawnSmokeZone(Target, 620.f, 10.f);
+    }
+    else if (F->Bloc == EWW3GeopoliticalBloc::Eurasian)
+    {
+        SpawnSmokeZone(Target, 900.f, 16.f);
+        FWW3RevetmentZone EW; EW.Team = TeamId; EW.Kind = EWW3RevetmentKind::ElectronicWarfare; EW.Location = Target; EW.RadiusUU = 2600.f; EW.TimeRemaining = 60.f;
+        RevetmentZones.Add(EW);
+    }
+    else
+    {
+        FWW3RevetmentZone Rep; Rep.Team = TeamId; Rep.Kind = EWW3RevetmentKind::Repair; Rep.Location = Target; Rep.RadiusUU = 1600.f; Rep.TimeRemaining = 120.f;
+        RevetmentZones.Add(Rep);
+        SpawnImpactFX(Target + FVector(0, 0, 70.f), 360.f, FLinearColor(0.32f, 0.88f, 0.98f, 1.f), 1.1f);
+    }
+    RecordSoundtrackStrike(Target);
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
+    }
+    PushTacticalAlert(TEXT("SIGNATURE DEPLOYED"), F->BlocSignatureName, Target, F->Color, 8.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("SIGNATURE: %s deployed!"), *F->BlocSignatureName);
+    return true;
+}
+
+bool AWW3GameMode::TryBuyBlocEconomy(int32 TeamId, FString* OutMsg)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F) return false;
+    if (T->BlocEconBuilt >= 4) { if (OutMsg) *OutMsg = TEXT("Max 4 Bloc Economy hubs reached"); return false; }
+    const int32 Cost = (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance) ? 1400 : 1700;
+    if (T->Funds < Cost) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Need $%d"), Cost); return false; }
+    T->Funds -= Cost;
+    T->BlocEconBuilt++;
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("Built %s (%d/4)!"), *GetBlocEconomyName(F->Bloc), T->BlocEconBuilt);
+    return true;
+}
+
+void AWW3GameMode::SetAutoBuildTarget(int32 TeamId, FName UnitKey, int32 Delta)
+{
+    if (FWW3TeamState* T = GetTeam(TeamId))
+    {
+        int32& Cur = T->AutoBuildTargets.FindOrAdd(UnitKey);
+        Cur = FMath::Clamp(Cur + Delta, 0, 80);
+    }
+}
+
+void AWW3GameMode::TickAutoBuild(float Dt)
+{
+    AutoBuildAccum += Dt;
+    if (AutoBuildAccum < 2.2f) return;
+    AutoBuildAccum = 0.f;
+
+    for (FWW3TeamState& T : Teams)
+    {
+        if (T.bDefeated || T.AutoBuildTargets.Num() == 0) continue;
+        for (const TPair<FName, int32>& Pair : T.AutoBuildTargets)
+        {
+            if (Pair.Value <= 0) continue;
+            const int32 Have = CountUnits(T.TeamId, Pair.Key);
+            if (Have >= Pair.Value) continue;
+            for (AWW3Entity* B : Entities)
+            {
+                if (B && B->IsAlive() && B->Team == T.TeamId && B->IsBuilding() && B->bConstructed && B->Queue.Num() == 0 && B->Def.Produces.Contains(Pair.Key))
+                {
+                    if (TryQueueUnit(B, Pair.Key)) break;
+                }
+            }
+        }
+    }
+}
+
+void AWW3GameMode::TestRangeMaxTech(int32 TeamId)
+{
+    if (FWW3TeamState* T = GetTeam(TeamId))
+    {
+        T->Funds = FMath::Max(T->Funds, 50000.f);
+        T->BattlePoints = 500.f;
+        T->bTechHeavyGround = true;
+        T->bTechAirFire = true;
+        T->bTechTotalWar = true;
+        T->BlocDoctrineLevel = 3;
+        T->GeneralRank = 9;
+        T->GeneralPoints = 9;
+        T->LeaderAbilityCooldown = 0.f;
+        T->GeneralPowerCooldown = 0.f;
+        T->AirborneCooldown = 0.f;
+        T->RepairPowerCooldown = 0.f;
+        T->BunkerBusterCooldown = 0.f;
+        T->NationPowerCooldown = 0.f;
+        T->BlocSignatureCooldown = 0.f;
+        if (const FWW3FactionDef* F = GetTeamFaction(TeamId))
+        {
+            T->SuperCharge = F->Superweapon.ChargeSec;
+        }
+    }
+}
+
+void AWW3GameMode::TestRangeHealAndElite(int32 TeamId)
+{
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && E->Team == TeamId)
+        {
+            E->Health = E->MaxHealth;
+            E->Ammo = E->MaxAmmo;
+            E->Morale = 100.f;
+            E->Suppression = 0.f;
+            if (!E->IsBuilding())
+            {
+                E->VetRank = 3;
+                E->KillCount = FMath::Max(E->KillCount, 6);
+            }
+        }
+    }
+}
+
+void AWW3GameMode::TestRangeSpawnWave(int32 TeamId, const FVector& Center)
+{
+    const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+    for (int32 i = 0; i < 4; ++i)
+    {
+        SpawnEntity(TeamId, TEXT("inf"), false, Center + FVector(FMath::FRandRange(-450.f, 450.f), FMath::FRandRange(-450.f, 450.f), 0.f), true, Yaw);
+    }
+    for (int32 i = 0; i < 2; ++i)
+    {
+        SpawnEntity(TeamId, TEXT("tank"), false, Center + FVector(FMath::FRandRange(-550.f, 550.f), FMath::FRandRange(-550.f, 550.f), 0.f), true, Yaw);
+    }
+}
+
+void AWW3GameMode::TestRangeCycleWeather()
+{
+    TArray<FName> Keys;
+    WeatherKinds.GetKeys(Keys);
+    if (Keys.Num() == 0) return;
+    int32 CurIdx = Keys.IndexOfByKey(CurrentWeather.Key);
+    CurIdx = (CurIdx + 1) % Keys.Num();
+    CurrentWeather = WeatherKinds[Keys[CurIdx]];
+    // Also toggle dusk/night/day cleanly when cycling
+    TimeOfDayHours = FMath::Fmod(TimeOfDayHours + 5.5f, 24.f);
+    TickDayNight(0.f);
+    PushTacticalAlert(TEXT("WEATHER / TIME"), FString::Printf(TEXT("%s  (%s)"), *CurrentWeather.Name, *GetTimeOfDayString()), FVector::ZeroVector, FLinearColor(0.45f, 0.82f, 0.98f, 1.f), 5.f);
+}
+
+void AWW3GameMode::SetMatchTimeDilation(float Scale)
+{
+    MatchSpeedScale = FMath::Clamp(Scale, 0.f, 4.f);
+    if (UWorld* W = GetWorld())
+    {
+        UGameplayStatics::SetGlobalTimeDilation(W, FMath::Max(0.0001f, MatchSpeedScale));
+    }
+}
+
+bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& ImpactLoc, FName WeaponType)
+{
+    for (AWW3Entity* E : Entities)
+    {
+        if (!E || !E->IsAlive() || E->IsDisabled() || !AreEnemies(AttackerTeam, E->Team) || !E->Def.bIronDome) continue;
+        if (FVector::DistSquared2D(E->GetActorLocation(), ImpactLoc) <= FMath::Square(2800.f) && E->SpecialCooldown <= 0.f)
+        {
+            E->SpecialCooldown = 2.4f;
+            const FVector MidAir = FMath::Lerp(E->GetActorLocation(), ImpactLoc, 0.55f) + FVector(0.f, 0.f, 420.f);
+            SpawnProjectile(E->GetActorLocation() + FVector(0, 0, 180.f), MidAir, TEXT("missile"), false);
+            SpawnImpactFX(MidAir, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
+            PushFloatingCombatText(TEXT("IRON DOME INTERCEPT!"), MidAir + FVector(0, 0, 90.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
+            return true;
+        }
+    }
+    return false;
+}
+
+int32 AWW3GameMode::TriggerSonarPing(AWW3Entity* Source, float RadiusUU)
+{
+    if (!Source) return 0;
+    const FVector Orig = Source->GetActorLocation();
+    SpawnImpactFX(Orig + FVector(0, 0, 60.f), RadiusUU * 0.45f, FLinearColor(0.22f, 0.88f, 1.f, 1.f), 1.4f);
+    PushFloatingCombatText(TEXT("ACTIVE SONAR PING!"), Orig + FVector(0, 0, 180.f), FLinearColor(0.28f, 0.92f, 1.f, 1.f), 1.8f);
+    // Ping briefly reveals the pinging submarine too (authentic ww3rts.pages.dev tradeoff!)
+    if (Source->Def.bSubmarine) Source->RevealStealth(6.f);
+    int32 Found = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && AreEnemies(Source->Team, E->Team) && E->Def.bStealth &&
+            FVector::DistSquared2D(Orig, E->GetActorLocation()) <= FMath::Square(RadiusUU))
+        {
+            E->RevealStealth(14.f);
+            PushFloatingCombatText(TEXT("SONAR CONTACT!"), E->GetActorLocation() + FVector(0, 0, 150.f), FLinearColor(1.f, 0.34f, 0.24f, 1.f), 2.2f);
+            ++Found;
+        }
+    }
+    return Found;
+}
+
+int32 AWW3GameMode::TriggerEWJamPulse(AWW3Entity* Source, float RadiusUU)
+{
+    if (!Source) return 0;
+    const FVector Orig = Source->GetActorLocation();
+    SpawnImpactFX(Orig + FVector(0, 0, 100.f), 620.f, FLinearColor(0.68f, 0.42f, 1.f, 1.f), 1.3f);
+    PushFloatingCombatText(TEXT("EW JAM PULSE!"), Orig + FVector(0, 0, 200.f), FLinearColor(0.76f, 0.56f, 1.f, 1.f), 1.8f);
+    int32 Count = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && AreEnemies(Source->Team, E->Team) &&
+            FVector::DistSquared2D(Orig, E->GetActorLocation()) <= FMath::Square(RadiusUU))
+        {
+            if (E->Def.Category == EWW3Category::Aircraft || E->Def.Category == EWW3Category::Vehicle || E->IsBuilding())
+            {
+                E->SetDisabled(8.f);
+                ++Count;
+            }
+        }
+    }
+    return Count;
+}
+
+bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target, FString* OutMsg)
+{
+    if (!Carrier || !Carrier->IsAlive()) return false;
+    Carrier->SpecialCooldown = 28.f;
+    const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 160.f);
+    int32 Hits = 0;
+    for (int32 i = 0; i < 5; ++i)
+    {
+        const FVector Imp = Target + FVector(FMath::FRandRange(-520.f, 520.f), FMath::FRandRange(-520.f, 520.f), 0.f);
+        SpawnProjectile(Orig, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
+        SpawnImpactFX(Imp + FVector(0, 0, 60.f), 380.f, FLinearColor(1.f, 0.58f, 0.14f, 1.f), 1.0f);
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(460.f))
+            {
+                E->ApplyHit(165.f, Carrier, TEXT("boom"));
+                ++Hits;
+            }
+        }
+    }
+    PushFloatingCombatText(TEXT("5x DRONE SALVO!"), Target + FVector(0, 0, 180.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (5x): Launched from %s (%d hits)!"), *Carrier->Def.Name, Hits);
+    return true;
+}
+
+bool AWW3GameMode::LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Target, FString* OutMsg)
+{
+    if (!Carrier || !Carrier->IsAlive()) return false;
+    if (Carrier->AirWingPips <= 0) { if (OutMsg) *OutMsg = TEXT("Carrier Air Wing rearming (0/4 pips)"); return false; }
+    Carrier->AirWingPips--;
+    Carrier->SpecialCooldown = 6.f;
+    const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 650.f);
+    int32 Hits = 0;
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FVector Imp = Target + FVector(FMath::FRandRange(-580.f, 580.f), FMath::FRandRange(-580.f, 580.f), 0.f);
+        SpawnProjectile(Orig, Imp, TEXT("missile"), true, i == 0 && bRideMissileArmed);
+        SpawnImpactFX(Imp + FVector(0, 0, 80.f), 480.f, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 1.2f);
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(560.f))
+            {
+                E->ApplyHit(260.f, Carrier, TEXT("bomb"));
+                ++Hits;
+            }
+        }
+    }
+    PushFloatingCombatText(FString::Printf(TEXT("CARRIER SORTIE (%d/4)"), Carrier->AirWingPips), Target + FVector(0, 0, 200.f), FLinearColor(0.36f, 0.88f, 1.f, 1.f), 2.2f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("CARRIER AIR WING: Precision sortie (%d hits, %d/4 pips left)!"), Hits, Carrier->AirWingPips);
+    return true;
+}
+
+bool AWW3GameMode::LaunchNavalBarrage(AWW3Entity* Ship, const FVector& Target, FString* OutMsg)
+{
+    if (!Ship || !Ship->IsAlive()) return false;
+    Ship->SpecialCooldown = 32.f;
+    const FVector Orig = Ship->GetActorLocation() + FVector(0, 0, 180.f);
+    int32 Hits = 0;
+    for (int32 i = 0; i < 6; ++i)
+    {
+        const FVector Imp = Target + FVector(FMath::FRandRange(-640.f, 640.f), FMath::FRandRange(-640.f, 640.f), 0.f);
+        SpawnProjectile(Orig, Imp, TEXT("arty"), true, i == 0 && bRideMissileArmed);
+        SpawnImpactFX(Imp + FVector(0, 0, 70.f), 520.f, FLinearColor(1.f, 0.50f, 0.12f, 1.f), 1.1f);
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && AreEnemies(Ship->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(580.f))
+            {
+                E->ApplyHit(210.f, Ship, TEXT("shell"));
+                ++Hits;
+            }
+        }
+    }
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("NAVAL BARRAGE: 6 heavy naval shells (%d hits)!"), Hits);
+    return true;
+}
+
+void AWW3GameMode::TestRangeSpawnSuperUnits(int32 TeamId, const FVector& Center)
+{
+    const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+    SpawnEntity(TeamId, TEXT("super_tank"), false, Center + FVector(-350.f, -250.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("drone_carrier"), false, Center + FVector(-350.f, 250.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("idome"), false, Center + FVector(150.f, -350.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("ew"), false, Center + FVector(150.f, 350.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("gunship"), false, Center + FVector(0.f, 0.f, 0.f), true, Yaw);
+}
+
+void AWW3GameMode::TestRangeSpawnNavalAndSpecial(int32 TeamId, const FVector& Center)
+{
+    const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+    SpawnEntity(TeamId, TEXT("spy"), false, Center + FVector(-220.f, -150.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("airlift"), false, Center + FVector(220.f, -150.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("carrier"), false, Center + FVector(-550.f, 550.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("sub"), false, Center + FVector(150.f, 550.f, 0.f), true, Yaw);
+    SpawnEntity(TeamId, TEXT("ship"), false, Center + FVector(550.f, 550.f, 0.f), true, Yaw);
+}
+
+int32 AWW3GameMode::TestRangeSpawnKey(int32 TeamId, FName Key, bool bIsBuilding, int32 Count, const FVector& Center)
+{
+    const int32 N = FMath::Clamp(Count, 1, 10);
+    const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+    int32 Spawned = 0;
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!F) return 0;
+
+    // Resolve commander/leader key dynamically if "leader" requested
+    FName RealKey = Key;
+    if (Key == TEXT("leader")) RealKey = F->HeroUnitKey.IsNone() ? FName(TEXT("hero")) : F->HeroUnitKey;
+
+    const float Spacing = bIsBuilding ? 920.f : 280.f;
+    const int32 Cols = FMath::CeilToInt(FMath::Sqrt((float)N));
+    for (int32 i = 0; i < N; ++i)
+    {
+        const int32 R = i / Cols, C = i % Cols;
+        const FVector Off((C - (Cols - 1) * 0.5f) * Spacing, (R - (Cols - 1) * 0.5f) * Spacing, 0.f);
+        if (SpawnEntity(TeamId, RealKey, bIsBuilding, Center + Off, true, Yaw))
+        {
+            ++Spawned;
+        }
+    }
+    return Spawned;
+}
+
+void AWW3GameMode::TestRangeSendAttackWave(const FVector& SpawnOrigin)
+{
+    AWW3Entity* BlueHQ = FindHQ(0);
+    const FVector Target = BlueHQ ? BlueHQ->GetActorLocation() : FVector(-8000.f, 0.f, 0.f);
+    const FName WaveKeys[6] = { TEXT("inf"), TEXT("inf"), TEXT("at"), TEXT("tank"), TEXT("tank"), TEXT("arty") };
+    for (int32 i = 0; i < 6; ++i)
+    {
+        const FVector Pt = SpawnOrigin + FVector(FMath::FRandRange(-450.f, 450.f), FMath::FRandRange(-450.f, 450.f), 0.f);
+        if (AWW3Entity* E = SpawnEntity(1, WaveKeys[i], false, Pt, true, 180.f))
+        {
+            E->OrderMove(Target, true);
+        }
+    }
+    PushTacticalAlert(TEXT("TEST RANGE WAVE"), TEXT("Red combined-arms wave advancing"), SpawnOrigin, FLinearColor(0.98f, 0.30f, 0.22f, 1.f), 7.f);
+}
+
+void AWW3GameMode::TestRangeSpawnEnemyOutpost(const FVector& Center)
+{
+    SpawnEntity(1, TEXT("barracks"), true, Center + FVector(0.f, 0.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("turret"),   true, Center + FVector(-680.f, -480.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("sam"),      true, Center + FVector(-680.f,  480.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f, -220.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f,  220.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("inf"),      false, Center + FVector(-1180.f, 0.f, 0.f), true, 180.f);
+}
+
+int32 AWW3GameMode::TestRangeClearTeamUnits(int32 TeamId)
+{
+    int32 Removed = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && E->Team == TeamId && !E->IsBuilding())
+        {
+            E->bDead = true;
+            E->SetSelected(false);
+            E->SetActorEnableCollision(false);
+            E->SetActorHiddenInGame(true);
+            E->SetLifeSpan(0.05f);
+            ++Removed;
+        }
+    }
+    return Removed;
+}
+
+void AWW3GameMode::TestRangeSetAIMode(EWW3TestRangeAI NewMode)
+{
+    TestRangeAIMode = NewMode;
+    if ((int32)NewMode >= (int32)EWW3TestRangeAI::Easy)
+    {
+        AIDifficulty = (int32)NewMode - (int32)EWW3TestRangeAI::Easy;
+    }
+    if (NewMode == EWW3TestRangeAI::Passive)
+    {
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && E->Team != 0 && !E->IsBuilding()) E->OrderStop();
+        }
+    }
+}
+
+void AWW3GameMode::TestRangeSetWeatherAndTime(int32 PresetIdx)
+{
+    // 0=Day, 1=Dusk, 2=Night, 3=Rain, 4=Sandstorm, 5=Snow, 6=Storm
+    auto SetW = [&](FName WKey)
+    {
+        if (const FWW3WeatherDef* W = WeatherKinds.Find(WKey)) CurrentWeather = *W;
+        else if (const FWW3WeatherDef* C = WeatherKinds.Find(TEXT("clear"))) CurrentWeather = *C;
+    };
+    if (PresetIdx == 0)      { TimeOfDayHours = 11.5f; SetW(TEXT("clear")); }
+    else if (PresetIdx == 1) { TimeOfDayHours = 18.2f; SetW(TEXT("clear")); }
+    else if (PresetIdx == 2) { TimeOfDayHours = 23.0f; SetW(TEXT("clear")); }
+    else if (PresetIdx == 3) { TimeOfDayHours = 14.0f; SetW(TEXT("rain")); }
+    else if (PresetIdx == 4) { TimeOfDayHours = 15.0f; SetW(TEXT("sandstorm")); }
+    else if (PresetIdx == 5) { TimeOfDayHours = 12.0f; SetW(TEXT("snow")); }
+    else                     { TimeOfDayHours = 16.5f; SetW(TEXT("storm")); }
+    TickDayNight(0.f);
+    PushTacticalAlert(TEXT("CONDITIONS UPDATED"), FString::Printf(TEXT("%s (%s)"), *CurrentWeather.Name, *GetTimeOfDayString()), FVector::ZeroVector, FLinearColor(0.45f, 0.84f, 0.98f, 1.f), 4.f);
+}
+
+void AWW3GameMode::TestRangeCycleNation(int32 TeamId)
+{
+    if (FactionOrder.Num() == 0) return;
+    FName& TargetFac = (TeamId == 0) ? PlayerFaction : EnemyFaction;
+    int32 Idx = FactionOrder.IndexOfByKey(TargetFac);
+    Idx = (Idx + 1) % FactionOrder.Num();
+    TargetFac = FactionOrder[Idx];
+    RestartMatch(EWW3MatchMode::TestRange, PlayerFaction, EnemyFaction, SelectedMapIndex);
+}
+
+bool AWW3GameMode::TestRangeSaveSetup(FString* OutMsg)
+{
+    return SaveBattleToSlot(TEXT("WW3_TestRangeSetup"), OutMsg);
+}
+
+bool AWW3GameMode::TestRangeRematch(FString* OutMsg)
+{
+    if (LoadBattleFromSlot(TEXT("WW3_TestRangeSetup"), OutMsg))
+    {
+        MatchMode = EWW3MatchMode::TestRange;
+        return true;
+    }
+    RestartMatch(EWW3MatchMode::TestRange, PlayerFaction, EnemyFaction, SelectedMapIndex);
+    if (OutMsg) *OutMsg = TEXT("Test Range reset to fresh sandbox!");
+    return true;
+}
+
+void AWW3GameMode::TestRangeSpawnPreset(int32 PresetIdx, const FVector& Center)
+{
+    // Clear existing mobile clutter so the staged cinematic spectacle is crisp & centered
+    TestRangeClearTeamUnits(0);
+    TestRangeClearTeamUnits(1);
+    bTestRangeStageFreeze = false;
+    if (TestRangeAIMode == EWW3TestRangeAI::Passive) TestRangeSetAIMode(EWW3TestRangeAI::DefendOnly);
+
+    const FVector Left = Center + FVector(-2200.f, 0.f, 0.f);
+    const FVector Right = Center + FVector(2200.f, 0.f, 0.f);
+
+    auto SpawnOpposing = [&](FName Key, int32 CountPerSide, float SpreadY, bool bAttackCenter, bool bMountKits = false)
+    {
+        for (int32 TeamId = 0; TeamId <= 1; ++TeamId)
+        {
+            const FVector Base = (TeamId == 0) ? Left : Right;
+            const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+            for (int32 i = 0; i < CountPerSide; ++i)
+            {
+                const float Alpha = (CountPerSide > 1) ? ((float)i / (CountPerSide - 1) - 0.5f) : 0.f;
+                const FVector Pos = Base + FVector((TeamId == 0 ? -1.f : 1.f) * (i % 2) * 380.f, Alpha * SpreadY, 0.f);
+                if (AWW3Entity* E = SpawnEntity(TeamId, Key, false, Pos, true, Yaw))
+                {
+                    if (bMountKits && E->Def.Category == EWW3Category::Vehicle)
+                    {
+                        E->ApplyVehicleKit((i % 2 == 0) ? EWW3VehicleKit::DozerBlade : EWW3VehicleKit::SlatCage);
+                        if (Key == TEXT("super_tank")) E->ApplyRoofTurret((TeamId == 0) ? EWW3RoofTurret::SAM : EWW3RoofTurret::Bunker);
+                    }
+                    if (bAttackCenter) E->OrderMove(Center + FVector(0.f, Alpha * SpreadY * 0.65f, 0.f), true);
+                }
+            }
+        }
+    };
+
+    if (PresetIdx == 0) // ARMOR CLASH
+    {
+        SpawnOpposing(TEXT("tank"), 6, 2600.f, true, true);
+        SpawnOpposing(TEXT("super_tank"), 2, 1100.f, true, true);
+        SpawnOpposing(TEXT("arty"), 2, 1400.f, false, false);
+        PushTacticalAlert(TEXT("LAB SCENARIO: ARMOR CLASH"), TEXT("Heavy MBT & Dreadnought duel engaged!"), Center, FLinearColor(0.98f, 0.62f, 0.18f, 1.f), 8.f);
+    }
+    else if (PresetIdx == 1) // INFANTRY SIEGE
+    {
+        SpawnOpposing(TEXT("inf"), 6, 2400.f, true, false);
+        SpawnOpposing(TEXT("at"), 3, 1800.f, true, false);
+        for (int32 t = 0; t <= 1; ++t)
+        {
+            const FVector B = (t == 0) ? Left : Right;
+            TestRangeSpawnKey(t, TEXT("leader"), false, 1, B + FVector(0, 0, 0));
+            TryBuildRevetment(t, EWW3RevetmentKind::Repair, B + FVector(t == 0 ? 450.f : -450.f, -550.f, 0.f));
+            TryBuildRevetment(t, EWW3RevetmentKind::ElectronicWarfare, B + FVector(t == 0 ? 450.f : -450.f, 550.f, 0.f));
+        }
+        SpawnSmokeZone(Center, 850.f, 16.f);
+        PushTacticalAlert(TEXT("LAB SCENARIO: INFANTRY SIEGE"), TEXT("Combined infantry, commanders, revetments & smoke!"), Center, FLinearColor(0.32f, 0.90f, 0.56f, 1.f), 8.f);
+    }
+    else if (PresetIdx == 2) // AIR & DRONE WAR
+    {
+        SpawnOpposing(TEXT("drone_carrier"), 2, 1200.f, false, false);
+        SpawnOpposing(TEXT("idome"), 2, 1600.f, false, false);
+        SpawnOpposing(TEXT("aa"), 2, 1800.f, false, false);
+        SpawnOpposing(TEXT("heli"), 3, 2000.f, true, false);
+        SpawnOpposing(TEXT("gunship"), 1, 400.f, true, false);
+        PushTacticalAlert(TEXT("LAB SCENARIO: AIR & DRONE WAR"), TEXT("Drone Carriers, Iron Dome intercepts & Gunships!"), Center, FLinearColor(0.36f, 0.88f, 1.f, 1.f), 8.f);
+    }
+    else if (PresetIdx == 3) // SUPERWEAPON DUEL
+    {
+        TestRangeMaxTech(0);
+        TestRangeMaxTech(1);
+        bRideMissileArmed = true;
+        SpawnEntity(0, TEXT("uplink"), true, Left + FVector(-400.f, -650.f, 0.f), true, 0.f);
+        SpawnEntity(0, TEXT("fort"),   true, Left + FVector(450.f,   450.f, 0.f), true, 0.f);
+        SpawnEntity(0, TEXT("tunnel"), true, Left + FVector(650.f,  -450.f, 0.f), true, 0.f);
+        SpawnEntity(1, TEXT("uplink"), true, Right + FVector(400.f, -650.f, 0.f), true, 180.f);
+        SpawnEntity(1, TEXT("fort"),   true, Right + FVector(-450.f, 450.f, 0.f), true, 180.f);
+        SpawnEntity(1, TEXT("tunnel"), true, Right + FVector(-650.f,-450.f, 0.f), true, 180.f);
+        SpawnOpposing(TEXT("idome"), 2, 1400.f, false, false);
+        PushTacticalAlert(TEXT("LAB SCENARIO: SUPERWEAPON DUEL"), TEXT("Both Strike Centers 100% READY + Ride-Cam Armed!"), Center, FLinearColor(1.f, 0.28f, 0.16f, 1.f), 9.f);
+    }
+    else if (PresetIdx == 4) // NAVAL & SPY OPS
+    {
+        SpawnOpposing(TEXT("carrier"), 1, 400.f, false, false);
+        SpawnOpposing(TEXT("ship"), 2, 1600.f, true, false);
+        SpawnOpposing(TEXT("sub"), 2, 1800.f, true, false);
+        SpawnOpposing(TEXT("lander"), 1, 900.f, false, false);
+        SpawnOpposing(TEXT("spy"), 2, 1200.f, false, false);
+        PushTacticalAlert(TEXT("LAB SCENARIO: NAVAL & SPY OPS"), TEXT("Carriers, Stealth Subs [E Sonar], Destroyers & Spies!"), Center, FLinearColor(0.28f, 0.84f, 0.98f, 1.f), 8.f);
+    }
+    else // FULL COMBINED ARMS (EPIC)
+    {
+        TestRangeMaxTech(0);
+        TestRangeMaxTech(1);
+        SpawnOpposing(TEXT("inf"), 6, 2800.f, true, false);
+        SpawnOpposing(TEXT("at"), 2, 1800.f, true, false);
+        SpawnOpposing(TEXT("tank"), 5, 2600.f, true, true);
+        SpawnOpposing(TEXT("super_tank"), 2, 1200.f, true, true);
+        SpawnOpposing(TEXT("drone_carrier"), 1, 500.f, false, false);
+        SpawnOpposing(TEXT("idome"), 1, 700.f, false, false);
+        SpawnOpposing(TEXT("ew"), 1, 900.f, false, false);
+        SpawnOpposing(TEXT("heli"), 2, 1600.f, true, false);
+        SpawnOpposing(TEXT("gunship"), 1, 300.f, true, false);
+        TestRangeSpawnKey(0, TEXT("leader"), false, 1, Left);
+        TestRangeSpawnKey(1, TEXT("leader"), false, 1, Right);
+        PushTacticalAlert(TEXT("LAB SCENARIO: EPIC COMBINED ARMS"), TEXT("Full multi-branch cinematic battle — press F1 to command either side!"), Center, FLinearColor(1.f, 0.82f, 0.24f, 1.f), 10.f);
+    }
+}
+
+int32 AWW3GameMode::TestRangeForceClash(const FVector& FocusCenter)
+{
+    bTestRangeStageFreeze = false;
+    if (TestRangeAIMode == EWW3TestRangeAI::Passive) TestRangeSetAIMode(EWW3TestRangeAI::DefendOnly);
+    int32 Ordered = 0;
+    for (AWW3Entity* E : Entities)
+    {
+        if (E && E->IsAlive() && !E->IsBuilding() && E->IsCombatUnit())
+        {
+            const FVector Off(FMath::FRandRange(-420.f, 420.f), FMath::FRandRange(-650.f, 650.f), 0.f);
+            E->OrderMove(FocusCenter + Off, true);
+            ++Ordered;
+        }
+    }
+    PushTacticalAlert(TEXT("FORCE CLASH!"), FString::Printf(TEXT("%d units charging into battle!"), Ordered), FocusCenter, FLinearColor(1.f, 0.42f, 0.16f, 1.f), 6.f);
+    return Ordered;
+}
+
+void AWW3GameMode::TestRangeTriggerBarrageShow(const FVector& FocusCenter)
+{
+    if (Teams.IsValidIndex(0)) Teams[0].GeneralPowerCooldown = 0.f;
+    if (Teams.IsValidIndex(1)) Teams[1].GeneralPowerCooldown = 0.f;
+    TryUseGeneralPower(0, FocusCenter + FVector(650.f, 0.f, 0.f));
+    TryUseGeneralPower(1, FocusCenter + FVector(-650.f, 0.f, 0.f));
+    SpawnSmokeZone(FocusCenter, 920.f, 14.f);
+}

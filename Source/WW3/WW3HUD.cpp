@@ -43,14 +43,31 @@ void AWW3HUD::DrawHUD()
         return;
     }
 
+    if (PC && PC->bPhotoMode)
+    {
+        DrawVisionAndCameraOverlays();
+        return;
+    }
+
     if (PC && PC->bShowSupplyOverlay) DrawSupplyLineOverlay();
     DrawCapturableBadges();
     DrawUnitBars();
+    DrawFloatingCombatTexts();
+    DrawTeamPingsAndStrokes();
     DrawMarqueeAndMarkers();
+    DrawVisionAndCameraOverlays();
     DrawTopBar();
     DrawTacticalMinimap();
     DrawTacticalAlertFeed();
+    DrawFloatingTacticalBar();
     DrawBottomConsole();
+    if (GM && GM->MatchMode == EWW3MatchMode::Tutorial) DrawTutorialOverlay();
+    if (PC && PC->bShowDoctrinePanel) DrawDoctrinePanel();
+    if (PC && PC->bShowAutoBuildPanel) DrawAutoBuildPanel();
+    if (PC && PC->bShowEncyclopediaPanel) DrawEncyclopediaPanel();
+    if (PC && PC->bShowMedalsProfilePanel) DrawMedalsProfilePanel();
+    if (GM && GM->bMapEditorActive) DrawMapEditorOverlay();
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
     DrawHoverTooltip();
 
     if (GM && GM->WinnerTeam >= 0)
@@ -236,16 +253,157 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("Superweapon")) PC->BeginSuperweaponTargeting();
             else if (R.Action == TEXT("Supply"))      PC->ToggleSupplyOverlay();
             else if (R.Action == TEXT("JumpHQ"))      PC->JumpCameraToHQ();
+            else if (R.Action == TEXT("IdleDozer"))   PC->JumpCameraToIdleDozer();
             else if (R.Action == TEXT("NorthCam"))    PC->ResetCameraNorth();
             else if (R.Action == TEXT("JumpAlert"))   PC->JumpCameraToWorld(R.WorldTarget);
+            else if (R.Action == TEXT("GenView"))     PC->ToggleGeneralsView();
+            else if (R.Action == TEXT("Vision"))      PC->CycleVisionMode();
+            else if (R.Action == TEXT("PhotoMode"))   PC->TogglePhotoMode();
+            else if (R.Action == TEXT("PhotoFilter")) PC->CyclePhotoFilter();
+            else if (R.Action == TEXT("PhotoSnap"))   PC->TakePhotoCapture();
+            else if (R.Action == TEXT("DoctrineToggle"))  PC->ToggleDoctrinePanel();
+            else if (R.Action == TEXT("AutoBuildToggle")) PC->ToggleAutoBuildPanel();
+            else if (R.Action == TEXT("MatchPause"))  PC->ToggleMatchPause();
+            else if (R.Action == TEXT("SoundtrackPrev"))  { if (Aud) Aud->SoundtrackPrevTrack(); }
+            else if (R.Action == TEXT("SoundtrackPlay"))  { if (Aud) Aud->SoundtrackTogglePlayPause(); }
+            else if (R.Action == TEXT("SoundtrackNext"))  { if (Aud) Aud->SoundtrackNextTrack(); }
+            else if (R.Action == TEXT("SoundtrackMode"))  { if (Aud) { Aud->CycleSoundtrackMode(); PC->ShowNotice(FString::Printf(TEXT("Soundtrack style: %s"), *Aud->GetModeDisplayLabel()), 2.f); } }
+            else if (R.Action == TEXT("SoundtrackVideo")) { if (Aud) Aud->ToggleYouTubeVideoOverlay(); }
+            else if (R.Action == TEXT("ExitRide"))    PC->ExitRideMissile();
+            else if (R.Action == TEXT("PopSmoke"))    PC->OrderSelectedPopSmoke();
+            else if (R.Action == TEXT("GuardArea"))   PC->BeginGuardAreaTargeting();
+            else if (R.Action == TEXT("Airborne"))    PC->BeginAirborneTargeting();
+            else if (R.Action == TEXT("AreaRepair"))  PC->BeginAreaRepairTargeting();
+            else if (R.Action == TEXT("BunkerBuster")) PC->BeginBunkerBusterTargeting();
+            else if (R.Action == TEXT("NationPower")) PC->BeginNationPowerTargeting();
+            else if (R.Action == TEXT("BlocSig"))     PC->BeginBlocSignatureTargeting();
+            else if (R.Action == TEXT("SellBld"))     PC->SellSelectedBuilding();
+            else if (R.Action == TEXT("RepairBld"))   PC->ToggleRepairSelectedBuilding();
+            else if (R.Action == TEXT("Stance"))      PC->SetSelectedStance(static_cast<EWW3TacticalStance>(R.Param));
+            else if (R.Action == TEXT("Revetment"))   PC->DeployRevetmentAtSelection(static_cast<EWW3RevetmentKind>(R.Param));
+            else if (R.Action == TEXT("VehKit"))      PC->BuyKitForSelected(static_cast<EWW3VehicleKit>(R.Param));
+            else if (R.Action == TEXT("RoofTurret"))  PC->BuyRoofTurretForSelected(static_cast<EWW3RoofTurret>(R.Param));
+            else if (R.Action == TEXT("TechTier"))    { FString M; GM->TryUnlockTechTier(PC->PlayerTeam, R.Param, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("BlocDoc"))     { FString M; GM->TryUnlockBlocDoctrine(PC->PlayerTeam, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("Posture"))     { FString M; GM->TrySetStrategicPosture(PC->PlayerTeam, static_cast<EWW3StrategicPosture>(R.Param), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("BattlePlan"))  { FString M; GM->TrySelectBattlePlan(PC->PlayerTeam, static_cast<EWW3BattlePlan>(R.Param), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("HighStakes"))  { FString M; GM->TryExecuteHighStakesOrder(PC->PlayerTeam, R.Param, PC->GetPrimarySelectedBuilding(), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("BlocEcon"))    { FString M; GM->TryBuyBlocEconomy(PC->PlayerTeam, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("AutoBuildDelta"))
+            {
+                static const FName Keys[6] = { TEXT("inf"), TEXT("at"), TEXT("tank"), TEXT("arty"), TEXT("aa"), TEXT("heli") };
+                const int32 KIdx = FMath::Abs(R.Param) - 1;
+                if (KIdx >= 0 && KIdx < 6) GM->SetAutoBuildTarget(PC->PlayerTeam, Keys[KIdx], R.Param > 0 ? 1 : -1);
+            }
+            else if (R.Action == TEXT("TRGod"))
+            {
+                if (R.Param == 0) GM->bGodInvincible = !GM->bGodInvincible;
+                else if (R.Param == 1) GM->bGodInfAmmo = !GM->bGodInfAmmo;
+                else if (R.Param == 2) GM->bGodInstBuild = !GM->bGodInstBuild;
+                else if (R.Param == 3) GM->bRideMissileArmed = !GM->bRideMissileArmed;
+            }
+            else if (R.Action == TEXT("TRMaxTech"))   { GM->TestRangeMaxTech(PC->PlayerTeam); PC->ShowNotice(TEXT("GOD MODE: Max Tech, Funds, Ranks & Powers!"), 2.5f); }
+            else if (R.Action == TEXT("TRHeal"))      { GM->TestRangeHealAndElite(PC->PlayerTeam); PC->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Heroic ★3!"), 2.5f); }
+            else if (R.Action == TEXT("TRSpawn"))     { GM->TestRangeSpawnWave(R.Param, PC->GetCameraFocusWorld()); PC->ShowNotice(R.Param == 0 ? TEXT("Spawned Blue Wave at camera") : TEXT("Spawned Red Wave at camera"), 2.f); }
+            else if (R.Action == TEXT("TRSpeed"))
+            {
+                const float Spds[5] = { 0.0f, 0.25f, 1.0f, 2.0f, 4.0f };
+                if (R.Param >= 0 && R.Param < 5)
+                {
+                    if (R.Param == 0) { PC->bMatchPaused = true; PC->SetPause(true); PC->ShowNotice(TEXT("Test Range PAUSED"), 1.8f); }
+                    else { PC->bMatchPaused = false; PC->SetPause(false); GM->SetMatchTimeDilation(Spds[R.Param]); PC->ShowNotice(FString::Printf(TEXT("Battle Speed: %.2fx"), Spds[R.Param]), 1.8f); }
+                }
+            }
+            else if (R.Action == TEXT("TRTab"))       { GM->TestRangeTab = FMath::Clamp(R.Param, 0, 3); }
+            else if (R.Action == TEXT("TRCmdSide"))   { PC->SetCommandSide(R.Param); }
+            else if (R.Action == TEXT("TRDualToggle")){ GM->bTestRangeControlBoth = !GM->bTestRangeControlBoth; PC->ShowNotice(GM->bTestRangeControlBoth ? TEXT("AUTO-SWITCH SIDE: ON (Click any Blue or Red unit to command it!)") : TEXT("AUTO-SWITCH SIDE: OFF (Use F1 to switch sides)"), 2.5f); }
+            else if (R.Action == TEXT("TRStage"))     { PC->ToggleStageFreeze(); }
+            else if (R.Action == TEXT("TRAutoOrbit")) { GM->bTestRangeAutoOrbit = !GM->bTestRangeAutoOrbit; PC->ShowNotice(GM->bTestRangeAutoOrbit ? TEXT("CINEMATIC AUTO-ORBIT: ON") : TEXT("CINEMATIC AUTO-ORBIT: OFF"), 2.f); }
+            else if (R.Action == TEXT("TRPreset"))    { GM->TestRangeSpawnPreset(R.Param, PC->GetCameraFocusWorld()); }
+            else if (R.Action == TEXT("TRForceClash")){ GM->TestRangeForceClash(PC->GetCameraFocusWorld()); }
+            else if (R.Action == TEXT("TRBarrageShow")){ GM->TestRangeTriggerBarrageShow(PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("CINEMATIC BARRAGE SHOW LAUNCHED!"), 2.5f); }
+            else if (R.Action == TEXT("TRClearAll"))  { const int32 N = GM->TestRangeClearTeamUnits(0) + GM->TestRangeClearTeamUnits(1); PC->ClearSelection(); PC->ShowNotice(FString::Printf(TEXT("Cleared all %d mobile units from battlefield"), N), 2.f); }
+            else if (R.Action == TEXT("TRSide"))      { GM->TestRangeSpawnTeam = FMath::Clamp(R.Param, 0, 1); }
+            else if (R.Action == TEXT("TRCount"))     { GM->TestRangeSpawnCount = FMath::Clamp(R.Param, 1, 10); }
+            else if (R.Action == TEXT("TRClickMode")) { GM->bTestRangeClickToSpawn = !GM->bTestRangeClickToSpawn; PC->ShowNotice(GM->bTestRangeClickToSpawn ? TEXT("CLICK MAP TO SPAWN: Left-click battlefield (RMB cancels)") : TEXT("Spawn Mode: At Camera Center"), 2.2f); }
+            else if (R.Action == TEXT("TRSpawnKey"))
+            {
+                static const FName Keys[20] = {
+                    TEXT("inf"), TEXT("at"), TEXT("spy"), TEXT("leader"),
+                    TEXT("tank"), TEXT("super_tank"), TEXT("arty"), TEXT("aa"),
+                    TEXT("drone_carrier"), TEXT("ew"), TEXT("idome"), TEXT("dozer"),
+                    TEXT("heli"), TEXT("jet"), TEXT("gunship"), TEXT("airlift"),
+                    TEXT("carrier"), TEXT("sub"), TEXT("ship"), TEXT("fort")
+                };
+                if (R.Param >= 0 && R.Param < 20)
+                {
+                    const bool bIsBld = (R.Param == 19);
+                    GM->TestRangePendingSpawnKey = Keys[R.Param];
+                    GM->bTestRangePendingIsBuilding = bIsBld;
+                    if (GM->bTestRangeClickToSpawn)
+                    {
+                        PC->ShowNotice(FString::Printf(TEXT("Armed %dx %s (%s) — Left-click map to spawn"), GM->TestRangeSpawnCount, *Keys[R.Param].ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 2.5f);
+                    }
+                    else
+                    {
+                        const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, Keys[R.Param], bIsBld, GM->TestRangeSpawnCount, PC->GetCameraFocusWorld());
+                        PC->ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s)"), N, *Keys[R.Param].ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+                    }
+                }
+            }
+            else if (R.Action == TEXT("TRSendWave"))  { GM->TestRangeSendAttackWave(PC->GetCameraFocusWorld()); }
+            else if (R.Action == TEXT("TROutpost"))   { GM->TestRangeSpawnEnemyOutpost(PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("Spawned Red Target Outpost at camera"), 2.f); }
+            else if (R.Action == TEXT("TRClear"))     { const int32 N = GM->TestRangeClearTeamUnits(R.Param); PC->ShowNotice(FString::Printf(TEXT("Cleared %d %s unit(s)"), N, R.Param == 0 ? TEXT("BLUE") : TEXT("RED")), 2.f); }
+            else if (R.Action == TEXT("TRAI"))        { GM->TestRangeSetAIMode(static_cast<EWW3TestRangeAI>(R.Param)); static const TCHAR* AN[6] = { TEXT("PASSIVE"), TEXT("DEFEND ONLY"), TEXT("EASY"), TEXT("NORMAL"), TEXT("HARD"), TEXT("BRUTAL") }; PC->ShowNotice(FString::Printf(TEXT("Enemy AI -> %s"), AN[FMath::Clamp(R.Param, 0, 5)]), 2.2f); }
+            else if (R.Action == TEXT("TRDeleteSel")) { PC->DeleteSelectedInTestRange(); }
+            else if (R.Action == TEXT("TRSaveSetup")) { FString M; GM->TestRangeSaveSetup(&M); PC->ShowNotice(M, 2.5f); }
+            else if (R.Action == TEXT("TRRematch"))   { FString M; GM->TestRangeRematch(&M); PC->ShowNotice(M, 2.5f); }
+            else if (R.Action == TEXT("TRNation"))    { GM->TestRangeCycleNation(R.Param); PC->JumpCameraToHQ(); }
+            else if (R.Action == TEXT("TRWxPreset"))  { GM->TestRangeSetWeatherAndTime(R.Param); }
+            else if (R.Action == TEXT("TRWeather"))   { GM->TestRangeCycleWeather(); }
+            else if (R.Action == TEXT("TRSupers"))    { GM->TestRangeSpawnSuperUnits(PC->PlayerTeam, PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("Spawned Tier-3 Super-Units (Dreadnought, Drone Carrier, Iron Dome, EW, Gunship)!"), 3.f); }
+            else if (R.Action == TEXT("TRNaval"))     { GM->TestRangeSpawnNavalAndSpecial(PC->PlayerTeam, PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("Spawned Carrier, Sub, Destroyer, Airlift & Infiltrator Spy!"), 3.f); return true; }
+            if (R.Action == TEXT("SpyJob"))           { PC->SetSelectedSpyJob(static_cast<EWW3SpyJob>(R.Param)); return true; }
+            if (R.Action == TEXT("UnitSpecial"))      { PC->BeginUnitSpecialTargeting(); return true; }
+            else if (R.Action == TEXT("Unload"))      { PC->UnloadSelectedContainer(); }
+            else if (R.Action == TEXT("BuildTunnel")) { PC->BeginBuildPlacement(TEXT("tunnel")); }
+            else if (R.Action == TEXT("BuildFort"))   { PC->BeginBuildPlacement(TEXT("fort")); }
+            else if (R.Action == TEXT("EncyToggle"))  { PC->ToggleEncyclopediaPanel(); }
+            else if (R.Action == TEXT("MedalsToggle")){ PC->ToggleMedalsProfilePanel(); }
+            else if (R.Action == TEXT("EditorToggle")){ PC->ToggleMapEditor(); }
+            else if (R.Action == TEXT("QuickSave"))   { PC->QuickSaveBattle(); }
+            else if (R.Action == TEXT("QuickLoad"))   { PC->QuickLoadBattle(); }
+            else if (R.Action == TEXT("TutShowMe"))   { PC->JumpCameraToWorld(GM->GetTutorialTargetWorld()); }
+            else if (R.Action == TEXT("TutSkip"))     { GM->SkipTutorialStep(); }
+            else if (R.Action == TEXT("TutExit"))     { GM->MatchMode = EWW3MatchMode::Battle; PC->ShowNotice(TEXT("Exited Tutorial — Skirmish Battle active"), 2.f); }
+            else if (R.Action == TEXT("EncyFac"))     { if (GM->FactionOrder.Num() > 0) { PC->EncyFactionIdx = (PC->EncyFactionIdx + R.Param + GM->FactionOrder.Num()) % GM->FactionOrder.Num(); PC->EncyItemIdx = 0; } }
+            else if (R.Action == TEXT("EncyCat"))     { PC->EncyCategory = R.Param; PC->EncyItemIdx = 0; }
+            else if (R.Action == TEXT("EncyItem"))    { PC->EncyItemIdx = FMath::Max(0, PC->EncyItemIdx + R.Param); }
+            else if (R.Action == TEXT("EncyVoice"))
+            {
+                if (GM->FactionOrder.IsValidIndex(PC->EncyFactionIdx) && Aud)
+                {
+                    Aud->PlayFactionVO(GM->FactionOrder[PC->EncyFactionIdx], TEXT("select"), 0.92f);
+                }
+            }
+            else if (R.Action == TEXT("ProfColor"))   { GM->PlayerProfile.ColorIndex = R.Param; GM->SavePlayerProfile(); }
+            else if (R.Action == TEXT("ProfEmblem"))  { GM->PlayerProfile.EmblemIndex = (GM->PlayerProfile.EmblemIndex + R.Param + 11) % 11; GM->SavePlayerProfile(); }
+            else if (R.Action == TEXT("EdBrush"))     { GM->EditorBrush = static_cast<EWW3EditorBrush>(R.Param); }
+            else if (R.Action == TEXT("EdSym"))       { GM->EditorSymmetry = (GM->EditorSymmetry + 1) % 3; }
+            else if (R.Action == TEXT("EdBiome"))     { GM->EditorBiome = (GM->EditorBiome + 1) % 3; GM->SelectedSeasonIndex = (GM->EditorBiome == 2 ? 3 : 0); }
+            else if (R.Action == TEXT("EdFairPlay"))  { FString Rep; GM->RunEditorFairPlayCheck(Rep); PC->ShowNotice(Rep, 4.f); }
+            else if (R.Action == TEXT("EdSave"))      { FString M; GM->SaveCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("EdLoad"))      { FString M; GM->LoadCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("EdPlay"))      { GM->PlayCustomMapNow(); }
             else if (R.Action == TEXT("Upgrade"))
             {
                 FString Why;
                 if (GM->TryResearchUpgrade(PC->PlayerTeam, R.Param, &Why)) PC->ShowNotice(Why, 2.5f);
                 else if (!Why.IsEmpty()) PC->ShowNotice(Why, 2.f);
+                return true;
             }
-            else if (R.Action == TEXT("MenuToggle"))  { GM->bInMainMenu = !GM->bInMainMenu; MenuSubPage = 0; }
-            else if (R.Action == TEXT("ReturnToMainMenu"))
+            if (R.Action == TEXT("MenuToggle"))  { GM->bInMainMenu = !GM->bInMainMenu; MenuSubPage = 0; return true; }
+            if (R.Action == TEXT("ReturnToMainMenu"))
             {
                 GM->bInMainMenu = false;
                 if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
@@ -295,18 +453,24 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("SetDiff"))
             {
                 GM->AIDifficulty = FMath::Clamp(R.Param, 0, 2);
+                return true;
             }
-            else if (R.Action == TEXT("VolBar") && Aud)
+            if (R.Action == TEXT("VolBar") && Aud)
             {
                 const float Ratio = FMath::Clamp((ScreenPos.X - R.Pos.X) / FMath::Max(1.f, R.Size.X), 0.f, 1.f);
-                if (R.Param == 0)      Aud->MasterVolume = Ratio;
-                else if (R.Param == 1) Aud->MusicVolume = Ratio;
-                else if (R.Param == 2) Aud->SFXVolume = Ratio;
-                else if (R.Param == 3) Aud->VOVolume = Ratio;
-                else if (R.Param == 4) Aud->AmbienceVolume = Ratio;
+                switch (R.Param)
+                {
+                case 0: Aud->MasterVolume = Ratio; break;
+                case 1: Aud->MusicVolume = Ratio; break;
+                case 2: Aud->SFXVolume = Ratio; break;
+                case 3: Aud->VOVolume = Ratio; break;
+                case 4: Aud->AmbienceVolume = Ratio; break;
+                default: break;
+                }
                 Aud->ApplyMixVolumes();
+                return true;
             }
-            else if (R.Action == TEXT("SetGfx"))
+            if (R.Action == TEXT("SetGfx"))
             {
                 if (UGameUserSettings* GUS = GEngine ? GEngine->GetGameUserSettings() : nullptr)
                 {
@@ -654,12 +818,18 @@ void AWW3HUD::DrawTacticalMinimap()
     UTexture2D* MinimapTerrainTex = GM->ResolveTexture(TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder"));
     Minimap.Draw(Canvas, PC->PlayerTeam, PC->GetCameraFocusWorld(), PC->GetCurrentArmLength(), Terr, FoW, Blips, Pings, MinimapTerrainTex, PC->GetCameraYaw());
 
-    // Micro tactical radar controls right on the minimap header bar ([HQ] [SUP] [N])
+    // Micro tactical radar controls right on the minimap header bar ([DZR] [HQ] [SUP] [N])
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
     const float BtnY = Minimap.RectPos.Y - 20.f;
     const float BtnH = 16.f;
-    float BX = Minimap.RectPos.X + Minimap.RectSize.X - 96.f;
+    float BX = Minimap.RectPos.X + Minimap.RectSize.X - 134.f;
+
+    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DZR"), TEXT(""), BX, BtnY, 34.f, BtnH, MousePos, false, true, FLinearColor(0.32f, 0.86f, 0.98f)))
+    {
+        HoverTooltipTitle = TEXT("IDLE DOZER"); HoverTooltipLine1 = TEXT("Select & jump camera to your Construction Vehicle.");
+    }
+    RegisterClickRect(BX, BtnY, 34.f, BtnH, TEXT("IdleDozer")); BX += 37.f;
 
     if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HQ"), TEXT(""), BX, BtnY, 30.f, BtnH, MousePos, false, true, FLinearColor(0.32f, 0.86f, 0.48f)))
     {

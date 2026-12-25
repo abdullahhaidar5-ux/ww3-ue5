@@ -70,6 +70,22 @@ void AWW3MainMenuPlayerController::BeginPlay()
         const FName DefaultE = GI ? GI->PendingMatch.EnemyFaction : FName(TEXT("US"));
         const int32 DefaultMap = GI ? GI->PendingMatch.MapIndex : 0;
 
+        if (W)
+        {
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                if (GI)
+                {
+                    Aud->MasterVolume = GI->MasterVolume;
+                    Aud->MusicVolume = GI->MusicVolume;
+                    Aud->SFXVolume = GI->SFXVolume;
+                    Aud->VOVolume = GI->VoiceVolume;
+                    Aud->ApplyMixVolumes();
+                }
+                Aud->SetActiveFaction(DefaultP);
+            }
+        }
+
         MainMenuWidget->SetPauseMenuMode(false);
         MainMenuWidget->ConfigureMenuData(Keys, Names, Maps, false, DefaultP, DefaultE, DefaultMap);
 

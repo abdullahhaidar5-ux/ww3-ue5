@@ -1,0 +1,2070 @@
+{
+  "schema": "ww3_soundtrack_catalog/1",
+  "source": "https://ww3rts.pages.dev/",
+  "mainMenuPlaylist": {
+    "list": "RDGUDgc5_MJj0",
+    "vid": "GUDgc5_MJj0",
+    "url": "https://www.youtube.com/playlist?list=RDGUDgc5_MJj0&playnext=1",
+    "label": "Main soundtrack"
+  },
+  "factions": {
+    "IR": {
+      "code": "IR",
+      "cultName": "Latmiya",
+      "orchLabel": "Iranian War Orchestral",
+      "cultLabel": "Persian Hamasi Latmiyas",
+      "label": "Iran · Epic Latmiya & Iranian Orchestral",
+      "standLabel": "Iran · Iranian War Orchestral & Heroic Stand",
+      "orch": [
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ",
+        "ivtSZjipgAk",
+        "xZ7U5x4r5K4"
+      ],
+      "cult": [
+        "yt8gGhjz5DQ",
+        "D5XZ8PrK3FY",
+        "fb6ZgnoRLJE",
+        "WiGaf_RbxT0",
+        "Rkd9oKXQdlk",
+        "cYjer9zOzIM",
+        "k1lD6wSA5xg",
+        "ZlSkFqZUFB8",
+        "7AZ2lJTlSlc",
+        "tAWoaiQg9n4",
+        "eSEoaA9kmgs",
+        "h6ucLvUQZCk",
+        "NJPj-ZjYjZ4",
+        "-vYlfZp2afE",
+        "vKwUSgYTb8c",
+        "KQoaxyz4l1E",
+        "5kj315Z--MY",
+        "ixdTcdErp-Y",
+        "Z9o8rdzEt-s",
+        "5bSTpsArkY4",
+        "3biPnslA3wQ",
+        "dM57nRW40pI",
+        "SfR00uxj1hw",
+        "VX-WGRKPnOk",
+        "feHk8i8AC_g",
+        "Sr1Uwu9gIpk",
+        "ilmdWLQ2YA0",
+        "6Hni52ZTrTQ",
+        "RB7LceMtbOY",
+        "bI95fJEVxaM"
+      ],
+      "standOrch": [
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ",
+        "ivtSZjipgAk",
+        "xZ7U5x4r5K4"
+      ],
+      "standCult": [
+        "yt8gGhjz5DQ",
+        "ixdTcdErp-Y",
+        "-vYlfZp2afE",
+        "cYjer9zOzIM",
+        "Rkd9oKXQdlk",
+        "WiGaf_RbxT0",
+        "h6ucLvUQZCk",
+        "Sr1Uwu9gIpk",
+        "ZlSkFqZUFB8",
+        "KQoaxyz4l1E",
+        "tAWoaiQg9n4",
+        "5bSTpsArkY4",
+        "dM57nRW40pI",
+        "VX-WGRKPnOk",
+        "6Hni52ZTrTQ"
+      ],
+      "epic": [
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ",
+        "yt8gGhjz5DQ",
+        "D5XZ8PrK3FY",
+        "fb6ZgnoRLJE",
+        "ivtSZjipgAk",
+        "WiGaf_RbxT0",
+        "xZ7U5x4r5K4",
+        "Rkd9oKXQdlk",
+        "cYjer9zOzIM",
+        "k1lD6wSA5xg",
+        "ZlSkFqZUFB8",
+        "7AZ2lJTlSlc",
+        "tAWoaiQg9n4",
+        "eSEoaA9kmgs",
+        "h6ucLvUQZCk",
+        "NJPj-ZjYjZ4",
+        "-vYlfZp2afE",
+        "vKwUSgYTb8c",
+        "KQoaxyz4l1E",
+        "5kj315Z--MY",
+        "ixdTcdErp-Y",
+        "Z9o8rdzEt-s",
+        "5bSTpsArkY4",
+        "3biPnslA3wQ",
+        "dM57nRW40pI",
+        "SfR00uxj1hw",
+        "VX-WGRKPnOk",
+        "feHk8i8AC_g",
+        "Sr1Uwu9gIpk",
+        "ilmdWLQ2YA0",
+        "6Hni52ZTrTQ",
+        "RB7LceMtbOY",
+        "bI95fJEVxaM"
+      ],
+      "stand": [
+        "yt8gGhjz5DQ",
+        "ixdTcdErp-Y",
+        "-vYlfZp2afE",
+        "cYjer9zOzIM",
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ",
+        "ivtSZjipgAk",
+        "xZ7U5x4r5K4",
+        "Rkd9oKXQdlk",
+        "WiGaf_RbxT0",
+        "h6ucLvUQZCk",
+        "Sr1Uwu9gIpk",
+        "ZlSkFqZUFB8",
+        "KQoaxyz4l1E",
+        "tAWoaiQg9n4",
+        "5bSTpsArkY4",
+        "dM57nRW40pI",
+        "VX-WGRKPnOk",
+        "6Hni52ZTrTQ"
+      ],
+      "openers": [
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ",
+        "yt8gGhjz5DQ",
+        "D5XZ8PrK3FY",
+        "fb6ZgnoRLJE",
+        "ivtSZjipgAk"
+      ],
+      "standOpeners": [
+        "yt8gGhjz5DQ",
+        "ixdTcdErp-Y",
+        "-vYlfZp2afE",
+        "cYjer9zOzIM",
+        "YQBxw8Hs6Bg",
+        "w1GyakG2zxQ"
+      ],
+      "url": "https://www.youtube.com/watch?v=YQBxw8Hs6Bg",
+      "standUrl": "https://www.youtube.com/playlist?list=RDyt8gGhjz5DQ&playnext=1"
+    },
+    "RV": {
+      "code": "RV",
+      "cultName": "Latmiya",
+      "orchLabel": "Mesopotamian War Orchestral",
+      "cultLabel": "Iraqi Hamasi Latmiyas",
+      "label": "Iraq · Hamasi Latmiya & Mesopotamian Orchestral",
+      "standLabel": "Iraq · Shrine Defense & Heroic Stand",
+      "orch": [
+        "tCrfdJVsyn8",
+        "2cZq68sjvnM",
+        "mtYL5bnpVdg",
+        "Wxsh_8ZWgMg"
+      ],
+      "cult": [
+        "C1ZujKAa2Bo",
+        "9ukKVOCH4I4",
+        "uEskvUIOoLQ",
+        "8uk7nvx3HOM",
+        "hDxLyTNEaag",
+        "L0b9Sh6kLRM",
+        "GhJUYlEH1Tg",
+        "bFhH0uWm7qA",
+        "3aClssmVRzE",
+        "by1P3jpGrrI",
+        "JUES8MDqEZY",
+        "FGmCPjhh-QM",
+        "d47kfPTcCoI"
+      ],
+      "standOrch": [
+        "tCrfdJVsyn8",
+        "2cZq68sjvnM",
+        "mtYL5bnpVdg",
+        "Wxsh_8ZWgMg"
+      ],
+      "standCult": [
+        "9ukKVOCH4I4",
+        "C1ZujKAa2Bo",
+        "8uk7nvx3HOM",
+        "hDxLyTNEaag",
+        "L0b9Sh6kLRM",
+        "bFhH0uWm7qA",
+        "3aClssmVRzE",
+        "FGmCPjhh-QM"
+      ],
+      "epic": [
+        "C1ZujKAa2Bo",
+        "9ukKVOCH4I4",
+        "tCrfdJVsyn8",
+        "hDxLyTNEaag",
+        "mtYL5bnpVdg",
+        "8uk7nvx3HOM",
+        "2cZq68sjvnM",
+        "uEskvUIOoLQ",
+        "Wxsh_8ZWgMg",
+        "L0b9Sh6kLRM",
+        "GhJUYlEH1Tg",
+        "bFhH0uWm7qA",
+        "3aClssmVRzE",
+        "by1P3jpGrrI",
+        "JUES8MDqEZY",
+        "FGmCPjhh-QM",
+        "d47kfPTcCoI"
+      ],
+      "stand": [
+        "9ukKVOCH4I4",
+        "C1ZujKAa2Bo",
+        "tCrfdJVsyn8",
+        "8uk7nvx3HOM",
+        "2cZq68sjvnM",
+        "mtYL5bnpVdg",
+        "hDxLyTNEaag",
+        "Wxsh_8ZWgMg",
+        "L0b9Sh6kLRM",
+        "bFhH0uWm7qA",
+        "3aClssmVRzE",
+        "FGmCPjhh-QM"
+      ],
+      "openers": [
+        "C1ZujKAa2Bo",
+        "9ukKVOCH4I4",
+        "tCrfdJVsyn8",
+        "hDxLyTNEaag",
+        "mtYL5bnpVdg",
+        "8uk7nvx3HOM"
+      ],
+      "standOpeners": [
+        "9ukKVOCH4I4",
+        "C1ZujKAa2Bo",
+        "tCrfdJVsyn8",
+        "8uk7nvx3HOM",
+        "2cZq68sjvnM",
+        "mtYL5bnpVdg"
+      ],
+      "url": "https://www.youtube.com/watch?v=C1ZujKAa2Bo",
+      "standUrl": "https://www.youtube.com/watch?v=9ukKVOCH4I4"
+    },
+    "RS": {
+      "code": "RS",
+      "cultName": "Anashid",
+      "orchLabel": "Levant War Orchestral",
+      "cultLabel": "Lebanese Resistance Anashid",
+      "label": "Hezbollah · Resistance Anashid & Levant Orchestral",
+      "standLabel": "Hezbollah · Mountain Defense & Heroic Stand",
+      "orch": [
+        "2X-xxaqegjE",
+        "HR7KbTdjZjU",
+        "t0JHjy7u3TQ",
+        "aWhQmT3ZiEQ"
+      ],
+      "cult": [
+        "Q8I0C_3Uiy4",
+        "o1JiISH9Q-8",
+        "cdPRZk0_zMg",
+        "0yaG9mBqBds",
+        "l72NMEiTFNw",
+        "HqptYLLXe50",
+        "fFNN6RD9CmE",
+        "FMJJ9OBJvLE",
+        "v8dTvunyrzY",
+        "qvC9xJjr0mQ"
+      ],
+      "standOrch": [
+        "2X-xxaqegjE",
+        "HR7KbTdjZjU",
+        "t0JHjy7u3TQ",
+        "aWhQmT3ZiEQ"
+      ],
+      "standCult": [
+        "0yaG9mBqBds",
+        "Q8I0C_3Uiy4",
+        "o1JiISH9Q-8",
+        "HqptYLLXe50",
+        "FMJJ9OBJvLE",
+        "v8dTvunyrzY",
+        "fFNN6RD9CmE"
+      ],
+      "epic": [
+        "Q8I0C_3Uiy4",
+        "2X-xxaqegjE",
+        "o1JiISH9Q-8",
+        "t0JHjy7u3TQ",
+        "l72NMEiTFNw",
+        "0yaG9mBqBds",
+        "HR7KbTdjZjU",
+        "cdPRZk0_zMg",
+        "aWhQmT3ZiEQ",
+        "HqptYLLXe50",
+        "fFNN6RD9CmE",
+        "FMJJ9OBJvLE",
+        "v8dTvunyrzY",
+        "qvC9xJjr0mQ"
+      ],
+      "stand": [
+        "0yaG9mBqBds",
+        "HR7KbTdjZjU",
+        "Q8I0C_3Uiy4",
+        "HqptYLLXe50",
+        "2X-xxaqegjE",
+        "o1JiISH9Q-8",
+        "t0JHjy7u3TQ",
+        "aWhQmT3ZiEQ",
+        "FMJJ9OBJvLE",
+        "v8dTvunyrzY",
+        "fFNN6RD9CmE"
+      ],
+      "openers": [
+        "Q8I0C_3Uiy4",
+        "2X-xxaqegjE",
+        "o1JiISH9Q-8",
+        "t0JHjy7u3TQ",
+        "l72NMEiTFNw",
+        "0yaG9mBqBds"
+      ],
+      "standOpeners": [
+        "0yaG9mBqBds",
+        "HR7KbTdjZjU",
+        "Q8I0C_3Uiy4",
+        "HqptYLLXe50",
+        "2X-xxaqegjE",
+        "o1JiISH9Q-8"
+      ],
+      "url": "https://www.youtube.com/watch?v=Q8I0C_3Uiy4",
+      "standUrl": "https://www.youtube.com/watch?v=0yaG9mBqBds"
+    },
+    "DW": {
+      "code": "DW",
+      "cultName": "Zawamil",
+      "orchLabel": "Highland War Drums & Orchestral",
+      "cultLabel": "Yemeni Martial Zawamil",
+      "label": "Ansarallah · Yemeni Zawamil & Highland Orchestral",
+      "standLabel": "Ansarallah · Highland Last Stand & Zawamil",
+      "orch": [
+        "d0rrjVx6aSI",
+        "SoNLtvhWI8Q",
+        "u7St7FfUc7Q",
+        "Shd8e4HWdk8"
+      ],
+      "cult": [
+        "s4DnWssewvg",
+        "JBD6-VDKSRA",
+        "LRYYFnCUUxc",
+        "xed_w-bwub4",
+        "V_sudbDuM1w",
+        "GDCSEk0KZDw",
+        "2zagjilovsI",
+        "rds7wuKCjhU",
+        "T8byc_DZqzw",
+        "U0k-LM3BDSA"
+      ],
+      "standOrch": [
+        "d0rrjVx6aSI",
+        "SoNLtvhWI8Q",
+        "u7St7FfUc7Q",
+        "Shd8e4HWdk8"
+      ],
+      "standCult": [
+        "V_sudbDuM1w",
+        "s4DnWssewvg",
+        "JBD6-VDKSRA",
+        "xed_w-bwub4",
+        "rds7wuKCjhU",
+        "LRYYFnCUUxc",
+        "2zagjilovsI"
+      ],
+      "epic": [
+        "s4DnWssewvg",
+        "d0rrjVx6aSI",
+        "JBD6-VDKSRA",
+        "u7St7FfUc7Q",
+        "GDCSEk0KZDw",
+        "LRYYFnCUUxc",
+        "SoNLtvhWI8Q",
+        "xed_w-bwub4",
+        "Shd8e4HWdk8",
+        "V_sudbDuM1w",
+        "2zagjilovsI",
+        "rds7wuKCjhU",
+        "T8byc_DZqzw",
+        "U0k-LM3BDSA"
+      ],
+      "stand": [
+        "V_sudbDuM1w",
+        "SoNLtvhWI8Q",
+        "s4DnWssewvg",
+        "Shd8e4HWdk8",
+        "xed_w-bwub4",
+        "d0rrjVx6aSI",
+        "JBD6-VDKSRA",
+        "u7St7FfUc7Q",
+        "rds7wuKCjhU",
+        "LRYYFnCUUxc",
+        "2zagjilovsI"
+      ],
+      "openers": [
+        "s4DnWssewvg",
+        "d0rrjVx6aSI",
+        "JBD6-VDKSRA",
+        "u7St7FfUc7Q",
+        "GDCSEk0KZDw",
+        "LRYYFnCUUxc"
+      ],
+      "standOpeners": [
+        "V_sudbDuM1w",
+        "SoNLtvhWI8Q",
+        "s4DnWssewvg",
+        "Shd8e4HWdk8",
+        "xed_w-bwub4",
+        "d0rrjVx6aSI"
+      ],
+      "url": "https://www.youtube.com/watch?v=s4DnWssewvg",
+      "standUrl": "https://www.youtube.com/watch?v=V_sudbDuM1w"
+    },
+    "OB": {
+      "code": "OB",
+      "cultName": "Anashid",
+      "orchLabel": "Levant Siege Orchestral",
+      "cultLabel": "Palestinian Anashid & War Dabke",
+      "label": "Hamas · Palestinian Anashid & Siege Orchestral",
+      "standLabel": "Hamas · Urban Siege & Last Stand",
+      "orch": [
+        "HLuDC-1EhQg",
+        "UihDaLK1LTg",
+        "-CDVI7qNT4k",
+        "CKhpPs4YQrA"
+      ],
+      "cult": [
+        "MN0mY2oIsEQ",
+        "9XhYU50G18s",
+        "QjpUoEzFOEU",
+        "uBb_ScM7u8k",
+        "BWV1A0ZimsI",
+        "OYhLN-IyhwI",
+        "AkQko46qYJQ",
+        "XGM13IsOBj4"
+      ],
+      "standOrch": [
+        "HLuDC-1EhQg",
+        "UihDaLK1LTg",
+        "-CDVI7qNT4k",
+        "CKhpPs4YQrA"
+      ],
+      "standCult": [
+        "9XhYU50G18s",
+        "uBb_ScM7u8k",
+        "OYhLN-IyhwI",
+        "MN0mY2oIsEQ",
+        "QjpUoEzFOEU",
+        "BWV1A0ZimsI"
+      ],
+      "epic": [
+        "9XhYU50G18s",
+        "HLuDC-1EhQg",
+        "MN0mY2oIsEQ",
+        "-CDVI7qNT4k",
+        "QjpUoEzFOEU",
+        "AkQko46qYJQ",
+        "UihDaLK1LTg",
+        "uBb_ScM7u8k",
+        "CKhpPs4YQrA",
+        "BWV1A0ZimsI",
+        "OYhLN-IyhwI",
+        "XGM13IsOBj4"
+      ],
+      "stand": [
+        "-CDVI7qNT4k",
+        "uBb_ScM7u8k",
+        "CKhpPs4YQrA",
+        "9XhYU50G18s",
+        "OYhLN-IyhwI",
+        "HLuDC-1EhQg",
+        "UihDaLK1LTg",
+        "MN0mY2oIsEQ",
+        "QjpUoEzFOEU",
+        "BWV1A0ZimsI"
+      ],
+      "openers": [
+        "9XhYU50G18s",
+        "HLuDC-1EhQg",
+        "MN0mY2oIsEQ",
+        "-CDVI7qNT4k",
+        "QjpUoEzFOEU",
+        "AkQko46qYJQ"
+      ],
+      "standOpeners": [
+        "-CDVI7qNT4k",
+        "uBb_ScM7u8k",
+        "CKhpPs4YQrA",
+        "9XhYU50G18s",
+        "OYhLN-IyhwI",
+        "HLuDC-1EhQg"
+      ],
+      "url": "https://www.youtube.com/watch?v=9XhYU50G18s",
+      "standUrl": "https://www.youtube.com/watch?v=-CDVI7qNT4k"
+    },
+    "US": {
+      "code": "US",
+      "cultName": "War Rock",
+      "orchLabel": "US Tactical War Orchestral",
+      "cultLabel": "US War Rock & Service Marches",
+      "label": "USA · Tactical War Rock & Military Orchestral",
+      "standLabel": "USA · Final Defense & Tactical Orchestral",
+      "orch": [
+        "FXLY_5xaYFo",
+        "hKRUPYrAQoE",
+        "jIxas0a-KgM",
+        "95obkJqXj2c",
+        "wgI8A4orFSg"
+      ],
+      "cult": [
+        "fikdYNqdgxI",
+        "qcNmjotd0JU",
+        "Yxdp2tvHOyE",
+        "1JflduNUMlM",
+        "fKkFSiikY60",
+        "bKwZOyeWa8s",
+        "xqzysZlX7EU",
+        "P1Qqi-6TOok",
+        "qKtV82DdZ6Q"
+      ],
+      "standOrch": [
+        "FXLY_5xaYFo",
+        "hKRUPYrAQoE",
+        "jIxas0a-KgM",
+        "95obkJqXj2c",
+        "wgI8A4orFSg"
+      ],
+      "standCult": [
+        "qcNmjotd0JU",
+        "xqzysZlX7EU",
+        "bKwZOyeWa8s",
+        "fikdYNqdgxI",
+        "P1Qqi-6TOok",
+        "1JflduNUMlM"
+      ],
+      "epic": [
+        "fikdYNqdgxI",
+        "FXLY_5xaYFo",
+        "qcNmjotd0JU",
+        "hKRUPYrAQoE",
+        "bKwZOyeWa8s",
+        "jIxas0a-KgM",
+        "Yxdp2tvHOyE",
+        "1JflduNUMlM",
+        "95obkJqXj2c",
+        "fKkFSiikY60",
+        "wgI8A4orFSg",
+        "xqzysZlX7EU",
+        "P1Qqi-6TOok",
+        "qKtV82DdZ6Q"
+      ],
+      "stand": [
+        "hKRUPYrAQoE",
+        "wgI8A4orFSg",
+        "95obkJqXj2c",
+        "xqzysZlX7EU",
+        "P1Qqi-6TOok",
+        "qcNmjotd0JU",
+        "FXLY_5xaYFo",
+        "bKwZOyeWa8s",
+        "jIxas0a-KgM",
+        "fikdYNqdgxI",
+        "1JflduNUMlM"
+      ],
+      "openers": [
+        "fikdYNqdgxI",
+        "FXLY_5xaYFo",
+        "qcNmjotd0JU",
+        "hKRUPYrAQoE",
+        "bKwZOyeWa8s",
+        "jIxas0a-KgM"
+      ],
+      "standOpeners": [
+        "hKRUPYrAQoE",
+        "wgI8A4orFSg",
+        "95obkJqXj2c",
+        "xqzysZlX7EU",
+        "P1Qqi-6TOok",
+        "qcNmjotd0JU"
+      ],
+      "url": "https://www.youtube.com/watch?v=fikdYNqdgxI",
+      "standUrl": "https://www.youtube.com/watch?v=hKRUPYrAQoE"
+    },
+    "GB": {
+      "code": "GB",
+      "cultName": "Pipes",
+      "orchLabel": "British Naval & War Orchestral",
+      "cultLabel": "Highland War Pipes & Military Marches",
+      "label": "UK · War Pipes, Marches & Royal Orchestral",
+      "standLabel": "UK · Finest Hour & Highland Last Stand",
+      "orch": [
+        "cXOanvv4plU",
+        "E53mX2SwsG4",
+        "ORZqoq1zQAY",
+        "T_UXkOixrXo"
+      ],
+      "cult": [
+        "xqeYKf8tdsU",
+        "u0fLZxh7jaY",
+        "kenexJF5sSc",
+        "X0x8AAtkIYM",
+        "PGrxHO-B2TY",
+        "OKYJ3owDEBA",
+        "RWoIalw1M2M",
+        "s4ouQcPngg8",
+        "b-BeCyrpx40"
+      ],
+      "standOrch": [
+        "cXOanvv4plU",
+        "E53mX2SwsG4",
+        "ORZqoq1zQAY",
+        "T_UXkOixrXo"
+      ],
+      "standCult": [
+        "X0x8AAtkIYM",
+        "u0fLZxh7jaY",
+        "RWoIalw1M2M",
+        "xqeYKf8tdsU",
+        "kenexJF5sSc",
+        "OKYJ3owDEBA"
+      ],
+      "epic": [
+        "cXOanvv4plU",
+        "xqeYKf8tdsU",
+        "u0fLZxh7jaY",
+        "ORZqoq1zQAY",
+        "kenexJF5sSc",
+        "PGrxHO-B2TY",
+        "E53mX2SwsG4",
+        "X0x8AAtkIYM",
+        "T_UXkOixrXo",
+        "OKYJ3owDEBA",
+        "RWoIalw1M2M",
+        "s4ouQcPngg8",
+        "b-BeCyrpx40"
+      ],
+      "stand": [
+        "cXOanvv4plU",
+        "X0x8AAtkIYM",
+        "T_UXkOixrXo",
+        "RWoIalw1M2M",
+        "E53mX2SwsG4",
+        "u0fLZxh7jaY",
+        "ORZqoq1zQAY",
+        "xqeYKf8tdsU",
+        "kenexJF5sSc",
+        "OKYJ3owDEBA"
+      ],
+      "openers": [
+        "cXOanvv4plU",
+        "xqeYKf8tdsU",
+        "u0fLZxh7jaY",
+        "ORZqoq1zQAY",
+        "kenexJF5sSc",
+        "PGrxHO-B2TY"
+      ],
+      "standOpeners": [
+        "cXOanvv4plU",
+        "X0x8AAtkIYM",
+        "T_UXkOixrXo",
+        "RWoIalw1M2M",
+        "E53mX2SwsG4",
+        "u0fLZxh7jaY"
+      ],
+      "url": "https://www.youtube.com/watch?v=cXOanvv4plU",
+      "standUrl": "https://www.youtube.com/watch?v=cXOanvv4plU"
+    },
+    "FR": {
+      "code": "FR",
+      "cultName": "Marches",
+      "orchLabel": "French Symphonic War Orchestral",
+      "cultLabel": "Foreign Legion & French Military Marches",
+      "label": "France · Legion Marches & War Orchestral",
+      "standLabel": "France · Old Guard & Last Stand",
+      "orch": [
+        "_hFR5MFBLH0",
+        "7okulqWTP2Q",
+        "RUgM24Ps2hM",
+        "ynBkhPH4YTA"
+      ],
+      "cult": [
+        "TwM3oYi5ltQ",
+        "utF_Fn4lokM",
+        "NvDZfHgDQdk",
+        "njw-g09XPmM",
+        "CD-WE9OUhts",
+        "p3BHyOhVXmE",
+        "4meGLb8wV9g",
+        "YKc92JSP2rk"
+      ],
+      "standOrch": [
+        "_hFR5MFBLH0",
+        "7okulqWTP2Q",
+        "RUgM24Ps2hM",
+        "ynBkhPH4YTA"
+      ],
+      "standCult": [
+        "TwM3oYi5ltQ",
+        "4meGLb8wV9g",
+        "utF_Fn4lokM",
+        "CD-WE9OUhts",
+        "njw-g09XPmM",
+        "YKc92JSP2rk"
+      ],
+      "epic": [
+        "TwM3oYi5ltQ",
+        "7okulqWTP2Q",
+        "njw-g09XPmM",
+        "_hFR5MFBLH0",
+        "utF_Fn4lokM",
+        "CD-WE9OUhts",
+        "NvDZfHgDQdk",
+        "RUgM24Ps2hM",
+        "ynBkhPH4YTA",
+        "p3BHyOhVXmE",
+        "4meGLb8wV9g",
+        "YKc92JSP2rk"
+      ],
+      "stand": [
+        "4meGLb8wV9g",
+        "ynBkhPH4YTA",
+        "TwM3oYi5ltQ",
+        "7okulqWTP2Q",
+        "CD-WE9OUhts",
+        "_hFR5MFBLH0",
+        "utF_Fn4lokM",
+        "RUgM24Ps2hM",
+        "njw-g09XPmM",
+        "YKc92JSP2rk"
+      ],
+      "openers": [
+        "TwM3oYi5ltQ",
+        "7okulqWTP2Q",
+        "njw-g09XPmM",
+        "_hFR5MFBLH0",
+        "utF_Fn4lokM",
+        "CD-WE9OUhts"
+      ],
+      "standOpeners": [
+        "4meGLb8wV9g",
+        "ynBkhPH4YTA",
+        "TwM3oYi5ltQ",
+        "7okulqWTP2Q",
+        "CD-WE9OUhts",
+        "_hFR5MFBLH0"
+      ],
+      "url": "https://www.youtube.com/watch?v=TwM3oYi5ltQ",
+      "standUrl": "https://www.youtube.com/watch?v=4meGLb8wV9g"
+    },
+    "DE": {
+      "code": "DE",
+      "cultName": "Industrial",
+      "orchLabel": "German Symphonic War Orchestral",
+      "cultLabel": "Industrial War Metal & Bundeswehr Marches",
+      "label": "Germany · Industrial Metal, Marches & Orchestral",
+      "standLabel": "Germany · Iron Bastion & Last Stand",
+      "orch": [
+        "xeRwBiu4wfQ",
+        "GXFSK0ogeg4",
+        "OVnxU0dXztw",
+        "oPEoLFmsOco"
+      ],
+      "cult": [
+        "jt_d0pSfFZQ",
+        "097dJIMFHsE",
+        "Wq0Oxuj9fIo",
+        "EKp_UOmNxA4",
+        "I7zRtRR28sQ",
+        "2QAXjBQkbvQ",
+        "sURsD_zgOD0",
+        "FpI68CWQc7w"
+      ],
+      "standOrch": [
+        "xeRwBiu4wfQ",
+        "GXFSK0ogeg4",
+        "OVnxU0dXztw",
+        "oPEoLFmsOco"
+      ],
+      "standCult": [
+        "sURsD_zgOD0",
+        "I7zRtRR28sQ",
+        "FpI68CWQc7w",
+        "2QAXjBQkbvQ",
+        "097dJIMFHsE",
+        "EKp_UOmNxA4"
+      ],
+      "epic": [
+        "xeRwBiu4wfQ",
+        "I7zRtRR28sQ",
+        "GXFSK0ogeg4",
+        "jt_d0pSfFZQ",
+        "2QAXjBQkbvQ",
+        "OVnxU0dXztw",
+        "097dJIMFHsE",
+        "Wq0Oxuj9fIo",
+        "EKp_UOmNxA4",
+        "oPEoLFmsOco",
+        "sURsD_zgOD0",
+        "FpI68CWQc7w"
+      ],
+      "stand": [
+        "GXFSK0ogeg4",
+        "sURsD_zgOD0",
+        "OVnxU0dXztw",
+        "FpI68CWQc7w",
+        "xeRwBiu4wfQ",
+        "I7zRtRR28sQ",
+        "2QAXjBQkbvQ",
+        "oPEoLFmsOco",
+        "097dJIMFHsE",
+        "EKp_UOmNxA4"
+      ],
+      "openers": [
+        "xeRwBiu4wfQ",
+        "I7zRtRR28sQ",
+        "GXFSK0ogeg4",
+        "jt_d0pSfFZQ",
+        "2QAXjBQkbvQ",
+        "OVnxU0dXztw"
+      ],
+      "standOpeners": [
+        "GXFSK0ogeg4",
+        "sURsD_zgOD0",
+        "OVnxU0dXztw",
+        "FpI68CWQc7w",
+        "xeRwBiu4wfQ",
+        "I7zRtRR28sQ"
+      ],
+      "url": "https://www.youtube.com/watch?v=xeRwBiu4wfQ",
+      "standUrl": "https://www.youtube.com/watch?v=GXFSK0ogeg4"
+    },
+    "IL": {
+      "code": "IL",
+      "cultName": "Combat",
+      "orchLabel": "Tactical Desert War Orchestral",
+      "cultLabel": "IDF Marches & Combat Metal",
+      "label": "Israel · Tactical Combat & Desert Orchestral",
+      "standLabel": "Israel · Iron Wall & Last Stand",
+      "orch": [
+        "ek7OE8KJDbw",
+        "SmAyJvdOBWU",
+        "mXReqChbOdM",
+        "SvFSMmF67Vk"
+      ],
+      "cult": [
+        "vg_f0Wji_5o",
+        "fWJmVYqKcUA",
+        "OjikFMPW4Lw",
+        "Nd5slBmkXj8",
+        "778J8VIbw9g",
+        "htZHJOsLawI",
+        "b_xejiJjbig",
+        "VjB5cb4z4gI"
+      ],
+      "standOrch": [
+        "ek7OE8KJDbw",
+        "SmAyJvdOBWU",
+        "mXReqChbOdM",
+        "SvFSMmF67Vk"
+      ],
+      "standCult": [
+        "b_xejiJjbig",
+        "htZHJOsLawI",
+        "OjikFMPW4Lw",
+        "VjB5cb4z4gI",
+        "vg_f0Wji_5o",
+        "778J8VIbw9g"
+      ],
+      "epic": [
+        "SmAyJvdOBWU",
+        "vg_f0Wji_5o",
+        "htZHJOsLawI",
+        "ek7OE8KJDbw",
+        "VjB5cb4z4gI",
+        "SvFSMmF67Vk",
+        "fWJmVYqKcUA",
+        "OjikFMPW4Lw",
+        "mXReqChbOdM",
+        "Nd5slBmkXj8",
+        "778J8VIbw9g",
+        "b_xejiJjbig"
+      ],
+      "stand": [
+        "mXReqChbOdM",
+        "b_xejiJjbig",
+        "SmAyJvdOBWU",
+        "OjikFMPW4Lw",
+        "htZHJOsLawI",
+        "ek7OE8KJDbw",
+        "VjB5cb4z4gI",
+        "SvFSMmF67Vk",
+        "vg_f0Wji_5o",
+        "778J8VIbw9g"
+      ],
+      "openers": [
+        "SmAyJvdOBWU",
+        "vg_f0Wji_5o",
+        "htZHJOsLawI",
+        "ek7OE8KJDbw",
+        "VjB5cb4z4gI",
+        "SvFSMmF67Vk"
+      ],
+      "standOpeners": [
+        "mXReqChbOdM",
+        "b_xejiJjbig",
+        "SmAyJvdOBWU",
+        "OjikFMPW4Lw",
+        "htZHJOsLawI",
+        "ek7OE8KJDbw"
+      ],
+      "url": "https://www.youtube.com/watch?v=SmAyJvdOBWU",
+      "standUrl": "https://www.youtube.com/watch?v=mXReqChbOdM"
+    },
+    "UA": {
+      "code": "UA",
+      "cultName": "War Folk",
+      "orchLabel": "Cossack Symphonic Orchestral",
+      "cultLabel": "Ukrainian War Folk-Rock & Marches",
+      "label": "Ukraine · Cossack War Folk & Battle Orchestral",
+      "standLabel": "Ukraine · Unbroken Steppe & Last Stand",
+      "orch": [
+        "e44I1ZyGFOI",
+        "iVMxds1Y66E",
+        "DywebK-j3nI",
+        "9RNd6WYd0nA"
+      ],
+      "cult": [
+        "mBPZCwI54io",
+        "X21QEgL_XJk",
+        "8222ZS058u4",
+        "lyFSNv0M40w",
+        "yIHAGHkm7Co",
+        "bwiGBQRpEjU",
+        "0jp9_m2-WEs",
+        "d6rZD6njd-s"
+      ],
+      "standOrch": [
+        "e44I1ZyGFOI",
+        "iVMxds1Y66E",
+        "DywebK-j3nI",
+        "9RNd6WYd0nA"
+      ],
+      "standCult": [
+        "mBPZCwI54io",
+        "X21QEgL_XJk",
+        "lyFSNv0M40w",
+        "8222ZS058u4",
+        "yIHAGHkm7Co",
+        "0jp9_m2-WEs"
+      ],
+      "epic": [
+        "e44I1ZyGFOI",
+        "mBPZCwI54io",
+        "X21QEgL_XJk",
+        "iVMxds1Y66E",
+        "lyFSNv0M40w",
+        "8222ZS058u4",
+        "DywebK-j3nI",
+        "9RNd6WYd0nA",
+        "yIHAGHkm7Co",
+        "bwiGBQRpEjU",
+        "0jp9_m2-WEs",
+        "d6rZD6njd-s"
+      ],
+      "stand": [
+        "iVMxds1Y66E",
+        "mBPZCwI54io",
+        "DywebK-j3nI",
+        "X21QEgL_XJk",
+        "yIHAGHkm7Co",
+        "e44I1ZyGFOI",
+        "lyFSNv0M40w",
+        "8222ZS058u4",
+        "9RNd6WYd0nA",
+        "0jp9_m2-WEs"
+      ],
+      "openers": [
+        "e44I1ZyGFOI",
+        "mBPZCwI54io",
+        "X21QEgL_XJk",
+        "iVMxds1Y66E",
+        "lyFSNv0M40w",
+        "8222ZS058u4"
+      ],
+      "standOpeners": [
+        "iVMxds1Y66E",
+        "mBPZCwI54io",
+        "DywebK-j3nI",
+        "X21QEgL_XJk",
+        "yIHAGHkm7Co",
+        "e44I1ZyGFOI"
+      ],
+      "url": "https://www.youtube.com/watch?v=e44I1ZyGFOI",
+      "standUrl": "https://www.youtube.com/watch?v=iVMxds1Y66E"
+    },
+    "RU": {
+      "code": "RU",
+      "cultName": "Choir",
+      "orchLabel": "Russian Symphonic War Orchestral",
+      "cultLabel": "Red Army Choir & Russian Marches",
+      "label": "Russia · Red Army Choir & War Orchestral",
+      "standLabel": "Russia · Defenders Last Stand & Choir",
+      "orch": [
+        "46PQWSoQUaM",
+        "u2W1Wi2U9sQ",
+        "gGnv23IRDvM",
+        "IALdmHX8z3A",
+        "Q1ctfWUethQ"
+      ],
+      "cult": [
+        "PmFyBKSAaE0",
+        "qWiqDtWywmI",
+        "dWIRoPrjTY0",
+        "J0FZ2ObAckw",
+        "x2YlbiyiuMc",
+        "STDRdkBpCvY",
+        "Kri7ByE-9Mc",
+        "0bvasFr1dV4",
+        "9Q-OzsOmi00"
+      ],
+      "standOrch": [
+        "46PQWSoQUaM",
+        "u2W1Wi2U9sQ",
+        "gGnv23IRDvM",
+        "IALdmHX8z3A",
+        "Q1ctfWUethQ"
+      ],
+      "standCult": [
+        "PmFyBKSAaE0",
+        "qWiqDtWywmI",
+        "dWIRoPrjTY0",
+        "x2YlbiyiuMc",
+        "J0FZ2ObAckw",
+        "STDRdkBpCvY"
+      ],
+      "epic": [
+        "PmFyBKSAaE0",
+        "46PQWSoQUaM",
+        "qWiqDtWywmI",
+        "u2W1Wi2U9sQ",
+        "J0FZ2ObAckw",
+        "STDRdkBpCvY",
+        "dWIRoPrjTY0",
+        "gGnv23IRDvM",
+        "IALdmHX8z3A",
+        "x2YlbiyiuMc",
+        "Q1ctfWUethQ",
+        "Kri7ByE-9Mc",
+        "0bvasFr1dV4",
+        "9Q-OzsOmi00"
+      ],
+      "stand": [
+        "PmFyBKSAaE0",
+        "qWiqDtWywmI",
+        "gGnv23IRDvM",
+        "dWIRoPrjTY0",
+        "46PQWSoQUaM",
+        "u2W1Wi2U9sQ",
+        "x2YlbiyiuMc",
+        "IALdmHX8z3A",
+        "J0FZ2ObAckw",
+        "Q1ctfWUethQ",
+        "STDRdkBpCvY"
+      ],
+      "openers": [
+        "PmFyBKSAaE0",
+        "46PQWSoQUaM",
+        "qWiqDtWywmI",
+        "u2W1Wi2U9sQ",
+        "J0FZ2ObAckw",
+        "STDRdkBpCvY"
+      ],
+      "standOpeners": [
+        "PmFyBKSAaE0",
+        "qWiqDtWywmI",
+        "gGnv23IRDvM",
+        "dWIRoPrjTY0",
+        "46PQWSoQUaM",
+        "u2W1Wi2U9sQ"
+      ],
+      "url": "https://www.youtube.com/watch?v=PmFyBKSAaE0",
+      "standUrl": "https://www.youtube.com/watch?v=PmFyBKSAaE0"
+    },
+    "CN": {
+      "code": "CN",
+      "cultName": "Guochao",
+      "orchLabel": "Chinese War Drums & Orchestral",
+      "cultLabel": "PLA Marches & Guochao Battle",
+      "label": "China · Steel Torrent, Guochao & War Orchestral",
+      "standLabel": "China · Iron Great Wall & Last Stand",
+      "orch": [
+        "NYgx9tFDbRc",
+        "I07PCF4fbP0",
+        "YdTPwO54mvU",
+        "vyuUcTewmBI",
+        "cZmy5KNMR5w"
+      ],
+      "cult": [
+        "D4kfhy5Kzkk",
+        "r56a5ToDEYI",
+        "1aU4g4pPIuU",
+        "PFj08tKm3-c",
+        "8J74hu06c0g",
+        "3Jdz91ZHAqE",
+        "vczHkBVlvBY",
+        "CSTRfIoJNoQ",
+        "uREgZUEVtOY"
+      ],
+      "standOrch": [
+        "NYgx9tFDbRc",
+        "I07PCF4fbP0",
+        "YdTPwO54mvU",
+        "vyuUcTewmBI",
+        "cZmy5KNMR5w"
+      ],
+      "standCult": [
+        "PFj08tKm3-c",
+        "D4kfhy5Kzkk",
+        "r56a5ToDEYI",
+        "1aU4g4pPIuU",
+        "CSTRfIoJNoQ",
+        "uREgZUEVtOY"
+      ],
+      "epic": [
+        "D4kfhy5Kzkk",
+        "NYgx9tFDbRc",
+        "r56a5ToDEYI",
+        "I07PCF4fbP0",
+        "vczHkBVlvBY",
+        "PFj08tKm3-c",
+        "1aU4g4pPIuU",
+        "YdTPwO54mvU",
+        "vyuUcTewmBI",
+        "8J74hu06c0g",
+        "cZmy5KNMR5w",
+        "3Jdz91ZHAqE",
+        "CSTRfIoJNoQ",
+        "uREgZUEVtOY"
+      ],
+      "stand": [
+        "PFj08tKm3-c",
+        "I07PCF4fbP0",
+        "YdTPwO54mvU",
+        "D4kfhy5Kzkk",
+        "cZmy5KNMR5w",
+        "NYgx9tFDbRc",
+        "r56a5ToDEYI",
+        "1aU4g4pPIuU",
+        "vyuUcTewmBI",
+        "CSTRfIoJNoQ",
+        "uREgZUEVtOY"
+      ],
+      "openers": [
+        "D4kfhy5Kzkk",
+        "NYgx9tFDbRc",
+        "r56a5ToDEYI",
+        "I07PCF4fbP0",
+        "vczHkBVlvBY",
+        "PFj08tKm3-c"
+      ],
+      "standOpeners": [
+        "PFj08tKm3-c",
+        "I07PCF4fbP0",
+        "YdTPwO54mvU",
+        "D4kfhy5Kzkk",
+        "cZmy5KNMR5w",
+        "NYgx9tFDbRc"
+      ],
+      "url": "https://www.youtube.com/watch?v=D4kfhy5Kzkk",
+      "standUrl": "https://www.youtube.com/watch?v=PFj08tKm3-c"
+    },
+    "KP": {
+      "code": "KP",
+      "cultName": "March",
+      "orchLabel": "KPA Brass & Symphonic Marches",
+      "cultLabel": "DPRK Military Choir & Marches",
+      "label": "North Korea · KPA Choir & Brass Marches",
+      "standLabel": "North Korea · Fortress Alert & Last Stand",
+      "orch": [
+        "lJAv3iRCV-Q",
+        "lo9LKC0fin8",
+        "y4n_yEk4OdY",
+        "-W8aN2T3AH4"
+      ],
+      "cult": [
+        "iwbvWDoF1d4",
+        "7nY6XC4pE2w",
+        "3kLgobhqJ10",
+        "rA1LFD6xfi4",
+        "Cr30YAnwCnI",
+        "bmuitaNhxKU",
+        "GCOwpnQq4rg",
+        "NrJ4smYHpac"
+      ],
+      "standOrch": [
+        "lJAv3iRCV-Q",
+        "lo9LKC0fin8",
+        "y4n_yEk4OdY",
+        "-W8aN2T3AH4"
+      ],
+      "standCult": [
+        "bmuitaNhxKU",
+        "3kLgobhqJ10",
+        "iwbvWDoF1d4",
+        "rA1LFD6xfi4",
+        "GCOwpnQq4rg",
+        "7nY6XC4pE2w"
+      ],
+      "epic": [
+        "iwbvWDoF1d4",
+        "lJAv3iRCV-Q",
+        "7nY6XC4pE2w",
+        "y4n_yEk4OdY",
+        "rA1LFD6xfi4",
+        "3kLgobhqJ10",
+        "lo9LKC0fin8",
+        "-W8aN2T3AH4",
+        "Cr30YAnwCnI",
+        "bmuitaNhxKU",
+        "GCOwpnQq4rg",
+        "NrJ4smYHpac"
+      ],
+      "stand": [
+        "bmuitaNhxKU",
+        "3kLgobhqJ10",
+        "-W8aN2T3AH4",
+        "GCOwpnQq4rg",
+        "iwbvWDoF1d4",
+        "lJAv3iRCV-Q",
+        "lo9LKC0fin8",
+        "y4n_yEk4OdY",
+        "rA1LFD6xfi4",
+        "7nY6XC4pE2w"
+      ],
+      "openers": [
+        "iwbvWDoF1d4",
+        "lJAv3iRCV-Q",
+        "7nY6XC4pE2w",
+        "y4n_yEk4OdY",
+        "rA1LFD6xfi4",
+        "3kLgobhqJ10"
+      ],
+      "standOpeners": [
+        "bmuitaNhxKU",
+        "3kLgobhqJ10",
+        "-W8aN2T3AH4",
+        "GCOwpnQq4rg",
+        "iwbvWDoF1d4",
+        "lJAv3iRCV-Q"
+      ],
+      "url": "https://www.youtube.com/watch?v=iwbvWDoF1d4",
+      "standUrl": "https://www.youtube.com/watch?v=bmuitaNhxKU"
+    },
+    "IN": {
+      "code": "IN",
+      "cultName": "War Drums",
+      "orchLabel": "Indian Epic War Orchestral",
+      "cultLabel": "Indian Army Marches & War Drums",
+      "label": "India · War Drums, Regimental Marches & Orchestral",
+      "standLabel": "India · Last Stand & Battle Drums",
+      "orch": [
+        "h_tq6w0OHPw",
+        "QWxdo60tkP8",
+        "CgnlEP4XeaA",
+        "WzvCB5YwZ3A"
+      ],
+      "cult": [
+        "ecMGhaq-7Hs",
+        "reAw3lkuznc",
+        "OmoUL7xtunY",
+        "gQrFbXX-o0E",
+        "SV3C3cJYHAI",
+        "ebxuMyBKPus",
+        "ACyOOC8QqBs",
+        "hxST9J6A33I",
+        "SVb5cN8OMg8"
+      ],
+      "standOrch": [
+        "h_tq6w0OHPw",
+        "QWxdo60tkP8",
+        "CgnlEP4XeaA",
+        "WzvCB5YwZ3A"
+      ],
+      "standCult": [
+        "reAw3lkuznc",
+        "OmoUL7xtunY",
+        "SV3C3cJYHAI",
+        "ecMGhaq-7Hs",
+        "SVb5cN8OMg8",
+        "hxST9J6A33I"
+      ],
+      "epic": [
+        "reAw3lkuznc",
+        "h_tq6w0OHPw",
+        "OmoUL7xtunY",
+        "QWxdo60tkP8",
+        "ecMGhaq-7Hs",
+        "SV3C3cJYHAI",
+        "CgnlEP4XeaA",
+        "gQrFbXX-o0E",
+        "WzvCB5YwZ3A",
+        "ebxuMyBKPus",
+        "ACyOOC8QqBs",
+        "hxST9J6A33I",
+        "SVb5cN8OMg8"
+      ],
+      "stand": [
+        "OmoUL7xtunY",
+        "CgnlEP4XeaA",
+        "reAw3lkuznc",
+        "WzvCB5YwZ3A",
+        "SVb5cN8OMg8",
+        "h_tq6w0OHPw",
+        "QWxdo60tkP8",
+        "SV3C3cJYHAI",
+        "ecMGhaq-7Hs",
+        "hxST9J6A33I"
+      ],
+      "openers": [
+        "reAw3lkuznc",
+        "h_tq6w0OHPw",
+        "OmoUL7xtunY",
+        "QWxdo60tkP8",
+        "ecMGhaq-7Hs",
+        "SV3C3cJYHAI"
+      ],
+      "standOpeners": [
+        "OmoUL7xtunY",
+        "CgnlEP4XeaA",
+        "reAw3lkuznc",
+        "WzvCB5YwZ3A",
+        "SVb5cN8OMg8",
+        "h_tq6w0OHPw"
+      ],
+      "url": "https://www.youtube.com/watch?v=reAw3lkuznc",
+      "standUrl": "https://www.youtube.com/watch?v=OmoUL7xtunY"
+    },
+    "JP": {
+      "code": "JP",
+      "cultName": "Taiko",
+      "orchLabel": "Japanese Samurai War Orchestral",
+      "cultLabel": "Taiko War Drums, Shamisen & JSDF Marches",
+      "label": "Japan · Taiko War Drums & Samurai Orchestral",
+      "standLabel": "Japan · Honor Last Stand & Taiko",
+      "orch": [
+        "BlFqXN-vaiA",
+        "80Arkb3G9fs",
+        "-K1MG7R-Swo",
+        "qbIUYYOAq0o",
+        "rUoKNpZc8dY"
+      ],
+      "cult": [
+        "C7HL5wYqAbU",
+        "iX-11teX4Wo",
+        "eCrDA3yTwKg",
+        "zcL6gM--hRQ",
+        "MgN_xIHqLUA",
+        "B3xgjrFY2K8",
+        "-Pd59xESnPw",
+        "kjxQ8ksdXKg",
+        "CzfI3rkWeww"
+      ],
+      "standOrch": [
+        "BlFqXN-vaiA",
+        "80Arkb3G9fs",
+        "-K1MG7R-Swo",
+        "qbIUYYOAq0o",
+        "rUoKNpZc8dY"
+      ],
+      "standCult": [
+        "zcL6gM--hRQ",
+        "iX-11teX4Wo",
+        "C7HL5wYqAbU",
+        "B3xgjrFY2K8",
+        "eCrDA3yTwKg",
+        "CzfI3rkWeww"
+      ],
+      "epic": [
+        "iX-11teX4Wo",
+        "BlFqXN-vaiA",
+        "C7HL5wYqAbU",
+        "80Arkb3G9fs",
+        "MgN_xIHqLUA",
+        "-Pd59xESnPw",
+        "eCrDA3yTwKg",
+        "-K1MG7R-Swo",
+        "zcL6gM--hRQ",
+        "qbIUYYOAq0o",
+        "rUoKNpZc8dY",
+        "B3xgjrFY2K8",
+        "kjxQ8ksdXKg",
+        "CzfI3rkWeww"
+      ],
+      "stand": [
+        "zcL6gM--hRQ",
+        "-K1MG7R-Swo",
+        "rUoKNpZc8dY",
+        "C7HL5wYqAbU",
+        "qbIUYYOAq0o",
+        "BlFqXN-vaiA",
+        "iX-11teX4Wo",
+        "80Arkb3G9fs",
+        "B3xgjrFY2K8",
+        "eCrDA3yTwKg",
+        "CzfI3rkWeww"
+      ],
+      "openers": [
+        "iX-11teX4Wo",
+        "BlFqXN-vaiA",
+        "C7HL5wYqAbU",
+        "80Arkb3G9fs",
+        "MgN_xIHqLUA",
+        "-Pd59xESnPw"
+      ],
+      "standOpeners": [
+        "zcL6gM--hRQ",
+        "-K1MG7R-Swo",
+        "rUoKNpZc8dY",
+        "C7HL5wYqAbU",
+        "qbIUYYOAq0o",
+        "BlFqXN-vaiA"
+      ],
+      "url": "https://www.youtube.com/watch?v=iX-11teX4Wo",
+      "standUrl": "https://www.youtube.com/watch?v=zcL6gM--hRQ"
+    },
+    "KR": {
+      "code": "KR",
+      "cultName": "Gugak",
+      "orchLabel": "Korean Joseon War Orchestral",
+      "cultLabel": "ROK Marches & Gugak War Drums",
+      "label": "South Korea · Gugak War Drums & ROK Orchestral",
+      "standLabel": "South Korea · Red Waves & Last Stand",
+      "orch": [
+        "lwSvd1-21_0",
+        "rJDQV4lx13U",
+        "RjMTx4ufbkc",
+        "cev3ygw3dOQ"
+      ],
+      "cult": [
+        "acIc8QY0QNI",
+        "fLUHGMRxeuM",
+        "xfqt4ebdmMs",
+        "TvewqIxuxPE",
+        "aOEUbfxhpgs",
+        "c34xz8t9aug",
+        "DsgLILEsqxo",
+        "0C11dnFJyqA",
+        "2U27pwd-9CI"
+      ],
+      "standOrch": [
+        "lwSvd1-21_0",
+        "rJDQV4lx13U",
+        "RjMTx4ufbkc",
+        "cev3ygw3dOQ"
+      ],
+      "standCult": [
+        "c34xz8t9aug",
+        "DsgLILEsqxo",
+        "2U27pwd-9CI",
+        "acIc8QY0QNI",
+        "aOEUbfxhpgs",
+        "TvewqIxuxPE"
+      ],
+      "epic": [
+        "lwSvd1-21_0",
+        "c34xz8t9aug",
+        "acIc8QY0QNI",
+        "rJDQV4lx13U",
+        "DsgLILEsqxo",
+        "TvewqIxuxPE",
+        "fLUHGMRxeuM",
+        "xfqt4ebdmMs",
+        "RjMTx4ufbkc",
+        "cev3ygw3dOQ",
+        "aOEUbfxhpgs",
+        "0C11dnFJyqA",
+        "2U27pwd-9CI"
+      ],
+      "stand": [
+        "cev3ygw3dOQ",
+        "RjMTx4ufbkc",
+        "2U27pwd-9CI",
+        "c34xz8t9aug",
+        "DsgLILEsqxo",
+        "lwSvd1-21_0",
+        "rJDQV4lx13U",
+        "acIc8QY0QNI",
+        "aOEUbfxhpgs",
+        "TvewqIxuxPE"
+      ],
+      "openers": [
+        "lwSvd1-21_0",
+        "c34xz8t9aug",
+        "acIc8QY0QNI",
+        "rJDQV4lx13U",
+        "DsgLILEsqxo",
+        "TvewqIxuxPE"
+      ],
+      "standOpeners": [
+        "cev3ygw3dOQ",
+        "RjMTx4ufbkc",
+        "2U27pwd-9CI",
+        "c34xz8t9aug",
+        "DsgLILEsqxo",
+        "lwSvd1-21_0"
+      ],
+      "url": "https://www.youtube.com/watch?v=lwSvd1-21_0",
+      "standUrl": "https://www.youtube.com/watch?v=cev3ygw3dOQ"
+    },
+    "TR": {
+      "code": "TR",
+      "cultName": "Mehter",
+      "orchLabel": "Anatolian & Turkic War Orchestral",
+      "cultLabel": "Ottoman Mehter & Turkic War Songs",
+      "label": "Turkey · Mehter War Marches & Anatolian Orchestral",
+      "standLabel": "Turkey · Plevne Defense & Heroic Stand",
+      "orch": [
+        "EJLV6zJEdrM",
+        "QZKwxwyUVbk",
+        "LFCVu2wqZXY",
+        "8TXjhcsojS4",
+        "8z5NGX3eTNE"
+      ],
+      "cult": [
+        "KntS9OKrJXs",
+        "xE9OrXgpK30",
+        "QUvrr8DdumU",
+        "HflBZydkMr8",
+        "_SavJIK4Yvw",
+        "agZbf4_SUes",
+        "61eBFvUgIQY",
+        "z6a-roxRoDc",
+        "Ce0NAKQbQ24"
+      ],
+      "standOrch": [
+        "EJLV6zJEdrM",
+        "QZKwxwyUVbk",
+        "LFCVu2wqZXY",
+        "8TXjhcsojS4",
+        "8z5NGX3eTNE"
+      ],
+      "standCult": [
+        "xE9OrXgpK30",
+        "QUvrr8DdumU",
+        "61eBFvUgIQY",
+        "_SavJIK4Yvw",
+        "HflBZydkMr8",
+        "z6a-roxRoDc"
+      ],
+      "epic": [
+        "KntS9OKrJXs",
+        "EJLV6zJEdrM",
+        "QUvrr8DdumU",
+        "QZKwxwyUVbk",
+        "xE9OrXgpK30",
+        "z6a-roxRoDc",
+        "LFCVu2wqZXY",
+        "HflBZydkMr8",
+        "8TXjhcsojS4",
+        "_SavJIK4Yvw",
+        "8z5NGX3eTNE",
+        "agZbf4_SUes",
+        "61eBFvUgIQY",
+        "Ce0NAKQbQ24"
+      ],
+      "stand": [
+        "xE9OrXgpK30",
+        "LFCVu2wqZXY",
+        "8TXjhcsojS4",
+        "61eBFvUgIQY",
+        "_SavJIK4Yvw",
+        "EJLV6zJEdrM",
+        "QUvrr8DdumU",
+        "QZKwxwyUVbk",
+        "HflBZydkMr8",
+        "8z5NGX3eTNE",
+        "z6a-roxRoDc"
+      ],
+      "openers": [
+        "KntS9OKrJXs",
+        "EJLV6zJEdrM",
+        "QUvrr8DdumU",
+        "QZKwxwyUVbk",
+        "xE9OrXgpK30",
+        "z6a-roxRoDc"
+      ],
+      "standOpeners": [
+        "xE9OrXgpK30",
+        "LFCVu2wqZXY",
+        "8TXjhcsojS4",
+        "61eBFvUgIQY",
+        "_SavJIK4Yvw",
+        "EJLV6zJEdrM"
+      ],
+      "url": "https://www.youtube.com/watch?v=KntS9OKrJXs",
+      "standUrl": "https://www.youtube.com/watch?v=xE9OrXgpK30"
+    },
+    "SA": {
+      "code": "SA",
+      "cultName": "Ardah",
+      "orchLabel": "Arabian Kingdom War Orchestral",
+      "cultLabel": "Saudi Ardah Drums & Military Shilat",
+      "label": "Saudi Arabia · Ardah War Drums & Desert Orchestral",
+      "standLabel": "Saudi Arabia · Sovereign Stand & Ardah",
+      "orch": [
+        "tv2oL7kLWLk",
+        "uugCITNjF-4",
+        "sLGTuCi_lhw",
+        "k0aShOhrypU"
+      ],
+      "cult": [
+        "hr9Y_XYeb2w",
+        "i4g8n-ah2lQ",
+        "97kYz9X2inI",
+        "79yDEWxI__c",
+        "jDvk6pQJXTU",
+        "TWOs3OXWvVE",
+        "euufEaKfjW0",
+        "T0r2GIO17PU"
+      ],
+      "standOrch": [
+        "tv2oL7kLWLk",
+        "uugCITNjF-4",
+        "sLGTuCi_lhw",
+        "k0aShOhrypU"
+      ],
+      "standCult": [
+        "euufEaKfjW0",
+        "jDvk6pQJXTU",
+        "hr9Y_XYeb2w",
+        "i4g8n-ah2lQ",
+        "T0r2GIO17PU",
+        "97kYz9X2inI"
+      ],
+      "epic": [
+        "hr9Y_XYeb2w",
+        "uugCITNjF-4",
+        "euufEaKfjW0",
+        "tv2oL7kLWLk",
+        "i4g8n-ah2lQ",
+        "k0aShOhrypU",
+        "97kYz9X2inI",
+        "sLGTuCi_lhw",
+        "79yDEWxI__c",
+        "jDvk6pQJXTU",
+        "TWOs3OXWvVE",
+        "T0r2GIO17PU"
+      ],
+      "stand": [
+        "k0aShOhrypU",
+        "euufEaKfjW0",
+        "uugCITNjF-4",
+        "jDvk6pQJXTU",
+        "hr9Y_XYeb2w",
+        "tv2oL7kLWLk",
+        "sLGTuCi_lhw",
+        "i4g8n-ah2lQ",
+        "T0r2GIO17PU",
+        "97kYz9X2inI"
+      ],
+      "openers": [
+        "hr9Y_XYeb2w",
+        "uugCITNjF-4",
+        "euufEaKfjW0",
+        "tv2oL7kLWLk",
+        "i4g8n-ah2lQ",
+        "k0aShOhrypU"
+      ],
+      "standOpeners": [
+        "k0aShOhrypU",
+        "euufEaKfjW0",
+        "uugCITNjF-4",
+        "jDvk6pQJXTU",
+        "hr9Y_XYeb2w",
+        "tv2oL7kLWLk"
+      ],
+      "url": "https://www.youtube.com/watch?v=hr9Y_XYeb2w",
+      "standUrl": "https://www.youtube.com/watch?v=k0aShOhrypU"
+    },
+    "PK": {
+      "code": "PK",
+      "cultName": "Naghmay",
+      "orchLabel": "Pakistani Martial War Orchestral",
+      "cultLabel": "ISPR War Songs & Attan Battle Drums",
+      "label": "Pakistan · Milli Naghmay & War Orchestral",
+      "standLabel": "Pakistan · Defenders Stand & Martial Songs",
+      "orch": [
+        "fIwthYJ9-Sw",
+        "RciIjnpGUnU",
+        "oggmC-Blhog",
+        "89icB5sj358"
+      ],
+      "cult": [
+        "eHcO0N1USr8",
+        "r5NakehI994",
+        "z7U8C0_MYUY",
+        "FCJr2zA50B0",
+        "vpl1FyToXck",
+        "EZVPRe5jRs4",
+        "CbdSwMzCtq0",
+        "HmAS4SU3Mek",
+        "jxDfcoGo9io"
+      ],
+      "standOrch": [
+        "fIwthYJ9-Sw",
+        "RciIjnpGUnU",
+        "oggmC-Blhog",
+        "89icB5sj358"
+      ],
+      "standCult": [
+        "EZVPRe5jRs4",
+        "FCJr2zA50B0",
+        "vpl1FyToXck",
+        "eHcO0N1USr8",
+        "z7U8C0_MYUY",
+        "r5NakehI994"
+      ],
+      "epic": [
+        "eHcO0N1USr8",
+        "r5NakehI994",
+        "fIwthYJ9-Sw",
+        "z7U8C0_MYUY",
+        "HmAS4SU3Mek",
+        "89icB5sj358",
+        "RciIjnpGUnU",
+        "oggmC-Blhog",
+        "FCJr2zA50B0",
+        "vpl1FyToXck",
+        "EZVPRe5jRs4",
+        "CbdSwMzCtq0",
+        "jxDfcoGo9io"
+      ],
+      "stand": [
+        "EZVPRe5jRs4",
+        "FCJr2zA50B0",
+        "89icB5sj358",
+        "vpl1FyToXck",
+        "eHcO0N1USr8",
+        "fIwthYJ9-Sw",
+        "RciIjnpGUnU",
+        "oggmC-Blhog",
+        "z7U8C0_MYUY",
+        "r5NakehI994"
+      ],
+      "openers": [
+        "eHcO0N1USr8",
+        "r5NakehI994",
+        "fIwthYJ9-Sw",
+        "z7U8C0_MYUY",
+        "HmAS4SU3Mek",
+        "89icB5sj358"
+      ],
+      "standOpeners": [
+        "EZVPRe5jRs4",
+        "FCJr2zA50B0",
+        "89icB5sj358",
+        "vpl1FyToXck",
+        "eHcO0N1USr8",
+        "fIwthYJ9-Sw"
+      ],
+      "url": "https://www.youtube.com/watch?v=eHcO0N1USr8",
+      "standUrl": "https://www.youtube.com/watch?v=EZVPRe5jRs4"
+    },
+    "AE": {
+      "code": "AE",
+      "cultName": "Ayyala",
+      "orchLabel": "Gulf High-Tech War Orchestral",
+      "cultLabel": "Emirati Al-Ayyala Drums & Martial Chants",
+      "label": "UAE · Al-Ayyala Drums & High-Tech Orchestral",
+      "standLabel": "UAE · Fortress Gulf & Last Stand",
+      "orch": [
+        "XAEDIbJfSDQ",
+        "3tmFJyaDcIA",
+        "ma7owIVc2Ms",
+        "0NhCmPHyoOo"
+      ],
+      "cult": [
+        "KO8fl8HaFlE",
+        "jUo31AfzW9E",
+        "A-c05UfDsKI",
+        "ivQG2zaiHZ8",
+        "MyVr8e4000M",
+        "sqR9U-pgAsE",
+        "sXVyqrlEpkM",
+        "e3NkENGwkjY"
+      ],
+      "standOrch": [
+        "XAEDIbJfSDQ",
+        "3tmFJyaDcIA",
+        "ma7owIVc2Ms",
+        "0NhCmPHyoOo"
+      ],
+      "standCult": [
+        "KO8fl8HaFlE",
+        "e3NkENGwkjY",
+        "jUo31AfzW9E",
+        "A-c05UfDsKI",
+        "sqR9U-pgAsE",
+        "sXVyqrlEpkM"
+      ],
+      "epic": [
+        "XAEDIbJfSDQ",
+        "KO8fl8HaFlE",
+        "3tmFJyaDcIA",
+        "jUo31AfzW9E",
+        "ma7owIVc2Ms",
+        "sXVyqrlEpkM",
+        "A-c05UfDsKI",
+        "ivQG2zaiHZ8",
+        "0NhCmPHyoOo",
+        "MyVr8e4000M",
+        "sqR9U-pgAsE",
+        "e3NkENGwkjY"
+      ],
+      "stand": [
+        "3tmFJyaDcIA",
+        "KO8fl8HaFlE",
+        "0NhCmPHyoOo",
+        "e3NkENGwkjY",
+        "XAEDIbJfSDQ",
+        "jUo31AfzW9E",
+        "ma7owIVc2Ms",
+        "A-c05UfDsKI",
+        "sqR9U-pgAsE",
+        "sXVyqrlEpkM"
+      ],
+      "openers": [
+        "XAEDIbJfSDQ",
+        "KO8fl8HaFlE",
+        "3tmFJyaDcIA",
+        "jUo31AfzW9E",
+        "ma7owIVc2Ms",
+        "sXVyqrlEpkM"
+      ],
+      "standOpeners": [
+        "3tmFJyaDcIA",
+        "KO8fl8HaFlE",
+        "0NhCmPHyoOo",
+        "e3NkENGwkjY",
+        "XAEDIbJfSDQ",
+        "jUo31AfzW9E"
+      ],
+      "url": "https://www.youtube.com/watch?v=XAEDIbJfSDQ",
+      "standUrl": "https://www.youtube.com/watch?v=3tmFJyaDcIA"
+    },
+    "EG": {
+      "code": "EG",
+      "cultName": "Martial",
+      "orchLabel": "Egyptian Pharaonic & War Orchestral",
+      "cultLabel": "Egyptian War Songs, Marches & Saidi Drums",
+      "label": "Egypt · Crossing War Songs & Egyptian Orchestral",
+      "standLabel": "Egypt · Canal Line & Heroic Stand",
+      "orch": [
+        "xQH1dSdTdAU",
+        "4CkAl_WqGpE",
+        "cX1QnmupqFY",
+        "sr2wCCUNBEY"
+      ],
+      "cult": [
+        "WC1A7YbjSRw",
+        "czUzZTGNM34",
+        "3FI3sVRZAt8",
+        "fih2vjM7Uh0",
+        "6Le0oE7fSUo",
+        "cTa7Gp-sXZI",
+        "aZwr7-j4QX4",
+        "f2V8LnemUk0"
+      ],
+      "standOrch": [
+        "xQH1dSdTdAU",
+        "4CkAl_WqGpE",
+        "cX1QnmupqFY",
+        "sr2wCCUNBEY"
+      ],
+      "standCult": [
+        "WC1A7YbjSRw",
+        "3FI3sVRZAt8",
+        "aZwr7-j4QX4",
+        "czUzZTGNM34",
+        "cTa7Gp-sXZI",
+        "6Le0oE7fSUo"
+      ],
+      "epic": [
+        "xQH1dSdTdAU",
+        "WC1A7YbjSRw",
+        "4CkAl_WqGpE",
+        "3FI3sVRZAt8",
+        "czUzZTGNM34",
+        "sr2wCCUNBEY",
+        "cX1QnmupqFY",
+        "fih2vjM7Uh0",
+        "6Le0oE7fSUo",
+        "cTa7Gp-sXZI",
+        "aZwr7-j4QX4",
+        "f2V8LnemUk0"
+      ],
+      "stand": [
+        "xQH1dSdTdAU",
+        "WC1A7YbjSRw",
+        "cX1QnmupqFY",
+        "3FI3sVRZAt8",
+        "aZwr7-j4QX4",
+        "4CkAl_WqGpE",
+        "czUzZTGNM34",
+        "sr2wCCUNBEY",
+        "cTa7Gp-sXZI",
+        "6Le0oE7fSUo"
+      ],
+      "openers": [
+        "xQH1dSdTdAU",
+        "WC1A7YbjSRw",
+        "4CkAl_WqGpE",
+        "3FI3sVRZAt8",
+        "czUzZTGNM34",
+        "sr2wCCUNBEY"
+      ],
+      "standOpeners": [
+        "xQH1dSdTdAU",
+        "WC1A7YbjSRw",
+        "cX1QnmupqFY",
+        "3FI3sVRZAt8",
+        "aZwr7-j4QX4",
+        "4CkAl_WqGpE"
+      ],
+      "url": "https://www.youtube.com/watch?v=xQH1dSdTdAU",
+      "standUrl": "https://www.youtube.com/watch?v=xQH1dSdTdAU"
+    }
+  },
+  "builtinTracks": [
+    {
+      "id": "menu-02",
+      "pool": "menu",
+      "assetPath": "/Game/Audio/Music/menu-02",
+      "title": "The Fall of Arcana",
+      "author": "Matthew Pablo",
+      "durationSec": 147.4,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "menu-04",
+      "pool": "menu",
+      "assetPath": "/Game/Audio/Music/menu-04",
+      "title": "Epic Orchestral Fantasy Theme",
+      "author": "Markus Lindner (linxiaoma)",
+      "durationSec": 101.4,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "calm-01",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/calm-01",
+      "title": "Conflict",
+      "author": "Alexandr Zhelanov",
+      "durationSec": 220.7,
+      "loudnessLufs": -20
+    },
+    {
+      "id": "calm-02",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/calm-02",
+      "title": "Enemy Spotted",
+      "author": "Alexandr Zhelanov",
+      "durationSec": 168,
+      "loudnessLufs": -20
+    },
+    {
+      "id": "calm-03",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/calm-03",
+      "title": "Tabuk",
+      "author": "Kevin MacLeod",
+      "durationSec": 156.5,
+      "loudnessLufs": -20
+    },
+    {
+      "id": "calm-05",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/calm-05",
+      "title": "Impending Boom",
+      "author": "Kevin MacLeod",
+      "durationSec": 153.9,
+      "loudnessLufs": -20
+    },
+    {
+      "id": "combat-01",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-01",
+      "title": "Dream Raid",
+      "author": "Matthew Pablo",
+      "durationSec": 235.4,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "combat-02",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-02",
+      "title": "Tactical Pursuit",
+      "author": "Matthew Pablo",
+      "durationSec": 127.4,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "combat-05",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-05",
+      "title": "Howitzer",
+      "author": "joeBaxterWebb",
+      "durationSec": 144.1,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "combat-06",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-06",
+      "title": "Act of War",
+      "author": "Alexandr Zhelanov",
+      "durationSec": 96.1,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "combat-09",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-09",
+      "title": "Black Vortex",
+      "author": "Kevin MacLeod",
+      "durationSec": 166.9,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "combat-11",
+      "pool": "combat",
+      "assetPath": "/Game/Audio/Music/combat-11",
+      "title": "Curse of the Scarab",
+      "author": "Kevin MacLeod",
+      "durationSec": 325.5,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "victory-01",
+      "pool": "victory",
+      "assetPath": "/Game/Audio/Music/victory-01",
+      "title": "Egmont Overture Finale",
+      "author": "Kevin MacLeod",
+      "durationSec": 100.3,
+      "loudnessLufs": -18
+    },
+    {
+      "id": "defeat-02",
+      "pool": "defeat",
+      "assetPath": "/Game/Audio/Music/defeat-02",
+      "title": "Death of Kings",
+      "author": "Kevin MacLeod",
+      "durationSec": 143.7,
+      "loudnessLufs": -18
+    }
+  ]
+}

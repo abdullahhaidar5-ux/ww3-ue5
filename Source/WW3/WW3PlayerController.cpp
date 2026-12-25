@@ -1,10 +1,14 @@
 #include "WW3PlayerController.h"
 #include "WW3.h"
 #include "WW3GameMode.h"
+#include "WW3GameInstance.h"
 #include "WW3Entity.h"
 #include "WW3FX.h"
 #include "WW3HUD.h"
 #include "WW3CommonMenuWidget.h"
+#include "WW3ProjectileActor.h"
+#include "Camera/CameraComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "WW3AISubsystem.h"
 #include "WW3AudioSubsystem.h"
 #include "Engine/World.h"
@@ -62,6 +66,8 @@ void AWW3PlayerController::BeginPlay()
 
     if (AWW3CameraPawn* Cam = GetCamPawn())
     {
+        MinArmLength = 420.f;
+        MaxArmLength = 18000.f;
         DesiredArmLength = 5200.f;
         if (Cam->Arm) Cam->Arm->TargetArmLength = DesiredArmLength;
         SetViewTarget(Cam);
@@ -125,9 +131,9 @@ void AWW3PlayerController::InitEnhancedInputMappings()
         MakeKeyAction(IA_Stop,          TEXT("IA_WW3_Stop"),          EKeys::X);
         MakeKeyAction(IA_DigIn,         TEXT("IA_WW3_DigIn"),         EKeys::I);
         MakeKeyAction(IA_LeaderAbility, TEXT("IA_WW3_LeaderAbility"), EKeys::E);
-        MakeKeyAction(IA_GeneralPower,  TEXT("IA_WW3_GeneralPower"),  EKeys::G);
+        MakeKeyAction(IA_GeneralPower,  TEXT("IA_WW3_GeneralPower"),  EKeys::B);
         MakeKeyAction(IA_SupplyOverlay, TEXT("IA_WW3_SupplyOverlay"), EKeys::L);
-        MakeKeyAction(IA_Superweapon,   TEXT("IA_WW3_Superweapon"),   EKeys::U);
+        MakeKeyAction(IA_Superweapon,   TEXT("IA_WW3_Superweapon"),   EKeys::F6);
         MakeKeyAction(IA_PauseMenu,     TEXT("IA_WW3_PauseMenu"),     EKeys::Escape);
     }
 
@@ -162,14 +168,48 @@ void AWW3PlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Released, this, &AWW3PlayerController::OnMiddleReleased);
     InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AWW3PlayerController::JumpToLastAlert);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AWW3PlayerController::RetreatSelectedUnits);
-    InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AWW3PlayerController::OnSlot1);
-    InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AWW3PlayerController::OnSlot2);
-    InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AWW3PlayerController::OnSlot3);
-    InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AWW3PlayerController::OnSlot4);
-    InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &AWW3PlayerController::OnSlot5);
-    InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AWW3PlayerController::OnSlot6);
-    InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &AWW3PlayerController::OnSlot7);
-    InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &AWW3PlayerController::OnSlot8);
+    InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AWW3PlayerController::OrderSelectedPopSmoke);
+    InputComponent->BindKey(EKeys::T, IE_Pressed, this, &AWW3PlayerController::SelectAllSameTypeOnScreen);
+    InputComponent->BindKey(EKeys::V, IE_Pressed, this, &AWW3PlayerController::SellSelectedBuilding);
+    InputComponent->BindKey(EKeys::O, IE_Pressed, this, &AWW3PlayerController::ToggleRepairSelectedBuilding);
+    InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &AWW3PlayerController::CancelLastQueueOnSelected);
+    InputComponent->BindKey(EKeys::Delete, IE_Pressed, this, &AWW3PlayerController::CancelLastQueueOnSelected);
+    InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AWW3PlayerController::BeginGuardAreaTargeting);
+    InputComponent->BindKey(EKeys::C, IE_Pressed, this, &AWW3PlayerController::BeginAirborneTargeting);
+    InputComponent->BindKey(EKeys::Y, IE_Pressed, this, &AWW3PlayerController::BeginAreaRepairTargeting);
+    InputComponent->BindKey(EKeys::N, IE_Pressed, this, &AWW3PlayerController::BeginBunkerBusterTargeting);
+    InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AWW3PlayerController::BeginNationPowerTargeting);
+    InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &AWW3PlayerController::ToggleGeneralsView);
+    InputComponent->BindKey(EKeys::Tilde, IE_Pressed, this, &AWW3PlayerController::CycleVisionMode);
+    InputComponent->BindKey(EKeys::F8, IE_Pressed, this, &AWW3PlayerController::TogglePhotoMode);
+    InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AWW3PlayerController::ToggleDoctrinePanel);
+    InputComponent->BindKey(EKeys::U, IE_Pressed, this, &AWW3PlayerController::ToggleAutoBuildPanel);
+    InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &AWW3PlayerController::SwitchCommandSide);
+    InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &AWW3PlayerController::ToggleEncyclopediaPanel);
+    InputComponent->BindKey(EKeys::F3, IE_Pressed, this, &AWW3PlayerController::ToggleMedalsProfilePanel);
+    InputComponent->BindKey(EKeys::F4, IE_Pressed, this, &AWW3PlayerController::ToggleMapEditor);
+    InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AWW3PlayerController::QuickSaveBattle);
+    InputComponent->BindKey(EKeys::F7, IE_Pressed, this, &AWW3PlayerController::ToggleStageFreeze);
+    InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AWW3PlayerController::QuickLoadBattle);
+    InputComponent->BindKey(EKeys::Comma, IE_Pressed, this, &AWW3PlayerController::PingAttackAtCursor);
+    InputComponent->BindKey(EKeys::Period, IE_Pressed, this, &AWW3PlayerController::PingDefendAtCursor);
+    InputComponent->BindKey(EKeys::Slash, IE_Pressed, this, &AWW3PlayerController::PingMoveAtCursor);
+    InputComponent->BindKey(EKeys::Apostrophe, IE_Pressed, this, &AWW3PlayerController::ToggleDrawLineMode);
+    InputComponent->BindKey(EKeys::Semicolon, IE_Pressed, this, &AWW3PlayerController::ClearMapDrawings);
+    InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AWW3PlayerController::ToggleMatchPause);
+    InputComponent->BindKey(EKeys::Equals, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
+    InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
+    InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &AWW3PlayerController::OnZoomOut);
+    InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &AWW3PlayerController::OnZoomOut);
+    InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AWW3PlayerController::OnNum1);
+    InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AWW3PlayerController::OnNum2);
+    InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AWW3PlayerController::OnNum3);
+    InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AWW3PlayerController::OnNum4);
+    InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &AWW3PlayerController::OnNum5);
+    InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &AWW3PlayerController::OnNum6);
+    InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &AWW3PlayerController::OnNum7);
+    InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &AWW3PlayerController::OnNum8);
+    InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &AWW3PlayerController::OnNum9);
 
     // Fallback bindings if EnhancedInputComponent is unavailable
     if (!Cast<UEnhancedInputComponent>(InputComponent))
@@ -181,10 +221,10 @@ void AWW3PlayerController::SetupInputComponent()
         InputComponent->BindKey(EKeys::X, IE_Pressed, this, &AWW3PlayerController::StopSelectedUnits);
         InputComponent->BindKey(EKeys::I, IE_Pressed, this, &AWW3PlayerController::OrderSelectedDigIn);
         InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AWW3PlayerController::ActivateLeaderAbility);
-        InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
+        InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
         InputComponent->BindKey(EKeys::L, IE_Pressed, this, &AWW3PlayerController::ToggleSupplyOverlay);
         InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3PlayerController::ToggleMainMenu);
-        InputComponent->BindKey(EKeys::U, IE_Pressed, this, &AWW3PlayerController::BeginSuperweaponTargeting);
+        InputComponent->BindKey(EKeys::F6, IE_Pressed, this, &AWW3PlayerController::BeginSuperweaponTargeting);
     }
 }
 
@@ -240,21 +280,110 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         return;
     }
 
-    // Q rotates clockwise (Shift+Q counter-clockwise) per WW3 spec, plus MMB drag
-    if (IsInputKeyDown(EKeys::Q))
+    // Missile Ride-Cam: tracks live launched Superweapon / Ballistic Missile in flight!
+    if (GM && GM->bRideMissileArmed && GM->ActiveRideMissile.IsValid())
     {
-        const float Dir = IsInputKeyDown(EKeys::LeftShift) ? -1.f : 1.f;
-        CameraYaw += Dir * YawRotateSpeed * Dt;
+        bRidingMissile = true;
+        AWW3ProjectileActor* Msl = GM->ActiveRideMissile.Get();
+        const FVector MPos = Msl->GetActorLocation();
+        const FRotator MRot = Msl->GetActorRotation();
+        Cam->SetActorLocation(FMath::VInterpTo(Cam->GetActorLocation(), MPos, Dt, 14.f));
+        Cam->SetActorRotation(FRotator(0.f, MRot.Yaw, 0.f));
+        if (Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, 920.f, Dt, 8.f);
+            Cam->Arm->SetRelativeRotation(FRotator(-22.f, 0.f, 0.f));
+        }
+        return;
     }
+    bRidingMissile = false;
+
+    // Full 360-degree Yaw Orbit + Full Up/Down Pitch Tilt (ground-level horizon to straight top-down!)
+    // Supports: Middle-Mouse Drag, Alt + Mouse Move, Q + Mouse Move (or Q / Shift+Q key spin), PageUp/PageDown, [ / ], Shift+Wheel!
+    const bool bAltOrbit = IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt);
+    const bool bQHeld = IsInputKeyDown(EKeys::Q);
+    static bool bWasKeyOrbit = false;
+
+    if (bAltOrbit || bQHeld)
+    {
+        float MX = 0.f, MY = 0.f;
+        if (GetMousePosition(MX, MY))
+        {
+            if (!bWasKeyOrbit)
+            {
+                RotateAnchor = FVector2D(MX, MY);
+                bWasKeyOrbit = true;
+            }
+            else
+            {
+                const float DX = MX - RotateAnchor.X;
+                const float DY = MY - RotateAnchor.Y;
+                if (FMath::Abs(DX) > 0.25f || FMath::Abs(DY) > 0.25f)
+                {
+                    CameraYaw += DX * MouseYawSensitivity * 1.15f;
+                    ManualPitchOffset = FMath::Clamp(ManualPitchOffset - DY * 0.28f, -65.f, 75.f);
+                    RotateAnchor = FVector2D(MX, MY);
+                }
+                else if (bQHeld)
+                {
+                    const float Dir = IsInputKeyDown(EKeys::LeftShift) ? -1.f : 1.f;
+                    CameraYaw += Dir * YawRotateSpeed * Dt;
+                }
+            }
+        }
+    }
+    else
+    {
+        bWasKeyOrbit = false;
+    }
+
+    if (bPhotoMode && IsInputKeyDown(EKeys::E))
+    {
+        CameraYaw -= YawRotateSpeed * Dt;
+    }
+
+    // PageUp / PageDown and [ / ] full vertical pitch tilt (from -89 deg top-down to +12 deg ground-level look-up!)
+    if (IsInputKeyDown(EKeys::PageUp) || IsInputKeyDown(EKeys::LeftBracket))
+        ManualPitchOffset = FMath::Clamp(ManualPitchOffset + 52.f * Dt, -65.f, 75.f);
+    if (IsInputKeyDown(EKeys::PageDown) || IsInputKeyDown(EKeys::RightBracket))
+        ManualPitchOffset = FMath::Clamp(ManualPitchOffset - 52.f * Dt, -65.f, 75.f);
+
     if (bRotatingCamera)
     {
         float MX = 0.f, MY = 0.f;
         if (GetMousePosition(MX, MY))
         {
-            CameraYaw += (MX - RotateAnchor.X) * MouseYawSensitivity;
+            CameraYaw += (MX - RotateAnchor.X) * MouseYawSensitivity * 1.15f;
+            ManualPitchOffset = FMath::Clamp(ManualPitchOffset - (MY - RotateAnchor.Y) * 0.28f, -65.f, 75.f);
             RotateAnchor = FVector2D(MX, MY);
         }
     }
+    // Ctrl+MMB pan & empty Right-drag rapid scroll
+    if (bPanningWithMouse || bRightPanning)
+    {
+        float MX = 0.f, MY = 0.f;
+        if (GetMousePosition(MX, MY))
+        {
+            const FVector2D Delta = FVector2D(MX, MY) - PanAnchor;
+            PanAnchor = FVector2D(MX, MY);
+            if (!Delta.IsNearlyZero())
+            {
+                const FRotator YawRot(0.f, CameraYaw, 0.f);
+                const FVector Fwd = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);
+                const FVector Right = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);
+                const float Sens = FMath::Clamp(DesiredArmLength / 3200.f, 0.6f, 3.0f) * (bRightPanning ? 7.5f : 5.5f);
+                FVector Loc = Cam->GetActorLocation() + (Fwd * Delta.Y - Right * Delta.X) * Sens;
+                Loc.X = FMath::Clamp(Loc.X, -22000.f, 22000.f);
+                Loc.Y = FMath::Clamp(Loc.Y, -16000.f, 16000.f);
+                Cam->SetActorLocation(FVector(Loc.X, Loc.Y, Cam->GetActorLocation().Z));
+            }
+        }
+    }
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeAutoOrbit && !bRotatingCamera)
+    {
+        CameraYaw += 14.f * Dt;
+    }
+
     CameraYaw = FRotator::NormalizeAxis(CameraYaw);
 
     // Subtle combat explosion camera micro-shake
@@ -265,13 +394,21 @@ void AWW3PlayerController::UpdateCamera(float Dt)
 
     Cam->SetActorRotation(FRotator(0.f, CameraYaw, 0.f));
 
-    // CoH3 smooth zoom + dynamic pitch curve (-34 deg heroic tactical -> -60 deg high strategic)
+    // Full 360 Yaw + Full Up/Down Pitch (-89 deg satellite top-down to +12 deg ground-level horizon look-up!)
     if (Cam->Arm)
     {
-        Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, DesiredArmLength, Dt, 10.f);
+        const float TargetLen = bGeneralsView ? 17200.f : DesiredArmLength;
+        Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, TargetLen, Dt, 10.f);
         const float ZoomAlpha = FMath::Clamp((Cam->Arm->TargetArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
-        const float Pitch = FMath::Lerp(-34.f, -60.f, ZoomAlpha) + ShakePitch;
-        Cam->Arm->SetRelativeRotation(FRotator(Pitch, 0.f, ShakeRoll));
+        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-32.f, -62.f, ZoomAlpha);
+        const float FinalPitch = FMath::Clamp(BasePitch + ManualPitchOffset, -89.f, 12.f);
+        Cam->Arm->SetRelativeRotation(FRotator(FinalPitch + ShakePitch, 0.f, ShakeRoll));
+
+        // Gently lift pivot above ground when tilted low so the camera never clips underground!
+        const float LowAngleLift = FMath::GetMappedRangeValueClamped(FVector2D(-20.f, 8.f), FVector2D(0.f, 260.f), FinalPitch);
+        FVector CurLoc = Cam->GetActorLocation();
+        CurLoc.Z = FMath::FInterpTo(CurLoc.Z, LowAngleLift, Dt, 8.f);
+        Cam->SetActorLocation(CurLoc);
     }
 
     // WASD + Arrow keys + screen-edge pan
@@ -281,10 +418,14 @@ void AWW3PlayerController::UpdateCamera(float Dt)
     if (IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Right)) RightInput += 1.f;
     if (IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::Left))  RightInput -= 1.f;
 
+    const UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance());
+    const bool bEdgeOn = GI ? GI->bEdgeScrollEnabled : true;
+    const float ScrollK = GI ? FMath::Clamp(GI->CameraScrollSpeedScale, 0.4f, 2.5f) : 1.0f;
+
     int32 SX = 0, SY = 0;
     float MX = 0.f, MY = 0.f;
     GetViewportSize(SX, SY);
-    if (!bIsBoxSelecting && !bRotatingCamera && SX > 0 && SY > 0 && GetMousePosition(MX, MY))
+    if (bEdgeOn && !bIsBoxSelecting && !bRotatingCamera && SX > 0 && SY > 0 && GetMousePosition(MX, MY))
     {
         if (MX <= EdgePanMargin)              RightInput -= 1.f;
         else if (MX >= SX - EdgePanMargin)    RightInput += 1.f;
@@ -301,10 +442,10 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         Dir.Z = 0.f;
         Dir.Normalize();
         const float ZoomScale = FMath::Clamp(DesiredArmLength / 4800.f, 0.45f, 2.2f);
-        FVector Loc = Cam->GetActorLocation() + Dir * PanSpeed * ZoomScale * Dt;
+        FVector Loc = Cam->GetActorLocation() + Dir * PanSpeed * ScrollK * ZoomScale * Dt;
         Loc.X = FMath::Clamp(Loc.X, -22000.f, 22000.f);
         Loc.Y = FMath::Clamp(Loc.Y, -16000.f, 16000.f);
-        Loc.Z = 0.f;
+        Loc.Z = Cam->GetActorLocation().Z;
         Cam->SetActorLocation(Loc);
     }
 }
@@ -378,11 +519,66 @@ bool AWW3PlayerController::TraceCursorGround(FVector& OutPoint, AWW3Entity** Out
     return false;
 }
 
-void AWW3PlayerController::OnZoomIn()  { DesiredArmLength = FMath::Clamp(DesiredArmLength - ZoomStep, MinArmLength, MaxArmLength); }
-void AWW3PlayerController::OnZoomOut() { DesiredArmLength = FMath::Clamp(DesiredArmLength + ZoomStep, MinArmLength, MaxArmLength); }
-void AWW3PlayerController::OnMiddlePressed() { float MX=0.f, MY=0.f; if (GetMousePosition(MX, MY)) { RotateAnchor = FVector2D(MX, MY); bRotatingCamera = true; } }
-void AWW3PlayerController::OnMiddleReleased() { bRotatingCamera = false; }
-void AWW3PlayerController::OnResetCameraYaw() { CameraYaw = 0.f; ShowNotice(TEXT("Camera reset north-up"), 1.5f); }
+void AWW3PlayerController::OnZoomIn()
+{
+    if (IsInputKeyDown(EKeys::LeftShift))
+    {
+        ManualPitchOffset = FMath::Clamp(ManualPitchOffset + 6.f, -65.f, 75.f);
+        return;
+    }
+    const UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance());
+    const float ZMul = GI ? FMath::Clamp(GI->ZoomSpeedScale, 0.3f, 2.5f) : 1.0f;
+    const float Sign = (GI && GI->bInvertZoomWheel) ? 1.f : -1.f;
+    bGeneralsView = false;
+    DesiredArmLength = FMath::Clamp(DesiredArmLength + Sign * ZoomStep * ZMul, MinArmLength, MaxArmLength);
+}
+
+void AWW3PlayerController::OnZoomOut()
+{
+    if (IsInputKeyDown(EKeys::LeftShift))
+    {
+        ManualPitchOffset = FMath::Clamp(ManualPitchOffset - 6.f, -65.f, 75.f);
+        return;
+    }
+    const UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance());
+    const float ZMul = GI ? FMath::Clamp(GI->ZoomSpeedScale, 0.3f, 2.5f) : 1.0f;
+    const float Sign = (GI && GI->bInvertZoomWheel) ? -1.f : 1.f;
+    bGeneralsView = false;
+    DesiredArmLength = FMath::Clamp(DesiredArmLength + Sign * ZoomStep * ZMul, MinArmLength, MaxArmLength);
+}
+
+void AWW3PlayerController::OnMiddlePressed()
+{
+    float MX = 0.f, MY = 0.f;
+    if (GetMousePosition(MX, MY))
+    {
+        // Middle-Mouse Drag = Full 360-degree Yaw Orbit + Up/Down Pitch Tilt (Ctrl+MMB pans!)
+        if (IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl))
+        {
+            PanAnchor = FVector2D(MX, MY);
+            bPanningWithMouse = true;
+        }
+        else
+        {
+            RotateAnchor = FVector2D(MX, MY);
+            bRotatingCamera = true;
+        }
+    }
+}
+
+void AWW3PlayerController::OnMiddleReleased()
+{
+    bRotatingCamera = false;
+    bPanningWithMouse = false;
+}
+
+void AWW3PlayerController::OnResetCameraYaw()
+{
+    CameraYaw = 0.f;
+    ManualPitchOffset = 0.f;
+    bGeneralsView = false;
+    ShowNotice(TEXT("Camera reset North-Up"), 1.5f);
+}
 
 void AWW3PlayerController::OnLeftPressed()
 {
@@ -419,11 +615,47 @@ void AWW3PlayerController::OnLeftPressed()
         return;
     }
 
-    // Per WW3 spec: left-click cancels Superweapon/General Power targeting (right-click launches!)
-    if (CommandMode == EWW3CommandMode::TargetSuperweapon || CommandMode == EWW3CommandMode::TargetGeneralPower)
+    // Per ww3rts.pages.dev spec: left-click cancels armed power/strike targeting (right-click launches!)
+    if (CommandMode != EWW3CommandMode::Normal && CommandMode != EWW3CommandMode::PlaceBuilding)
     {
         CancelCommandMode();
-        ShowNotice(TEXT("Strike cancelled"), 1.5f);
+        ShowNotice(TEXT("Targeting cancelled"), 1.5f);
+        return;
+    }
+
+    if (bPhotoMode)
+    {
+        RotateAnchor = FVector2D(MX, MY);
+        bRotatingCamera = true;
+        return;
+    }
+
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeClickToSpawn)
+    {
+        FVector Pt;
+        if (TraceCursorGround(Pt))
+        {
+            const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, GM->TestRangePendingSpawnKey, GM->bTestRangePendingIsBuilding, GM->TestRangeSpawnCount, Pt);
+            ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s) at cursor"), N, *GM->TestRangePendingSpawnKey.ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+        }
+        return;
+    }
+
+    if (GM && GM->bMapEditorActive)
+    {
+        FVector Pt;
+        if (TraceCursorGround(Pt))
+        {
+            GM->ApplyEditorBrushAt(Pt);
+            ShowNotice(FString::Printf(TEXT("Map Editor painted (%d props)"), GM->CustomMapProps.Num()), 1.4f);
+        }
+        return;
+    }
+
+    if (bDrawingMapLine)
+    {
+        FVector Pt;
+        if (TraceCursorGround(Pt)) DrawLineStartWorld = Pt;
         return;
     }
 
@@ -434,6 +666,16 @@ void AWW3PlayerController::OnLeftPressed()
 
 void AWW3PlayerController::OnLeftReleased()
 {
+    if (bPhotoMode) { bRotatingCamera = false; return; }
+    if (bDrawingMapLine)
+    {
+        FVector EndPt;
+        if (AWW3GameMode* GM = GetWW3GM(); GM && TraceCursorGround(EndPt) && FVector::Dist2D(DrawLineStartWorld, EndPt) > 120.f)
+        {
+            GM->AddMapStroke(DrawLineStartWorld, EndPt);
+        }
+        return;
+    }
     if (!bIsBoxSelecting) return;
     bIsBoxSelecting = false;
     ApplySelection();
@@ -459,6 +701,12 @@ void AWW3PlayerController::OnRightPressed()
         }
     }
 
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeClickToSpawn)
+    {
+        GM->bTestRangeClickToSpawn = false;
+        ShowNotice(TEXT("Click-to-Spawn turned OFF"), 1.6f);
+        return;
+    }
     if (CommandMode == EWW3CommandMode::PlaceBuilding)
     {
         CancelCommandMode();
@@ -476,14 +724,88 @@ void AWW3PlayerController::OnRightPressed()
     }
     if (CommandMode == EWW3CommandMode::TargetGeneralPower && GM)
     {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseGeneralPower(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetAirborneDrop && GM)
+    {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseAirborneDrop(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetAreaRepair && GM)
+    {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseAreaRepair(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetBunkerBuster && GM)
+    {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseBunkerBuster(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetNationPower && GM)
+    {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseNationPower(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetBlocSignature && GM)
+    {
+        FVector Pt; FString Msg;
+        if (TraceCursorGround(Pt) && GM->TryUseBlocSignature(PlayerTeam, Pt, &Msg)) ShowNotice(Msg, 3.5f);
+        CancelCommandMode();
+        return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetGuardArea)
+    {
         FVector Pt;
-        FString Msg;
-        if (TraceCursorGround(Pt) && GM->TryUseGeneralPower(PlayerTeam, Pt, &Msg))
+        if (TraceCursorGround(Pt))
         {
-            ShowNotice(Msg, 3.5f);
+            int32 N = 0;
+            for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+            {
+                if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && !E->IsBuilding()) { E->OrderGuard(Pt); ++N; }
+            }
+            if (N > 0) ShowNotice(FString::Printf(TEXT("%d unit(s) guarding sector"), N), 2.f);
         }
         CancelCommandMode();
         return;
+    }
+    if (CommandMode == EWW3CommandMode::TargetUnitSpecial)
+    {
+        FVector Pt;
+        if (TraceCursorGround(Pt))
+        {
+            if (AWW3Entity* Primary = GetPrimarySelectedEntity())
+            {
+                FString Msg;
+                Primary->TryActivateUnitSpecial(Pt, &Msg);
+                if (!Msg.IsEmpty()) ShowNotice(Msg, 3.2f);
+            }
+        }
+        CancelCommandMode();
+        return;
+    }
+
+    // Empty Right-Drag = Rapid Scroll Pan (ww3rts.pages.dev!)
+    PruneSelection();
+    UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    if (Selected.Num() == 0 && (!MassSys || MassSys->GetSelectedCount() == 0))
+    {
+        if (GetMousePosition(MX, MY))
+        {
+            PanAnchor = FVector2D(MX, MY);
+            bRightPanning = true;
+            return;
+        }
     }
 
     FVector Pt;
@@ -497,6 +819,7 @@ void AWW3PlayerController::OnRightPressed()
 
 void AWW3PlayerController::OnRightReleased()
 {
+    if (bRightPanning) { bRightPanning = false; return; }
     if (!bRightDraggingLine) return;
     bRightDraggingLine = false;
 
@@ -559,8 +882,38 @@ void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* Hi
         Aud->PlayUISFX(TEXT("confirm"), 0.45f);
     }
 
+    // Context-aware Boarding into friendly Transports / Tunnel Networks / Mountain Fortresses!
+    if (HitEnt && HitEnt->IsAlive() && HitEnt->Team == PlayerTeam &&
+        (HitEnt->Def.TransportCapacity > 0 || HitEnt->Def.bTunnelNetwork || HitEnt->Def.bMountainFortress))
+    {
+        int32 Boarded = 0;
+        FString LastMsg;
+        for (AWW3Entity* E : MobileUnits)
+        {
+            if (E != HitEnt && E->TryBoardInto(HitEnt, &LastMsg)) ++Boarded;
+        }
+        if (Boarded > 0)
+        {
+            ShowNotice(FString::Printf(TEXT("%d unit(s) entered %s"), Boarded, *HitEnt->Def.Name), 2.2f);
+            return;
+        }
+    }
+
+    // Context-aware Infiltrator (Spy) 5 Jobs when right-clicking an enemy target!
     if (bAttackTarget)
     {
+        bool bHandledSpy = false;
+        for (AWW3Entity* E : MobileUnits)
+        {
+            if (E->Def.bSpy)
+            {
+                FString Msg;
+                E->TryExecuteSpyJob(HitEnt, &Msg);
+                if (!Msg.IsEmpty()) ShowNotice(Msg, 3.2f);
+                bHandledSpy = true;
+            }
+        }
+        if (bHandledSpy) return;
         for (AWW3Entity* E : MobileUnits) E->OrderAttack(HitEnt);
         return;
     }
@@ -581,13 +934,18 @@ void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* Hi
         for (AWW3Entity* E : MobileUnits) Centroid += E->GetActorLocation();
         Centroid /= MobileUnits.Num();
         const FVector Facing = (Pt - Centroid).GetSafeNormal2D();
-        AI->ComputeFormationPositions(Pt, Facing, MobileUnits.Num(), 260.f, false, Positions);
+        AI->ComputeFormationPositions(Pt, Facing, MobileUnits.Num(), 380.f, false, Positions);
     }
 
     for (int32 i = 0; i < MobileUnits.Num(); ++i)
     {
         const FVector Dest = Positions.IsValidIndex(i) ? Positions[i] : Pt;
         MobileUnits[i]->OrderMove(Dest, bAttackMove);
+    }
+
+    if (const UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()); GI && GI->bDeselectAfterOrder)
+    {
+        ClearSelection();
     }
 }
 
@@ -641,12 +999,19 @@ void AWW3PlayerController::ApplySelection()
 
         if (!bAdditive) ClearSelection();
 
-        if (!Direct || !Direct->IsAlive() || Direct->Team != PlayerTeam)
+        const bool bDualControl = (GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeControlBoth);
+        auto CanPickEnt = [&](AWW3Entity* E) -> bool
         {
+            return E && E->IsAlive() && (bDualControl || E->Team == PlayerTeam);
+        };
+
+        if (!CanPickEnt(Direct))
+        {
+            Direct = nullptr;
             float BestDistSq = FMath::Square(48.f);
             for (AWW3Entity* E : GM->Entities)
             {
-                if (!E || !E->IsAlive() || E->Team != PlayerTeam) continue;
+                if (!CanPickEnt(E)) continue;
                 FVector2D SP;
                 if (ProjectWorldLocationToScreen(E->GetActorLocation(), SP, true))
                 {
@@ -656,8 +1021,14 @@ void AWW3PlayerController::ApplySelection()
             }
         }
 
-        if (Direct && Direct->IsAlive() && Direct->Team == PlayerTeam)
+        if (CanPickEnt(Direct))
         {
+            // Auto-switch active command faction seamlessly when clicking a Blue or Red unit in Test Range!
+            if (bDualControl && Direct->Team != PlayerTeam)
+            {
+                ClearSelection();
+                SetCommandSide(Direct->Team);
+            }
             const double Now = FPlatformTime::Seconds();
             const bool bDoubleClick = (LastClickedEntity.Get() == Direct) && (Now - LastLeftClickTime < 0.38);
             LastClickedEntity = Direct;
@@ -699,15 +1070,31 @@ void AWW3PlayerController::ApplySelection()
     const float MinY = FMath::Min(BoxStart.Y, BoxCurrent.Y);
     const float MaxY = FMath::Max(BoxStart.Y, BoxCurrent.Y);
 
-    TArray<AWW3Entity*> UnitsHit, BldsHit;
+    TArray<AWW3Entity*> UnitsHit, BldsHit, OtherUnitsHit, OtherBldsHit;
+    const bool bDualControl = (GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeControlBoth);
     for (AWW3Entity* E : GM->Entities)
     {
-        if (!E || !E->IsAlive() || E->Team != PlayerTeam) continue;
+        if (!E || !E->IsAlive()) continue;
+        if (!bDualControl && E->Team != PlayerTeam) continue;
         FVector2D SP;
         if (ProjectWorldLocationToScreen(E->GetActorLocation(), SP, true) && SP.X >= MinX && SP.X <= MaxX && SP.Y >= MinY && SP.Y <= MaxY)
         {
-            if (E->IsBuilding()) BldsHit.Add(E); else UnitsHit.Add(E);
+            if (E->Team == PlayerTeam)
+            {
+                if (E->IsBuilding()) BldsHit.Add(E); else UnitsHit.Add(E);
+            }
+            else if (bDualControl)
+            {
+                if (E->IsBuilding()) OtherBldsHit.Add(E); else OtherUnitsHit.Add(E);
+            }
         }
+    }
+    if (bDualControl && UnitsHit.Num() == 0 && BldsHit.Num() == 0 && (OtherUnitsHit.Num() > 0 || OtherBldsHit.Num() > 0))
+    {
+        const int32 OtherTeam = (OtherUnitsHit.Num() > 0) ? OtherUnitsHit[0]->Team : OtherBldsHit[0]->Team;
+        SetCommandSide(OtherTeam);
+        UnitsHit = MoveTemp(OtherUnitsHit);
+        BldsHit = MoveTemp(OtherBldsHit);
     }
     const TArray<AWW3Entity*>& Picked = UnitsHit.Num() > 0 ? UnitsHit : BldsHit;
     for (AWW3Entity* E : Picked) { E->SetSelected(true); Selected.AddUnique(E); }
@@ -764,11 +1151,65 @@ void AWW3PlayerController::BeginGeneralPowerTargeting()
 
 void AWW3PlayerController::ActivateLeaderAbility()
 {
+    // Per ww3rts.pages.dev: [E] triggers selected Submarine Sonar / EW Jam / Drone Carrier / Carrier ability first!
+    if (AWW3Entity* Primary = GetPrimarySelectedEntity(); Primary && Primary->IsAlive() && Primary->Team == PlayerTeam)
+    {
+        if (Primary->Def.bSubmarine || Primary->Def.bEWJammer)
+        {
+            FString Msg;
+            Primary->TryActivateUnitSpecial(Primary->GetActorLocation(), &Msg);
+            if (!Msg.IsEmpty()) ShowNotice(Msg, 3.f);
+            return;
+        }
+        if (Primary->Def.bDroneCarrier || Primary->Def.bAircraftCarrier || (Primary->Def.Category == EWW3Category::Naval && Primary->Def.Key == TEXT("ship")))
+        {
+            BeginUnitSpecialTargeting();
+            return;
+        }
+    }
+
     AWW3GameMode* GM = GetWW3GM();
     if (!GM) return;
     FString Msg;
     GM->TryActivateLeaderAbility(PlayerTeam, &Msg);
     if (!Msg.IsEmpty()) ShowNotice(Msg, 3.5f);
+}
+
+void AWW3PlayerController::BeginUnitSpecialTargeting()
+{
+    AWW3Entity* Primary = GetPrimarySelectedEntity();
+    if (!Primary) return;
+    if (Primary->Def.bSubmarine || Primary->Def.bEWJammer)
+    {
+        FString Msg;
+        Primary->TryActivateUnitSpecial(Primary->GetActorLocation(), &Msg);
+        if (!Msg.IsEmpty()) ShowNotice(Msg, 3.f);
+        return;
+    }
+    CommandMode = EWW3CommandMode::TargetUnitSpecial;
+    if (Primary->Def.bDroneCarrier) ShowNotice(TEXT("DRONE WAVE (5x): Right-click target area (LMB/Esc cancels)"), 4.f);
+    else if (Primary->Def.bAircraftCarrier) ShowNotice(TEXT("CARRIER AIR WING: Right-click strike target (LMB/Esc cancels)"), 4.f);
+    else ShowNotice(TEXT("NAVAL BARRAGE: Right-click shore target (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::SetSelectedSpyJob(EWW3SpyJob NewJob)
+{
+    int32 N = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Def.bSpy) { E->ActiveSpyJob = NewJob; ++N; }
+    }
+    static const TCHAR* Names[5] = { TEXT("Steal Funds"), TEXT("Steal Research"), TEXT("Sabotage (75s)"), TEXT("Capture Building"), TEXT("Hijack Vehicle/Ship") };
+    if (N > 0) ShowNotice(FString::Printf(TEXT("Infiltrator Job -> %s (Right-click enemy target)"), Names[(int32)NewJob % 5]), 2.8f);
+}
+
+void AWW3PlayerController::UnloadSelectedContainer()
+{
+    AWW3Entity* Primary = GetPrimarySelectedEntity();
+    if (!Primary) return;
+    const int32 Out = Primary->UnloadCarriedUnits(Primary->GetActorLocation());
+    if (Out > 0) ShowNotice(FString::Printf(TEXT("Unloaded %d unit(s) from %s"), Out, *Primary->Def.Name), 2.2f);
+    else ShowNotice(TEXT("No units currently garrisoned/loaded"), 1.8f);
 }
 
 void AWW3PlayerController::OrderSelectedDigIn()
@@ -798,6 +1239,14 @@ void AWW3PlayerController::ToggleSupplyOverlay()
 
 void AWW3PlayerController::ToggleMainMenu()
 {
+    if (bRidingMissile) { ExitRideMissile(); return; }
+    if (bPhotoMode) { TogglePhotoMode(); return; }
+    if (bDrawingMapLine) { bDrawingMapLine = false; return; }
+    if (AWW3GameMode* GM0 = GetWW3GM(); GM0 && GM0->bMapEditorActive) { GM0->bMapEditorActive = false; return; }
+    if (bShowEncyclopediaPanel) { bShowEncyclopediaPanel = false; return; }
+    if (bShowMedalsProfilePanel) { bShowMedalsProfilePanel = false; return; }
+    if (bShowDoctrinePanel) { bShowDoctrinePanel = false; return; }
+    if (bShowAutoBuildPanel) { bShowAutoBuildPanel = false; return; }
     if (CommandMode != EWW3CommandMode::Normal)
     {
         CancelCommandMode();
@@ -1010,6 +1459,500 @@ void AWW3PlayerController::ShowNotice(const FString& Msg, float Duration)
     StatusMessageTimer = Duration;
 }
 
+// ============================================================================
+// ww3rts.pages.dev Controls, Vision Modes, Powers, Stances, Revetments & Kits
+// ============================================================================
+
+void AWW3PlayerController::BeginAirborneTargeting()
+{
+    CommandMode = EWW3CommandMode::TargetAirborneDrop;
+    ShowNotice(TEXT("AIRBORNE DROP [C]: Right-click drop zone (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::BeginAreaRepairTargeting()
+{
+    CommandMode = EWW3CommandMode::TargetAreaRepair;
+    ShowNotice(TEXT("FIELD REPAIR [Y]: Right-click friendly forces (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::BeginBunkerBusterTargeting()
+{
+    CommandMode = EWW3CommandMode::TargetBunkerBuster;
+    ShowNotice(TEXT("BUNKER BUSTER [N]: Right-click fortified target (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::BeginNationPowerTargeting()
+{
+    CommandMode = EWW3CommandMode::TargetNationPower;
+    ShowNotice(TEXT("NATIONAL POWER [J]: Right-click target area (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::BeginBlocSignatureTargeting()
+{
+    CommandMode = EWW3CommandMode::TargetBlocSignature;
+    ShowNotice(TEXT("BLOC SIGNATURE: Right-click target sector (LMB/Esc cancels)"), 4.f);
+}
+
+void AWW3PlayerController::BeginGuardAreaTargeting()
+{
+    if (Selected.Num() == 0) { ShowNotice(TEXT("Select units to Guard Area [G]"), 2.f); return; }
+    CommandMode = EWW3CommandMode::TargetGuardArea;
+    ShowNotice(TEXT("GUARD AREA [G]: Right-click sector to defend"), 3.5f);
+}
+
+void AWW3PlayerController::OrderSelectedPopSmoke()
+{
+    int32 Popped = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && E->TryPopSmoke()) ++Popped;
+    }
+    if (Popped > 0) ShowNotice(FString::Printf(TEXT("Popped defensive smoke on %d unit(s) (-45%% incoming dmg)"), Popped), 2.5f);
+    else ShowNotice(TEXT("No smoke charges ready on selected units [K]"), 2.f);
+}
+
+void AWW3PlayerController::SetSelectedStance(EWW3TacticalStance NewStance)
+{
+    int32 Changed = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && !E->IsBuilding())
+        {
+            E->SetStance(NewStance);
+            ++Changed;
+        }
+    }
+    const TCHAR* Name = (NewStance == EWW3TacticalStance::Ambush) ? TEXT("AMBUSH (+22% opening shot)")
+        : (NewStance == EWW3TacticalStance::ShootAndScoot ? TEXT("SHOOT & SCOOT (auto-smoke + reverse)")
+        : (NewStance == EWW3TacticalStance::Armored ? TEXT("ARMORED (-14% front dmg)")
+        : (NewStance == EWW3TacticalStance::PullBack ? TEXT("PULL BACK! (+25% retreat)") : TEXT("NORMAL"))));
+    if (Changed > 0) ShowNotice(FString::Printf(TEXT("%d unit(s) -> %s"), Changed, Name), 2.2f);
+}
+
+void AWW3PlayerController::DeployRevetmentAtSelection(EWW3RevetmentKind Kind)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM) return;
+    AWW3Entity* Anchor = GetPrimarySelectedEntity();
+    const FVector Loc = Anchor ? Anchor->GetActorLocation() : GetCameraFocusWorld();
+    FString Msg;
+    GM->TryBuildRevetment(PlayerTeam, Kind, Loc, &Msg);
+    if (!Msg.IsEmpty()) ShowNotice(Msg, 2.8f);
+}
+
+void AWW3PlayerController::BuyKitForSelected(EWW3VehicleKit Kit)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM) return;
+    FString Msg;
+    int32 Bought = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && E->Def.Category == EWW3Category::Vehicle)
+        {
+            if (GM->TryBuyVehicleKit(E, Kit, &Msg)) ++Bought;
+        }
+    }
+    ShowNotice(Bought > 0 ? FString::Printf(TEXT("Installed vehicle kit on %d vehicle(s)"), Bought) : (Msg.IsEmpty() ? TEXT("Select tank/vehicle for $250 field kit") : Msg), 2.5f);
+}
+
+void AWW3PlayerController::BuyRoofTurretForSelected(EWW3RoofTurret Turret)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM) return;
+    FString Msg;
+    int32 Bought = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive() && E->Team == PlayerTeam && E->Def.Category == EWW3Category::Vehicle)
+        {
+            if (GM->TryBuyRoofTurret(E, Turret, &Msg)) ++Bought;
+        }
+    }
+    ShowNotice(Bought > 0 ? FString::Printf(TEXT("Mounted modular roof turret on %d vehicle(s)"), Bought) : (Msg.IsEmpty() ? TEXT("Select heavy armor for $650 roof turret") : Msg), 2.5f);
+}
+
+void AWW3PlayerController::SellSelectedBuilding()
+{
+    AWW3Entity* Bld = GetPrimarySelectedBuilding();
+    if (!Bld) { ShowNotice(TEXT("Select a friendly building to Sell [V twice]"), 2.f); return; }
+    if (Bld->Def.Key == TEXT("hq")) { ShowNotice(TEXT("Cannot sell Command HQ"), 2.f); return; }
+    const double Now = FPlatformTime::Seconds();
+    if (LastSellTarget.Get() == Bld && (Now - LastSellPressTime) < 2.2)
+    {
+        if (Bld->BeginSell()) ShowNotice(FString::Printf(TEXT("Selling %s (50%% refund in 3s)..."), *Bld->Def.Name), 2.8f);
+        LastSellTarget = nullptr;
+    }
+    else
+    {
+        LastSellTarget = Bld;
+        LastSellPressTime = Now;
+        ShowNotice(FString::Printf(TEXT("Press V again to confirm selling %s (50%% refund)"), *Bld->Def.Name), 2.2f);
+    }
+}
+
+void AWW3PlayerController::ToggleRepairSelectedBuilding()
+{
+    AWW3Entity* Bld = GetPrimarySelectedBuilding();
+    if (!Bld) { ShowNotice(TEXT("Select a friendly building to Repair [O]"), 2.f); return; }
+    const bool bOn = Bld->ToggleRepair();
+    ShowNotice(FString::Printf(TEXT("%s repair: %s"), *Bld->Def.Name, bOn ? TEXT("ON") : TEXT("OFF")), 2.f);
+}
+
+void AWW3PlayerController::CancelLastQueueOnSelected()
+{
+    AWW3Entity* Bld = GetPrimarySelectedBuilding();
+    float Refund = 0.f;
+    if (Bld && Bld->CancelLastQueueItem(Refund))
+    {
+        ShowNotice(FString::Printf(TEXT("Cancelled queued unit (+$%.0f refunded)"), Refund), 2.f);
+    }
+}
+
+void AWW3PlayerController::SelectAllSameTypeOnScreen()
+{
+    AWW3GameMode* GM = GetWW3GM();
+    AWW3Entity* Primary = GetPrimarySelectedEntity();
+    if (!GM || !Primary || Primary->IsBuilding()) return;
+    const FName MatchKey = Primary->Def.Key;
+    int32 SX = 0, SY = 0; GetViewportSize(SX, SY);
+    int32 Added = 0;
+    for (AWW3Entity* E : GM->Entities)
+    {
+        if (!E || !E->IsAlive() || E->Team != PlayerTeam || E->Def.Key != MatchKey) continue;
+        FVector2D SP;
+        if (ProjectWorldLocationToScreen(E->GetActorLocation(), SP, true) && SP.X >= 0 && SP.X <= SX && SP.Y >= 0 && SP.Y <= SY)
+        {
+            E->SetSelected(true);
+            Selected.AddUnique(E);
+            ++Added;
+        }
+    }
+    ShowNotice(FString::Printf(TEXT("Selected %d %s on screen [T]"), Added, *Primary->Def.Name), 1.8f);
+}
+
+void AWW3PlayerController::JumpCameraToIdleDozer()
+{
+    if (AWW3Entity* Dz = FindBestDozer())
+    {
+        ClearSelection();
+        Dz->SetSelected(true);
+        Selected.Add(Dz);
+        JumpCameraToWorld(Dz->GetActorLocation());
+        ShowNotice(TEXT("Centered on Construction Vehicle (Dozer)"), 1.8f);
+    }
+    else
+    {
+        ShowNotice(TEXT("No Construction Vehicle available"), 2.f);
+    }
+}
+
+void AWW3PlayerController::ToggleGeneralsView()
+{
+    bGeneralsView = !bGeneralsView;
+    if (bGeneralsView) SavedArmLengthBeforeGenView = DesiredArmLength;
+    else DesiredArmLength = SavedArmLengthBeforeGenView;
+    ShowNotice(bGeneralsView ? TEXT("GENERAL'S VIEW [TAB]: High-altitude strategic overview") : TEXT("Tactical battlefield camera restored"), 2.2f);
+}
+
+void AWW3PlayerController::CycleVisionMode()
+{
+    if (VisionMode == EWW3VisionMode::Normal) VisionMode = EWW3VisionMode::NightVision;
+    else if (VisionMode == EWW3VisionMode::NightVision) VisionMode = EWW3VisionMode::ThermalFLIR;
+    else VisionMode = EWW3VisionMode::Normal;
+    ApplyVisionAndPhotoPostProcess();
+    const TCHAR* Name = (VisionMode == EWW3VisionMode::NightVision) ? TEXT("NIGHT VISION (GREEN PHOSPHOR NVG)")
+        : (VisionMode == EWW3VisionMode::ThermalFLIR ? TEXT("THERMAL FLIR (WHITE-HOT)") : TEXT("STANDARD DAYLIGHT OPTICS"));
+    ShowNotice(Name, 2.2f);
+}
+
+void AWW3PlayerController::TogglePhotoMode()
+{
+    bPhotoMode = !bPhotoMode;
+    bRotatingCamera = false;
+    ApplyVisionAndPhotoPostProcess();
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->SetYouTubeVideoOverlayVisible(!bPhotoMode);
+    }
+    ShowNotice(bPhotoMode ? TEXT("PHOTO MODE [F8]: Drag/WASD/Q/E/Wheel to frame shot · Esc exits") : TEXT("Exited Photo Mode"), 2.5f);
+}
+
+void AWW3PlayerController::CyclePhotoFilter()
+{
+    PhotoFilterIndex = (PhotoFilterIndex + 1) % 4;
+    ApplyVisionAndPhotoPostProcess();
+}
+
+void AWW3PlayerController::TakePhotoCapture()
+{
+    ConsoleCommand(FString::Printf(TEXT("Shot filename=WW3_Photo_%lld"), FDateTime::Now().ToUnixTimestamp()), false);
+    ShowNotice(TEXT("Photo captured to Saved/Screenshots!"), 2.5f);
+}
+
+void AWW3PlayerController::ApplyVisionAndPhotoPostProcess()
+{
+    AWW3CameraPawn* Cam = GetCamPawn();
+    if (!Cam || !Cam->Camera) return;
+    FPostProcessSettings& PP = Cam->Camera->PostProcessSettings;
+
+    // Reset overrides cleanly first
+    PP.bOverride_ColorSaturation = false;
+    PP.bOverride_ColorContrast = false;
+    PP.bOverride_ColorGain = false;
+    PP.bOverride_ColorGamma = false;
+    PP.bOverride_VignetteIntensity = false;
+    PP.bOverride_FilmGrainIntensity = false;
+    PP.bOverride_AutoExposureBias = false;
+
+    if (VisionMode == EWW3VisionMode::NightVision)
+    {
+        PP.bOverride_ColorSaturation = true;  PP.ColorSaturation = FVector4(0.10f, 1.35f, 0.15f, 1.f);
+        PP.bOverride_ColorGain = true;        PP.ColorGain = FVector4(0.32f, 1.65f, 0.42f, 1.f);
+        PP.bOverride_ColorContrast = true;    PP.ColorContrast = FVector4(1.18f, 1.24f, 1.15f, 1.f);
+        PP.bOverride_VignetteIntensity = true; PP.VignetteIntensity = 0.72f;
+        PP.bOverride_FilmGrainIntensity = true; PP.FilmGrainIntensity = 0.25f;
+        PP.bOverride_AutoExposureBias = true; PP.AutoExposureBias = 1.25f;
+    }
+    else if (VisionMode == EWW3VisionMode::ThermalFLIR)
+    {
+        PP.bOverride_ColorSaturation = true;  PP.ColorSaturation = FVector4(0.f, 0.f, 0.f, 1.f);
+        PP.bOverride_ColorContrast = true;    PP.ColorContrast = FVector4(1.65f, 1.65f, 1.65f, 1.f);
+        PP.bOverride_ColorGain = true;        PP.ColorGain = FVector4(1.25f, 1.28f, 1.35f, 1.f);
+        PP.bOverride_VignetteIntensity = true; PP.VignetteIntensity = 0.52f;
+        PP.bOverride_AutoExposureBias = true; PP.AutoExposureBias = 0.85f;
+    }
+    else if (bPhotoMode && PhotoFilterIndex > 0)
+    {
+        if (PhotoFilterIndex == 1) // Warm Desert Cinema
+        {
+            PP.bOverride_ColorGain = true; PP.ColorGain = FVector4(1.14f, 1.03f, 0.88f, 1.f);
+            PP.bOverride_VignetteIntensity = true; PP.VignetteIntensity = 0.45f;
+        }
+        else if (PhotoFilterIndex == 2) // Cold Steel
+        {
+            PP.bOverride_ColorSaturation = true; PP.ColorSaturation = FVector4(0.68f, 0.74f, 0.85f, 1.f);
+            PP.bOverride_ColorGain = true; PP.ColorGain = FVector4(0.92f, 0.98f, 1.12f, 1.f);
+        }
+        else if (PhotoFilterIndex == 3) // High-Contrast War Correspondent
+        {
+            PP.bOverride_ColorContrast = true; PP.ColorContrast = FVector4(1.28f, 1.28f, 1.28f, 1.f);
+            PP.bOverride_VignetteIntensity = true; PP.VignetteIntensity = 0.58f;
+        }
+    }
+}
+
+void AWW3PlayerController::ToggleDoctrinePanel()
+{
+    bShowDoctrinePanel = !bShowDoctrinePanel;
+    if (bShowDoctrinePanel) { bShowAutoBuildPanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+}
+
+void AWW3PlayerController::ToggleAutoBuildPanel()
+{
+    bShowAutoBuildPanel = !bShowAutoBuildPanel;
+    if (bShowAutoBuildPanel) { bShowDoctrinePanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+}
+
+void AWW3PlayerController::ToggleEncyclopediaPanel()
+{
+    bShowEncyclopediaPanel = !bShowEncyclopediaPanel;
+    if (bShowEncyclopediaPanel) { bShowDoctrinePanel = false; bShowAutoBuildPanel = false; bShowMedalsProfilePanel = false; }
+}
+
+void AWW3PlayerController::ToggleMedalsProfilePanel()
+{
+    bShowMedalsProfilePanel = !bShowMedalsProfilePanel;
+    if (bShowMedalsProfilePanel) { bShowDoctrinePanel = false; bShowAutoBuildPanel = false; bShowEncyclopediaPanel = false; }
+}
+
+void AWW3PlayerController::ToggleMapEditor()
+{
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        GM->bMapEditorActive = !GM->bMapEditorActive;
+        if (GM->bMapEditorActive) { bShowDoctrinePanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+        ShowNotice(GM->bMapEditorActive ? TEXT("MAP EDITOR [F4]: Left-click terrain to paint brush · Esc exits") : TEXT("Exited Map Editor"), 2.6f);
+    }
+}
+
+void AWW3PlayerController::QuickSaveBattle()
+{
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        FString Msg;
+        GM->SaveBattleToSlot(TEXT("WW3_QuickSave"), &Msg);
+        if (!Msg.IsEmpty()) ShowNotice(Msg, 3.f);
+    }
+}
+
+void AWW3PlayerController::QuickLoadBattle()
+{
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        FString Msg;
+        if (GM->LoadBattleFromSlot(TEXT("WW3_QuickSave"), &Msg))
+        {
+            ClearSelection();
+            JumpCameraToHQ();
+        }
+        if (!Msg.IsEmpty()) ShowNotice(Msg, 3.f);
+    }
+}
+
+void AWW3PlayerController::DeleteSelectedInTestRange()
+{
+    int32 Del = 0;
+    for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+    {
+        if (AWW3Entity* E = W.Get(); E && E->IsAlive())
+        {
+            E->bDead = true;
+            E->SetSelected(false);
+            E->SetActorEnableCollision(false);
+            E->SetActorHiddenInGame(true);
+            E->SetLifeSpan(0.05f);
+            ++Del;
+        }
+    }
+    ClearSelection();
+    ShowNotice(Del > 0 ? FString::Printf(TEXT("Deleted %d selected unit(s)"), Del) : TEXT("Select units/buildings to delete"), 2.f);
+}
+
+void AWW3PlayerController::SetCommandSide(int32 NewTeam)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
+    const int32 Clamped = FMath::Clamp(NewTeam, 0, 1);
+    if (PlayerTeam == Clamped) return;
+    ClearSelection();
+    CancelCommandMode();
+    PlayerTeam = Clamped;
+    GM->TestRangeSpawnTeam = Clamped;
+    const FWW3FactionDef* F = GM->GetTeamFaction(PlayerTeam);
+    ShowNotice(FString::Printf(TEXT("NOW COMMANDING: %s (%s) — Full HUD, Powers & Orders Active!"),
+        PlayerTeam == 0 ? TEXT("BLUE") : TEXT("RED"), F ? *F->Name.ToUpper() : TEXT("FACTION")), 2.6f);
+}
+
+void AWW3PlayerController::SwitchCommandSide()
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
+    SetCommandSide(PlayerTeam == 0 ? 1 : 0);
+}
+
+void AWW3PlayerController::ToggleStageFreeze()
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
+    GM->bTestRangeStageFreeze = !GM->bTestRangeStageFreeze;
+    ShowNotice(GM->bTestRangeStageFreeze
+        ? TEXT("STAGE MODE [F7]: Battle frozen — Spawn, equip & order BOTH armies freely, then hit F7 / ACTION!")
+        : TEXT("▶ ACTION! All staged Blue & Red orders executing live!"), 3.2f);
+}
+
+void AWW3PlayerController::PingAttackAtCursor()
+{
+    FVector Pt;
+    if (AWW3GameMode* GM = GetWW3GM(); GM && TraceCursorGround(Pt)) GM->PushTeamPing(0, Pt);
+}
+
+void AWW3PlayerController::PingDefendAtCursor()
+{
+    FVector Pt;
+    if (AWW3GameMode* GM = GetWW3GM(); GM && TraceCursorGround(Pt)) GM->PushTeamPing(1, Pt);
+}
+
+void AWW3PlayerController::PingMoveAtCursor()
+{
+    FVector Pt;
+    if (AWW3GameMode* GM = GetWW3GM(); GM && TraceCursorGround(Pt)) GM->PushTeamPing(2, Pt);
+}
+
+void AWW3PlayerController::ToggleDrawLineMode()
+{
+    bDrawingMapLine = !bDrawingMapLine;
+    ShowNotice(bDrawingMapLine ? TEXT("TACTICAL DRAW ['']: Left-drag on battlefield to draw plan (; clears)") : TEXT("Exited Tactical Draw mode"), 2.5f);
+}
+
+void AWW3PlayerController::ClearMapDrawings()
+{
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        GM->ClearMapStrokes();
+        ShowNotice(TEXT("Cleared tactical map drawings [;]"), 1.6f);
+    }
+}
+
+void AWW3PlayerController::ToggleMatchPause()
+{
+    bMatchPaused = !bMatchPaused;
+    SetPause(bMatchPaused);
+    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->NotifyBattlePaused(bMatchPaused);
+    }
+    ShowNotice(bMatchPaused ? TEXT("BATTLE PAUSED [P]") : TEXT("BATTLE RESUMED"), 2.f);
+}
+
+void AWW3PlayerController::ExitRideMissile()
+{
+    bRidingMissile = false;
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        GM->ActiveRideMissile = nullptr;
+        GM->bRideMissileArmed = false;
+    }
+    ShowNotice(TEXT("Exited Missile Ride-Cam"), 1.8f);
+}
+
+void AWW3PlayerController::HandleNumberKey(int32 Num1To9)
+{
+    const int32 Idx = Num1To9 - 1;
+    if (Idx < 0 || Idx >= 9) return;
+
+    // Ctrl+1..9 saves Control Group!
+    if (IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl))
+    {
+        ControlGroups[Idx].Reset();
+        for (const TWeakObjectPtr<AWW3Entity>& W : Selected)
+        {
+            if (AWW3Entity* E = W.Get(); E && E->IsAlive()) ControlGroups[Idx].Add(E);
+        }
+        ShowNotice(FString::Printf(TEXT("Assigned Control Group %d (%d unit(s))"), Num1To9, ControlGroups[Idx].Num()), 1.8f);
+        return;
+    }
+
+    // If a production building is selected and slot 1..8 exists, train unit!
+    if (Idx < 8 && GetPrimarySelectedBuilding() != nullptr)
+    {
+        TriggerSlot(Idx);
+        return;
+    }
+
+    // Otherwise if Control Group has living units, recall it (double-tap centers camera!)
+    ControlGroups[Idx].RemoveAll([](const TWeakObjectPtr<AWW3Entity>& W) { return !W.IsValid() || !W->IsAlive(); });
+    if (ControlGroups[Idx].Num() > 0)
+    {
+        ClearSelection();
+        FVector Centroid = FVector::ZeroVector;
+        for (const TWeakObjectPtr<AWW3Entity>& W : ControlGroups[Idx])
+        {
+            if (AWW3Entity* E = W.Get()) { E->SetSelected(true); Selected.Add(E); Centroid += E->GetActorLocation(); }
+        }
+        const double Now = FPlatformTime::Seconds();
+        if (Now - LastGroupPressTime[Idx] < 0.42 && Selected.Num() > 0)
+        {
+            JumpCameraToWorld(Centroid / Selected.Num());
+        }
+        LastGroupPressTime[Idx] = Now;
+        return;
+    }
+
+    // Fallback: Dozer Build Slot 1..8
+    if (Idx < 8) TriggerSlot(Idx);
+}
+
 void AWW3PlayerController::TickAutoPlaytest(float Dt)
 {
     AWW3GameMode* GM = GetWW3GM();
@@ -1116,19 +2059,21 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         bShowSupplyOverlay = true;
         const FVector Mid(0.f, 0.f, 0.f);
         IssueMoveOrAttackAt(Mid, nullptr, false, Mid, Mid);
-        // Also teleport a forward enemy probe squad + tank near midfield so we get real live combined-arms battle!
-        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1200.f, -240.f, 0.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1350.f,  320.f, 0.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(900.f,   -60.f, 0.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(950.f,   280.f, 0.f), true, 180.f);
-        // Advance our spearhead close to midfield to test live engagement & capture within playtest window
+        // Spawn a crisp enemy armored defense across the East bridgehead for live combined-arms engagement!
+        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1520.f, -260.f, 16.f), true, 180.f);
+        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1680.f,  260.f, 16.f), true, 180.f);
+        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1020.f, -180.f, 16.f), true, 180.f);
+        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1060.f,  220.f, 16.f), true, 180.f);
+        // Advance our spearhead in clean 2-lane armored bridge column (zero overlap!)
         int32 Moved = 0;
         for (AWW3Entity* E : GM->Entities)
         {
             if (E && E->IsAlive() && E->Team == PlayerTeam && E->IsCombatUnit())
             {
-                E->SetActorLocation(FVector(-950.f - (Moved / 3) * 380.f, -450.f + (Moved % 3) * 420.f, E->GetActorLocation().Z));
-                E->OrderMove(FVector(250.f, 0.f, 0.f), true);
+                const float LaneY = (Moved % 2 == 0) ? -250.f : 250.f;
+                const float ColX  = -780.f - (Moved / 2) * 560.f;
+                E->SetActorLocation(FVector(ColX, LaneY, 18.f));
+                E->OrderMove(FVector(420.f - (Moved / 2) * 260.f, LaneY, 18.f), true);
                 ++Moved;
             }
         }

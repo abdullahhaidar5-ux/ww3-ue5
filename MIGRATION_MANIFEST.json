@@ -886,7 +886,7 @@
       "key": "b_barr",
       "source_file": "b_barr.89fd566f29.glb.gz",
       "size_bytes": 7680,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr/StaticMeshes/b_barr",
+      "imported_uasset": "/Game/Assets/BakedModels/b_barr/b_barr/StaticMeshes/b_barr",
       "status": "pending",
       "archetype": "building_barracks",
       "target_dimensions_cm": {
@@ -945,7 +945,7 @@
       "key": "b_barr_me",
       "source_file": "b_barr_me.118f68ab06.glb.gz",
       "size_bytes": 224624,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr_me/b_barr_me/StaticMeshes/DESERT_HOUSE_01_WOOD_06_0",
+      "imported_uasset": "/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me",
       "status": "pending",
       "archetype": "building_barracks",
       "target_dimensions_cm": {
@@ -1009,7 +1009,7 @@
       "key": "b_crane",
       "source_file": "b_crane.5eca41acfc.glb.gz",
       "size_bytes": 90094,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_crane/StaticMeshes/Crane_Cylinder",
+      "imported_uasset": "/Game/Assets/BakedModels/b_crane/b_crane/StaticMeshes/b_crane",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -1070,7 +1070,7 @@
       "key": "b_dock",
       "source_file": "b_dock.6ffd4d3a9b.glb.gz",
       "size_bytes": 122791,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_dock/StaticMeshes/b_dock",
+      "imported_uasset": "/Game/Assets/BakedModels/b_dock/b_dock/StaticMeshes/b_dock",
       "status": "pending",
       "archetype": "building_dock",
       "target_dimensions_cm": {
@@ -1134,7 +1134,7 @@
       "key": "b_fact",
       "source_file": "b_fact.3129194cb4.glb.gz",
       "size_bytes": 261598,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact",
+      "imported_uasset": "/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -1192,7 +1192,7 @@
       "key": "b_fact_me",
       "source_file": "b_fact_me.479586a209.glb.gz",
       "size_bytes": 112947,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact_me/b_fact_me/StaticMeshes/polySurface6_lambert5_0",
+      "imported_uasset": "/Game/Assets/BakedModels/b_fact_me/b_fact_me/StaticMeshes/b_fact_me",
       "status": "pending",
       "archetype": "building_factory",
       "target_dimensions_cm": {
@@ -1251,7 +1251,7 @@
       "key": "b_hq",
       "source_file": "b_hq.82b9fb5801.glb.gz",
       "size_bytes": 23115,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq/StaticMeshes/b_hq",
+      "imported_uasset": "/Game/Assets/BakedModels/b_hq/b_hq/StaticMeshes/b_hq",
       "status": "pending",
       "archetype": "building_hq",
       "target_dimensions_cm": {
@@ -1310,7 +1310,7 @@
       "key": "b_hq_me",
       "source_file": "b_hq_me.1614e0c101.glb.gz",
       "size_bytes": 133560,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq_me/b_hq_me/StaticMeshes/Object_15",
+      "imported_uasset": "/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me",
       "status": "pending",
       "archetype": "building_hq",
       "target_dimensions_cm": {
@@ -1373,7 +1373,7 @@
       "key": "b_pad",
       "source_file": "b_pad.7e37931bf1.glb.gz",
       "size_bytes": 30094,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_pad/StaticMeshes/b_pad",
+      "imported_uasset": "/Game/Assets/BakedModels/b_pad/b_pad/StaticMeshes/b_pad",
       "status": "pending",
       "archetype": "building_pad",
       "target_dimensions_cm": {
@@ -1431,7 +1431,7 @@
       "key": "b_radar",
       "source_file": "b_radar.832db7bdf2.glb.gz",
       "size_bytes": 69054,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_radar/StaticMeshes/Cube_113_Cube_020",
+      "imported_uasset": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
       "status": "pending",
       "archetype": "building_radar",
       "target_dimensions_cm": {
@@ -1487,7 +1487,7 @@
       "key": "b_turret",
       "source_file": "b_turret.b64f4db38c.glb.gz",
       "size_bytes": 12646,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_turret/StaticMeshes/turret",
+      "imported_uasset": "/Game/Assets/BakedModels/b_turret/b_turret/StaticMeshes/b_turret",
       "status": "pending",
       "archetype": "building_turret",
       "target_dimensions_cm": {
@@ -1545,7 +1545,7 @@
       "key": "barrel",
       "source_file": "barrel.45a33f49f0.glb.gz",
       "size_bytes": 188910,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/barrel/StaticMeshes/barrel",
+      "imported_uasset": "/Game/Assets/BakedModels/barrel/barrel/StaticMeshes/barrel",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -1605,7 +1605,7 @@
       "key": "boat",
       "source_file": "boat.e41d1ace4a.glb.gz",
       "size_bytes": 16082,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/boat/StaticMeshes/boat",
+      "imported_uasset": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -1669,7 +1669,7 @@
       "key": "container",
       "source_file": "container.6745037308.glb.gz",
       "size_bytes": 14034,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/container/StaticMeshes/container",
+      "imported_uasset": "/Game/Assets/BakedModels/container/container/StaticMeshes/container",
       "status": "pending",
       "archetype": "prop_container",
       "target_dimensions_cm": {
@@ -1726,7 +1726,7 @@
       "key": "containerG",
       "source_file": "containerG.ec9d69899e.glb.gz",
       "size_bytes": 27428,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/containerG/StaticMeshes/containerG",
+      "imported_uasset": "/Game/Assets/BakedModels/containerG/containerG/StaticMeshes/containerG",
       "status": "pending",
       "archetype": "prop_container",
       "target_dimensions_cm": {
@@ -1784,7 +1784,7 @@
       "key": "crate",
       "source_file": "crate.8985ca96a7.glb.gz",
       "size_bytes": 319048,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/crate/StaticMeshes/old_military_crate_a",
+      "imported_uasset": "/Game/Assets/BakedModels/crate/crate/StaticMeshes/crate",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -1844,7 +1844,7 @@
       "key": "drone",
       "source_file": "drone.5bb8efca6f.glb.gz",
       "size_bytes": 15520,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/drone/StaticMeshes/group568541430",
+      "imported_uasset": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
       "status": "pending",
       "archetype": "drone",
       "target_dimensions_cm": {
@@ -1900,7 +1900,7 @@
       "key": "fence",
       "source_file": "fence.7288d7c91a.glb.gz",
       "size_bytes": 76953,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/fence/StaticMeshes/fence",
+      "imported_uasset": "/Game/Assets/BakedModels/fence/fence/StaticMeshes/fence",
       "status": "pending",
       "archetype": "prop_fortification",
       "target_dimensions_cm": {
@@ -1959,7 +1959,7 @@
       "key": "heli",
       "source_file": "heli.20f2fe3b5b.glb.gz",
       "size_bytes": 18483,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/heli/StaticMeshes/heli",
+      "imported_uasset": "/Game/Assets/BakedModels/heli/heli/StaticMeshes/heli",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -2021,7 +2021,7 @@
       "key": "hero",
       "source_file": "hero.d0ee3f21d7.glb.gz",
       "size_bytes": 37809,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/hero/StaticMeshes/Cube_005",
+      "imported_uasset": "/Game/Assets/BakedModels/hero/hero/StaticMeshes/hero",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -2080,7 +2080,7 @@
       "key": "jet",
       "source_file": "jet.2f35ca9bf9.glb.gz",
       "size_bytes": 16206,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/jet/StaticMeshes/jet",
+      "imported_uasset": "/Game/Assets/BakedModels/jet/jet/StaticMeshes/jet",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -2139,7 +2139,7 @@
       "key": "m_abrams",
       "source_file": "m_abrams.52f6903fc3.glb.gz",
       "size_bytes": 207187,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_abrams/m_abrams/StaticMeshes/m_abrams",
+      "imported_uasset": "/Game/Assets/BakedModels/m_abrams/m_abrams/StaticMeshes/m_abrams",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -2199,7 +2199,7 @@
       "key": "m_ah1",
       "source_file": "m_ah1.7160a4596a.glb.gz",
       "size_bytes": 584644,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ah1/m_ah1/StaticMeshes/m_ah1",
+      "imported_uasset": "/Game/Assets/BakedModels/m_ah1/m_ah1/StaticMeshes/m_ah1",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -2291,7 +2291,7 @@
       "key": "m_apache",
       "source_file": "m_apache.81cf9d5d7f.glb.gz",
       "size_bytes": 311530,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_apache/StaticMeshes/m_apache_node_1",
+      "imported_uasset": "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -2352,7 +2352,7 @@
       "key": "m_cbat",
       "source_file": "m_cbat.2289a7a65e.glb.gz",
       "size_bytes": 390713,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_cbat/StaticMeshes/m_cbat",
+      "imported_uasset": "/Game/Assets/BakedModels/m_cbat/m_cbat/StaticMeshes/m_cbat",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -2408,7 +2408,7 @@
       "key": "m_f15",
       "source_file": "m_f15.0b51c20254.glb.gz",
       "size_bytes": 46071,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f15/StaticMeshes/m_f15_node_2",
+      "imported_uasset": "/Game/Assets/BakedModels/m_f15/m_f15/StaticMeshes/m_f15",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -2466,7 +2466,7 @@
       "key": "m_f16",
       "source_file": "m_f16.835f3ab859.glb.gz",
       "size_bytes": 93200,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f16/StaticMeshes/m_f16_node_0",
+      "imported_uasset": "/Game/Assets/BakedModels/m_f16/m_f16/StaticMeshes/m_f16",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -2526,7 +2526,7 @@
       "key": "m_f18",
       "source_file": "m_f18.6bca2a351c.glb.gz",
       "size_bytes": 78718,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f18/StaticMeshes/m_f18_node_8",
+      "imported_uasset": "/Game/Assets/BakedModels/m_f18/m_f18/StaticMeshes/m_f18",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -2582,7 +2582,7 @@
       "key": "m_fre",
       "source_file": "m_fre.a91a6623ec.glb.gz",
       "size_bytes": 188976,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_fre/StaticMeshes/m_fre",
+      "imported_uasset": "/Game/Assets/BakedModels/m_fre/m_fre/StaticMeshes/m_fre",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -2638,7 +2638,7 @@
       "key": "m_frg",
       "source_file": "m_frg.8cdd1a1a69.glb.gz",
       "size_bytes": 121510,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frg/StaticMeshes/m_frg",
+      "imported_uasset": "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -2694,7 +2694,7 @@
       "key": "m_frw",
       "source_file": "m_frw.118212d846.glb.gz",
       "size_bytes": 124935,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frw/StaticMeshes/m_frw",
+      "imported_uasset": "/Game/Assets/BakedModels/m_frw/m_frw/StaticMeshes/m_frw",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -2750,7 +2750,7 @@
       "key": "m_g6",
       "source_file": "m_g6.1d565f515f.glb.gz",
       "size_bytes": 322618,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_g6/StaticMeshes/m_g6_node_1",
+      "imported_uasset": "/Game/Assets/BakedModels/m_g6/m_g6/StaticMeshes/m_g6",
       "status": "pending",
       "archetype": "artillery",
       "target_dimensions_cm": {
@@ -2811,7 +2811,7 @@
       "key": "m_hilux",
       "source_file": "m_hilux.7d78bf2113.glb.gz",
       "size_bytes": 135612,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_hilux/StaticMeshes/m_hilux_node_166",
+      "imported_uasset": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -2867,7 +2867,7 @@
       "key": "m_humvee",
       "source_file": "m_humvee.b257f6eb30.glb.gz",
       "size_bytes": 105255,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee",
+      "imported_uasset": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -2925,7 +2925,7 @@
       "key": "m_j10",
       "source_file": "m_j10.e52ca276ec.glb.gz",
       "size_bytes": 147689,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_j10/StaticMeshes/m_j10_node_0",
+      "imported_uasset": "/Game/Assets/BakedModels/m_j10/m_j10/StaticMeshes/m_j10",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -2985,7 +2985,7 @@
       "key": "m_jd550",
       "source_file": "m_jd550.06c1232026.glb.gz",
       "size_bytes": 125237,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_jd550/StaticMeshes/m_jd550",
+      "imported_uasset": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
       "status": "pending",
       "archetype": "dozer",
       "target_dimensions_cm": {
@@ -3043,7 +3043,7 @@
       "key": "m_ka52",
       "source_file": "m_ka52.7969a10675.glb.gz",
       "size_bytes": 245993,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ka52/m_ka52/StaticMeshes/m_ka52_node_0",
+      "imported_uasset": "/Game/Assets/BakedModels/m_ka52/m_ka52/StaticMeshes/m_ka52",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -3103,7 +3103,7 @@
       "key": "m_kf51",
       "source_file": "m_kf51.d9f76accc4.glb.gz",
       "size_bytes": 187448,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_kf51/m_kf51/StaticMeshes/m_kf51",
+      "imported_uasset": "/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -3167,7 +3167,7 @@
       "key": "m_leo2",
       "source_file": "m_leo2.07228e9aa9.glb.gz",
       "size_bytes": 72655,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_leo2/StaticMeshes/m_leo2",
+      "imported_uasset": "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -3223,7 +3223,7 @@
       "key": "m_m35",
       "source_file": "m_m35.9518a1023f.glb.gz",
       "size_bytes": 71058,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_m35/m_m35/StaticMeshes/m_m35",
+      "imported_uasset": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -3285,7 +3285,7 @@
       "key": "m_merkava",
       "source_file": "m_merkava.caaeea9de8.glb.gz",
       "size_bytes": 202615,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_merkava/m_merkava/StaticMeshes/m_merkava",
+      "imported_uasset": "/Game/Assets/BakedModels/m_merkava/m_merkava/StaticMeshes/m_merkava",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -3345,7 +3345,7 @@
       "key": "m_mi24",
       "source_file": "m_mi24.d3e55595ff.glb.gz",
       "size_bytes": 114123,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi24/StaticMeshes/m_mi24_node_151",
+      "imported_uasset": "/Game/Assets/BakedModels/m_mi24/m_mi24/StaticMeshes/m_mi24",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -3401,7 +3401,7 @@
       "key": "m_mi28",
       "source_file": "m_mi28.da1fcc344a.glb.gz",
       "size_bytes": 991100,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi28/m_mi28/StaticMeshes/m_mi28",
+      "imported_uasset": "/Game/Assets/BakedModels/m_mi28/m_mi28/StaticMeshes/m_mi28",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -3630,7 +3630,7 @@
       "key": "m_mi8",
       "source_file": "m_mi8.e48c25b717.glb.gz",
       "size_bytes": 160856,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi8/m_mi8/StaticMeshes/m_mi8",
+      "imported_uasset": "/Game/Assets/BakedModels/m_mi8/m_mi8/StaticMeshes/m_mi8",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -3707,7 +3707,7 @@
       "key": "m_mig29",
       "source_file": "m_mig29.2cbf21b444.glb.gz",
       "size_bytes": 200232,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mig29/StaticMeshes/m_mig29_node_5",
+      "imported_uasset": "/Game/Assets/BakedModels/m_mig29/m_mig29/StaticMeshes/m_mig29",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -3770,7 +3770,7 @@
       "key": "m_msta",
       "source_file": "m_msta.5d368fd65b.glb.gz",
       "size_bytes": 110082,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_msta/m_msta/StaticMeshes/m_msta",
+      "imported_uasset": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
       "status": "pending",
       "archetype": "artillery",
       "target_dimensions_cm": {
@@ -3830,7 +3830,7 @@
       "key": "m_oplot",
       "source_file": "m_oplot.02c28622fc.glb.gz",
       "size_bytes": 154122,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_oplot/m_oplot/StaticMeshes/m_oplot",
+      "imported_uasset": "/Game/Assets/BakedModels/m_oplot/m_oplot/StaticMeshes/m_oplot",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -3890,7 +3890,7 @@
       "key": "m_ozelot",
       "source_file": "m_ozelot.8c9e4a25c3.glb.gz",
       "size_bytes": 137571,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ozelot/StaticMeshes/m_ozelot_node_10",
+      "imported_uasset": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
       "status": "pending",
       "archetype": "aa_sam",
       "target_dimensions_cm": {
@@ -3948,7 +3948,7 @@
       "key": "m_rafale",
       "source_file": "m_rafale.ff23999905.glb.gz",
       "size_bytes": 148136,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_rafale/StaticMeshes/m_rafale_node_0",
+      "imported_uasset": "/Game/Assets/BakedModels/m_rafale/m_rafale/StaticMeshes/m_rafale",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -4009,7 +4009,7 @@
       "key": "m_spb",
       "source_file": "m_spb.a0d445ddb0.glb.gz",
       "size_bytes": 440102,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_spb/StaticMeshes/m_spb",
+      "imported_uasset": "/Game/Assets/BakedModels/m_spb/m_spb/StaticMeshes/m_spb",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -4065,7 +4065,7 @@
       "key": "m_su35",
       "source_file": "m_su35.3da4efd207.glb.gz",
       "size_bytes": 159432,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_su35/StaticMeshes/m_su35_node_5",
+      "imported_uasset": "/Game/Assets/BakedModels/m_su35/m_su35/StaticMeshes/m_su35",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -4169,7 +4169,7 @@
       "key": "m_sube",
       "source_file": "m_sube.51ecb8a685.glb.gz",
       "size_bytes": 289565,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_sube/StaticMeshes/m_sube",
+      "imported_uasset": "/Game/Assets/BakedModels/m_sube/m_sube/StaticMeshes/m_sube",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -4228,7 +4228,7 @@
       "key": "m_subm",
       "source_file": "m_subm.baf1f8be83.glb.gz",
       "size_bytes": 362000,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subm/StaticMeshes/m_subm",
+      "imported_uasset": "/Game/Assets/BakedModels/m_subm/m_subm/StaticMeshes/m_subm",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -4291,7 +4291,7 @@
       "key": "m_subw",
       "source_file": "m_subw.9c784afdb0.glb.gz",
       "size_bytes": 50112,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subw/StaticMeshes/m_subw",
+      "imported_uasset": "/Game/Assets/BakedModels/m_subw/m_subw/StaticMeshes/m_subw",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -4347,7 +4347,7 @@
       "key": "m_t55",
       "source_file": "m_t55.b5a55503cd.glb.gz",
       "size_bytes": 82995,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t55/StaticMeshes/m_t55",
+      "imported_uasset": "/Game/Assets/BakedModels/m_t55/m_t55/StaticMeshes/m_t55",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -4407,7 +4407,7 @@
       "key": "m_t62",
       "source_file": "m_t62.163a1d74c2.glb.gz",
       "size_bytes": 100083,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t62/StaticMeshes/m_t62",
+      "imported_uasset": "/Game/Assets/BakedModels/m_t62/m_t62/StaticMeshes/m_t62",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -4464,7 +4464,7 @@
       "key": "m_t72",
       "source_file": "m_t72.b14870e260.glb.gz",
       "size_bytes": 165052,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72",
+      "imported_uasset": "/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -4525,7 +4525,7 @@
       "key": "m_t90",
       "source_file": "m_t90.dfa980544f.glb.gz",
       "size_bytes": 98453,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t90/StaticMeshes/m_t90_node_24",
+      "imported_uasset": "/Game/Assets/BakedModels/m_t90/m_t90/StaticMeshes/m_t90",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -4583,7 +4583,7 @@
       "key": "m_typhoon",
       "source_file": "m_typhoon.cd7fbb91c0.glb.gz",
       "size_bytes": 66897,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_typhoon/StaticMeshes/m_typhoon_node_0",
+      "imported_uasset": "/Game/Assets/BakedModels/m_typhoon/m_typhoon/StaticMeshes/m_typhoon",
       "status": "pending",
       "archetype": "jet",
       "target_dimensions_cm": {
@@ -4639,7 +4639,7 @@
       "key": "m_uh60",
       "source_file": "m_uh60.5e388a1d87.glb.gz",
       "size_bytes": 162376,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_uh60/m_uh60/StaticMeshes/m_uh60",
+      "imported_uasset": "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60",
       "status": "pending",
       "archetype": "helicopter",
       "target_dimensions_cm": {
@@ -4725,7 +4725,7 @@
       "key": "m_ural",
       "source_file": "m_ural.859f380e88.glb.gz",
       "size_bytes": 102000,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ural/m_ural/StaticMeshes/m_ural",
+      "imported_uasset": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -4783,7 +4783,7 @@
       "key": "missile",
       "source_file": "missile.8c2c6ad1ef.glb.gz",
       "size_bytes": 6628,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/missile/StaticMeshes/missile",
+      "imported_uasset": "/Game/Assets/BakedModels/missile/missile/StaticMeshes/missile",
       "status": "pending",
       "archetype": "missile",
       "target_dimensions_cm": {
@@ -4842,7 +4842,7 @@
       "key": "pallet",
       "source_file": "pallet.7e426f3962.glb.gz",
       "size_bytes": 2556,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/pallet/StaticMeshes/pallet",
+      "imported_uasset": "/Game/Assets/BakedModels/pallet/pallet/StaticMeshes/pallet",
       "status": "pending",
       "archetype": "prop_industrial",
       "target_dimensions_cm": {
@@ -4898,7 +4898,7 @@
       "key": "sam",
       "source_file": "sam.81b2032c15.glb.gz",
       "size_bytes": 26622,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sam/StaticMeshes/GunsMissileTurret1",
+      "imported_uasset": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
       "status": "pending",
       "archetype": "aa_sam",
       "target_dimensions_cm": {
@@ -4955,7 +4955,7 @@
       "key": "sandbag",
       "source_file": "sandbag.c1c379b785.glb.gz",
       "size_bytes": 49729,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag",
+      "imported_uasset": "/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag",
       "status": "pending",
       "archetype": "prop_fortification",
       "target_dimensions_cm": {
@@ -5011,7 +5011,7 @@
       "key": "ship",
       "source_file": "ship.8e567999af.glb.gz",
       "size_bytes": 228701,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/ship/StaticMeshes/polySurface148",
+      "imported_uasset": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
       "status": "pending",
       "archetype": "naval",
       "target_dimensions_cm": {
@@ -5242,7 +5242,7 @@
       "key": "soldier",
       "source_file": "soldier.aa367fa8d7.glb.gz",
       "size_bytes": 84155,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose",
+      "imported_uasset": "/Game/Assets/BakedModels/soldier/soldier/StaticMeshes/soldier",
       "status": "pending",
       "archetype": "infantry",
       "target_dimensions_cm": {
@@ -5298,7 +5298,7 @@
       "key": "tank",
       "source_file": "tank.21eb4f6d66.glb.gz",
       "size_bytes": 39189,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tank/StaticMeshes/tank",
+      "imported_uasset": "/Game/Assets/BakedModels/tank/tank/StaticMeshes/tank",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -5360,7 +5360,7 @@
       "key": "tankE",
       "source_file": "tankE.2ad4dc22c0.glb.gz",
       "size_bytes": 10387,
-      "imported_uasset": "/Game/Assets/Upgraded/tankE/tankE/StaticMeshes/tankE_node_24",
+      "imported_uasset": "/Game/Assets/BakedModels/tankE/tankE/StaticMeshes/tankE",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -5418,7 +5418,7 @@
       "key": "technical",
       "source_file": "technical.793ad4ca01.glb.gz",
       "size_bytes": 224909,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/technical/StaticMeshes/Pickup_Armored",
+      "imported_uasset": "/Game/Assets/BakedModels/technical/technical/StaticMeshes/technical",
       "status": "pending",
       "archetype": "ifv_apc",
       "target_dimensions_cm": {
@@ -5477,7 +5477,7 @@
       "key": "tent",
       "source_file": "tent.9cc9f7eeba.glb.gz",
       "size_bytes": 35867,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent",
+      "imported_uasset": "/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent",
       "status": "pending",
       "archetype": "prop_tent",
       "target_dimensions_cm": {
@@ -5539,7 +5539,7 @@
       "key": "toontank",
       "source_file": "toontank.0ad5a441e2.glb.gz",
       "size_bytes": 35093,
-      "imported_uasset": "/Game/Assets/Upgraded/toontank/toontank/StaticMeshes/toontank",
+      "imported_uasset": "/Game/Assets/BakedModels/toontank/toontank/StaticMeshes/toontank",
       "status": "pending",
       "archetype": "mbt",
       "target_dimensions_cm": {
@@ -5600,7 +5600,7 @@
       "key": "tree1",
       "source_file": "tree1.cd71389139.glb.gz",
       "size_bytes": 35112,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree1/StaticMeshes/tree1",
+      "imported_uasset": "/Game/Assets/BakedModels/tree1/tree1/StaticMeshes/tree1",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -5657,7 +5657,7 @@
       "key": "tree2",
       "source_file": "tree2.249b6298e5.glb.gz",
       "size_bytes": 21708,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree2/StaticMeshes/tree2",
+      "imported_uasset": "/Game/Assets/BakedModels/tree2/tree2/StaticMeshes/tree2",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -5714,7 +5714,7 @@
       "key": "tree3",
       "source_file": "tree3.f6cfeb1653.glb.gz",
       "size_bytes": 31511,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree3/StaticMeshes/tree3",
+      "imported_uasset": "/Game/Assets/BakedModels/tree3/tree3/StaticMeshes/tree3",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -5771,7 +5771,7 @@
       "key": "tree4",
       "source_file": "tree4.53a5a54201.glb.gz",
       "size_bytes": 14413,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree4/StaticMeshes/tree4",
+      "imported_uasset": "/Game/Assets/BakedModels/tree4/tree4/StaticMeshes/tree4",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -5828,7 +5828,7 @@
       "key": "tree_tex",
       "source_file": "tree_tex.569fadc358.glb.gz",
       "size_bytes": 63843,
-      "imported_uasset": "/Game/Assets/Upgraded/tree_tex/tree_tex/StaticMeshes/tree_tex",
+      "imported_uasset": "/Game/Assets/BakedModels/tree_tex/tree_tex/StaticMeshes/tree_tex",
       "status": "pending",
       "archetype": "prop_foliage",
       "target_dimensions_cm": {
@@ -5885,7 +5885,7 @@
       "key": "truck",
       "source_file": "truck.69abf86738.glb.gz",
       "size_bytes": 35876,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/truck/StaticMeshes/Cube_006_Cube_012",
+      "imported_uasset": "/Game/Assets/BakedModels/truck/truck/StaticMeshes/truck",
       "status": "pending",
       "archetype": "truck_utility",
       "target_dimensions_cm": {
@@ -5945,7 +5945,7 @@
       "key": "watertower",
       "source_file": "watertower.d291e5d9c2.glb.gz",
       "size_bytes": 23131,
-      "imported_uasset": "/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower",
+      "imported_uasset": "/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower",
       "status": "pending",
       "archetype": "prop_tower",
       "target_dimensions_cm": {

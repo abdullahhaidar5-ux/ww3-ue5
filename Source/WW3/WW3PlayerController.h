@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "WW3Types.h"
 #include "WW3PlayerController.generated.h"
 
 class AWW3Entity;
@@ -18,7 +19,14 @@ enum class EWW3CommandMode : uint8
     Normal,
     PlaceBuilding,
     TargetSuperweapon,
-    TargetGeneralPower
+    TargetGeneralPower,
+    TargetAirborneDrop,
+    TargetAreaRepair,
+    TargetBunkerBuster,
+    TargetNationPower,
+    TargetBlocSignature,
+    TargetGuardArea,
+    TargetUnitSpecial
 };
 
 /** CoH3 / WW3 RTS PlayerController:
@@ -56,6 +64,22 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector RightDragStartWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector RightDragEndWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowSupplyOverlay = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bGeneralsView = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bPhotoMode = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") int32 PhotoFilterIndex = 0; // 0=Natural, 1=Warm Desert, 2=Cold Steel, 3=High Contrast
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") EWW3VisionMode VisionMode = EWW3VisionMode::Normal;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowDoctrinePanel = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowAutoBuildPanel = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowEncyclopediaPanel = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bShowMedalsProfilePanel = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") int32 EncyCategory = 0; // 0=All,1=Inf,2=Veh,3=Air,4=Nav,5=Bld
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") int32 EncyFactionIdx = 0;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") int32 EncyItemIdx = 0;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bDrawingMapLine = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector DrawLineStartWorld = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bMatchPaused = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bRidingMissile = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") float ManualPitchOffset = 0.f;
     UPROPERTY() TArray<TWeakObjectPtr<AWW3Entity>> Selected;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") EWW3CommandMode CommandMode = EWW3CommandMode::Normal;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FName PendingBuildingKey;
@@ -71,12 +95,56 @@ public:
     void BeginBuildPlacement(FName BuildingKey);
     void BeginSuperweaponTargeting();
     void BeginGeneralPowerTargeting();
+    void BeginAirborneTargeting();
+    void BeginAreaRepairTargeting();
+    void BeginBunkerBusterTargeting();
+    void BeginNationPowerTargeting();
+    void BeginBlocSignatureTargeting();
+    void BeginGuardAreaTargeting();
+    void BeginUnitSpecialTargeting();
+    void SetSelectedSpyJob(EWW3SpyJob NewJob);
+    void UnloadSelectedContainer();
     void ActivateLeaderAbility();
     void OrderSelectedDigIn();
+    void OrderSelectedPopSmoke();
+    void SetSelectedStance(EWW3TacticalStance NewStance);
+    void DeployRevetmentAtSelection(EWW3RevetmentKind Kind);
+    void BuyKitForSelected(EWW3VehicleKit Kit);
+    void BuyRoofTurretForSelected(EWW3RoofTurret Turret);
+    void SellSelectedBuilding();
+    void ToggleRepairSelectedBuilding();
+    void CancelLastQueueOnSelected();
+    void SelectAllSameTypeOnScreen();
+    void JumpCameraToIdleDozer();
     void ToggleSupplyOverlay();
+    void ToggleGeneralsView();
+    void CycleVisionMode();
+    void TogglePhotoMode();
+    void CyclePhotoFilter();
+    void TakePhotoCapture();
+    void ToggleDoctrinePanel();
+    void ToggleAutoBuildPanel();
+    void ToggleEncyclopediaPanel();
+    void ToggleMedalsProfilePanel();
+    void ToggleMapEditor();
+    void QuickSaveBattle();
+    void QuickLoadBattle();
+    void DeleteSelectedInTestRange();
+    void SwitchCommandSide();
+    void SetCommandSide(int32 NewTeam);
+    void ToggleStageFreeze();
+    void ClearSelection();
+    void PingAttackAtCursor();
+    void PingDefendAtCursor();
+    void PingMoveAtCursor();
+    void ToggleDrawLineMode();
+    void ClearMapDrawings();
+    void ToggleMatchPause();
+    void ExitRideMissile();
     void ToggleMainMenu();
     void CancelCommandMode();
     void TriggerSlot(int32 SlotIndex);
+    void HandleNumberKey(int32 Num1To9);
     void JumpCameraToHQ();
     void JumpCameraToWorld(const FVector& WorldPos);
     void StopSelectedUnits();
@@ -97,11 +165,20 @@ public:
 
 private:
     float DesiredArmLength = 4600.f;
+    float SavedArmLengthBeforeGenView = 4600.f;
     float CameraYaw = 0.f;
     float ShakeTrauma = 0.f;
     float MenuOrbitAngle = 0.f;
     bool bRotatingCamera = false;
+    bool bPanningWithMouse = false;
+    bool bRightPanning = false;
+    FVector2D PanAnchor = FVector2D::ZeroVector;
     FName LastGhostBuildingKey;
+    TArray<TWeakObjectPtr<AWW3Entity>> ControlGroups[9];
+    double LastGroupPressTime[9] = { 0 };
+    double LastSellPressTime = 0.0;
+    TWeakObjectPtr<AWW3Entity> LastSellTarget;
+    void ApplyVisionAndPhotoPostProcess();
 
     // Automated live playtest commander (only active with -WW3Playtest CLI flag)
     bool bAutoPlaytest = false;
@@ -139,7 +216,6 @@ private:
     bool TraceCursorGround(FVector& OutPoint, AWW3Entity** OutEntity = nullptr) const;
     void UpdateCamera(float Dt);
     void UpdateGhost();
-    void ClearSelection();
     void PruneSelection();
     void ApplySelection();
     void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd);
@@ -154,12 +230,13 @@ private:
     void OnMiddlePressed();
     void OnMiddleReleased();
     void OnResetCameraYaw();
-    void OnSlot1() { TriggerSlot(0); }
-    void OnSlot2() { TriggerSlot(1); }
-    void OnSlot3() { TriggerSlot(2); }
-    void OnSlot4() { TriggerSlot(3); }
-    void OnSlot5() { TriggerSlot(4); }
-    void OnSlot6() { TriggerSlot(5); }
-    void OnSlot7() { TriggerSlot(6); }
-    void OnSlot8() { TriggerSlot(7); }
+    void OnNum1() { HandleNumberKey(1); }
+    void OnNum2() { HandleNumberKey(2); }
+    void OnNum3() { HandleNumberKey(3); }
+    void OnNum4() { HandleNumberKey(4); }
+    void OnNum5() { HandleNumberKey(5); }
+    void OnNum6() { HandleNumberKey(6); }
+    void OnNum7() { HandleNumberKey(7); }
+    void OnNum8() { HandleNumberKey(8); }
+    void OnNum9() { HandleNumberKey(9); }
 };

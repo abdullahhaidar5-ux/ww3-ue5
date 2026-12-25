@@ -8,6 +8,7 @@
 class AWW3Entity;
 class AWW3CapturableActor;
 class AWW3CoverPropActor;
+class AWW3ProjectileActor;
 class UStaticMesh;
 class USkeletalMesh;
 class UMaterialInterface;
@@ -61,8 +62,45 @@ public:
 
     // ---- CoH3 Tactical Alert Feed (bottom-left above minimap, clickable to jump camera)
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|HUD") TArray<FWW3TacticalAlert> TacticalAlerts;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|HUD") TArray<FWW3FloatingCombatText> FloatingTexts;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TArray<FWW3SmokeZone> SmokeZones;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TArray<FWW3RevetmentZone> RevetmentZones;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Comms") TArray<FWW3TeamPing> TeamPings;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Comms") TArray<FWW3MapStroke> MapStrokes;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Meta") FWW3PlayerProfile PlayerProfile;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Meta") TArray<FWW3MedalDef> AllMedals;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Tutorial") int32 TutorialStep = 0; // 0..5 (6 steps), 6 = complete
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") bool bMapEditorActive = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") EWW3EditorBrush EditorBrush = EWW3EditorBrush::Forest;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") int32 EditorBiome = 0;    // 0=Desert, 1=Green, 2=Snow
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") int32 EditorSymmetry = 1; // 0=Off, 1=L<->R, 2=4-Way
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") TArray<FWW3EditorPropRecord> CustomMapProps;
+    UPROPERTY() TArray<TObjectPtr<AActor>> EditorSpawnedActors;
     void PushTacticalAlert(const FString& Title, const FString& Detail, const FVector& WorldLoc, const FLinearColor& Accent = FLinearColor(0.95f, 0.78f, 0.28f, 1.f), float Duration = 9.f);
+    void PushFloatingCombatText(const FString& Text, const FVector& WorldLoc, const FLinearColor& Color, float Duration = 1.6f);
+    void SpawnSmokeZone(const FVector& WorldLoc, float RadiusUU = 720.f, float Duration = 14.f);
+    bool IsLocationInSmoke(const FVector& WorldLoc) const;
+    bool IsNearFriendlyRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& WorldLoc) const;
     void NotifyPlayerUnderAttack(AWW3Entity* Victim);
+    void RecordSoundtrackStrike(const FVector& WorldLoc);
+
+    // ---- ww3rts.pages.dev Test Range Sandbox Rules, AI & God Mode Console
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") EWW3TestRangeAI TestRangeAIMode = EWW3TestRangeAI::Passive;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeTab = 0;         // 0=SPAWN, 1=LAB/CINE, 2=ENEMY AI, 3=GOD MODE
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeSpawnTeam = 0;   // 0=BLUE (You), 1=RED (Target)
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeSpawnCount = 1;  // 1, 5, or 10
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeClickToSpawn = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeControlBoth = true;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeStageFreeze = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeAutoOrbit = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") FName TestRangePendingSpawnKey = TEXT("tank");
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangePendingIsBuilding = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInvincible = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInfAmmo = true;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInstBuild = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bRideMissileArmed = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") float MatchSpeedScale = 1.f;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|TestRange") TWeakObjectPtr<AWW3ProjectileActor> ActiveRideMissile;
 
     // ---- economy tunables
     float HQTricklePerSec = 4.f;
@@ -100,12 +138,16 @@ public:
     UPROPERTY() TObjectPtr<UMaterialInterface> ScorchMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> BlueprintMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> MilContainerMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> ConcreteMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> WreckMaterial;
     UMaterialInterface* GetTacticalRingMaterial();
     UMaterialInterface* GetFXMaterial();
     UMaterialInterface* GetTracerMaterial();
     UMaterialInterface* GetScorchMaterial();
     UMaterialInterface* GetBlueprintMaterial();
     UMaterialInterface* GetMilContainerMaterial();
+    UMaterialInterface* GetConcreteMaterial();
+    UMaterialInterface* GetWreckMaterial();
     UTexture2D* ResolveTexture(const FString& Key);
     UStaticMesh* GetFallbackMesh(FName Shape) const;
     UStaticMesh* ResolveMesh(const FString& Key, FName Fallback);
@@ -142,9 +184,84 @@ public:
     bool TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* OutReason = nullptr);
     bool TryActivateLeaderAbility(int32 TeamId, FString* OutMsg = nullptr);
     bool TryUseGeneralPower(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryUseAirborneDrop(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryUseAreaRepair(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryUseBunkerBuster(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryUseNationPower(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryBuildRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& Loc, FString* OutMsg = nullptr);
+    bool TryBuyVehicleKit(AWW3Entity* Unit, EWW3VehicleKit Kit, FString* OutMsg = nullptr);
+    bool TryBuyRoofTurret(AWW3Entity* Unit, EWW3RoofTurret Turret, FString* OutMsg = nullptr);
+    bool TryUnlockTechTier(int32 TeamId, int32 TierIdx, FString* OutMsg = nullptr);
+    bool TryUnlockBlocDoctrine(int32 TeamId, FString* OutMsg = nullptr);
+    bool TrySetStrategicPosture(int32 TeamId, EWW3StrategicPosture Posture, FString* OutMsg = nullptr);
+    bool TrySelectBattlePlan(int32 TeamId, EWW3BattlePlan Plan, FString* OutMsg = nullptr);
+    bool TryExecuteHighStakesOrder(int32 TeamId, int32 OrderIdx, AWW3Entity* TargetBld, FString* OutMsg = nullptr);
+    bool TryUseBlocSignature(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
+    bool TryBuyBlocEconomy(int32 TeamId, FString* OutMsg = nullptr);
+    void SetAutoBuildTarget(int32 TeamId, FName UnitKey, int32 Delta);
+    void AwardGeneralXP(int32 TeamId, int32 XPAmount, float BPAmount);
+    static FString GetBlocDisplayName(EWW3GeopoliticalBloc Bloc);
+    static FString GetBlocDoctrineStepName(EWW3GeopoliticalBloc Bloc, int32 Step1To3);
+    static FString GetBlocEconomyName(EWW3GeopoliticalBloc Bloc);
+
+    // Test Range God Mode & Sandbox helpers (ww3rts.pages.dev 1:1)
+    void TestRangeMaxTech(int32 TeamId);
+    void TestRangeHealAndElite(int32 TeamId);
+    void TestRangeSpawnWave(int32 TeamId, const FVector& Center);
+    void TestRangeSpawnSuperUnits(int32 TeamId, const FVector& Center);
+    void TestRangeSpawnNavalAndSpecial(int32 TeamId, const FVector& Center);
+    int32 TestRangeSpawnKey(int32 TeamId, FName Key, bool bIsBuilding, int32 Count, const FVector& Center);
+    void TestRangeSendAttackWave(const FVector& SpawnOrigin);
+    void TestRangeSpawnEnemyOutpost(const FVector& Center);
+    int32 TestRangeClearTeamUnits(int32 TeamId);
+    void TestRangeSetAIMode(EWW3TestRangeAI NewMode);
+    void TestRangeSetWeatherAndTime(int32 PresetIdx); // 0=Day, 1=Dusk, 2=Night, 3=Rain, 4=Sandstorm, 5=Snow, 6=Storm
+    void TestRangeCycleNation(int32 TeamId);
+    bool TestRangeSaveSetup(FString* OutMsg = nullptr);
+    bool TestRangeRematch(FString* OutMsg = nullptr);
+    void TestRangeSpawnPreset(int32 PresetIdx, const FVector& Center);
+    int32 TestRangeForceClash(const FVector& FocusCenter);
+    void TestRangeTriggerBarrageShow(const FVector& FocusCenter);
+    void TestRangeCycleWeather();
+    void SetMatchTimeDilation(float Scale);
+    bool TryIronDomeIntercept(int32 AttackerTeam, const FVector& ImpactLoc, FName WeaponType);
+    int32 TriggerSonarPing(AWW3Entity* Source, float RadiusUU = 3400.f);
+    int32 TriggerEWJamPulse(AWW3Entity* Source, float RadiusUU = 2900.f);
+    bool LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target, FString* OutMsg = nullptr);
+    bool LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Target, FString* OutMsg = nullptr);
+    bool LaunchNavalBarrage(AWW3Entity* Ship, const FVector& Target, FString* OutMsg = nullptr);
+
+    // ---- Phase 3 & 4: Tutorial, Pings, Highlights, 32 Medals, Profile, 40-Map Layouts, Map Editor & Save/Load
+    void PopulateAll40MapsAndMedals();
+    void LoadPlayerProfile();
+    void SavePlayerProfile();
+    bool UnlockMedal(FName MedalId);
+    static FLinearColor GetProfileTeamColor(int32 ColorIdx);
+    static FString GetProfileEmblemName(int32 EmblemIdx);
+    void PushTeamPing(int32 Kind, const FVector& WorldLoc);
+    void AddMapStroke(const FVector& StartWorld, const FVector& EndWorld);
+    void ClearMapStrokes();
+    void RecordKillForHighlight(const FVector& Loc);
+    void TickTutorial(float Dt);
+    FString GetTutorialStepTitle() const;
+    FString GetTutorialStepInstruction() const;
+    FVector GetTutorialTargetWorld() const;
+    void SkipTutorialStep();
+    void BuildDistinctMapFeatures(const FWW3MapDef* CurMap, const FVector& Base0, const FVector& Base1);
+    void ApplyEditorBrushAt(const FVector& WorldLoc);
+    bool RunEditorFairPlayCheck(FString& OutReport) const;
+    bool SaveCustomMap(const FString& MapName, FString* OutMsg = nullptr);
+    bool LoadCustomMap(const FString& MapName, FString* OutMsg = nullptr);
+    void PlayCustomMapNow();
+    bool SaveBattleToSlot(const FString& SlotName, FString* OutMsg = nullptr);
+    bool LoadBattleFromSlot(const FString& SlotName, FString* OutMsg = nullptr);
     bool CanFireSuperweapon(int32 TeamId) const;
     float SuperweaponChargeRatio(int32 TeamId) const;
     bool FireSuperweapon(int32 TeamId, const FVector& Target);
+    AWW3ProjectileActor* SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam = false);
+    AWW3ProjectileActor* SpawnBallisticProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn);
+    void SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding);
+    void ApplyExplosionShockwaveToNearby(const FVector& Center, float RadiusUU, float YieldKg);
     AWW3Entity* FindHQ(int32 TeamId) const;
     AWW3Entity* FindLeader(int32 TeamId) const;
     int32 CountUnits(int32 TeamId, FName Key = NAME_None) const;
@@ -153,17 +270,16 @@ public:
     void SpawnDustPuff(const FVector& Loc, float SizeUU, float Life = 1.0f);
     void SpawnScorchMark(const FVector& Loc, float SizeUU);
     void TriggerCameraShake(const FVector& WorldLoc, float Intensity);
-    void SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash);
     FString GetTimeOfDayString() const;
 
 private:
     UPROPERTY() TObjectPtr<ADirectionalLight> Sun;
     UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
-    TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
-    TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
-    TMap<FString, TObjectPtr<UTexture2D>> TextureCache;
-    TMap<FString, TObjectPtr<USoundBase>> SoundCache;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> TextureCache;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<USoundBase>> SoundCache;
     TSet<FString> MissingAssets;
     TArray<int32> LastCapturableOwners;
     float EconAccum = 0.f, PowerAccum = 0.f, WeatherAccum = 0.f, StatusAccum = 0.f, SoundBudget = 0.f;
@@ -174,6 +290,15 @@ private:
 
     bool LoadManifest();
     void LoadBuiltinFallback();
+    void PopulateWW3PagesDevMetadata();
+    void TickAutoBuild(float Dt);
+    void TickTacticalZones(float Dt);
+    void TickSoundtrackSceneAnalyzer(float Dt);
+    float AutoBuildAccum = 0.f;
+    float SoundtrackSceneAccum = 0.f;
+    TArray<TPair<FVector, float>> RecentSoundtrackStrikes;
+    TArray<float> RecentKillTimestamps;
+    float LastHighlightTime = -30.f;
     void SetupEnvironment();
     void ApplyMapThemeTint();
     void ClearMatchActors();

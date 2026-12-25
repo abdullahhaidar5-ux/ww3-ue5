@@ -37,6 +37,7 @@
     { "Name": "MassCrowd", "Enabled": true },
     { "Name": "ZoneGraph", "Enabled": true },
     { "Name": "ZoneGraphAnnotations", "Enabled": true },
+    { "Name": "WebBrowserWidget", "Enabled": true },
     { "Name": "Tactix", "Enabled": true }
   ]
 }

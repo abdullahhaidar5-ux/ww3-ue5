@@ -101,7 +101,7 @@ void FWW3TacticalHUDHelper::DrawTexturePortrait(UCanvas* Canvas, UTexture2D* Tex
 {
     if (!Canvas) return;
     DrawRectFill(Canvas, X - 1.f, Y - 1.f, W + 2.f, H + 2.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.95f * Alpha));
-    if (Tex && Tex->GetResource())
+    if (IsValid(Tex) && Tex->GetResource())
     {
         FCanvasTileItem Tile(FVector2D(X, Y), Tex->GetResource(), FVector2D(W, H), FLinearColor(1.f, 1.f, 1.f, Alpha));
         Tile.BlendMode = SE_BLEND_Translucent;
@@ -219,7 +219,7 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     DrawLine2D(Canvas, X + W, Y, X + W, Y + H, Border, 1.f);
     DrawLine2D(Canvas, X + W, Y + H, X, Y + H, Border, 1.f);
 
-    if (IconTex && IconTex->GetResource() && H >= 44.f)
+    if (IsValid(IconTex) && IconTex->GetResource() && H >= 44.f)
     {
         // --- ICON-FIRST AAA COMMAND CARD BUTTON ---
         const float IconDim = FMath::Clamp(H - 22.f, 24.f, 38.f);

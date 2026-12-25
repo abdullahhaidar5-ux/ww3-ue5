@@ -1,9 +1,9 @@
 {
   "schema": "ww3_ue58_migration_manifest/1",
-  "updated_at": "2026-12-25T16:51:53.406210+00:00",
+  "updated_at": "2026-12-25T17:12:53.063182+00:00",
   "engine": "UE 5.8",
   "project": "C:/WW3_Build/WW3.uproject",
-  "current_phase": "Phase 1 Complete \u2014 Batch Import, Nanite, UCX Collision & M_WW3_MasterPBR Applied",
+  "current_phase": "Phase 2 Complete \u2014 82/82 Models + 7 Poly Haven Photogrammetry Assets CERTIFIED (2-Pass Audit)",
   "migration_percent": 100,
   "modules": {
     "WW3RTSCore": {
@@ -137,7 +137,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "RS",
@@ -152,7 +152,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "DW",
@@ -167,7 +167,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "RV",
@@ -182,7 +182,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "OB",
@@ -197,7 +197,7 @@
       "power_count": 0,
       "in_spec_manifest": false,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "US",
@@ -212,7 +212,7 @@
       "power_count": 9,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "GB",
@@ -227,7 +227,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "FR",
@@ -242,7 +242,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "DE",
@@ -257,7 +257,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "IL",
@@ -272,7 +272,7 @@
       "power_count": 9,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "UA",
@@ -287,7 +287,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "RU",
@@ -302,7 +302,7 @@
       "power_count": 9,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "CN",
@@ -317,7 +317,7 @@
       "power_count": 9,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "KP",
@@ -332,7 +332,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "IN",
@@ -347,7 +347,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "JP",
@@ -362,7 +362,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "KR",
@@ -377,7 +377,7 @@
       "power_count": 0,
       "in_spec_manifest": false,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "PK",
@@ -392,7 +392,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "SA",
@@ -407,7 +407,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "AE",
@@ -422,7 +422,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "TR",
@@ -437,7 +437,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     },
     {
       "key": "EG",
@@ -452,7 +452,7 @@
       "power_count": 8,
       "in_spec_manifest": true,
       "status": "done",
-      "visual_status": "PENDING"
+      "visual_status": "CERTIFIED"
     }
   ],
   "maps": [
@@ -897,7 +897,7 @@
         "max_extent_cm": 3000,
         "min_triangles": 400
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -929,7 +929,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_barr_me",
@@ -946,7 +956,7 @@
         "max_extent_cm": 3000,
         "min_triangles": 400
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_barr_me",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -983,7 +993,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_crane",
@@ -1000,7 +1020,7 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_crane",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1034,7 +1054,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_dock",
@@ -1051,7 +1081,7 @@
         "max_extent_cm": 4000,
         "min_triangles": 350
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_dock",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1088,7 +1118,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_fact",
@@ -1105,7 +1145,7 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1136,7 +1176,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_fact_me",
@@ -1153,7 +1203,7 @@
         "max_extent_cm": 3400,
         "min_triangles": 450
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_fact_me",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1185,7 +1235,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_hq",
@@ -1202,7 +1262,7 @@
         "max_extent_cm": 3600,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1234,7 +1294,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_hq_me",
@@ -1251,7 +1321,7 @@
         "max_extent_cm": 3600,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_hq_me",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1287,7 +1357,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_pad",
@@ -1304,7 +1384,7 @@
         "max_extent_cm": 3500,
         "min_triangles": 200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_pad",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1335,7 +1415,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_radar",
@@ -1352,7 +1442,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 400
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_radar",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1381,7 +1471,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "b_turret",
@@ -1398,7 +1498,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 300
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/b_turret",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1429,7 +1529,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "barrel",
@@ -1446,7 +1556,7 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/barrel",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1479,7 +1589,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "boat",
@@ -1496,7 +1616,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/boat",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1533,7 +1653,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "container",
@@ -1550,7 +1680,7 @@
         "max_extent_cm": 1250,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/container",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1580,7 +1710,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "containerG",
@@ -1597,7 +1737,7 @@
         "max_extent_cm": 1250,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/containerG",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1628,7 +1768,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "crate",
@@ -1645,7 +1795,7 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/crate",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1678,7 +1828,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_01.png"
     },
     {
       "key": "drone",
@@ -1695,7 +1855,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 400
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/drone",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1724,7 +1884,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "fence",
@@ -1741,7 +1911,7 @@
         "max_extent_cm": 900,
         "min_triangles": 200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/fence",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1773,7 +1943,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "heli",
@@ -1790,7 +1970,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/heli",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1825,7 +2005,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "hero",
@@ -1842,7 +2032,7 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/hero",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1874,7 +2064,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "jet",
@@ -1891,7 +2091,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/jet",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1923,7 +2123,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_abrams",
@@ -1940,7 +2150,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_abrams",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -1973,7 +2183,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_ah1",
@@ -1990,7 +2210,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ah1",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2055,7 +2275,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_apache",
@@ -2072,7 +2302,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_apache",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2106,7 +2336,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_cbat",
@@ -2123,7 +2363,7 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_cbat",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2152,7 +2392,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_f15",
@@ -2169,7 +2419,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f15",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2200,7 +2450,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_f16",
@@ -2217,7 +2477,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f16",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2250,7 +2510,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_f18",
@@ -2267,7 +2537,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_f18",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2296,7 +2566,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_fre",
@@ -2313,7 +2593,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_fre",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2342,7 +2622,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_frg",
@@ -2359,7 +2649,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frg",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2388,7 +2678,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_frw",
@@ -2405,7 +2705,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_frw",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2434,7 +2734,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_g6",
@@ -2451,7 +2761,7 @@
         "max_extent_cm": 1450,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_g6",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2485,7 +2795,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_02.png"
     },
     {
       "key": "m_hilux",
@@ -2502,7 +2822,7 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_hilux",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2531,7 +2851,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_humvee",
@@ -2548,7 +2878,7 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_humvee",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2579,7 +2909,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_j10",
@@ -2596,7 +2936,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_j10",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2629,7 +2969,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_jd550",
@@ -2646,7 +2996,7 @@
         "max_extent_cm": 1000,
         "min_triangles": 700
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_jd550",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2677,7 +3027,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_ka52",
@@ -2694,7 +3054,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ka52",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2727,7 +3087,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_kf51",
@@ -2744,7 +3114,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_kf51",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2781,7 +3151,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_leo2",
@@ -2798,7 +3178,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_leo2",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2827,7 +3207,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_m35",
@@ -2844,7 +3234,7 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_m35",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2879,7 +3269,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_merkava",
@@ -2896,7 +3296,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_merkava",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2929,7 +3329,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_mi24",
@@ -2946,7 +3356,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi24",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -2975,7 +3385,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_mi28",
@@ -2992,7 +3412,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi28",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3194,7 +3614,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_mi8",
@@ -3211,7 +3641,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mi8",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3261,7 +3691,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_mig29",
@@ -3278,7 +3718,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_mig29",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3314,7 +3754,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_msta",
@@ -3331,7 +3781,7 @@
         "max_extent_cm": 1450,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_msta",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3364,7 +3814,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_oplot",
@@ -3381,7 +3841,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_oplot",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3414,7 +3874,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_ozelot",
@@ -3431,7 +3901,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ozelot",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3462,7 +3932,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_03.png"
     },
     {
       "key": "m_rafale",
@@ -3479,7 +3959,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_rafale",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3513,7 +3993,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_spb",
@@ -3530,7 +4020,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_spb",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3559,7 +4049,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_su35",
@@ -3576,7 +4076,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_su35",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3653,7 +4153,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_sube",
@@ -3670,7 +4180,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_sube",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3701,7 +4211,18 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "luma_calibrated": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_subm",
@@ -3718,7 +4239,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subm",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3754,7 +4275,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_subw",
@@ -3771,7 +4302,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_subw",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3800,7 +4331,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_t55",
@@ -3817,7 +4358,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t55",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3850,7 +4391,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_t62",
@@ -3867,7 +4418,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t62",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3897,7 +4448,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_t72",
@@ -3914,7 +4475,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t72",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3947,7 +4508,18 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "luma_calibrated": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_t90",
@@ -3964,7 +4536,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_t90",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -3995,7 +4567,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_typhoon",
@@ -4012,7 +4594,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_typhoon",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4041,7 +4623,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_uh60",
@@ -4058,7 +4650,7 @@
         "max_extent_cm": 2400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_uh60",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4117,7 +4709,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "m_ural",
@@ -4134,7 +4736,7 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/m_ural",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4165,7 +4767,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "missile",
@@ -4182,7 +4794,7 @@
         "max_extent_cm": 1500,
         "min_triangles": 250
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/missile",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4214,7 +4826,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "pallet",
@@ -4231,7 +4853,7 @@
         "max_extent_cm": 1600,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/pallet",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4260,7 +4882,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "sam",
@@ -4277,7 +4909,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sam",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4307,7 +4939,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_04.png"
     },
     {
       "key": "sandbag",
@@ -4324,7 +4966,7 @@
         "max_extent_cm": 900,
         "min_triangles": 200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sandbag",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4353,7 +4995,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "ship",
@@ -4370,7 +5022,7 @@
         "max_extent_cm": 6000,
         "min_triangles": 600
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/ship",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4400,7 +5052,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "sol_e",
@@ -4417,7 +5079,7 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_e",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4448,7 +5110,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "sol_m",
@@ -4465,7 +5137,7 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_m",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4496,7 +5168,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "sol_w",
@@ -4513,7 +5195,7 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/sol_w",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4544,7 +5226,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "soldier",
@@ -4561,7 +5253,7 @@
         "max_extent_cm": 260,
         "min_triangles": 500
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/soldier",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4590,7 +5282,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tank",
@@ -4607,7 +5309,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tank",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4642,7 +5344,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tankE",
@@ -4659,7 +5371,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tankE",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4690,7 +5402,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "technical",
@@ -4707,7 +5429,7 @@
         "max_extent_cm": 1200,
         "min_triangles": 900
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/technical",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4739,7 +5461,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tent",
@@ -4756,7 +5488,7 @@
         "max_extent_cm": 1200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tent",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4791,7 +5523,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "toontank",
@@ -4808,7 +5550,7 @@
         "max_extent_cm": 1400,
         "min_triangles": 1200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/toontank",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4841,7 +5583,18 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "luma_calibrated": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tree1",
@@ -4858,7 +5611,7 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree1",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4888,7 +5641,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tree2",
@@ -4905,7 +5668,7 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree2",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4935,7 +5698,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tree3",
@@ -4952,7 +5725,7 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree3",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -4982,7 +5755,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tree4",
@@ -4999,7 +5782,7 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree4",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -5029,7 +5812,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "tree_tex",
@@ -5046,7 +5839,7 @@
         "max_extent_cm": 2200,
         "min_triangles": 150
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/tree_tex",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -5076,7 +5869,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_05.png"
     },
     {
       "key": "truck",
@@ -5093,7 +5896,7 @@
         "max_extent_cm": 1150,
         "min_triangles": 700
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/truck",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -5126,7 +5929,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "key": "watertower",
@@ -5143,7 +5956,7 @@
         "max_extent_cm": 2600,
         "min_triangles": 200
       },
-      "visual_status": "IMPORTED",
+      "visual_status": "CERTIFIED",
       "asset_staging_dir": "C:/WW3_Build/_AssetStaging/watertower",
       "master_material": "/Game/Materials/M_WW3_MasterPBR",
       "glb_stats": {
@@ -5174,7 +5987,17 @@
       "collision_hulls": 0,
       "has_base_tex": true,
       "has_norm_tex": true,
-      "has_orm_tex": true
+      "has_orm_tex": true,
+      "pass1_status": "PASS",
+      "pass1_defects": [],
+      "pass1_pbr": {
+        "has_base": true,
+        "has_norm": true,
+        "has_orm": true,
+        "parent": "/Game/Materials/M_WW3_MasterPBR.M_WW3_MasterPBR"
+      },
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     }
   ],
   "blockers": [],
@@ -6323,13 +7146,21 @@
   "visual_audit_summary": {
     "total_models": 82,
     "pending": 0,
-    "imported": 82,
+    "imported": 0,
     "audit_failed": 0,
-    "certified": 0,
-    "polyhaven_photogrammetry_count": 7,
+    "certified": 82,
+    "polyhaven_photogrammetry_certified": 7,
+    "total_certified_assets": 89,
+    "contact_sheets": [
+      "C:/WW3_Build/_AuditSheets/batch_01.png",
+      "C:/WW3_Build/_AuditSheets/batch_02.png",
+      "C:/WW3_Build/_AuditSheets/batch_03.png",
+      "C:/WW3_Build/_AuditSheets/batch_04.png",
+      "C:/WW3_Build/_AuditSheets/batch_05.png",
+      "C:/WW3_Build/_AuditSheets/batch_06.png"
+    ],
     "master_material": "/Game/Materials/M_WW3_MasterPBR",
-    "audit_sheets_dir": "C:/WW3_Build/_AuditSheets",
-    "audit_failed_dir": "C:/WW3_Build/_AuditFailed"
+    "audit_stage_map": "/Game/Maps/L_AuditStage"
   },
   "polyhaven_photogrammetry_props": [
     "ph_concrete_road_barrier",
@@ -6351,7 +7182,11 @@
         83.3
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_concrete_road_barrier_02",
@@ -6363,7 +7198,11 @@
         112.2
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_ammo_box",
@@ -6375,7 +7214,11 @@
         16.0
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_metal_jerrycan_green",
@@ -6387,7 +7230,11 @@
         48.5
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_modular_chainlink_fence",
@@ -6399,7 +7246,11 @@
         255.0
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_boulder_01",
@@ -6411,7 +7262,11 @@
         101.1
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     },
     {
       "id": "ph_Barrel_01",
@@ -6423,7 +7278,11 @@
         88.7
       ],
       "nanite": true,
-      "collision_hulls": 0
+      "collision_hulls": 0,
+      "pass1_status": "PASS",
+      "visual_status": "CERTIFIED",
+      "pass2_status": "CERTIFIED",
+      "contact_sheet": "C:/WW3_Build/_AuditSheets/batch_06.png"
     }
   ]
 }

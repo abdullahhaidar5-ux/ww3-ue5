@@ -246,39 +246,84 @@ def run_pass2():
         if floor_mat:
             floor.static_mesh_component.set_material(0, floor_mat)
 
-    # Key Directional Light (warm neutral studio sun)
+    # Key Directional Light (warm neutral studio sun, movable for unbaked real-time lighting)
     key_light = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 800))
     if key_light:
-        key_light.set_actor_rotation(unreal.Rotator(-42.0, -35.0, 0.0), False)
-        key_light.light_component.set_intensity(6.0)
-        key_light.light_component.set_light_color(unreal.LinearColor(1.0, 0.96, 0.90, 1.0))
+        key_light.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-40.0, yaw=-140.0), False)
+        key_light.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        key_light.light_component.set_intensity(9.5)
+        key_light.light_component.set_light_color(unreal.LinearColor(1.0, 0.97, 0.92, 1.0))
 
-    # Fill Directional Light (cool sky fill from opposite side so no shadow is crushed black)
+    # Fill Directional Light (bright neutral-cool fill from camera-right so dark military camo reads cleanly)
     fill_light = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 800))
     if fill_light:
-        fill_light.set_actor_rotation(unreal.Rotator(-28.0, 145.0, 0.0), False)
-        fill_light.light_component.set_intensity(2.4)
-        fill_light.light_component.set_light_color(unreal.LinearColor(0.78, 0.86, 1.0, 1.0))
+        fill_light.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-22.0, yaw=-60.0), False)
+        fill_light.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        fill_light.light_component.set_intensity(5.2)
+        fill_light.light_component.set_light_color(unreal.LinearColor(0.86, 0.92, 1.0, 1.0))
         fill_light.light_component.set_cast_shadows(False)
+
+    # Rim Directional Light (back-left separation light)
+    rim_light = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 800))
+    if rim_light:
+        rim_light.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-30.0, yaw=45.0), False)
+        rim_light.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        rim_light.light_component.set_intensity(3.8)
+        rim_light.light_component.set_light_color(unreal.LinearColor(1.0, 0.95, 0.88, 1.0))
+        rim_light.light_component.set_cast_shadows(False)
 
     # SkyLight + SkyAtmosphere for clean realistic PBR reflections
     sky_atmo = actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
     sky_light = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 600))
     if sky_light:
+        sky_light.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
         sky_light.light_component.set_editor_property("real_time_capture", True)
-        sky_light.light_component.set_intensity(1.8)
+        sky_light.light_component.set_intensity(2.6)
 
-    # Create RenderTarget2D (512x512 LDR sRGB)
-    rt = unreal.RenderingLibrary.create_render_target2d(world, 512, 512, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
+    # Unbound PostProcessVolume with locked studio exposure so dark tanks never get crushed by bright floor
+    ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
+    if ppv:
+        ppv.set_editor_property("unbound", True)
+        pps = ppv.get_editor_property("settings")
+        pps.set_editor_property("override_auto_exposure_bias", True)
+        pps.set_editor_property("auto_exposure_bias", 1.15)
+        pps.set_editor_property("override_auto_exposure_min_brightness", True)
+        pps.set_editor_property("auto_exposure_min_brightness", 0.5)
+        pps.set_editor_property("override_auto_exposure_max_brightness", True)
+        pps.set_editor_property("auto_exposure_max_brightness", 0.5)
+        ppv.set_editor_property("settings", pps)
+
+    # Force synchronous mesh/Nanite, shader, and texture compilation so ZERO assets render missing or checkerboard!
+    for cvar in (
+        "Editor.AsyncStaticMeshCompilation 0",
+        "Editor.AsyncShaderCompilation 0",
+        "Editor.AsyncTextureCompilation 0",
+        "r.Streaming.FullyLoadUsedTextures 1",
+        "r.MipMapLODBias -2",
+    ):
+        unreal.SystemLibrary.execute_console_command(world, cvar)
+
+    # Ensure M_WW3_MasterPBR shaders are compiled synchronously before capturing
+    master_mat = eal.load_asset("/Game/Materials/M_WW3_MasterPBR")
+    if master_mat:
+        mel.recompile_material(master_mat)
+
+    # Create RenderTarget2D (512x512 RTF_RGBA8 -> exports PNG cleanly)
+    rt = unreal.RenderingLibrary.create_render_target2d(world, 512, 512, unreal.TextureRenderTargetFormat.RTF_RGBA8)
 
     # Spawn SceneCapture2D
     cap_actor = actor_sub.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(420.0, 420.0, 260.0))
     cap_comp = cap_actor.capture_component2d
-    cap_comp.texture_target = rt
-    cap_comp.capture_source = unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
-    cap_comp.fov_angle = 36.0
-    cap_comp.b_capture_every_frame = False
-    cap_comp.b_capture_on_movement = False
+    cap_comp.set_editor_property("texture_target", rt)
+    cap_comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
+    cap_comp.set_editor_property("fov_angle", 36.0)
+    try:
+        cap_comp.set_editor_property("capture_every_frame", False)
+        cap_comp.set_editor_property("capture_on_movement", False)
+    except Exception:
+        pass
+    # Warm-up capture so shaders/sky settle before first asset
+    cap_comp.capture_scene()
 
     # Collect all IMPORTED manifest models + Poly Haven photogrammetry assets
     capture_queue = []
@@ -303,39 +348,94 @@ def run_pass2():
                 "nanite": ph.get("nanite", False),
             })
 
+    # Fix blown-out white albedo on untextured m_humvee (desert tan) and m_ka52 (dark gunship olive)
+    tint_fixes = {
+        "m_humvee": unreal.LinearColor(0.54, 0.46, 0.32, 1.0),
+        "m_ka52": unreal.LinearColor(0.24, 0.28, 0.24, 1.0),
+        "b_turret": unreal.LinearColor(0.46, 0.45, 0.40, 1.0),
+        "b_pad": unreal.LinearColor(0.48, 0.47, 0.44, 1.0),
+    }
+    for prefix, col in tint_fixes.items():
+        for a_path in eal.list_assets("/Game/Materials/Instances", recursive=False, include_folder=False):
+            pkg = a_path.split(".")[0]
+            name = pkg.split("/")[-1]
+            if name == f"MI_WW3_{prefix}" or name.startswith(f"MI_WW3_{prefix}_s"):
+                mi_fix = eal.load_asset(pkg)
+                if isinstance(mi_fix, unreal.MaterialInstance):
+                    mel.set_material_instance_vector_parameter_value(mi_fix, "TintColor", col)
+                    mel.update_material_instance(mi_fix)
+                    eal.save_asset(pkg)
+
     unreal.log(f"[WW3 Audit Pass 2] Capturing {len(capture_queue)} isolated 3/4 renders on L_AuditStage...")
     captured_entries = []
     for item in capture_queue:
         aid = item["id"]
-        mesh = eal.load_asset(item["mesh"])
-        if not isinstance(mesh, unreal.StaticMesh):
+        primary_pkg = item["mesh"]
+        primary_mesh = eal.load_asset(primary_pkg)
+        if not isinstance(primary_mesh, unreal.StaticMesh):
             continue
 
-        # Spawn asset at origin normalized to ~260 cm max extent for consistent contact-sheet framing
-        a = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
-        a.static_mesh_component.set_static_mesh(mesh)
+        # Gather ALL sub-meshes in the asset's StaticMeshes folder so multi-part GLBs assemble cleanly (matching WW3Entity.cpp!)
+        sub_meshes = [primary_mesh]
+        sm_folder = "/".join(primary_pkg.split("/")[:-1])
+        if sm_folder.endswith("StaticMeshes") and eal.does_directory_exist(sm_folder):
+            found = []
+            for a_p in sorted(eal.list_assets(sm_folder, recursive=False, include_folder=False)):
+                p_clean = a_p.split(".")[0]
+                d = eal.find_asset_data(a_p)
+                cn = str(d.asset_class_path.asset_name) if hasattr(d, "asset_class_path") else str(d.asset_class)
+                if cn == "StaticMesh":
+                    m_obj = eal.load_asset(p_clean)
+                    if isinstance(m_obj, unreal.StaticMesh):
+                        found.append(m_obj)
+            if len(found) > 1 and len(found) <= 32:
+                sub_meshes = found
 
-        b = mesh.get_bounding_box()
-        sz = b.max - b.min
-        center = (b.max + b.min) * 0.5
-        max_dim = max(float(sz.x), float(sz.y), float(sz.z), 1.0)
+        # Spawn all sub-meshes at origin and compute combined world bounds
+        spawned = []
+        min_x = min_y = min_z = 1e18
+        max_x = max_y = max_z = -1e18
+        for sm in sub_meshes:
+            a = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
+            smc = a.static_mesh_component
+            smc.set_mobility(unreal.ComponentMobility.MOVABLE)
+            smc.set_static_mesh(sm)
+            o0, e0 = a.get_actor_bounds(False)
+            min_x = min(min_x, float(o0.x - e0.x))
+            min_y = min(min_y, float(o0.y - e0.y))
+            min_z = min(min_z, float(o0.z - e0.z))
+            max_x = max(max_x, float(o0.x + e0.x))
+            max_y = max(max_y, float(o0.y + e0.y))
+            max_z = max(max_z, float(o0.z + e0.z))
+            spawned.append(a)
+
+        sz_x = max(max_x - min_x, 1.0)
+        sz_y = max(max_y - min_y, 1.0)
+        sz_z = max(max_z - min_z, 1.0)
+        cx = (min_x + max_x) * 0.5
+        cy = (min_y + max_y) * 0.5
+        max_dim = max(sz_x, sz_y, sz_z, 1.0)
         preview_scale = 260.0 / max_dim
-        a.set_actor_scale3d(unreal.Vector(preview_scale, preview_scale, preview_scale))
 
-        # Ground bottom at Z=0 and center horizontally at (0,0)
-        off_x = -float(center.x) * preview_scale
-        off_y = -float(center.y) * preview_scale
-        off_z = -float(b.min.z) * preview_scale
-        a.set_actor_location(unreal.Vector(off_x, off_y, off_z), False, False)
+        # Uniformly scale and shift entire assembly around origin so bottom rests on Z=0 and center is at (0,0)
+        for a in spawned:
+            a.set_actor_scale3d(unreal.Vector(preview_scale, preview_scale, preview_scale))
+            a.set_actor_location(unreal.Vector(-cx * preview_scale, -cy * preview_scale, -min_z * preview_scale), False, False)
 
-        # Frame 3/4 angle looking at vertical midpoint of normalized mesh
-        mid_z = float(sz.z) * preview_scale * 0.45
-        target_pt = unreal.Vector(0.0, 0.0, mid_z)
-        cam_dist = 440.0
-        cam_pos = unreal.Vector(cam_dist * 0.72, cam_dist * 0.68, mid_z + cam_dist * 0.42)
-        look_rot = unreal.MathLibrary.find_look_at_rotation(cam_pos, target_pt)
-        cap_actor.set_actor_location(cam_pos, False, False)
-        cap_actor.set_actor_rotation(look_rot, False)
+        # Frame 3/4 camera dead-center on assembled bounding sphere
+        half_x = sz_x * preview_scale * 0.5
+        half_y = sz_y * preview_scale * 0.5
+        half_z = sz_z * preview_scale * 0.5
+        final_orig = unreal.Vector(0.0, 0.0, half_z)
+        radius = max(math.sqrt(half_x**2 + half_y**2 + half_z**2), 60.0)
+        cam_dist = radius * 3.1
+        cam_pos = unreal.Vector(
+            cam_dist * 0.72,
+            cam_dist * 0.62,
+            half_z + cam_dist * 0.42,
+        )
+        look_rot = unreal.MathLibrary.find_look_at_rotation(cam_pos, final_orig)
+        cap_actor.set_actor_location_and_rotation(cam_pos, look_rot, False, False)
 
         # Capture & export PNG
         cap_comp.capture_scene()
@@ -344,9 +444,11 @@ def run_pass2():
         out_png = RAW_CAPTURES_DIR / fname
         if out_png.exists():
             item["png"] = str(out_png)
+            item["sub_mesh_count"] = len(spawned)
             captured_entries.append(item)
 
-        actor_sub.destroy_actor(a)
+        for a in spawned:
+            actor_sub.destroy_actor(a)
 
     level_sub.save_current_level()
     PASS2_INDEX_PATH.write_text(json.dumps({

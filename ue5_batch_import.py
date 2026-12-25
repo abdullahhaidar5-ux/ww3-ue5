@@ -68,12 +68,23 @@ def ensure_master_pbr_material():
         s_grime.set_editor_property("texture", t_grime_d)
         mel.connect_material_expressions(uv_w, "", s_grime, "UVs")
 
-        # Multiply grime softly into base color and lerp by GrimeIntensity
-        mul_grime = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -420, -140)
-        mel.connect_material_expressions(mul_tint, "", mul_grime, "A")
-        mel.connect_material_expressions(s_grime, "RGB", mul_grime, "B")
+        # Gentle weathering overlay (0.72 + 0.48 * Grime) so albedo never crushes into black
+        k_scale = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -740, 260)
+        k_scale.set_editor_property("r", 0.48)
+        k_bias = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -580, 260)
+        k_bias.set_editor_property("r", 0.72)
+        mul_g = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -600, 140)
+        mel.connect_material_expressions(s_grime, "RGB", mul_g, "A")
+        mel.connect_material_expressions(k_scale, "", mul_g, "B")
+        add_g = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -460, 140)
+        mel.connect_material_expressions(mul_g, "", add_g, "A")
+        mel.connect_material_expressions(k_bias, "", add_g, "B")
 
-        lerp_base = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -200, -220)
+        mul_grime = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -340, -140)
+        mel.connect_material_expressions(mul_tint, "", mul_grime, "A")
+        mel.connect_material_expressions(add_g, "", mul_grime, "B")
+
+        lerp_base = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -180, -220)
         mel.connect_material_expressions(mul_tint, "", lerp_base, "A")
         mel.connect_material_expressions(mul_grime, "", lerp_base, "B")
         mel.connect_material_expressions(p_grime_amt, "", lerp_base, "Alpha")
@@ -121,6 +132,15 @@ def ensure_master_pbr_material():
 
     # Subtle ambient occlusion from R channel
     mel.connect_material_property(p_orm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+
+    try:
+        mat.set_editor_property("used_with_nanite", True)
+    except Exception:
+        pass
+    try:
+        mat.set_editor_property("used_with_instanced_static_meshes", True)
+    except Exception:
+        pass
 
     mel.recompile_material(mat)
     eal.save_asset(mat_pkg)

@@ -791,13 +791,13 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     const FVector Mid = (Base0 + Base1) * 0.5f;
     struct FSiteSpec { EWW3CapturableKind Kind; FVector Pos; const TCHAR* MeshPath; };
     const TArray<FSiteSpec> Sites = {
-        { EWW3CapturableKind::OilDerrick,    Mid + FVector(0.f, -580.f, 0.f),    TEXT("/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower") },
-        { EWW3CapturableKind::Mine,          Mid + FVector(0.f, 5200.f, 0.f),    TEXT("/Game/ImportedFromBrowser/Models/container/StaticMeshes/container") },
-        { EWW3CapturableKind::Quarry,        Mid + FVector(0.f, -5200.f, 0.f),   TEXT("/Game/ImportedFromBrowser/Models/containerG/StaticMeshes/containerG") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
-        { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f),TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") },
-        { EWW3CapturableKind::FieldHospital, Mid + FVector(4600.f, 3400.f, 0.f), TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") }
+        { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/watertower/StaticMeshes/watertower") },
+        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/container/StaticMeshes/container") },
+        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/ImportedFromBrowser/Models/containerG/StaticMeshes/containerG") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/ImportedFromBrowser/Models/b_fact/StaticMeshes/b_fact") },
+        { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f), TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") },
+        { EWW3CapturableKind::FieldHospital, Mid + FVector(4600.f, 3400.f, 0.f),   TEXT("/Game/ImportedFromBrowser/Models/tent/StaticMeshes/tent") }
     };
 
     FActorSpawnParameters P;

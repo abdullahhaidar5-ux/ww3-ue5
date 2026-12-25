@@ -487,7 +487,15 @@ uint32 UWW3MassBattleSubsystem::SpawnMassUnit(
 
     FWW3OrderFragment& Order = EM.GetFragmentDataChecked<FWW3OrderFragment>(Handle);
     Order.OrderType = EWW3MassOrderType::AttackMove;
-    Order.GoalWorldPos = FVector(TeamId == 0 ? 11000.f : -11000.f, WorldPos.Y * 0.65f, 0.f);
+    // Funnel ground forces across the 3 fortified Straits of Thunder bridge corridors (North +4800, Center 0, South -4800)!
+    float TargetLaneY = WorldPos.Y * 0.65f;
+    if (UnitClass != EWW3MassUnitClass::Aircraft)
+    {
+        if (WorldPos.Y > 2400.f)       TargetLaneY =  4800.f + FMath::Clamp((WorldPos.Y - 4800.f) * 0.12f, -260.f, 260.f);
+        else if (WorldPos.Y < -2400.f) TargetLaneY = -4800.f + FMath::Clamp((WorldPos.Y + 4800.f) * 0.12f, -260.f, 260.f);
+        else                           TargetLaneY = FMath::Clamp(WorldPos.Y * 0.12f, -260.f, 260.f);
+    }
+    Order.GoalWorldPos = FVector(TeamId == 0 ? 11000.f : -11000.f, TargetLaneY, 0.f);
     Order.GoalFixedPos = FWW3FixedVec2::FromWorld(Order.GoalWorldPos);
     Order.bGoalReached = 0;
 
@@ -545,7 +553,15 @@ void UWW3MassBattleSubsystem::SpawnCombinedArmsBattle(FName Team0Faction, FName 
                 const float JitterX = Lockstep ? (Lockstep->NextRandFloat01() - 0.5f) * 80.f : 0.f;
                 const float JitterY = Lockstep ? (Lockstep->NextRandFloat01() - 0.5f) * 80.f : 0.f;
                 const float X = BaseX + DirSign * (LineOffsetX - Col * ColSpacing) + JitterX;
-                const float Y = (Row - (PerColumn - 1) * 0.5f) * RowSpacing + JitterY;
+                // Group ground squads into the 3 bridge-lane assault columns (South -4800, Center 0, North +4800) so they cross bridges, never water!
+                float Y = (Row - (PerColumn - 1) * 0.5f) * RowSpacing + JitterY;
+                if (Cls != EWW3MassUnitClass::Aircraft)
+                {
+                    const int32 LaneIdx = i % 3;
+                    const float LaneCenterY = (LaneIdx == 0) ? 0.f : ((LaneIdx == 1) ? 4800.f : -4800.f);
+                    const int32 InLane = i / 3;
+                    Y = LaneCenterY + ((InLane % 5) - 2) * 125.f + JitterY * 0.4f;
+                }
                 const float Z = (Cls == EWW3MassUnitClass::Aircraft) ? 680.f : 0.f;
                 SpawnMassUnit(TeamId, FactionKey, Key, Cls, FVector(X, Y, Z), FaceYaw, HP, Dmg, Range, Speed, CD, Ammo, WepCls, ArmCls, Splash);
             }

@@ -20,7 +20,7 @@
 
 namespace WW3MenuStyle
 {
-    static const FLinearColor BackdropDim(0.012f, 0.018f, 0.026f, 0.42f);
+    static const FLinearColor BackdropDim(0.012f, 0.018f, 0.026f, 0.16f);
     static const FLinearColor GlassBg(0.032f, 0.045f, 0.062f, 0.93f);
     static const FLinearColor CardNormal(0.072f, 0.098f, 0.130f, 0.94f);
     static const FLinearColor CardHover(0.145f, 0.195f, 0.235f, 0.98f);
@@ -587,25 +587,42 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             }))
         ];
 
-        // Clean utility row: Settings · Extras · Credits · Quit (always visible, zero bottom clipping!)
+        // Clean utility row: Settings · Extras · Credits · Quit (compact centered labels, zero clipping!)
+        auto MakeUtilityBtn = [&](const FString& Txt, FOnClicked Click, bool bRed = false) -> TSharedRef<SWidget>
+        {
+            InitButtonStyles();
+            return SNew(SButton)
+                .ButtonStyle(bRed ? &DangerBtnStyle : &SecondaryBtnStyle)
+                .ContentPadding(FMargin(4.f, 8.f))
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
+                .OnClicked(Click)
+                [
+                    SNew(STextBlock)
+                    .Text(FText::FromString(Txt))
+                    .Font(WW3MenuStyle::Font(11, true))
+                    .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                ];
+        };
+
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeMenuButton(TEXT("Settings"), TEXT(""), false, FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Settings"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeMenuButton(TEXT("Extras"), TEXT(""), false, FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Extras"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeMenuButton(TEXT("Credits"), TEXT(""), false, FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Credits"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeMenuButton(TEXT("Quit"), TEXT(""), false, FOnClicked::CreateLambda([this]()
+                MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([this]()
                 {
                     if (UWorld* W = GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
                     return FReply::Handled();

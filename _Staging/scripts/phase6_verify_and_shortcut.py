@@ -111,6 +111,10 @@ def update_desktop_shortcut():
 
 
 def main():
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
     assert EXE_PATH.exists(), f"Missing packaged executable: {EXE_PATH}"
     kill_ww3()
 
@@ -126,7 +130,7 @@ def main():
     # ------------------------------------------------------------------
     print("[Phase 6] Invocation 1: Boot-to-L_MainMenu verification...")
     p1 = subprocess.Popen(
-        [str(EXE_PATH), "-windowed", "-ResX=1600", "-ResY=900", "-WinX=40", "-WinY=40", "-nosound"],
+        [str(EXE_PATH), "-windowed", "-ResX=1280", "-ResY=720", "-WinX=10", "-WinY=10", "-nosound"],
         cwd=str(PACKAGED_DIR),
     )
     boot_content = ""
@@ -158,7 +162,7 @@ def main():
     # ------------------------------------------------------------------
     print("[Phase 6] Invocation 2: Live STRAITS OF THUNDER gameplay & HUD verification...")
     p2 = subprocess.Popen(
-        [str(EXE_PATH), "-WW3Playtest", "-windowed", "-ResX=1600", "-ResY=900", "-WinX=40", "-WinY=40", "-nosound"],
+        [str(EXE_PATH), "-WW3Playtest", "-windowed", "-ResX=1280", "-ResY=720", "-WinX=10", "-WinY=10", "-nosound"],
         cwd=str(PACKAGED_DIR),
     )
     crashed_2 = False

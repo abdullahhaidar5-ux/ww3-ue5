@@ -273,28 +273,34 @@ bool AWW3GameMode::LoadManifest()
             FWW3MapDef M;
             M.Id = FName(*JStr(MO, TEXT("id")));
             M.Name = JStr(MO, TEXT("name"), M.Id.ToString());
-            M.Theme = FName(*JStr(MO, TEXT("theme"), TEXT("desert")));
+            M.Theme = FName(*JStr(MO, TEXT("theme"), TEXT("coastal")));
             M.Tag = JStr(MO, TEXT("tag"));
             M.Description = JStr(MO, TEXT("desc"));
-            if (M.Theme == TEXT("mountain") || M.Theme == TEXT("alpine"))
+            M.bHasWater = JBool(MO, TEXT("has_water"), true);
+            if (M.Theme == TEXT("snow") || M.Theme == TEXT("arctic"))
             {
-                M.GroundTint = FLinearColor(0.36f, 0.38f, 0.34f, 1.f);
-                M.FogTint = FLinearColor(0.62f, 0.68f, 0.74f, 1.f);
+                M.GroundTint = FLinearColor(0.46f, 0.50f, 0.54f, 1.f);
+                M.FogTint = FLinearColor(0.56f, 0.64f, 0.72f, 1.f);
             }
-            else if (M.Theme == TEXT("temperate") || M.Theme == TEXT("forest") || M.Theme == TEXT("euro"))
+            else if (M.Theme == TEXT("mountain") || M.Theme == TEXT("alpine"))
             {
-                M.GroundTint = FLinearColor(0.28f, 0.36f, 0.22f, 1.f);
-                M.FogTint = FLinearColor(0.66f, 0.72f, 0.76f, 1.f);
+                M.GroundTint = FLinearColor(0.44f, 0.42f, 0.36f, 1.f);
+                M.FogTint = FLinearColor(0.58f, 0.60f, 0.64f, 1.f);
+            }
+            else if (M.Theme == TEXT("temperate") || M.Theme == TEXT("forest") || M.Theme == TEXT("euro") || M.Theme == TEXT("green"))
+            {
+                M.GroundTint = FLinearColor(0.30f, 0.38f, 0.22f, 1.f);
+                M.FogTint = FLinearColor(0.58f, 0.64f, 0.68f, 1.f);
             }
             else if (M.Theme == TEXT("urban") || M.Theme == TEXT("city"))
             {
-                M.GroundTint = FLinearColor(0.38f, 0.37f, 0.35f, 1.f);
-                M.FogTint = FLinearColor(0.68f, 0.66f, 0.62f, 1.f);
+                M.GroundTint = FLinearColor(0.40f, 0.39f, 0.36f, 1.f);
+                M.FogTint = FLinearColor(0.58f, 0.56f, 0.52f, 1.f);
             }
             else
             {
-                M.GroundTint = FLinearColor(0.56f, 0.48f, 0.35f, 1.f);
-                M.FogTint = FLinearColor(0.78f, 0.70f, 0.56f, 1.f);
+                M.GroundTint = FLinearColor(0.56f, 0.49f, 0.37f, 1.f);
+                M.FogTint = FLinearColor(0.62f, 0.54f, 0.42f, 1.f);
             }
             Maps.Add(M);
         }
@@ -482,7 +488,10 @@ void AWW3GameMode::SetupEnvironment()
         {
             DLC->SetMobility(EComponentMobility::Movable);
             DLC->SetAtmosphereSunLight(true);
-            BaseSunIntensity = FMath::Max(DLC->Intensity, 8.5f);
+            DLC->bUseTemperature = true;
+            DLC->SetTemperature(5800.f);
+            BaseSunIntensity = FMath::Clamp(DLC->Intensity, 6.5f, 9.5f);
+            DLC->SetIntensity(BaseSunIntensity);
         }
     }
     if (Fog)
@@ -490,7 +499,8 @@ void AWW3GameMode::SetupEnvironment()
         if (UExponentialHeightFogComponent* FC = Fog->GetComponent())
         {
             FC->SetMobility(EComponentMobility::Movable);
-            BaseFogDensity = FMath::Clamp(FC->FogDensity, 0.004f, 0.018f);
+            BaseFogDensity = FMath::Clamp(FC->FogDensity, 0.005f, 0.010f);
+            FC->SetFogDensity(BaseFogDensity);
         }
     }
     TimeOfDayHours = StartHour;
@@ -647,26 +657,82 @@ void AWW3GameMode::ApplyMapThemeTint()
     UWorld* W = GetWorld();
     if (!CurMap || !W) return;
 
-    FLinearColor BiomeTint(0.84f, 0.78f, 0.68f, 1.f);
-    if (CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro"))
-        BiomeTint = FLinearColor(0.58f, 0.72f, 0.50f, 1.f);
+    // Hyper-realistic CoH3 biome calibration across all 53 maps (clamped to realistic sRGB 40-180 albedos!)
+    FLinearColor PrimaryTint(0.56f, 0.49f, 0.37f, 1.f);
+    FLinearColor SecondaryTint(0.42f, 0.36f, 0.27f, 1.f);
+    float SnowBlend = 0.0f;
+    float SunTempK = 5800.f;
+    FLinearColor WaterShallow(0.04f, 0.16f, 0.19f, 1.f);
+    FLinearColor WaterDeep(0.012f, 0.045f, 0.075f, 1.f);
+
+    const bool bForceWinter = (SelectedSeasonIndex == 3);
+    const bool bForceAutumn = (SelectedSeasonIndex == 2);
+
+    if (bForceWinter || CurMap->Theme == TEXT("snow") || CurMap->Theme == TEXT("arctic"))
+    {
+        PrimaryTint = FLinearColor(0.48f, 0.51f, 0.54f, 1.f);
+        SecondaryTint = FLinearColor(0.32f, 0.34f, 0.36f, 1.f);
+        SnowBlend = 0.72f;
+        SunTempK = 6800.f;
+        WaterShallow = FLinearColor(0.05f, 0.12f, 0.18f, 1.f);
+        WaterDeep = FLinearColor(0.015f, 0.035f, 0.065f, 1.f);
+    }
+    else if (CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro") || CurMap->Theme == TEXT("green"))
+    {
+        PrimaryTint = bForceAutumn ? FLinearColor(0.44f, 0.36f, 0.22f, 1.f) : FLinearColor(0.28f, 0.38f, 0.21f, 1.f);
+        SecondaryTint = FLinearColor(0.30f, 0.26f, 0.19f, 1.f);
+        SunTempK = 6100.f;
+        WaterShallow = FLinearColor(0.03f, 0.12f, 0.14f, 1.f);
+        WaterDeep = FLinearColor(0.01f, 0.04f, 0.06f, 1.f);
+    }
     else if (CurMap->Theme == TEXT("mountain") || CurMap->Theme == TEXT("alpine"))
-        BiomeTint = FLinearColor(0.68f, 0.72f, 0.70f, 1.f);
+    {
+        PrimaryTint = FLinearColor(0.45f, 0.42f, 0.36f, 1.f);
+        SecondaryTint = FLinearColor(0.32f, 0.31f, 0.29f, 1.f);
+        SnowBlend = 0.16f;
+        SunTempK = 6000.f;
+    }
     else if (CurMap->Theme == TEXT("urban") || CurMap->Theme == TEXT("city"))
-        BiomeTint = FLinearColor(0.68f, 0.66f, 0.63f, 1.f);
+    {
+        PrimaryTint = FLinearColor(0.42f, 0.40f, 0.36f, 1.f);
+        SecondaryTint = FLinearColor(0.30f, 0.29f, 0.27f, 1.f);
+        SunTempK = 5600.f;
+    }
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
     {
         UStaticMeshComponent* SMC = It->GetStaticMeshComponent();
-        UMaterialInterface* Mat0 = SMC ? SMC->GetMaterial(0) : nullptr;
-        const bool bIsGround = It->GetName().Contains(TEXT("Battlefield_Ground")) || (Mat0 && Mat0->GetName().Contains(TEXT("M_WW3_CoH3_Terrain")));
-        if (bIsGround && SMC)
+        if (!SMC) continue;
+        const FString Name = It->GetName();
+        UMaterialInterface* Mat0 = SMC->GetMaterial(0);
+        const bool bIsGround = Name.Contains(TEXT("Battlefield_Ground")) || (Mat0 && Mat0->GetName().Contains(TEXT("M_WW3_CoH3_Terrain")));
+        if (bIsGround)
         {
             if (UMaterialInstanceDynamic* MID = SMC->CreateAndSetMaterialInstanceDynamic(0))
             {
-                MID->SetVectorParameterValue(TEXT("GroundTint"), BiomeTint);
+                MID->SetVectorParameterValue(TEXT("GroundTint"), PrimaryTint);
+                MID->SetVectorParameterValue(TEXT("SecondaryTint"), SecondaryTint);
+                MID->SetScalarParameterValue(TEXT("SnowBlend"), SnowBlend);
             }
-            break;
+        }
+        else if (Name.Contains(TEXT("WaterPlane")) || (Mat0 && Mat0->GetName().Contains(TEXT("M_WW3_CoH3_Water"))))
+        {
+            It->SetActorHiddenInGame(!CurMap->bHasWater);
+            if (CurMap->bHasWater)
+            {
+                if (UMaterialInstanceDynamic* WMID = SMC->CreateAndSetMaterialInstanceDynamic(0))
+                {
+                    WMID->SetVectorParameterValue(TEXT("ShallowColor"), WaterShallow);
+                    WMID->SetVectorParameterValue(TEXT("DeepColor"), WaterDeep);
+                }
+            }
+        }
+    }
+    if (Sun)
+    {
+        if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
+        {
+            DLC->SetTemperature(SunTempK);
         }
     }
     if (Fog)
@@ -736,11 +802,23 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
 
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto GroundAt = [&](const FVector& InPos) -> FVector
+    {
+        FHitResult Hit;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3SiteGround), false);
+        if (W->LineTraceSingleByObjectType(Hit, FVector(InPos.X, InPos.Y, 5000.f), FVector(InPos.X, InPos.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+        {
+            return FVector(InPos.X, InPos.Y, Hit.ImpactPoint.Z);
+        }
+        return FVector(InPos.X, InPos.Y, 0.f);
+    };
+
     for (const FSiteSpec& S : Sites)
     {
-        if (AWW3CapturableActor* Act = W->SpawnActor<AWW3CapturableActor>(AWW3CapturableActor::StaticClass(), S.Pos, FRotator::ZeroRotator, P))
+        const FVector GPos = GroundAt(S.Pos);
+        if (AWW3CapturableActor* Act = W->SpawnActor<AWW3CapturableActor>(AWW3CapturableActor::StaticClass(), GPos, FRotator::ZeroRotator, P))
         {
-            const int32 Id = Terr ? Terr->RegisterCapturable(S.Kind, S.Pos, Act) : -1;
+            const int32 Id = Terr ? Terr->RegisterCapturable(S.Kind, GPos, Act) : -1;
             UStaticMesh* Mesh = ResolveMesh(S.MeshPath, NAME_None);
             Act->InitSite(S.Kind, Id, Mesh, PlaneMesh, GetTacticalRingMaterial());
             CapturableActors.Add(Act);
@@ -757,7 +835,9 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     auto SpawnCover = [&](const FVector& Pos, float Yaw, EWW3CoverLevel Lv, UStaticMesh* M, float TargetSpanUU)
     {
         if (!M) return;
-        if (AWW3CoverPropActor* Prop = W->SpawnActor<AWW3CoverPropActor>(AWW3CoverPropActor::StaticClass(), Pos, FRotator(0.f, Yaw, 0.f), P))
+        const FVector GPos = GroundAt(Pos);
+        if (GPos.Z < -35.f) return; // Never spawn sandbags underwater in the sea strait!
+        if (AWW3CoverPropActor* Prop = W->SpawnActor<AWW3CoverPropActor>(AWW3CoverPropActor::StaticClass(), GPos, FRotator(0.f, Yaw, 0.f), P))
         {
             const FBoxSphereBounds B = M->GetBounds();
             const float MaxE = FMath::Max3<float>((float)B.BoxExtent.X, (float)B.BoxExtent.Y, 1.f) * 2.f;
@@ -1648,7 +1728,13 @@ void AWW3GameMode::SpawnScorchMark(const FVector& Loc, float SizeUU)
     }
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if (AStaticMeshActor* Act = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FVector(Loc.X, Loc.Y, 5.2f), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), P))
+    FHitResult ScorchHit;
+    float ScorchZ = Loc.Z + 5.2f;
+    if (W->LineTraceSingleByObjectType(ScorchHit, FVector(Loc.X, Loc.Y, 5000.f), FVector(Loc.X, Loc.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WW3Scorch), false)))
+    {
+        ScorchZ = ScorchHit.ImpactPoint.Z + 5.2f;
+    }
+    if (AStaticMeshActor* Act = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FVector(Loc.X, Loc.Y, ScorchZ), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), P))
     {
         UStaticMeshComponent* SMC = Act->GetStaticMeshComponent();
         SMC->SetMobility(EComponentMobility::Movable);

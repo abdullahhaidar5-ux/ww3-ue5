@@ -139,5 +139,6 @@ struct WW3RTSCORE_API FWW3MapDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 MaxPlayers = 4;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FLinearColor GroundTint = FLinearColor(0.58f, 0.50f, 0.36f, 1.f);
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FLinearColor FogTint = FLinearColor(0.74f, 0.68f, 0.56f, 1.f);
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float SunPitch = -34.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float SunPitch = -38.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHasWater = true;
 };

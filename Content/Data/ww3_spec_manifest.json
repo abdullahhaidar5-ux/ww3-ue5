@@ -64612,378 +64612,425 @@
     {
       "id": "strait",
       "name": "Straits of Thunder",
-      "theme": "desert",
-      "tag": "",
+      "theme": "coastal",
+      "tag": "desert \u00b7 sea strait",
       "desc": "A sea strait splits the desert. Three bridges.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "oasis",
       "name": "Oasis Basin: Last Water",
       "theme": "desert",
-      "tag": "",
+      "tag": "open desert \u00b7 central lake",
       "desc": "Open desert ringed around a central lake. No bridges, many approaches.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "arctic",
       "name": "Arctic Front: Frozen Armies",
-      "theme": "desert",
-      "tag": "",
+      "theme": "snow",
+      "tag": "frozen river \u00b7 forests \u00b7 rocky hills",
       "desc": "A frozen river and snowbound forests. Three bridges, rocky hills and falling snow.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "islands",
       "name": "Island Chain Armada",
-      "theme": "desert",
-      "tag": "",
+      "theme": "coastal",
+      "tag": "island chain \u00b7 naval-heavy",
       "desc": "Four island fortresses around a central isle in open sea. Long bridges are the only land routes, so fleets decide the war.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "bosphorus",
       "name": "Bosphorus: Gates of Empires",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "city on a strait \u00b7 two seas",
+      "desc": "Istanbul on both shores of the Bosphorus, between the Black Sea and the Sea of Marmara. Two great bridges join Europe and Asia.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "golan",
       "name": "Golan: Fight for the Heights",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "high plateau \u00b7 lake & valley below",
+      "desc": "Basalt plateau above the Sea of Galilee, with Mount Hermon to the north and the Jordan valley below. High ground decides everything.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "dnipro",
       "name": "Dnipro: City on Fire",
-      "theme": "desert",
-      "tag": "",
+      "theme": "urban",
+      "tag": "wide river \u00b7 city \u00b7 islands",
       "desc": "The wide Dnipro splits Ukraine: a great city on both banks, river islands and long bridges under fire.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "rubalkhali",
       "name": "Empty Quarter: Sea of Dunes",
       "theme": "desert",
-      "tag": "",
+      "tag": "open dunes \u00b7 oases",
       "desc": "Endless dunes of the Rub al Khali around Riyadh. Wide open ground for armor; a few oases and oil everywhere.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "emirates",
       "name": "Gulf Emirates",
-      "theme": "desert",
-      "tag": "",
+      "theme": "coastal",
+      "tag": "city skyline \u00b7 coast \u00b7 islands",
       "desc": "A glittering skyline on the Gulf shore with palm-shaped islands offshore. Fight between the towers and the sea.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "indus",
       "name": "Indus Valley",
-      "theme": "desert",
-      "tag": "",
+      "theme": "temperate",
+      "tag": "river plain \u00b7 mountains to the north",
       "desc": "Pakistan\\",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "kashmir",
       "name": "Kashmir Line",
-      "theme": "desert",
-      "tag": "",
+      "theme": "mountain",
+      "tag": "high valleys \u00b7 lake \u00b7 ridges",
       "desc": "High valleys of Kashmir: a lake city in the middle, Himalayan ridges on both sides and contested passes.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "taiwan",
       "name": "Taiwan Strait",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "sea strait \u00b7 island \u00b7 naval-heavy",
+      "desc": "Mainland China faces the island across the strait. Two long military causeways can be stormed, but navies, landing craft and air power decide who lands where.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "honshu",
       "name": "Honshu Coast: Land of the Rising Sun",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "dense low-rise towns \u00b7 bay \u00b7 offshore islands \u00b7 naval-friendly",
+      "desc": "A stylized Japanese coast: tight tiled-roof towns climb narrow valleys behind a central bay with island strongholds offshore. Two land routes through the hills and one by sea.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "dmz",
       "name": "Korean DMZ",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "fortified border \u00b7 river \u00b7 mountain ridges",
+      "desc": "The most fortified border on Earth: the Imjin river, the demilitarized strip, mountain ridges to the east and capitals within artillery range.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "nile",
       "name": "Nile & Suez",
       "theme": "desert",
-      "tag": "",
+      "tag": "river \u00b7 canal \u00b7 desert",
       "desc": "Cairo on the Nile and the Suez Canal to the east: green river banks in a sea of sand, with bridges and canal crossings to seize.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "caribbean",
       "name": "Caribbean Island",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "tropical island \u00b7 beaches \u00b7 naval-heavy",
+      "desc": "A long tropical island in warm seas: Havana on the north shore, palm-fringed cays and landings on the beaches.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "khyber",
       "name": "Khyber Pass: Gate of Fortresses",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "mountain pass \u00b7 two goat tracks \u00b7 duel",
+      "desc": "A duel through the Spin Ghar range: one narrow pass split by a rock fort in the middle, and a long goat track along each edge to outflank it.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "euphrates",
       "name": "Euphrates Crossing",
       "theme": "desert",
-      "tag": "",
+      "tag": "river \u00b7 three bridges \u00b7 river towns \u00b7 duel",
       "desc": "A duel across the Euphrates: three bridges, a river town guarding each bank and marshes that funnel the armor.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "caspian",
       "name": "Caspian Oil Coast",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "coast \u00b7 central oil field \u00b7 navy \u00b7 duel",
+      "desc": "A duel on the Caspian shore: a rich oil field on the peninsula between the two bases, open sea to the south for the navies and hills to the north.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "aleppo",
       "name": "Aleppo: Ruined City",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "urban",
+      "tag": "urban sprawl \u00b7 citadel \u00b7 street fighting \u00b7 duel",
+      "desc": "A duel through a ruined city: a great old town around the citadel in the middle, suburbs on both sides and streets to fight down block by block.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "gaza",
       "name": "Gaza: Rubble Streets",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "urban",
+      "tag": "dense coastal city \u00b7 rubble \u00b7 alleys \u00b7 duel",
+      "desc": "A duel through a crowded coastal city: a thick old quarter in the middle, shattered blocks and rubble mounds on both sides, and narrow alleys to fight down house by house.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "anatolia",
       "name": "Anatolian Mesa",
-      "theme": "desert",
-      "tag": "",
+      "theme": "mountain",
+      "tag": "walled mesa \u00b7 oil on top \u00b7 four ways in",
       "desc": "A rock-walled mesa in the middle of the highlands with oil on top. Four gaps lead up onto it, all equally far from every base.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "babelmandeb",
       "name": "Bab-el-Mandeb",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "sea strait \u00b7 two causeways \u00b7 navy",
+      "desc": "The Gate of Tears between Arabia and Africa: two shores across a narrow sea strait, two long causeways and Perim island in the middle. Navies decide the strait.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "taiga",
       "name": "Siberian Taiga",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "snow",
+      "tag": "snow forest \u00b7 frozen lakes \u00b7 hills",
+      "desc": "Deep winter in the taiga: frozen lakes and wooded hills break the snow into lanes, with a logging town in the middle worth holding.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "hawizeh",
       "name": "Hawizeh Marshes",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "marshland \u00b7 causeway crossroads",
+      "desc": "The reed marshes on the Iran-Iraq border: a lagoon in the middle crossed by two causeways that meet on an island, and marsh pools that channel every advance.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "sahara",
       "name": "Sahara Crossroads",
       "theme": "desert",
-      "tag": "",
+      "tag": "open desert \u00b7 oases \u00b7 caravan town",
       "desc": "Open Saharan sand around a caravan town: rock outcrops split the desert into lanes and small oases mark the routes. Room for armor to swing wide.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "caucasus",
       "name": "Caucasus Valleys",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "three valleys \u00b7 mountain passes",
+      "desc": "Three snowy valleys between Caucasus ridges. Passes in the middle and narrow tracks at both ends link them: hold a pass and you hold the valley.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "crimea",
       "name": "Crimean Isthmus",
-      "theme": "desert",
-      "tag": "",
+      "theme": "temperate",
+      "tag": "two seas \u00b7 isthmus \u00b7 lagoons",
       "desc": "Two seas squeeze the land into a wide isthmus. Lagoons split it into lanes, and the mountains on the shore guard the flanks.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "punjab",
       "name": "Five Rivers",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "river plain \u00b7 many bridges \u00b7 farm villages",
+      "desc": "The Punjab plain: three rivers cross the farmland, with seven bridges and a market town between them. Choose your crossing.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "tihama",
       "name": "Tihama Coast",
-      "theme": "desert",
-      "tag": "",
+      "theme": "coastal",
+      "tag": "coastal plains \u00b7 highland diamond \u00b7 wadis",
       "desc": "Yemen\\",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "najd",
       "name": "Najd Escarpment",
-      "theme": "desert",
-      "tag": "",
+      "theme": "mountain",
+      "tag": "ring of cliffs \u00b7 plateau oil \u00b7 eight gaps",
       "desc": "A ring of desert cliffs around the Najd plateau, with oil on top. Every base faces a cliff wall and has a gap on each side of it.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "ural",
       "name": "Ural Ridge",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "snow",
+      "tag": "mountain wall \u00b7 three passes \u00b7 east vs west",
+      "desc": "The Urals split the map from north to south: one pass in the middle split by a fortress hill and a narrow track at each end. Four bases a side.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "aegean",
       "name": "Aegean Islands",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "sea \u00b7 island bridges \u00b7 navy",
+      "desc": "Two coasts facing each other across the Aegean. Two islands carry bridges across the sea; the rock in the middle belongs to whoever rules the waves.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "yangtze",
       "name": "Yangtze Gorges",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "great river \u00b7 four bridges \u00b7 gorge hills",
+      "desc": "The Yangtze cuts the map in two between steep gorge hills. Four bridges, towns at both ends of the middle ones, four bases on each bank.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "kuwait",
       "name": "Burning Oil Fields: Inferno",
       "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "tag": "eight-way war \u00b7 oil field in the middle",
+      "desc": "Eight armies around a great oil field in the open desert. The derricks in the middle pay the most; rock outcrops between the bases cover the approaches.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "rhine",
       "name": "Rhine Front",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "river \u00b7 four bridges \u00b7 forest hills \u00b7 four a side",
+      "desc": "Four armies on each bank of the Rhine: four bridges, river towns, and forested hills that hide flanking moves.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "hindukush",
       "name": "Hindu Kush",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "eight valleys \u00b7 central massif \u00b7 ring road",
+      "desc": "Eight valleys around a snow massif. Ridges wall each valley off from the next, so armies meet on the road around the mountain - or go round the outside.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "gulfoil",
       "name": "Gulf Oil Platforms",
-      "theme": "desert",
-      "tag": "",
+      "theme": "coastal",
+      "tag": "sea \u00b7 oil islands \u00b7 causeways \u00b7 navy",
       "desc": "Four bases on each shore of the Gulf. Three oil islands in the sea, each joined to both shores by causeways - and navies to cut them.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "coral",
       "name": "Coral Archipelago",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "archipelago \u00b7 straits \u00b7 offshore oil \u00b7 naval duel",
+      "desc": "Two island homes in a warm sea, with islets between them. Narrow straits for submarines and coastal missiles, bridges to fight over by land, and oil rigs out at sea for whoever rules the waves.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "hormuz",
       "name": "Hormuz Narrows",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "desert strait \u00b7 oil rigs \u00b7 navy \u00b7 two coasts",
+      "desc": "Two desert coasts face each other across a busy strait. Oil rigs stand in the channel, a rock island with a bridge splits it, and the only land route is the bridge - or the sea.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "harbour",
       "name": "Delta Harbor",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "harbor city \u00b7 channel \u00b7 open bays \u00b7 landings",
+      "desc": "A port city on a channel that runs between two open bays. Bridges and an island district tie the banks together by land; fleets and landing craft fight for the harbor from the bays.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "atoll",
       "name": "Pacific Atolls",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "ocean \u00b7 island bases \u00b7 offshore oil \u00b7 big navies",
+      "desc": "Eight island bases ring a great ocean. Bridges link neighbors around the ring and to the central isle; rock-pad oil rigs sit in open water between them, and fleets and landings decide who holds them.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "donbas",
       "name": "Donbas Steppe",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "open fields \u00b7 two rivers \u00b7 mining towns \u00b7 autumn mud",
+      "desc": "The open black-earth steppe of eastern Ukraine: two meandering rivers, slag-heap hills and mining towns around a big crossroads town. Best in autumn mud, when only the roads move fast.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "golanplateau",
       "name": "Golan Plateau",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "basalt plateau \u00b7 valleys \u00b7 lakes \u00b7 passes",
+      "desc": "A raised basalt plateau in the middle, walled by ridges with narrow passes, and green valleys and lakes on both sides. Whoever holds the plateau town holds the passes.",
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "dmziron",
       "name": "Korean DMZ: Iron Triangle",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "temperate",
+      "tag": "hills \u00b7 two rivers \u00b7 fortified strip \u00b7 winter",
+      "desc": "The narrow demilitarized strip between two rivers, studded with fortified hills, and a wooded ridge on each flank. Armies cross by a few bridges under artillery cover. Best in winter snow.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "beqaa",
       "name": "Lebanon: Beqaa and Chouf",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "mountain",
+      "tag": "two mountain walls \u00b7 valley river \u00b7 coast",
+      "desc": "Mount Lebanon and the Anti-Lebanon rise on either side of the Beqaa valley and its river; the coastal plains lie behind the mountain walls. Three passes cross each wall and the valley crossroads decides the war.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "hormuzgate",
       "name": "Strait of Hormuz: Island Gate",
-      "theme": "desert",
-      "tag": "",
-      "desc": "",
-      "status": "pending"
+      "theme": "coastal",
+      "tag": "sea strait \u00b7 island chain \u00b7 two coasts \u00b7 navies",
+      "desc": "The narrow strait between the Iranian and Arabian coasts, wide gulf at both ends and a chain of three islands in the narrows. Bridges hop island to island; fleets fight for the water, tanks for the causeways.",
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "tarbasin",
@@ -64991,7 +65038,8 @@
       "theme": "desert",
       "tag": "desert oil field",
       "desc": "A dry basin with an oil field in the middle. Three lanes between two rock outcrops; whoever holds the derricks out-earns the other.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "splitridge",
@@ -64999,39 +65047,44 @@
       "theme": "snow",
       "tag": "mountain pass",
       "desc": "A mountain wall cuts the map in two. Only the north pass and the south pass lead through, each with a derrick in its mouth.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "ferryquarter",
       "name": "Ferry Quarter",
-      "theme": "green",
+      "theme": "temperate",
       "tag": "river city",
       "desc": "A river splits an old city. Three bridges, street fighting on both banks, and derricks by the outer bridges.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "breakwater",
       "name": "Breakwater",
-      "theme": "desert",
+      "theme": "coastal",
       "tag": "coast \u00b7 naval lane",
       "desc": "A sea lane runs through the middle from coast to coast. Two bridges cross it; ships in the lane can shell both of them.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     },
     {
       "id": "fourmills",
       "name": "Four Mills",
-      "theme": "green",
+      "theme": "temperate",
       "tag": "valley \u00b7 mills",
       "desc": "Four old mills in a green valley. Hill spurs split north from south; the two gaps between them hold the derricks.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": false
     },
     {
       "id": "sixroads",
       "name": "Six Roads",
-      "theme": "green",
+      "theme": "temperate",
       "tag": "mixed \u00b7 lake, hills, ruins",
       "desc": "Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.",
-      "status": "pending"
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

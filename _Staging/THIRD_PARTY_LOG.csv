@@ -1,0 +1,11 @@
+Asset_Or_Repo,Category,Source_URL,License,Usage_In_WW3,Notes
+Argus,C++ Reference,https://github.com/Karazaa/Argus.git,MIT,Reference RTS architecture & ECS patterns,Cloned in _Staging/Vendor/Argus
+Tactix,UE5 Plugin,https://github.com/CanReader/Tactix.git,MIT,Mounted in Plugins/Tactix (Cover/Squads/Formations/InfluenceMap/UtilityAI),Adapted for UE 5.8
+dll-mass-units,C++ Reference,https://github.com/DigiLogicLabs/dll-mass-units.git,MIT,Reference Mass Entity unit crowd & LOD patterns,Cloned in _Staging/Vendor/dll-mass-units
+MassSample,C++ Reference,https://github.com/Megafunk/MassSample.git,MIT,Reference linetraced projectiles & spatial hashgrid,Cloned in _Staging/Vendor/MassSample
+OpenRTSCamera,C++ Reference,https://github.com/HeyZoos/OpenRTSCamera.git,MIT,Reference RTS camera bounds & selection patterns,Cloned in _Staging/Vendor/OpenRTSCamera
+UE5_PerspectiveMinimap,C++ Reference,https://github.com/kjinwoo12/UE5_PerspectiveMinimap.git,MIT,Render-target minimap capture pattern in WW3RTSUI,Cloned in _Staging/Vendor/UE5_PerspectiveMinimap
+IsvulfesFogOfWarUE5,UE5 Plugin,https://github.com/islamhaqq/IsvulfesFogOfWarUE5.git,MIT,Mounted/adapted SimpleFoW Fog of War subsystem,Cloned in _Staging/Vendor/IsvulfesFogOfWarUE5
+age_of_heros,C++ Reference,https://github.com/MrHaloka/age_of_heros.git,MIT,Modular C++ sight & spatial hash patterns,Cloned in _Staging/Vendor/age_of_heros
+VehiclePrototyping,C++ Reference,https://github.com/Brad0408/VehiclePrototyping.git,MIT,Tank turret/chassis/shell firing hooks,Cloned in _Staging/Vendor/VehiclePrototyping
+WW3 Browser Assets,3D Models & Audio,_BrowserSource (models/ vo/ sfx/ mus/ art/),Project-Owned / CC0 / CC-BY,82 GLB 3D models + 236 audio cues + portraits/flags,Decompressed and imported into Content/ImportedFromBrowser

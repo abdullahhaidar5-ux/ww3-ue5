@@ -1,0 +1,1419 @@
+{
+  "schema": "ww3_ue58_migration_manifest/1",
+  "updated_at": "2026-12-25T04:53:19.301022+00:00",
+  "engine": "UE 5.8",
+  "project": "C:/WW3_Build/WW3.uproject",
+  "current_phase": "Phase 0",
+  "migration_percent": 5,
+  "modules": {
+    "WW3RTSCore": {
+      "status": "in_progress",
+      "desc": "GameMode/State, PlayerController/Camera, Subsystems (Territory/Supply, Combat/Cover/Suppression, Morale, AI, Audio, FogOfWar)"
+    },
+    "WW3RTSUnits": {
+      "status": "in_progress",
+      "desc": "DataAssets/DataTables, Unit/Squad/Building actors, Cover/Dugout/Garrison, Tank Turret/Ballistics, Chaos destruction"
+    },
+    "WW3RTSUI": {
+      "status": "in_progress",
+      "desc": "CoH3 Tactical HUD, Render-Target Minimap with Supply Overlay, Command Card, Production Queues, Main Menu & Skirmish Setup"
+    },
+    "WW3": {
+      "status": "done",
+      "desc": "Entry game module binding WW3GameMode/PlayerController/HUD"
+    }
+  },
+  "plugins": {
+    "Tactix": {
+      "status": "in_progress",
+      "source": "_Staging/Vendor/Tactix"
+    },
+    "SimpleFoW": {
+      "status": "in_progress",
+      "source": "_Staging/Vendor/IsvulfesFogOfWarUE5/Plugins/SimpleFoW"
+    },
+    "EnhancedInput": {
+      "status": "in_progress",
+      "source": "Engine"
+    },
+    "Niagara": {
+      "status": "in_progress",
+      "source": "Engine"
+    },
+    "Metasound": {
+      "status": "in_progress",
+      "source": "Engine"
+    }
+  },
+  "systems": {
+    "camera_and_selection": {
+      "status": "pending",
+      "spec": "WASD pan, Q rotate, zoom pitch curve, box/double-click/Shift/Ctrl+A selection, right-click move/attack/line-drag"
+    },
+    "economy_and_production": {
+      "status": "pending",
+      "spec": "Funds, Power, HQ trickle, Supply Trucks, Dozer construction, per-building production queues + rally points"
+    },
+    "territory_and_supply_lines": {
+      "status": "pending",
+      "spec": "4 capturables (quarry/mine/plant/hosp) + oil derricks, road supply network (LG_REACH=1500), ammo refill inside supply area, craters cut supply"
+    },
+    "cover_suppression_dugout": {
+      "status": "pending",
+      "spec": "Tactix directional cover (none/light/heavy), suppression tiers (suppressed 0.4 / pinned 0.75), Dig In (I) dugout & building garrisoning"
+    },
+    "morale_and_leaders": {
+      "status": "pending",
+      "spec": "4 morale styles (Zealous NEVER routs, Pro 15%, Home 8/20%, Firepower 25%), Leader aura & abilities (Ayatollah / Dear Leader / Sub-leaders)"
+    },
+    "combat_and_ballistics": {
+      "status": "pending",
+      "spec": "Damage matrix (weapon vs armor), turret tracking, linetraced/arcing projectiles, splash craters, Chaos destruction"
+    },
+    "general_powers_and_superweapons": {
+      "status": "pending",
+      "spec": "Per-faction upgrades, General Powers, Superweapon countdown & salvo strikes"
+    },
+    "fog_of_war_and_minimap": {
+      "status": "pending",
+      "spec": "Threaded Fog of War + interactive tactical minimap with unit blips, camera frustum & supply lines"
+    },
+    "skirmish_ai": {
+      "status": "pending",
+      "spec": "Tactix InfluenceMap + Utility AI: build order, economy, supply defense, crater repair, flanking attack waves, fair Hard difficulty"
+    },
+    "ui_menus_and_hud": {
+      "status": "pending",
+      "spec": "Top-level Play / Multiplayer / Test Range, 22-faction picker, map picker, CoH3 tactical HUD, Command Card, unit/building portraits"
+    },
+    "assets_3d_models_batch": {
+      "status": "pending",
+      "spec": "Decompress & batch-import all 82 GLB models with UE cm scale, +X forward, Z up, PBR materials"
+    },
+    "audio_sfx_vo_music": {
+      "status": "pending",
+      "spec": "236+ native VO/SFX/Music cues wired to combat, orders, calm<->combat dynamic switching (no anthems)"
+    },
+    "coh3_visual_realism": {
+      "status": "pending",
+      "spec": "Lumen Lite, textured terrain + roads + cover props + craters, Niagara tracers/explosions/muzzle/smoke, 3x3 contact-sheet calibration"
+    },
+    "packaging_icon_shortcut": {
+      "status": "pending",
+      "spec": "Multi-res tactical WW3 .ico, Win64 BuildCookRun, Desktop WW3.lnk, 10s launch smoke test"
+    }
+  },
+  "factions": [
+    {
+      "key": "IR",
+      "name": "Iran / Karbala Vanguard",
+      "color": "#3fae5c",
+      "morale_style": "zeal",
+      "hero": "Ayatollah Mojtaba Khamenei",
+      "superweapon": "Heavy Rocket Barrage",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 9,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "RS",
+      "name": "Hezbollah",
+      "color": "#b3262c",
+      "morale_style": "zeal",
+      "hero": "Sheikh Naim Qassem",
+      "superweapon": "Heavy Rocket Barrage",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 9,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "DW",
+      "name": "Houthis (Ansarallah)",
+      "color": "#c8a46e",
+      "morale_style": "zeal",
+      "hero": "Abdel Malik Al-Houthi",
+      "superweapon": "Heavy Rocket Barrage",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 9,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "RV",
+      "name": "Kataib Hezbollah",
+      "color": "#1f7a3a",
+      "morale_style": "zeal",
+      "hero": "Shrine Guard Assault Team",
+      "superweapon": "Heavy Rocket Barrage",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "OB",
+      "name": "Palestine Islamic Brigade",
+      "color": "#3c6b3a",
+      "morale_style": "zeal",
+      "hero": "",
+      "superweapon": "",
+      "unit_count": 0,
+      "building_count": 0,
+      "upgrade_count": 0,
+      "power_count": 0,
+      "in_spec_manifest": false,
+      "status": "pending"
+    },
+    {
+      "key": "US",
+      "name": "United States",
+      "color": "#4a80e8",
+      "morale_style": "prof",
+      "hero": "Delta Force Operators",
+      "superweapon": "Tomahawk Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 9,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "GB",
+      "name": "United Kingdom",
+      "color": "#c8102e",
+      "morale_style": "prof",
+      "hero": "Special Air Service",
+      "superweapon": "Storm Shadow Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "FR",
+      "name": "France",
+      "color": "#2a4fb0",
+      "morale_style": "prof",
+      "hero": "Commandos Marine / 13e RDP",
+      "superweapon": "SCALP Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "DE",
+      "name": "Germany",
+      "color": "#3a3a3a",
+      "morale_style": "prof",
+      "hero": "Kommando Spezialkr\u00e4fte",
+      "superweapon": "Taurus Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "IL",
+      "name": "Israel",
+      "color": "#7fd3f0",
+      "morale_style": "fire",
+      "hero": "Sayeret Recon Team",
+      "superweapon": "Carpet-Bombing Run",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 9,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "UA",
+      "name": "Ukraine",
+      "color": "#ffd447",
+      "morale_style": "home",
+      "hero": "SSO Special Operators",
+      "superweapon": "Neptune Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "RU",
+      "name": "Russia",
+      "color": "#c9d1da",
+      "morale_style": "prof",
+      "hero": "Spetsnaz Assault Group",
+      "superweapon": "Thermobaric Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 9,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "CN",
+      "name": "China",
+      "color": "#e3493a",
+      "morale_style": "prof",
+      "hero": "PLA Special Forces",
+      "superweapon": "Rocket Force Ballistic Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 9,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "KP",
+      "name": "North Korea",
+      "color": "#c8418f",
+      "morale_style": "zeal",
+      "hero": "Kim Jong Un",
+      "superweapon": "Hwasong Ballistic Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 9,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "IN",
+      "name": "India",
+      "color": "#ff9933",
+      "morale_style": "home",
+      "hero": "Para SF Commandos",
+      "superweapon": "BrahMos Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "JP",
+      "name": "Japan",
+      "color": "#e8e8f0",
+      "morale_style": "prof",
+      "hero": "Special Forces Group Operators",
+      "superweapon": "Type 12 Cruise-Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "KR",
+      "name": "South Korea",
+      "color": "#2a6bb8",
+      "morale_style": "pro",
+      "hero": "",
+      "superweapon": "",
+      "unit_count": 0,
+      "building_count": 0,
+      "upgrade_count": 0,
+      "power_count": 0,
+      "in_spec_manifest": false,
+      "status": "pending"
+    },
+    {
+      "key": "PK",
+      "name": "Pakistan",
+      "color": "#2f8f3a",
+      "morale_style": "prof",
+      "hero": "SSG Commandos",
+      "superweapon": "Shaheen Ballistic Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "SA",
+      "name": "Saudi Arabia",
+      "color": "#1f9a54",
+      "morale_style": "fire",
+      "hero": "Royal Special Forces",
+      "superweapon": "Ballistic Missile Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "AE",
+      "name": "United Arab Emirates",
+      "color": "#b49a5e",
+      "morale_style": "fire",
+      "hero": "Presidential Guard SF",
+      "superweapon": "Precision Missile Salvo",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "TR",
+      "name": "Turkey",
+      "color": "#d23a52",
+      "morale_style": "prof",
+      "hero": "Maroon Beret Commandos",
+      "superweapon": "Tayfun Ballistic Strike",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    },
+    {
+      "key": "EG",
+      "name": "Egypt",
+      "color": "#c9a227",
+      "morale_style": "home",
+      "hero": "Unit 777 Commandos",
+      "superweapon": "Carpet-Bombing Run",
+      "unit_count": 46,
+      "building_count": 15,
+      "upgrade_count": 10,
+      "power_count": 8,
+      "in_spec_manifest": true,
+      "status": "pending"
+    }
+  ],
+  "maps": [
+    {
+      "id": "strait",
+      "name": "Straits of Thunder",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A sea strait splits the desert. Three bridges.",
+      "status": "pending"
+    },
+    {
+      "id": "oasis",
+      "name": "Oasis Basin: Last Water",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Open desert ringed around a central lake. No bridges, many approaches.",
+      "status": "pending"
+    },
+    {
+      "id": "arctic",
+      "name": "Arctic Front: Frozen Armies",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A frozen river and snowbound forests. Three bridges, rocky hills and falling snow.",
+      "status": "pending"
+    },
+    {
+      "id": "islands",
+      "name": "Island Chain Armada",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Four island fortresses around a central isle in open sea. Long bridges are the only land routes, so fleets decide the war.",
+      "status": "pending"
+    },
+    {
+      "id": "bosphorus",
+      "name": "Bosphorus: Gates of Empires",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "golan",
+      "name": "Golan: Fight for the Heights",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "dnipro",
+      "name": "Dnipro: City on Fire",
+      "theme": "desert",
+      "tag": "",
+      "desc": "The wide Dnipro splits Ukraine: a great city on both banks, river islands and long bridges under fire.",
+      "status": "pending"
+    },
+    {
+      "id": "rubalkhali",
+      "name": "Empty Quarter: Sea of Dunes",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Endless dunes of the Rub al Khali around Riyadh. Wide open ground for armor; a few oases and oil everywhere.",
+      "status": "pending"
+    },
+    {
+      "id": "emirates",
+      "name": "Gulf Emirates",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A glittering skyline on the Gulf shore with palm-shaped islands offshore. Fight between the towers and the sea.",
+      "status": "pending"
+    },
+    {
+      "id": "indus",
+      "name": "Indus Valley",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Pakistan\\",
+      "status": "pending"
+    },
+    {
+      "id": "kashmir",
+      "name": "Kashmir Line",
+      "theme": "desert",
+      "tag": "",
+      "desc": "High valleys of Kashmir: a lake city in the middle, Himalayan ridges on both sides and contested passes.",
+      "status": "pending"
+    },
+    {
+      "id": "taiwan",
+      "name": "Taiwan Strait",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "honshu",
+      "name": "Honshu Coast: Land of the Rising Sun",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "dmz",
+      "name": "Korean DMZ",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "nile",
+      "name": "Nile & Suez",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Cairo on the Nile and the Suez Canal to the east: green river banks in a sea of sand, with bridges and canal crossings to seize.",
+      "status": "pending"
+    },
+    {
+      "id": "caribbean",
+      "name": "Caribbean Island",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "khyber",
+      "name": "Khyber Pass: Gate of Fortresses",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "euphrates",
+      "name": "Euphrates Crossing",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A duel across the Euphrates: three bridges, a river town guarding each bank and marshes that funnel the armor.",
+      "status": "pending"
+    },
+    {
+      "id": "caspian",
+      "name": "Caspian Oil Coast",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "aleppo",
+      "name": "Aleppo: Ruined City",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "gaza",
+      "name": "Gaza: Rubble Streets",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "anatolia",
+      "name": "Anatolian Mesa",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A rock-walled mesa in the middle of the highlands with oil on top. Four gaps lead up onto it, all equally far from every base.",
+      "status": "pending"
+    },
+    {
+      "id": "babelmandeb",
+      "name": "Bab-el-Mandeb",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "taiga",
+      "name": "Siberian Taiga",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "hawizeh",
+      "name": "Hawizeh Marshes",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "sahara",
+      "name": "Sahara Crossroads",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Open Saharan sand around a caravan town: rock outcrops split the desert into lanes and small oases mark the routes. Room for armor to swing wide.",
+      "status": "pending"
+    },
+    {
+      "id": "caucasus",
+      "name": "Caucasus Valleys",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "crimea",
+      "name": "Crimean Isthmus",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Two seas squeeze the land into a wide isthmus. Lagoons split it into lanes, and the mountains on the shore guard the flanks.",
+      "status": "pending"
+    },
+    {
+      "id": "punjab",
+      "name": "Five Rivers",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "tihama",
+      "name": "Tihama Coast",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Yemen\\",
+      "status": "pending"
+    },
+    {
+      "id": "najd",
+      "name": "Najd Escarpment",
+      "theme": "desert",
+      "tag": "",
+      "desc": "A ring of desert cliffs around the Najd plateau, with oil on top. Every base faces a cliff wall and has a gap on each side of it.",
+      "status": "pending"
+    },
+    {
+      "id": "ural",
+      "name": "Ural Ridge",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "aegean",
+      "name": "Aegean Islands",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "yangtze",
+      "name": "Yangtze Gorges",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "kuwait",
+      "name": "Burning Oil Fields: Inferno",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "rhine",
+      "name": "Rhine Front",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "hindukush",
+      "name": "Hindu Kush",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "gulfoil",
+      "name": "Gulf Oil Platforms",
+      "theme": "desert",
+      "tag": "",
+      "desc": "Four bases on each shore of the Gulf. Three oil islands in the sea, each joined to both shores by causeways - and navies to cut them.",
+      "status": "pending"
+    },
+    {
+      "id": "coral",
+      "name": "Coral Archipelago",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "hormuz",
+      "name": "Hormuz Narrows",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "harbour",
+      "name": "Delta Harbor",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "atoll",
+      "name": "Pacific Atolls",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "donbas",
+      "name": "Donbas Steppe",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "golanplateau",
+      "name": "Golan Plateau",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "dmziron",
+      "name": "Korean DMZ: Iron Triangle",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "beqaa",
+      "name": "Lebanon: Beqaa and Chouf",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "hormuzgate",
+      "name": "Strait of Hormuz: Island Gate",
+      "theme": "desert",
+      "tag": "",
+      "desc": "",
+      "status": "pending"
+    },
+    {
+      "id": "tarbasin",
+      "name": "Tar Basin",
+      "theme": "desert",
+      "tag": "desert oil field",
+      "desc": "A dry basin with an oil field in the middle. Three lanes between two rock outcrops; whoever holds the derricks out-earns the other.",
+      "status": "pending"
+    },
+    {
+      "id": "splitridge",
+      "name": "Split Ridge",
+      "theme": "snow",
+      "tag": "mountain pass",
+      "desc": "A mountain wall cuts the map in two. Only the north pass and the south pass lead through, each with a derrick in its mouth.",
+      "status": "pending"
+    },
+    {
+      "id": "ferryquarter",
+      "name": "Ferry Quarter",
+      "theme": "green",
+      "tag": "river city",
+      "desc": "A river splits an old city. Three bridges, street fighting on both banks, and derricks by the outer bridges.",
+      "status": "pending"
+    },
+    {
+      "id": "breakwater",
+      "name": "Breakwater",
+      "theme": "desert",
+      "tag": "coast \u00b7 naval lane",
+      "desc": "A sea lane runs through the middle from coast to coast. Two bridges cross it; ships in the lane can shell both of them.",
+      "status": "pending"
+    },
+    {
+      "id": "fourmills",
+      "name": "Four Mills",
+      "theme": "green",
+      "tag": "valley \u00b7 mills",
+      "desc": "Four old mills in a green valley. Hill spurs split north from south; the two gaps between them hold the derricks.",
+      "status": "pending"
+    },
+    {
+      "id": "sixroads",
+      "name": "Six Roads",
+      "theme": "green",
+      "tag": "mixed \u00b7 lake, hills, ruins",
+      "desc": "Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.",
+      "status": "pending"
+    }
+  ],
+  "models": [
+    {
+      "key": "b_barr",
+      "source_file": "b_barr.89fd566f29.glb.gz",
+      "size_bytes": 7680,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr",
+      "status": "pending"
+    },
+    {
+      "key": "b_barr_me",
+      "source_file": "b_barr_me.118f68ab06.glb.gz",
+      "size_bytes": 224624,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_barr_me",
+      "status": "pending"
+    },
+    {
+      "key": "b_crane",
+      "source_file": "b_crane.5eca41acfc.glb.gz",
+      "size_bytes": 90094,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_crane",
+      "status": "pending"
+    },
+    {
+      "key": "b_dock",
+      "source_file": "b_dock.6ffd4d3a9b.glb.gz",
+      "size_bytes": 122791,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_dock",
+      "status": "pending"
+    },
+    {
+      "key": "b_fact",
+      "source_file": "b_fact.3129194cb4.glb.gz",
+      "size_bytes": 261598,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact",
+      "status": "pending"
+    },
+    {
+      "key": "b_fact_me",
+      "source_file": "b_fact_me.479586a209.glb.gz",
+      "size_bytes": 112947,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_fact_me",
+      "status": "pending"
+    },
+    {
+      "key": "b_hq",
+      "source_file": "b_hq.82b9fb5801.glb.gz",
+      "size_bytes": 23115,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq",
+      "status": "pending"
+    },
+    {
+      "key": "b_hq_me",
+      "source_file": "b_hq_me.1614e0c101.glb.gz",
+      "size_bytes": 133560,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_hq_me",
+      "status": "pending"
+    },
+    {
+      "key": "b_pad",
+      "source_file": "b_pad.7e37931bf1.glb.gz",
+      "size_bytes": 30094,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_pad",
+      "status": "pending"
+    },
+    {
+      "key": "b_radar",
+      "source_file": "b_radar.832db7bdf2.glb.gz",
+      "size_bytes": 69054,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_radar",
+      "status": "pending"
+    },
+    {
+      "key": "b_turret",
+      "source_file": "b_turret.b64f4db38c.glb.gz",
+      "size_bytes": 12646,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/b_turret",
+      "status": "pending"
+    },
+    {
+      "key": "barrel",
+      "source_file": "barrel.45a33f49f0.glb.gz",
+      "size_bytes": 188910,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/barrel",
+      "status": "pending"
+    },
+    {
+      "key": "boat",
+      "source_file": "boat.e41d1ace4a.glb.gz",
+      "size_bytes": 16082,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/boat",
+      "status": "pending"
+    },
+    {
+      "key": "container",
+      "source_file": "container.6745037308.glb.gz",
+      "size_bytes": 14034,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/container",
+      "status": "pending"
+    },
+    {
+      "key": "containerG",
+      "source_file": "containerG.ec9d69899e.glb.gz",
+      "size_bytes": 27428,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/containerG",
+      "status": "pending"
+    },
+    {
+      "key": "crate",
+      "source_file": "crate.8985ca96a7.glb.gz",
+      "size_bytes": 319048,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/crate",
+      "status": "pending"
+    },
+    {
+      "key": "drone",
+      "source_file": "drone.5bb8efca6f.glb.gz",
+      "size_bytes": 15520,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/drone",
+      "status": "pending"
+    },
+    {
+      "key": "fence",
+      "source_file": "fence.7288d7c91a.glb.gz",
+      "size_bytes": 76953,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/fence",
+      "status": "pending"
+    },
+    {
+      "key": "heli",
+      "source_file": "heli.20f2fe3b5b.glb.gz",
+      "size_bytes": 18483,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/heli",
+      "status": "pending"
+    },
+    {
+      "key": "hero",
+      "source_file": "hero.d0ee3f21d7.glb.gz",
+      "size_bytes": 37809,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/hero",
+      "status": "pending"
+    },
+    {
+      "key": "jet",
+      "source_file": "jet.2f35ca9bf9.glb.gz",
+      "size_bytes": 16206,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/jet",
+      "status": "pending"
+    },
+    {
+      "key": "m_abrams",
+      "source_file": "m_abrams.52f6903fc3.glb.gz",
+      "size_bytes": 207187,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_abrams",
+      "status": "pending"
+    },
+    {
+      "key": "m_ah1",
+      "source_file": "m_ah1.7160a4596a.glb.gz",
+      "size_bytes": 584644,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ah1",
+      "status": "pending"
+    },
+    {
+      "key": "m_apache",
+      "source_file": "m_apache.81cf9d5d7f.glb.gz",
+      "size_bytes": 311530,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_apache",
+      "status": "pending"
+    },
+    {
+      "key": "m_cbat",
+      "source_file": "m_cbat.2289a7a65e.glb.gz",
+      "size_bytes": 390713,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_cbat",
+      "status": "pending"
+    },
+    {
+      "key": "m_f15",
+      "source_file": "m_f15.0b51c20254.glb.gz",
+      "size_bytes": 46071,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f15",
+      "status": "pending"
+    },
+    {
+      "key": "m_f16",
+      "source_file": "m_f16.835f3ab859.glb.gz",
+      "size_bytes": 93200,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f16",
+      "status": "pending"
+    },
+    {
+      "key": "m_f18",
+      "source_file": "m_f18.6bca2a351c.glb.gz",
+      "size_bytes": 78718,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_f18",
+      "status": "pending"
+    },
+    {
+      "key": "m_fre",
+      "source_file": "m_fre.a91a6623ec.glb.gz",
+      "size_bytes": 188976,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_fre",
+      "status": "pending"
+    },
+    {
+      "key": "m_frg",
+      "source_file": "m_frg.8cdd1a1a69.glb.gz",
+      "size_bytes": 121510,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frg",
+      "status": "pending"
+    },
+    {
+      "key": "m_frw",
+      "source_file": "m_frw.118212d846.glb.gz",
+      "size_bytes": 124935,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_frw",
+      "status": "pending"
+    },
+    {
+      "key": "m_g6",
+      "source_file": "m_g6.1d565f515f.glb.gz",
+      "size_bytes": 322618,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_g6",
+      "status": "pending"
+    },
+    {
+      "key": "m_hilux",
+      "source_file": "m_hilux.7d78bf2113.glb.gz",
+      "size_bytes": 135612,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_hilux",
+      "status": "pending"
+    },
+    {
+      "key": "m_humvee",
+      "source_file": "m_humvee.b257f6eb30.glb.gz",
+      "size_bytes": 105255,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_humvee",
+      "status": "pending"
+    },
+    {
+      "key": "m_j10",
+      "source_file": "m_j10.e52ca276ec.glb.gz",
+      "size_bytes": 147689,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_j10",
+      "status": "pending"
+    },
+    {
+      "key": "m_jd550",
+      "source_file": "m_jd550.06c1232026.glb.gz",
+      "size_bytes": 125237,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_jd550",
+      "status": "pending"
+    },
+    {
+      "key": "m_ka52",
+      "source_file": "m_ka52.7969a10675.glb.gz",
+      "size_bytes": 245993,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ka52",
+      "status": "pending"
+    },
+    {
+      "key": "m_kf51",
+      "source_file": "m_kf51.d9f76accc4.glb.gz",
+      "size_bytes": 187448,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_kf51",
+      "status": "pending"
+    },
+    {
+      "key": "m_leo2",
+      "source_file": "m_leo2.07228e9aa9.glb.gz",
+      "size_bytes": 72655,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_leo2",
+      "status": "pending"
+    },
+    {
+      "key": "m_m35",
+      "source_file": "m_m35.9518a1023f.glb.gz",
+      "size_bytes": 71058,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_m35",
+      "status": "pending"
+    },
+    {
+      "key": "m_merkava",
+      "source_file": "m_merkava.caaeea9de8.glb.gz",
+      "size_bytes": 202615,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_merkava",
+      "status": "pending"
+    },
+    {
+      "key": "m_mi24",
+      "source_file": "m_mi24.d3e55595ff.glb.gz",
+      "size_bytes": 114123,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi24",
+      "status": "pending"
+    },
+    {
+      "key": "m_mi28",
+      "source_file": "m_mi28.da1fcc344a.glb.gz",
+      "size_bytes": 991100,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi28",
+      "status": "pending"
+    },
+    {
+      "key": "m_mi8",
+      "source_file": "m_mi8.e48c25b717.glb.gz",
+      "size_bytes": 160856,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mi8",
+      "status": "pending"
+    },
+    {
+      "key": "m_mig29",
+      "source_file": "m_mig29.2cbf21b444.glb.gz",
+      "size_bytes": 200232,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_mig29",
+      "status": "pending"
+    },
+    {
+      "key": "m_msta",
+      "source_file": "m_msta.5d368fd65b.glb.gz",
+      "size_bytes": 110082,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_msta",
+      "status": "pending"
+    },
+    {
+      "key": "m_oplot",
+      "source_file": "m_oplot.02c28622fc.glb.gz",
+      "size_bytes": 154122,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_oplot",
+      "status": "pending"
+    },
+    {
+      "key": "m_ozelot",
+      "source_file": "m_ozelot.8c9e4a25c3.glb.gz",
+      "size_bytes": 137571,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ozelot",
+      "status": "pending"
+    },
+    {
+      "key": "m_rafale",
+      "source_file": "m_rafale.ff23999905.glb.gz",
+      "size_bytes": 148136,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_rafale",
+      "status": "pending"
+    },
+    {
+      "key": "m_spb",
+      "source_file": "m_spb.a0d445ddb0.glb.gz",
+      "size_bytes": 440102,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_spb",
+      "status": "pending"
+    },
+    {
+      "key": "m_su35",
+      "source_file": "m_su35.3da4efd207.glb.gz",
+      "size_bytes": 159432,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_su35",
+      "status": "pending"
+    },
+    {
+      "key": "m_sube",
+      "source_file": "m_sube.51ecb8a685.glb.gz",
+      "size_bytes": 289565,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_sube",
+      "status": "pending"
+    },
+    {
+      "key": "m_subm",
+      "source_file": "m_subm.baf1f8be83.glb.gz",
+      "size_bytes": 362000,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subm",
+      "status": "pending"
+    },
+    {
+      "key": "m_subw",
+      "source_file": "m_subw.9c784afdb0.glb.gz",
+      "size_bytes": 50112,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_subw",
+      "status": "pending"
+    },
+    {
+      "key": "m_t55",
+      "source_file": "m_t55.b5a55503cd.glb.gz",
+      "size_bytes": 82995,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t55",
+      "status": "pending"
+    },
+    {
+      "key": "m_t62",
+      "source_file": "m_t62.163a1d74c2.glb.gz",
+      "size_bytes": 100083,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t62",
+      "status": "pending"
+    },
+    {
+      "key": "m_t72",
+      "source_file": "m_t72.b14870e260.glb.gz",
+      "size_bytes": 165052,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t72",
+      "status": "pending"
+    },
+    {
+      "key": "m_t90",
+      "source_file": "m_t90.dfa980544f.glb.gz",
+      "size_bytes": 98453,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_t90",
+      "status": "pending"
+    },
+    {
+      "key": "m_typhoon",
+      "source_file": "m_typhoon.cd7fbb91c0.glb.gz",
+      "size_bytes": 66897,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_typhoon",
+      "status": "pending"
+    },
+    {
+      "key": "m_uh60",
+      "source_file": "m_uh60.5e388a1d87.glb.gz",
+      "size_bytes": 162376,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_uh60",
+      "status": "pending"
+    },
+    {
+      "key": "m_ural",
+      "source_file": "m_ural.859f380e88.glb.gz",
+      "size_bytes": 102000,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/m_ural",
+      "status": "pending"
+    },
+    {
+      "key": "missile",
+      "source_file": "missile.8c2c6ad1ef.glb.gz",
+      "size_bytes": 6628,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/missile",
+      "status": "pending"
+    },
+    {
+      "key": "pallet",
+      "source_file": "pallet.7e426f3962.glb.gz",
+      "size_bytes": 2556,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/pallet",
+      "status": "pending"
+    },
+    {
+      "key": "sam",
+      "source_file": "sam.81b2032c15.glb.gz",
+      "size_bytes": 26622,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sam",
+      "status": "pending"
+    },
+    {
+      "key": "sandbag",
+      "source_file": "sandbag.c1c379b785.glb.gz",
+      "size_bytes": 49729,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sandbag",
+      "status": "pending"
+    },
+    {
+      "key": "ship",
+      "source_file": "ship.8e567999af.glb.gz",
+      "size_bytes": 228701,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/ship",
+      "status": "pending"
+    },
+    {
+      "key": "sol_e",
+      "source_file": "sol_e.35a536924a.glb.gz",
+      "size_bytes": 111297,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_e",
+      "status": "pending"
+    },
+    {
+      "key": "sol_m",
+      "source_file": "sol_m.a8b139a922.glb.gz",
+      "size_bytes": 135639,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_m",
+      "status": "pending"
+    },
+    {
+      "key": "sol_w",
+      "source_file": "sol_w.327a713009.glb.gz",
+      "size_bytes": 129811,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/sol_w",
+      "status": "pending"
+    },
+    {
+      "key": "soldier",
+      "source_file": "soldier.aa367fa8d7.glb.gz",
+      "size_bytes": 84155,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/soldier",
+      "status": "pending"
+    },
+    {
+      "key": "tank",
+      "source_file": "tank.21eb4f6d66.glb.gz",
+      "size_bytes": 39189,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tank",
+      "status": "pending"
+    },
+    {
+      "key": "tankE",
+      "source_file": "tankE.2ad4dc22c0.glb.gz",
+      "size_bytes": 10387,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tankE",
+      "status": "pending"
+    },
+    {
+      "key": "technical",
+      "source_file": "technical.793ad4ca01.glb.gz",
+      "size_bytes": 224909,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/technical",
+      "status": "pending"
+    },
+    {
+      "key": "tent",
+      "source_file": "tent.9cc9f7eeba.glb.gz",
+      "size_bytes": 35867,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tent",
+      "status": "pending"
+    },
+    {
+      "key": "toontank",
+      "source_file": "toontank.0ad5a441e2.glb.gz",
+      "size_bytes": 35093,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/toontank",
+      "status": "pending"
+    },
+    {
+      "key": "tree1",
+      "source_file": "tree1.cd71389139.glb.gz",
+      "size_bytes": 35112,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree1",
+      "status": "pending"
+    },
+    {
+      "key": "tree2",
+      "source_file": "tree2.249b6298e5.glb.gz",
+      "size_bytes": 21708,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree2",
+      "status": "pending"
+    },
+    {
+      "key": "tree3",
+      "source_file": "tree3.f6cfeb1653.glb.gz",
+      "size_bytes": 31511,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree3",
+      "status": "pending"
+    },
+    {
+      "key": "tree4",
+      "source_file": "tree4.53a5a54201.glb.gz",
+      "size_bytes": 14413,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree4",
+      "status": "pending"
+    },
+    {
+      "key": "tree_tex",
+      "source_file": "tree_tex.569fadc358.glb.gz",
+      "size_bytes": 63843,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/tree_tex",
+      "status": "pending"
+    },
+    {
+      "key": "truck",
+      "source_file": "truck.69abf86738.glb.gz",
+      "size_bytes": 35876,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/truck",
+      "status": "pending"
+    },
+    {
+      "key": "watertower",
+      "source_file": "watertower.d291e5d9c2.glb.gz",
+      "size_bytes": 23131,
+      "imported_uasset": "/Game/ImportedFromBrowser/Models/watertower",
+      "status": "pending"
+    }
+  ],
+  "blockers": []
+}

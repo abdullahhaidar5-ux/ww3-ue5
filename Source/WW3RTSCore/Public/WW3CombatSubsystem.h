@@ -1,0 +1,62 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "WW3CoreTypes.h"
+#include "Cover/FTactixCoverSystem.h"
+#include "WW3CombatSubsystem.generated.h"
+
+/** Manages CoH3-style directional cover (via Tactix::FTactixCoverSystem),
+ *  suppression tiers, dugouts, weapon-vs-armor damage modifiers, and crater spawning. */
+UCLASS()
+class WW3RTSCORE_API UWW3CombatSubsystem : public UWorldSubsystem
+{
+    GENERATED_BODY()
+
+public:
+    static constexpr float SuppressedThreshold = 0.40f;
+    static constexpr float PinnedThreshold     = 0.75f;
+    static constexpr float SuppressionDecaySec = 0.14f;
+
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    virtual void Deinitialize() override;
+
+    void ResetCombat();
+
+    // --- Tactix Cover System integration
+    int32 RegisterCoverPoint(const FVector& Location, const FVector& CoverNormal, EWW3CoverLevel Level);
+    void UnregisterCoverPoint(int32 CoverHandleIndex);
+
+    /** Evaluates CoH3 directional cover against an incoming threat location (falls back to ambient proximity cover if Threat == Zero). */
+    UFUNCTION(BlueprintPure, Category = "WW3|Combat")
+    EWW3CoverLevel EvaluateCoverAt(const FVector& UnitLoc, const FVector& ThreatLoc, bool bInDugout = false, bool bInGarrison = false) const;
+
+    /** Queries Tactix CoverSystem for the nearest unclaimed cover facing away from ThreatLoc. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|Combat")
+    bool FindBestCoverPosition(const FVector& FromLoc, const FVector& ThreatLoc, float MaxRangeUU, FVector& OutCoverLoc) const;
+
+    // --- CoH3 cover & suppression modifiers
+    static float GetCoverDamageMultiplier(EWW3CoverLevel Cover, FName WeaponType);
+    static float GetCoverSuppressionMultiplier(EWW3CoverLevel Cover);
+    static EWW3SuppressionState ClassifySuppression(float Suppression01);
+    static float GetSuppressionSpeedMultiplier(EWW3SuppressionState State);
+    static float GetSuppressionFireRateMultiplier(EWW3SuppressionState State);
+
+    /** Computes weapon suppression added per shot based on weapon archetype. */
+    static float GetWeaponSuppressionImpulse(FName WeaponType, float BaseDamage);
+
+    int32 GetRegisteredCoverCount() const { return static_cast<int32>(CoverSystem.Num()); }
+
+private:
+    struct FCoverMeta
+    {
+        Tactix::FTactixCoverSystem<1024>::FHandle Handle;
+        FVector Location = FVector::ZeroVector;
+        FVector Normal = FVector::ForwardVector;
+        EWW3CoverLevel Level = EWW3CoverLevel::Light;
+        bool bValid = false;
+    };
+
+    Tactix::FTactixCoverSystem<1024> CoverSystem;
+    TArray<FCoverMeta> CoverEntries;
+};

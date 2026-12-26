@@ -6,6 +6,21 @@
 class UCanvas;
 class UTexture2D;
 
+/** Rich Modern Warfare / Zero Hour command button hover briefing payload. */
+struct WW3RTSUI_API FWW3CommandTooltipData
+{
+    FString Title;
+    FString Desc;
+    FString RoleHint;
+    FString Hotkey;
+    FString RequirementWarning;
+    int32 CostFunds = 0;
+    int32 PowerDelta = 0;
+    bool bWarningCritical = false;
+    FLinearColor AccentColor = FLinearColor(0.86f, 0.70f, 0.28f, 1.f);
+    UTexture2D* IconTex = nullptr;
+};
+
 /** Company of Heroes 3-grade tactical HUD drawing utilities:
  *  beveled gunmetal/brass military panels, segmented bars, commander portraits,
  *  cover shields, suppression badges, veterancy stars, and responsive command cards. */
@@ -25,6 +40,16 @@ public:
 
     static void DrawSegmentedBar(UCanvas* Canvas, float X, float Y, float W, float H, float Ratio01,
                                  const FLinearColor& FillColor, const FLinearColor& BgColor, int32 Segments = 0);
+
+    /** CoH3 / MW chamfered dark-gunmetal telemetry micro-gauge with brass/cyan/green fill & value readout. */
+    static void DrawStatMicroBar(UCanvas* Canvas, float X, float Y, float W, float H,
+                                 const FString& Label, float Value01, const FString& ValueText,
+                                 const FLinearColor& BarCol);
+
+    /** Sleek MW / Zero Hour floating Tactical Briefing Tooltip anchored above the Command Card. */
+    static void DrawCommandBriefingTooltip(UCanvas* Canvas, const FWW3CommandTooltipData& Tip,
+                                           const FVector4& AnchorCommandCardRect, float CeilingY,
+                                           float MinX, float Scale = 1.f);
 
     static void DrawTexturePortrait(UCanvas* Canvas, UTexture2D* Tex, float X, float Y, float W, float H,
                                     const FLinearColor& FrameAccent, float Alpha = 1.f);

@@ -249,6 +249,104 @@ FString UWW3CommonMenuWidget::DeriveRegionForMap(const FString& MapId, const FSt
     return TEXT("Combined-Arms Theater");
 }
 
+bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FString& MapId, const FString& MapName, const FString& Theme)
+{
+    if (FilterIdx <= 0) return true; // 0 = ALL
+
+    const FString Id = MapId.ToLower();
+    const FString L = (MapId + TEXT(" ") + MapName).ToLower();
+
+    // 1 = CONFLICT (Major active geopolitical flashpoints & crisis corridors)
+    if (FilterIdx == 1)
+    {
+        return L.Contains(TEXT("dnipro")) || L.Contains(TEXT("donbas")) || L.Contains(TEXT("crimea"))
+            || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("caucasus"))
+            || L.Contains(TEXT("gaza")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("aleppo"))
+            || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("beirut"))
+            || L.Contains(TEXT("strait")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("babelmandeb"))
+            || L.Contains(TEXT("tihama")) || L.Contains(TEXT("yemen")) || L.Contains(TEXT("euphrates"))
+            || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("gulfoil")) || L.Contains(TEXT("iraq"))
+            || L.Contains(TEXT("khyber")) || L.Contains(TEXT("taiwan")) || L.Contains(TEXT("dmz"))
+            || L.Contains(TEXT("korea")) || L.Contains(TEXT("kashmir")) || L.Contains(TEXT("south_china_sea"))
+            || L.Contains(TEXT("spratly")) || L.Contains(TEXT("pangong"));
+    }
+
+    // 2 = EUROPE (European / NATO / Black Sea / Arctic / Eurasian frontiers)
+    if (FilterIdx == 2)
+    {
+        return L.Contains(TEXT("fulda")) || L.Contains(TEXT("dnipro")) || L.Contains(TEXT("suwalki"))
+            || L.Contains(TEXT("crimea")) || L.Contains(TEXT("gibraltar")) || L.Contains(TEXT("alps"))
+            || L.Contains(TEXT("donbas")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin"))
+            || L.Contains(TEXT("baltic")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("bosphorus"))
+            || L.Contains(TEXT("aegean")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("caspian"))
+            || L.Contains(TEXT("arctic")) || L.Contains(TEXT("taiga")) || L.Contains(TEXT("ural"))
+            || Id == TEXT("splitridge");
+    }
+
+    // 3 = MIDEAST (Middle East / Persian Gulf / Levant / Red Sea / North Africa / Central Asia)
+    if (FilterIdx == 3)
+    {
+        return L.Contains(TEXT("strait")) || L.Contains(TEXT("gaza")) || L.Contains(TEXT("suez"))
+            || L.Contains(TEXT("nile")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("beirut"))
+            || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("yemen"))
+            || L.Contains(TEXT("tihama")) || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("iraq"))
+            || L.Contains(TEXT("euphrates")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("golan"))
+            || L.Contains(TEXT("aleppo")) || L.Contains(TEXT("emirates")) || L.Contains(TEXT("kuwait"))
+            || L.Contains(TEXT("gulfoil")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali"))
+            || L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("anatolia"))
+            || L.Contains(TEXT("khyber")) || L.Contains(TEXT("hindukush")) || L.Contains(TEXT("tarbasin"))
+            || L.Contains(TEXT("sinai")) || L.Contains(TEXT("persia"));
+    }
+
+    // 4 = PACIFIC (Indo-Pacific / East Asia / South Asia / Korean Peninsula / Pacific Islands)
+    if (FilterIdx == 4)
+    {
+        return L.Contains(TEXT("taiwan")) || L.Contains(TEXT("dmz")) || L.Contains(TEXT("korea"))
+            || L.Contains(TEXT("south_china_sea")) || L.Contains(TEXT("spratly")) || L.Contains(TEXT("kashmir"))
+            || L.Contains(TEXT("pangong")) || L.Contains(TEXT("okinawa")) || L.Contains(TEXT("malacca"))
+            || L.Contains(TEXT("honshu")) || L.Contains(TEXT("yangtze")) || L.Contains(TEXT("indus"))
+            || L.Contains(TEXT("punjab")) || L.Contains(TEXT("five rivers")) || L.Contains(TEXT("pacific"))
+            || L.Contains(TEXT("atoll")) || L.Contains(TEXT("coral")) || L.Contains(TEXT("islands"));
+    }
+
+    // 5 = FUN / URBAN (Urban megacities, fortresses, canals, bridges & classic tactical arenas)
+    if (FilterIdx == 5)
+    {
+        return Theme.Equals(TEXT("urban"), ESearchCase::IgnoreCase)
+            || L.Contains(TEXT("downtown_metro")) || L.Contains(TEXT("megacity"))
+            || L.Contains(TEXT("alcatraz")) || L.Contains(TEXT("panama_canal")) || L.Contains(TEXT("miraflores"))
+            || L.Contains(TEXT("arena")) || L.Contains(TEXT("bridge")) || L.Contains(TEXT("fortress"))
+            || L.Contains(TEXT("caribbean")) || L.Contains(TEXT("harbour")) || L.Contains(TEXT("harbor"))
+            || L.Contains(TEXT("ferryquarter")) || L.Contains(TEXT("ferry quarter"))
+            || L.Contains(TEXT("breakwater")) || L.Contains(TEXT("fourmills")) || L.Contains(TEXT("four mills"))
+            || L.Contains(TEXT("sixroads")) || L.Contains(TEXT("six roads"))
+            || Id == TEXT("tarbasin") || Id == TEXT("splitridge");
+    }
+
+    return true;
+}
+
+TArray<int32> UWW3CommonMenuWidget::GetFilteredBattleSetupMapIndices() const
+{
+    TArray<int32> Out;
+    Out.Reserve(MapNames.Num());
+    for (int32 i = 0; i < MapNames.Num(); ++i)
+    {
+        const FWW3MenuMapMeta* Meta = FindMapMeta(i, MapNames[i]);
+        const FString Id = Meta ? Meta->Id : FString();
+        const FString Theme = Meta ? Meta->Theme : FString();
+        if (DoesMapMatchRegionFilter(BattleSetupMapFilterIdx, Id, MapNames[i], Theme))
+        {
+            Out.Add(i);
+        }
+    }
+    if (Out.Num() == 0 && MapNames.Num() > 0)
+    {
+        for (int32 i = 0; i < MapNames.Num(); ++i) Out.Add(i);
+    }
+    return Out;
+}
+
 void UWW3CommonMenuWidget::LoadSpecManifestMetadata()
 {
     if (bManifestMetadataLoaded) return;
@@ -1568,7 +1666,16 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         const FName EKey = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : FName(TEXT("US"));
         const FString PName = FactionNames.IsValidIndex(PlayerFacIdx) ? FactionNames[PlayerFacIdx] : TEXT("[IR] Iran");
         const FString EName = FactionNames.IsValidIndex(EnemyFacIdx) ? FactionNames[EnemyFacIdx] : TEXT("[US] United States");
+
+        // Resolve 60-Map Regional Filter indices live
+        const TArray<int32> FilteredMapIndices = GetFilteredBattleSetupMapIndices();
+        if (FilteredMapIndices.Num() > 0 && !FilteredMapIndices.Contains(SelectedMapIdx))
+        {
+            SelectedMapIdx = FilteredMapIndices[0];
+        }
+        const int32 FilteredPos = FMath::Max(0, FilteredMapIndices.IndexOfByKey(SelectedMapIdx));
         const FString MName = MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Straits of Thunder");
+        const int32 TotalTheaterNum = FMath::Max(MapNames.Num(), TheaterCount);
 
         const FSlateBrush* PlayerFlagBrush = GetOrLoadFlagBrush(PKey);
         const FSlateBrush* EnemyFlagBrush = GetOrLoadFlagBrush(EKey);
@@ -1577,11 +1684,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Battle Setup"), FString::Printf(TEXT("Choose factions (22 Nations), theater (%d maps), difficulty & rules"), TheaterCount))
+            MakeSectionHeader(TEXT("Battle Setup"), FString::Printf(TEXT("Choose factions (22 Nations), theater (%d maps), difficulty & rules"), TotalTheaterNum))
         ];
 
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
-        const int32 NumMap = FMath::Max(1, MapNames.Num());
 
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeFactionOptionRow(TEXT("Player"), PName, PlayerFlagBrush,
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
@@ -1589,9 +1695,105 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeFactionOptionRow(TEXT("Enemy"), EName, EnemyFlagBrush,
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MName,
-            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + NumMap - 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+
+        // 60-Map Regional Filter Pill Bar + Live Theater Counter
+        static const TCHAR* FilterLabels[6] = { TEXT("ALL"), TEXT("CONFLICT"), TEXT("EUROPE"), TEXT("MIDEAST"), TEXT("PACIFIC"), TEXT("FUN / URBAN") };
+        static const float FilterWeights[6] = { 0.65f, 1.10f, 0.95f, 1.05f, 1.00f, 1.35f };
+
+        TSharedRef<SHorizontalBox> FilterPillRow = SNew(SHorizontalBox);
+        for (int32 fi = 0; fi < 6; ++fi)
+        {
+            const bool bActiveTab = (BattleSetupMapFilterIdx == fi);
+            FilterPillRow->AddSlot()
+            .FillWidth(FilterWeights[fi])
+            .Padding(FMargin(fi == 0 ? 0.f : 2.f, 0.f, fi == 5 ? 0.f : 2.f, 0.f))
+            [
+                SNew(SButton)
+                .ButtonStyle(bActiveTab ? &PrimaryBtnStyle : &SecondaryBtnStyle)
+                .ContentPadding(FMargin(2.f, 4.f))
+                .OnClicked(FOnClicked::CreateLambda([WeakThis, fi]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->BattleSetupMapFilterIdx = fi;
+                        const TArray<int32> NextList = Self->GetFilteredBattleSetupMapIndices();
+                        if (NextList.Num() > 0 && !NextList.Contains(Self->SelectedMapIdx))
+                        {
+                            Self->SelectedMapIdx = NextList[0];
+                        }
+                        Self->PlayClickAudio();
+                        Self->RebuildCurrentScreenSlate();
+                    }
+                    return FReply::Handled();
+                }))
+                [
+                    SNew(STextBlock)
+                    .Text(FText::FromString(FilterLabels[fi]))
+                    .Font(WW3MenuStyle::Font(8, true))
+                    .Justification(ETextJustify::Center)
+                    .ColorAndOpacity(bActiveTab ? WW3MenuStyle::GoldAccent : WW3MenuStyle::MutedText)
+                ]
+            ];
+        }
+
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("THEATER REGION FILTER")))
+                .Font(WW3MenuStyle::Font(8, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(FString::Printf(TEXT("Showing %d / %d Theaters"), FilteredMapIndices.Num(), TotalTheaterNum)))
+                .Font(WW3MenuStyle::Font(8, true))
+                .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 0.96f))
+            ]
+        ];
+
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 1.f, 0.f, 4.f))
+        [
+            FilterPillRow
+        ];
+
+        const FString MapValueDisplay = (FilteredMapIndices.Num() > 0)
+            ? FString::Printf(TEXT("%s (%d/%d)"), *MName, FilteredPos + 1, FilteredMapIndices.Num())
+            : MName;
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MapValueDisplay,
+            FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    const TArray<int32> List = Self->GetFilteredBattleSetupMapIndices();
+                    if (List.Num() > 0)
+                    {
+                        const int32 CurPos = FMath::Max(0, List.IndexOfByKey(Self->SelectedMapIdx));
+                        Self->SelectedMapIdx = List[(CurPos + List.Num() - 1) % List.Num()];
+                    }
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
+                return FReply::Handled();
+            }),
+            FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    const TArray<int32> List = Self->GetFilteredBattleSetupMapIndices();
+                    if (List.Num() > 0)
+                    {
+                        const int32 CurPos = FMath::Max(0, List.IndexOfByKey(Self->SelectedMapIdx));
+                        Self->SelectedMapIdx = List[(CurPos + 1) % List.Num()];
+                    }
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
+                return FReply::Handled();
+            })) ];
 
         // Active Theater Minimap Preview (180x135) + Real Region / Biome / OSM Landmark Intel Card
         const FWW3MenuMapMeta* MapMeta = FindMapMeta(SelectedMapIdx, MName);

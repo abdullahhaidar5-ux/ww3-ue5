@@ -1,5 +1,6 @@
 #include "WW3GameMode.h"
 #include "WW3Entity.h"
+#include "WW3PlayerController.h"
 #include "WW3AudioSubsystem.h"
 #include "WW3CoverPropActor.h"
 #include "Engine/World.h"
@@ -254,17 +255,17 @@ void AWW3GameMode::RecordKillForHighlight(const FVector& Loc)
 }
 
 // ============================================================================
-// Guided 6-Step Battle Tutorial (Hezbollah, $4,500 starting cash)
+// Guided 7-Step Battle Tutorial (Hezbollah, $4,500 starting cash)
 // ============================================================================
 
 void AWW3GameMode::TickTutorial(float Dt)
 {
-    if (MatchMode != EWW3MatchMode::Tutorial || TutorialStep >= 6) return;
+    if (MatchMode != EWW3MatchMode::Tutorial || TutorialStep >= 7) return;
 
     bool bDone = false;
     if (TutorialStep == 0)
     {
-        // Step 1/6: Build Power Generator (count >= 2 since base starts with 1)
+        // Step 1/7: Build Power Generator (count >= 2 since base starts with 1)
         int32 Gens = 0;
         for (AWW3Entity* E : Entities) if (E && E->IsAlive() && E->Team == 0 && E->Def.Key == TEXT("gen")) ++Gens;
         bDone = (Gens >= 2);
@@ -289,47 +290,60 @@ void AWW3GameMode::TickTutorial(float Dt)
     }
     else if (TutorialStep == 5)
     {
+        // Step 6/7: Supply Network (sup — Press L to inspect Supply Overlay & Territorial Logistics)
+        if (UWorld* W = GetWorld())
+        {
+            if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
+            {
+                bDone = PC->bShowSupplyOverlay;
+            }
+        }
+    }
+    else if (TutorialStep == 6)
+    {
         bDone = (WinnerTeam == 0) || (Teams.IsValidIndex(0) && Teams[0].Kills >= 2);
     }
 
     if (bDone)
     {
         TutorialStep++;
-        if (TutorialStep >= 6)
+        if (TutorialStep >= 7)
         {
             PushTacticalAlert(TEXT("TUTORIAL COMPLETE!"), TEXT("You are ready for full Theater Command!"), FindHQ(0) ? FindHQ(0)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.30f, 0.96f, 0.50f, 1.f), 12.f);
         }
         else
         {
-            PushTacticalAlert(FString::Printf(TEXT("TUTORIAL STEP %d/6"), TutorialStep + 1), GetTutorialStepTitle(), GetTutorialTargetWorld(), FLinearColor(0.98f, 0.82f, 0.24f, 1.f), 8.f);
+            PushTacticalAlert(FString::Printf(TEXT("TUTORIAL STEP %d/7"), TutorialStep + 1), GetTutorialStepTitle(), GetTutorialTargetWorld(), FLinearColor(0.98f, 0.82f, 0.24f, 1.f), 8.f);
         }
     }
 }
 
 FString AWW3GameMode::GetTutorialStepTitle() const
 {
-    static const TCHAR* Titles[6] = {
-        TEXT("Step 1/6: Build a Power Generator"),
-        TEXT("Step 2/6: Expand Resource Economy"),
-        TEXT("Step 3/6: Construct Forward Barracks"),
-        TEXT("Step 4/6: Build a War Factory"),
-        TEXT("Step 5/6: Train Armor from War Factory"),
-        TEXT("Step 6/6: Launch Combined-Arms Assault")
+    static const TCHAR* Titles[7] = {
+        TEXT("Step 1/7: Build a Power Generator"),
+        TEXT("Step 2/7: Expand Resource Economy"),
+        TEXT("Step 3/7: Construct Forward Barracks"),
+        TEXT("Step 4/7: Build a War Factory"),
+        TEXT("Step 5/7: Train Armor from War Factory"),
+        TEXT("Step 6/7: Inspect Supply Network"),
+        TEXT("Step 7/7: Launch Combined-Arms Assault")
     };
-    return (TutorialStep >= 0 && TutorialStep < 6) ? Titles[TutorialStep] : TEXT("Tutorial Complete!");
+    return (TutorialStep >= 0 && TutorialStep < 7) ? Titles[TutorialStep] : TEXT("Tutorial Complete!");
 }
 
 FString AWW3GameMode::GetTutorialStepInstruction() const
 {
-    static const TCHAR* Tips[6] = {
+    static const TCHAR* Tips[7] = {
         TEXT("Press [1] (or click Diesel Gen) and Left-Click near your HQ to power SAMs & Strike Centers."),
         TEXT("Press [7] to construct an Economy/Supply building to sustain late-game production."),
         TEXT("Press [2] to place a forward Barracks near the front line (hold Shift to queue multiple)."),
         TEXT("Press [3] to build a War Factory next to your base (unlocks tanks, drone carriers & EW)."),
         TEXT("Click your War Factory and press [1] to train an additional Tank into your battlegroup."),
+        TEXT("Press [L] (or click [SUP] on the radar) to inspect Supply Lines & Territorial Logistics."),
         TEXT("Press Ctrl+A to select your army and Right-Click the enemy HQ across the battlefield!")
     };
-    return (TutorialStep >= 0 && TutorialStep < 6) ? Tips[TutorialStep] : TEXT("Destroy all remaining enemy structures or return to Menu.");
+    return (TutorialStep >= 0 && TutorialStep < 7) ? Tips[TutorialStep] : TEXT("Destroy all remaining enemy structures or return to Menu.");
 }
 
 FVector AWW3GameMode::GetTutorialTargetWorld() const
@@ -341,13 +355,14 @@ FVector AWW3GameMode::GetTutorialTargetWorld() const
     if (TutorialStep == 2) return HLoc + FVector(1500.f, 1400.f, 0.f);
     if (TutorialStep == 3) return HLoc + FVector(1700.f, -1300.f, 0.f);
     if (TutorialStep == 4) return HLoc + FVector(1700.f, -1300.f, 0.f);
+    if (TutorialStep == 5) return HLoc + FVector(3200.f, 0.f, 0.f);
     AWW3Entity* EHQ = FindHQ(1);
     return EHQ ? EHQ->GetActorLocation() : FVector(11000.f, 0.f, 0.f);
 }
 
 void AWW3GameMode::SkipTutorialStep()
 {
-    if (TutorialStep < 6) TutorialStep++;
+    if (TutorialStep < 7) TutorialStep++;
 }
 
 // ============================================================================
@@ -673,6 +688,10 @@ bool AWW3GameMode::SaveBattleToSlot(const FString& SlotName, FString* OutMsg)
     const FString Dir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Saves"));
     IFileManager::Get().MakeDirectory(*Dir, true);
     const bool bOk = FFileHelper::SaveStringToFile(Out, *FPaths::Combine(Dir, SlotName + TEXT(".json")));
+    if (bOk)
+    {
+        SaveQuickMatchSummary();
+    }
     if (OutMsg) *OutMsg = bOk ? FString::Printf(TEXT("BATTLE SAVED [%s] (%d entities)"), *SlotName, EArr.Num()) : TEXT("Save failed");
     return bOk;
 }

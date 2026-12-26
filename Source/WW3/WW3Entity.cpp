@@ -124,10 +124,7 @@ namespace
                 }
                 if (!FallbackMesh)
                 {
-                    const FString LegacyPath = FString::Printf(
-                        TEXT("/Game/ImportedFromBrowser/Models/%s_pose/%s_pose/StaticMeshes/%s_pose"),
-                        *ArchName, *ArchName, *ArchName);
-                    FallbackMesh = GM->ResolveMesh(LegacyPath, NAME_None);
+                    FallbackMesh = GM->ResolveMesh(TEXT("/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"), NAME_None);
                 }
             }
 

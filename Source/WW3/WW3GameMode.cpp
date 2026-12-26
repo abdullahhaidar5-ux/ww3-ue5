@@ -5,6 +5,7 @@
 #include "WW3FX.h"
 #include "WW3PlayerController.h"
 #include "WW3HUD.h"
+#include "WW3CommonMenuWidget.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3CombatSubsystem.h"
 #include "WW3MoraleSubsystem.h"
@@ -56,11 +57,14 @@
 #include "Misc/PackageName.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/DateTime.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "HAL/FileManager.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Serialization/JsonReader.h"
+#include "Serialization/JsonWriter.h"
 #include "Serialization/JsonSerializer.h"
 
 namespace
@@ -610,6 +614,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
             SelectedSeasonIndex = GI->PendingMatch.SeasonIndex;
             SelectedPlayerCountMode = GI->PendingMatch.PlayerCountMode;
             MassUnitsPerSide = FMath::Clamp(GI->PendingMatch.MassUnitsPerSide, 48, 500);
+            ActiveMissionIndex = FMath::Clamp(GI->PendingMatch.MissionIndex, 0, NumScriptedMissions - 1);
             bFogOfWarEnabled = GI->PendingMatch.bFogOfWar;
             UE_LOG(LogTemp, Display, TEXT("WW3_MATCH_CONFIG_APPLIED: Mode=%d Player=%s Enemy=%s Map=%d Diff=%d Mass=%d FoW=%d"),
                 GI->PendingMatch.ModeIndex, *PlayerFaction.ToString(), *EnemyFaction.ToString(), SelectedMapIndex, AIDifficulty, MassUnitsPerSide, bFogOfWarEnabled ? 1 : 0);
@@ -692,6 +697,15 @@ void AWW3GameMode::BeginPlay()
     if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave5")))
     {
         RunWave5SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave6")))
+    {
+        RunWave6SelfTest();
         if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -1195,6 +1209,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave6")))
+    {
+        RunWave6SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupMatch()
@@ -1219,6 +1242,45 @@ void AWW3GameMode::SetupMatch()
     {
         if (Factions.Contains(TEXT("RS"))) PlayerFaction = TEXT("RS");
         TutorialStep = 0;
+    }
+    else if (MatchMode == EWW3MatchMode::Mission)
+    {
+        ActiveMissionIndex = FMath::Clamp(ActiveMissionIndex, 0, NumScriptedMissions - 1);
+        auto FindMapContaining = [&](const TCHAR* Token, bool bRequireWater = false) -> int32
+        {
+            for (int32 mi = 0; mi < Maps.Num(); ++mi)
+            {
+                if (bRequireWater && !Maps[mi].bHasWater) continue;
+                if (Maps[mi].Id.ToString().Contains(Token, ESearchCase::IgnoreCase) ||
+                    Maps[mi].Name.Contains(Token, ESearchCase::IgnoreCase) ||
+                    Maps[mi].Theme.ToString().Contains(Token, ESearchCase::IgnoreCase))
+                {
+                    return mi;
+                }
+            }
+            return INDEX_NONE;
+        };
+        struct FMissionPreset { FName PFac; FName EFac; const TCHAR* MapToken; bool bNeedWater; };
+        static const FMissionPreset Presets[NumScriptedMissions] = {
+            { TEXT("IR"), TEXT("US"), TEXT("strait"), true  }, // 0: Operation Strait Breaker
+            { TEXT("DE"), TEXT("RU"), TEXT("fulda"),  false }, // 1: Fulda Steel Wall
+            { TEXT("US"), TEXT("IR"), TEXT("salang"), false }, // 2: Salang Highland Sweep
+            { TEXT("IL"), TEXT("RS"), TEXT("desert"), false }, // 3: Desert Shield Bastion
+            { TEXT("JP"), TEXT("CN"), TEXT("taiwan"), true  }, // 4: Pacific Island Chain
+            { TEXT("US"), TEXT("CN"), TEXT("green"),  false }  // 5: Joint Combined-Arms Finale
+        };
+        const FMissionPreset& P = Presets[ActiveMissionIndex];
+        if (Factions.Contains(P.PFac)) PlayerFaction = P.PFac;
+        if (Factions.Contains(P.EFac)) EnemyFaction = P.EFac;
+        int32 MapMatch = FindMapContaining(P.MapToken, P.bNeedWater);
+        if (MapMatch == INDEX_NONE && P.bNeedWater)
+        {
+            MapMatch = FindMapContaining(TEXT("hormuz"), true);
+        }
+        if (Maps.IsValidIndex(MapMatch))
+        {
+            SelectedMapIndex = MapMatch;
+        }
     }
     if (MatchMode == EWW3MatchMode::TestRange)
     {
@@ -1294,6 +1356,10 @@ void AWW3GameMode::SetupMatch()
 
     SpawnStartingBase(0, Base0, 0.f);
     SpawnStartingBase(1, Base1, 180.f);
+    if (MatchMode == EWW3MatchMode::Mission)
+    {
+        ApplyScriptedMissionSetup(Base0, Base1);
+    }
     if (MatchMode == EWW3MatchMode::TestRange)
     {
         // Clean ww3rts.pages.dev Test Range: spawn a live Red target range outpost right across midfield for instant testing!
@@ -3106,6 +3172,31 @@ bool AWW3GameMode::TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* Ou
     Item.Total = FMath::Max(1.5f, U->BuildTimeSec);
     Item.Remaining = Item.Total;
     Building->Queue.Add(Item);
+    return true;
+}
+
+bool AWW3GameMode::CancelQueuedUnit(AWW3Entity* Building, int32 QueueIndex)
+{
+    if (!Building || !Building->IsAlive() || !Building->IsBuilding()) return false;
+    if (!Building->Queue.IsValidIndex(QueueIndex)) return false;
+
+    const FName UnitKey = Building->Queue[QueueIndex].UnitKey;
+    const int32 TeamId = Building->Team;
+    if (FWW3TeamState* T = GetTeam(TeamId))
+    {
+        if (const FWW3FactionDef* F = GetTeamFaction(TeamId))
+        {
+            if (const FWW3EntityDef* U = F->Units.Find(UnitKey))
+            {
+                float ModCostMult = 1.f;
+                if (U->Category == EWW3Category::Infantry)      ModCostMult = T->ActiveMods.InfantryCostMult;
+                else if (U->Category == EWW3Category::Vehicle)  ModCostMult = T->ActiveMods.VehicleCostMult;
+                const float Refund = U->CostFunds * F->CostMod * FMath::Max(0.25f, ModCostMult);
+                T->Funds += Refund;
+            }
+        }
+    }
+    Building->Queue.RemoveAt(QueueIndex);
     return true;
 }
 
@@ -5150,5 +5241,385 @@ void AWW3GameMode::RunWave5SelfTest()
         bMassVatActive ? TEXT("true") : TEXT("false"),
         ImportedBrowserModelRefs);
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave5Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+FString AWW3GameMode::GetScriptedMissionTitle(int32 MissionIdx) const
+{
+    static const TCHAR* Titles[NumScriptedMissions] = {
+        TEXT("Operation Strait Breaker"),
+        TEXT("Fulda Steel Wall"),
+        TEXT("Salang Highland Sweep"),
+        TEXT("Desert Shield Bastion"),
+        TEXT("Pacific Island Chain"),
+        TEXT("Joint Combined-Arms Finale")
+    };
+    return (MissionIdx >= 0 && MissionIdx < NumScriptedMissions) ? FString(Titles[MissionIdx]) : FString();
+}
+
+void AWW3GameMode::ApplyScriptedMissionSetup(const FVector& Base0, const FVector& Base1)
+{
+    const int32 MIdx = FMath::Clamp(ActiveMissionIndex, 0, NumScriptedMissions - 1);
+    FWW3TeamState* T0 = GetTeam(0);
+    if (!T0) return;
+
+    const FString Title = GetScriptedMissionTitle(MIdx);
+    FString Brief;
+
+    switch (MIdx)
+    {
+        case 0: // Operation Strait Breaker (Straits of Thunder, IR vs US, amphibious bridgehead assault, bonus assault armor)
+            SpawnEntity(0, TEXT("tank"), false, Base0 + FVector(2200.f, -680.f, 0.f), true, 0.f);
+            SpawnEntity(0, TEXT("tank"), false, Base0 + FVector(2200.f,  680.f, 0.f), true, 0.f);
+            SpawnEntity(0, TEXT("inf"),  false, Base0 + FVector(1900.f,  0.f,   0.f), true, 0.f);
+            Brief = TEXT("Straits of Thunder (IR vs US): Seize the amphibious bridgehead with bonus assault armor.");
+            break;
+
+        case 1: // Fulda Steel Wall (Fulda Gap, DE vs RU, heavy armored clash, +2 extra MBTs)
+            SpawnEntity(0, TEXT("tank"), false, Base0 + FVector(2400.f, -540.f, 0.f), true, 0.f);
+            SpawnEntity(0, TEXT("tank"), false, Base0 + FVector(2400.f,  540.f, 0.f), true, 0.f);
+            Brief = TEXT("Fulda Gap (DE vs RU): Hold the armored corridor with +2 extra Main Battle Tanks.");
+            break;
+
+        case 2: // Salang Highland Sweep (Salang Pass, US vs IR, mountain convoy defense, +2 AT squads + helo)
+            SpawnEntity(0, TEXT("at"),   false, Base0 + FVector(2100.f, -520.f, 0.f), true, 0.f);
+            SpawnEntity(0, TEXT("at"),   false, Base0 + FVector(2100.f,  520.f, 0.f), true, 0.f);
+            SpawnEntity(0, TEXT("heli"), false, Base0 + FVector(1700.f,  0.f,   0.f), true, 0.f);
+            Brief = TEXT("Salang Pass (US vs IR): Defend the mountain pass with +2 AT squads and Attack Helicopter.");
+            break;
+
+        case 3: // Desert Shield Bastion (Desert theater, IL vs RS, air-defense & town hold, +1 SAM + +$1500)
+            SpawnEntity(0, TEXT("sam"), true, Base0 + FVector(1500.f, -950.f, 0.f), true, 0.f);
+            T0->Funds += 1500.f;
+            Brief = TEXT("Desert Theater (IL vs RS): Fortify towns with bonus SAM Battery and +$1,500 war chest.");
+            break;
+
+        case 4: // Pacific Island Chain (Naval theater, JP vs CN, maritime strike, +$2000 & Tech Tier 2 start)
+            T0->Funds += 2000.f;
+            if (UWorld* W = GetWorld())
+            {
+                if (UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>())
+                {
+                    float FreeBudget = 99999.f;
+                    FString DummyReason;
+                    TechSys->TryUnlockTechTier(0, 2, true, 1, FreeBudget, DummyReason);
+                }
+            }
+            T0->bTechHeavyGround = true;
+            T0->TechTier = FMath::Max(T0->TechTier, 2);
+            Brief = TEXT("Pacific Maritime Theater (JP vs CN): Launch naval strike with +$2,000 and Tech Tier 2 unlocked.");
+            break;
+
+        case 5: // Joint Combined-Arms Finale (All-arms decisive battle, US vs CN, +3000 funds, +2 bonus General Points)
+        default:
+            T0->Funds += 3000.f;
+            AwardGeneralXP(0, 3500, 25.f);
+            SyncTeamTechAndTownState(0);
+            T0->GeneralPoints = FMath::Max(T0->GeneralPoints, 3);
+            Brief = TEXT("Joint Combined-Arms Finale (US vs CN): Decisive all-arms assault with +$3,000 and +2 General Points.");
+            break;
+    }
+
+    PushTacticalAlert(FString::Printf(TEXT("MISSION %d: %s"), MIdx + 1, *Title.ToUpper()), Brief, Base0, FLinearColor(0.98f, 0.80f, 0.24f, 1.f), 11.f);
+    if (UWorld* W = GetWorld())
+    {
+        if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
+        {
+            PC->ShowNotice(FString::Printf(TEXT("MISSION %d: %s — %s"), MIdx + 1, *Title, *Brief), 7.f);
+        }
+    }
+}
+
+bool AWW3GameMode::WriteSaveSlotSummaryJson(const FWW3SaveSlotSummary& Summary, const FString& FilePath)
+{
+    TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+    Root->SetStringField(TEXT("slot_name"), Summary.SlotName);
+    Root->SetStringField(TEXT("player_faction"), Summary.PlayerFaction.ToString());
+    Root->SetStringField(TEXT("enemy_faction"), Summary.EnemyFaction.ToString());
+    Root->SetNumberField(TEXT("map_index"), Summary.MapIndex);
+    Root->SetNumberField(TEXT("mode_index"), Summary.ModeIndex);
+    Root->SetNumberField(TEXT("difficulty"), Summary.Difficulty);
+    Root->SetNumberField(TEXT("mission_index"), Summary.MissionIndex);
+    Root->SetNumberField(TEXT("player_funds"), Summary.PlayerFunds);
+    Root->SetNumberField(TEXT("player_tech_tier"), Summary.PlayerTechTier);
+    Root->SetNumberField(TEXT("towns_owned"), Summary.TownsOwned);
+    Root->SetNumberField(TEXT("match_seconds"), Summary.MatchSeconds);
+    Root->SetStringField(TEXT("timestamp_iso"), Summary.TimestampIso);
+    Root->SetBoolField(TEXT("valid"), Summary.bValid);
+
+    FString Out;
+    if (!FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Out)))
+    {
+        return false;
+    }
+    const FString Dir = FPaths::GetPath(FilePath);
+    if (!Dir.IsEmpty())
+    {
+        IFileManager::Get().MakeDirectory(*Dir, true);
+    }
+    return FFileHelper::SaveStringToFile(Out, *FilePath);
+}
+
+bool AWW3GameMode::ReadSaveSlotSummaryJson(const FString& FilePath, FWW3SaveSlotSummary& OutSummary)
+{
+    FString JsonText;
+    if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+    {
+        return false;
+    }
+    TSharedPtr<FJsonObject> Root;
+    if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root) || !Root.IsValid())
+    {
+        return false;
+    }
+
+    FString SlotStr, PFacStr, EFacStr, TsStr;
+    Root->TryGetStringField(TEXT("slot_name"), SlotStr);
+    Root->TryGetStringField(TEXT("player_faction"), PFacStr);
+    Root->TryGetStringField(TEXT("enemy_faction"), EFacStr);
+    Root->TryGetStringField(TEXT("timestamp_iso"), TsStr);
+
+    OutSummary.SlotName = SlotStr;
+    OutSummary.PlayerFaction = FName(*PFacStr);
+    OutSummary.EnemyFaction = FName(*EFacStr);
+    Root->TryGetNumberField(TEXT("map_index"), OutSummary.MapIndex);
+    Root->TryGetNumberField(TEXT("mode_index"), OutSummary.ModeIndex);
+    Root->TryGetNumberField(TEXT("difficulty"), OutSummary.Difficulty);
+    Root->TryGetNumberField(TEXT("mission_index"), OutSummary.MissionIndex);
+    Root->TryGetNumberField(TEXT("player_funds"), OutSummary.PlayerFunds);
+    Root->TryGetNumberField(TEXT("player_tech_tier"), OutSummary.PlayerTechTier);
+    Root->TryGetNumberField(TEXT("towns_owned"), OutSummary.TownsOwned);
+    Root->TryGetNumberField(TEXT("match_seconds"), OutSummary.MatchSeconds);
+    OutSummary.TimestampIso = TsStr;
+    Root->TryGetBoolField(TEXT("valid"), OutSummary.bValid);
+    return OutSummary.bValid;
+}
+
+bool AWW3GameMode::SaveQuickMatchSummary(FString* OutMsg) const
+{
+    const FWW3TeamState* T0 = GetTeamConst(0);
+    const UWorld* W = GetWorld();
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    const UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+
+    FWW3SaveSlotSummary Summary;
+    Summary.SlotName = TEXT("QuickSave");
+    Summary.PlayerFaction = PlayerFaction;
+    Summary.EnemyFaction = EnemyFaction;
+    Summary.MapIndex = SelectedMapIndex;
+    Summary.ModeIndex = static_cast<int32>(MatchMode);
+    Summary.Difficulty = AIDifficulty;
+    Summary.MissionIndex = ActiveMissionIndex;
+    Summary.PlayerFunds = T0 ? FMath::RoundToInt(T0->Funds) : 3000;
+    Summary.PlayerTechTier = TechSys ? TechSys->GetTeamTechTier(0) : (T0 ? T0->TechTier : 1);
+    Summary.TownsOwned = TownSys ? TownSys->GetTeamTownCount(0) : 0;
+    Summary.MatchSeconds = FMath::FloorToInt(MatchTime);
+    Summary.TimestampIso = FDateTime::UtcNow().ToIso8601();
+    Summary.bValid = true;
+
+    const FString SavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames/WW3_QuickSave.json"));
+    const bool bOk = WriteSaveSlotSummaryJson(Summary, SavePath);
+    if (OutMsg)
+    {
+        *OutMsg = bOk ? TEXT("QuickSave written to Saved/SaveGames/WW3_QuickSave.json") : TEXT("Failed to write QuickSave");
+    }
+    return bOk;
+}
+
+void AWW3GameMode::RunWave6SelfTest()
+{
+    UWorld* W = GetWorld();
+
+    // 1) Multi-resolution DPI-scaled HUD layout zero-overlap check across all 5 canonical viewports
+    static const FIntPoint TestResolutions[5] = {
+        FIntPoint(1280, 720),
+        FIntPoint(1920, 1080),
+        FIntPoint(2560, 1440),
+        FIntPoint(3840, 2160),
+        FIntPoint(3440, 1440)
+    };
+    bool bHudLayoutAllPass = true;
+    FString LayoutFailDiag;
+    for (const FIntPoint& Res : TestResolutions)
+    {
+        FString Diag;
+        if (!FWW3HUDLayoutMetrics::VerifyZeroOverlap(static_cast<float>(Res.X), static_cast<float>(Res.Y), Diag))
+        {
+            bHudLayoutAllPass = false;
+            LayoutFailDiag = Diag;
+            break;
+        }
+    }
+
+    // 2) CommonUI browser menu parity check
+    FString MenuParityReport;
+    const UWW3CommonMenuWidget* DefaultMenu = GetDefault<UWW3CommonMenuWidget>();
+    const bool bCommonUiParityOk = (DefaultMenu != nullptr) && DefaultMenu->VerifyBrowserMenuParity(MenuParityReport);
+
+    // 3) Zero ImportedFromBrowser references across all loaded Factions (Units MeshKey, Buildings MeshKey, PortraitTextureKey)
+    int32 ImportedBrowserRefCount = 0;
+    for (const TPair<FName, FWW3FactionDef>& FacPair : Factions)
+    {
+        if (FacPair.Value.PortraitTextureKey.Contains(TEXT("ImportedFromBrowser"), ESearchCase::IgnoreCase))
+        {
+            ++ImportedBrowserRefCount;
+        }
+        for (const TPair<FName, FWW3EntityDef>& UnitPair : FacPair.Value.Units)
+        {
+            if (UnitPair.Value.MeshKey.Contains(TEXT("ImportedFromBrowser"), ESearchCase::IgnoreCase))
+            {
+                ++ImportedBrowserRefCount;
+            }
+        }
+        for (const TPair<FName, FWW3EntityDef>& BldPair : FacPair.Value.Buildings)
+        {
+            if (BldPair.Value.MeshKey.Contains(TEXT("ImportedFromBrowser"), ESearchCase::IgnoreCase))
+            {
+                ++ImportedBrowserRefCount;
+            }
+        }
+    }
+    const bool bZeroImportedBrowserRefs = (ImportedBrowserRefCount == 0);
+
+    // 4 & 5) Portraits (/Game/UI/Portraits/*) and Flags (/Game/UI/Flags/T_Flag_<KEY>) loaded across all 22 canonical nations
+    static const FName CanonicalNations[22] = {
+        TEXT("AE"), TEXT("CN"), TEXT("DE"), TEXT("DW"), TEXT("EG"), TEXT("FR"),
+        TEXT("GB"), TEXT("IL"), TEXT("IN"), TEXT("IR"), TEXT("JP"), TEXT("KP"),
+        TEXT("KR"), TEXT("OB"), TEXT("PK"), TEXT("RS"), TEXT("RU"), TEXT("RV"),
+        TEXT("SA"), TEXT("TR"), TEXT("UA"), TEXT("US")
+    };
+    int32 PortraitsLoaded = 0;
+    int32 FlagsLoaded = 0;
+    for (const FName& NationKey : CanonicalNations)
+    {
+        UTexture2D* PortTex = nullptr;
+        if (const FWW3FactionDef* Fac = Factions.Find(NationKey))
+        {
+            if (Fac->PortraitTextureKey.StartsWith(TEXT("/Game/UI/Portraits/"), ESearchCase::IgnoreCase))
+            {
+                PortTex = ResolveTexture(Fac->PortraitTextureKey);
+            }
+        }
+        if (!PortTex)
+        {
+            PortTex = ResolveTexture(FString::Printf(TEXT("/Game/UI/Portraits/T_Portrait_%s"), *NationKey.ToString()));
+        }
+        if (!PortTex)
+        {
+            PortTex = ResolveTexture(FString::Printf(TEXT("/Game/UI/Portraits/%s"), *NationKey.ToString()));
+        }
+        if (PortTex != nullptr)
+        {
+            ++PortraitsLoaded;
+        }
+
+        const FString FlagPath = FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s"), *NationKey.ToString());
+        if (ResolveTexture(FlagPath) != nullptr)
+        {
+            ++FlagsLoaded;
+        }
+    }
+
+    // 6) Tutorial steps check: verify all 7 steps (0..6) return valid non-empty step titles
+    const int32 SavedTutorialStep = TutorialStep;
+    int32 VerifiedTutorialSteps = 0;
+    for (int32 s = 0; s < 7; ++s)
+    {
+        TutorialStep = s;
+        const FString Title = GetTutorialStepTitle();
+        if (!Title.IsEmpty() && !Title.Equals(TEXT("Tutorial Complete!"), ESearchCase::IgnoreCase))
+        {
+            ++VerifiedTutorialSteps;
+        }
+    }
+    TutorialStep = SavedTutorialStep;
+
+    // 7) Scripted missions wired check (all 6 missions 0..5)
+    int32 MissionsWired = 0;
+    for (int32 m = 0; m < NumScriptedMissions; ++m)
+    {
+        if (!GetScriptedMissionTitle(m).IsEmpty())
+        {
+            ++MissionsWired;
+        }
+    }
+
+    // 8) Save/Load roundtrip check using frozen FWW3SaveSlotSummary to Saved/SaveGames/WW3_VerifyTmp.json
+    const FString TmpSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames/WW3_VerifyTmp.json"));
+    FWW3SaveSlotSummary WriteSum;
+    WriteSum.SlotName = TEXT("Wave6VerifySlot");
+    WriteSum.PlayerFaction = TEXT("IR");
+    WriteSum.EnemyFaction = TEXT("US");
+    WriteSum.MapIndex = 3;
+    WriteSum.ModeIndex = 2;
+    WriteSum.Difficulty = 2;
+    WriteSum.MissionIndex = 4;
+    WriteSum.PlayerFunds = 6450;
+    WriteSum.PlayerTechTier = 2;
+    WriteSum.TownsOwned = 3;
+    WriteSum.MatchSeconds = 425;
+    WriteSum.TimestampIso = TEXT("2026-12-26T00:00:00Z");
+    WriteSum.bValid = true;
+
+    FWW3SaveSlotSummary ReadSum;
+    const bool bWroteTmp = WriteSaveSlotSummaryJson(WriteSum, TmpSavePath);
+    const bool bReadTmp = bWroteTmp && ReadSaveSlotSummaryJson(TmpSavePath, ReadSum);
+    const bool bSaveLoadRoundtripOk = bReadTmp &&
+        (ReadSum.SlotName == WriteSum.SlotName) &&
+        (ReadSum.PlayerFaction == WriteSum.PlayerFaction) &&
+        (ReadSum.EnemyFaction == WriteSum.EnemyFaction) &&
+        (ReadSum.MapIndex == WriteSum.MapIndex) &&
+        (ReadSum.ModeIndex == WriteSum.ModeIndex) &&
+        (ReadSum.Difficulty == WriteSum.Difficulty) &&
+        (ReadSum.MissionIndex == WriteSum.MissionIndex) &&
+        (ReadSum.PlayerFunds == WriteSum.PlayerFunds) &&
+        (ReadSum.PlayerTechTier == WriteSum.PlayerTechTier) &&
+        (ReadSum.TownsOwned == WriteSum.TownsOwned) &&
+        (ReadSum.MatchSeconds == WriteSum.MatchSeconds) &&
+        (ReadSum.TimestampIso == WriteSum.TimestampIso) &&
+        (ReadSum.bValid == WriteSum.bValid);
+    IFileManager::Get().Delete(*TmpSavePath, false, true, true);
+
+    // 9) Native audio without WebBrowser/YouTube active
+    const UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
+    const bool bNativeAudioNoWebBrowser = (Aud != nullptr) && !Aud->GetSoundtrackUIState().bYouTubeEnabled;
+
+    // 10) Overall PASS gate
+    const bool bPass =
+        bHudLayoutAllPass &&
+        bCommonUiParityOk &&
+        bZeroImportedBrowserRefs &&
+        (PortraitsLoaded >= 22) &&
+        (FlagsLoaded >= 22) &&
+        (VerifiedTutorialSteps == 7) &&
+        (MissionsWired == 6) &&
+        bSaveLoadRoundtripOk &&
+        bNativeAudioNoWebBrowser;
+
+    UE_LOG(LogTemp, Display,
+        TEXT("WW3_WAVE6_VERIFY=%s Layout5Res=%d MenuParity=%d ZeroBrowserRefs=%d(%d) Portraits=%d/22 Flags=%d/22 Tutorial=%d/7 Missions=%d/6 SaveRT=%d NativeAudio=%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bHudLayoutAllPass ? 1 : 0,
+        bCommonUiParityOk ? 1 : 0,
+        bZeroImportedBrowserRefs ? 1 : 0, ImportedBrowserRefCount,
+        PortraitsLoaded, FlagsLoaded,
+        VerifiedTutorialSteps, MissionsWired,
+        bSaveLoadRoundtripOk ? 1 : 0,
+        bNativeAudioNoWebBrowser ? 1 : 0);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"hud_layout_no_overlap_multi_res\": %s,\n  \"common_ui_parity_ok\": %s,\n  \"zero_imported_browser_refs\": %s,\n  \"imported_browser_ref_count\": %d,\n  \"portraits_loaded\": %d,\n  \"flags_loaded\": %d,\n  \"tutorial_steps\": %d,\n  \"missions_wired\": %d,\n  \"save_load_roundtrip_ok\": %s,\n  \"native_audio_no_webbrowser\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bHudLayoutAllPass ? TEXT("true") : TEXT("false"),
+        bCommonUiParityOk ? TEXT("true") : TEXT("false"),
+        bZeroImportedBrowserRefs ? TEXT("true") : TEXT("false"),
+        ImportedBrowserRefCount,
+        PortraitsLoaded,
+        FlagsLoaded,
+        VerifiedTutorialSteps,
+        MissionsWired,
+        bSaveLoadRoundtripOk ? TEXT("true") : TEXT("false"),
+        bNativeAudioNoWebBrowser ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave6Verify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

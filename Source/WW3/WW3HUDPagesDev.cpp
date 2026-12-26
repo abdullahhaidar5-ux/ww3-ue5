@@ -96,10 +96,16 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
         return;
     }
 
-    // 5. Top-Right Utility Strip strictly inside [W - 410 .. W - 10], Y = 6..30 (400px width, ZERO overlap with Top Warbar!)
-    const float StripX0 = W - 410.f;
-    const float BarY = 6.f, BH = 24.f;
-    RegisterPanelBlocker(StripX0, BarY, 400.f, BH);
+    // 5. Top-Right Utility Strip strictly inside upper half of ActiveLayout.TopUtilityRect (ZERO overlap at 720p..4K!)
+    const float StripX0 = ActiveLayout.TopUtilityRect.X;
+    const float UtilW = ActiveLayout.TopUtilityRect.Z;
+    const float UtilH = ActiveLayout.TopUtilityRect.W;
+    const float RowGap = 3.f;
+    const float BarY = ActiveLayout.TopUtilityRect.Y;
+    const float BH = FMath::Max(14.f, FMath::FloorToFloat((UtilH - RowGap) * 0.5f));
+    const float BtnGap = FMath::Max(2.f, FMath::RoundToFloat(3.f * ActiveLayout.HudScale));
+    const float UtilBtnW = FMath::Max(34.f, (UtilW - BtnGap * 5.f) / 6.f);
+    RegisterPanelBlocker(StripX0, BarY, UtilW, BH);
     float UX = StripX0;
     auto AddUtilBtn = [&](const TCHAR* Lbl, float BW, bool bOn, const FLinearColor& Acc, FName Act, const TCHAR* TipT, const TCHAR* Tip1)
     {
@@ -108,28 +114,27 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
             HoverTooltipTitle = TipT; HoverTooltipLine1 = Tip1; HoverTooltipAccent = Acc;
         }
         RegisterClickRect(UX, BarY, BW, BH, Act);
-        UX += BW + 4.f;
+        UX += BW + BtnGap;
     };
 
-    // Exact 400px row: 62 + 62 + 62 + 62 + 64 + 68 + 5*4 = 400px
-    AddUtilBtn(TEXT("AUTO"),  62.f, PC->bShowAutoBuildPanel, FLinearColor(0.45f, 0.88f, 0.68f), TEXT("AutoBuildToggle"), TEXT("AUTO-BUILD [U]"), TEXT("Automatically maintain target counts for unit classes."));
-    AddUtilBtn(TEXT("DOC"),   62.f, PC->bShowDoctrinePanel,  FLinearColor(0.96f, 0.78f, 0.24f), TEXT("DoctrineToggle"),  TEXT("DOCTRINE & TECH [M]"), TEXT("Geopolitical Bloc track, Tech Ladder, Force Commander & High-Stakes Orders."));
-    AddUtilBtn(TEXT("CAM"),   62.f, PC->bGeneralsView,       FLinearColor(0.34f, 0.86f, 0.98f), TEXT("GenView"),         TEXT("GENERAL'S VIEW [SHIFT+TAB]"), TEXT("High-altitude strategic top-down theater overview."));
-    AddUtilBtn(TEXT("MAP"),   62.f, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
-    AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), 64.f, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
-    AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), 68.f, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
+    AddUtilBtn(TEXT("AUTO"),  UtilBtnW, PC->bShowAutoBuildPanel, FLinearColor(0.45f, 0.88f, 0.68f), TEXT("AutoBuildToggle"), TEXT("AUTO-BUILD [U]"), TEXT("Automatically maintain target counts for unit classes."));
+    AddUtilBtn(TEXT("DOC"),   UtilBtnW, PC->bShowDoctrinePanel,  FLinearColor(0.96f, 0.78f, 0.24f), TEXT("DoctrineToggle"),  TEXT("DOCTRINE & TECH [M]"), TEXT("Geopolitical Bloc track, Tech Ladder, Force Commander & High-Stakes Orders."));
+    AddUtilBtn(TEXT("CAM"),   UtilBtnW, PC->bGeneralsView,       FLinearColor(0.34f, 0.86f, 0.98f), TEXT("GenView"),         TEXT("GENERAL'S VIEW [SHIFT+TAB]"), TEXT("High-altitude strategic top-down theater overview."));
+    AddUtilBtn(TEXT("MAP"),   UtilBtnW, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
+    AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), UtilBtnW, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
+    AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), UtilBtnW, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
 
-    // Soundtrack Bar directly below Utility Strip at [W - 410 .. W - 10], Y = 34..58
+    // Native Soundtrack Bar directly below Utility Strip inside lower half of ActiveLayout.TopUtilityRect
     DrawSoundtrackBar();
 
-    // Optional compact secondary tools row cleanly below Soundtrack Bar at Y = 62..84 (400px exact: 5*76 + 4*5 = 400px)
+    // Optional compact secondary tools row cleanly below TopUtilityRect
     if (bShowExtraToolsRow)
     {
         float TX = StripX0;
-        const float TY = 62.f;
-        const float TBH = 22.f;
-        const float TBW = 76.f;
-        RegisterPanelBlocker(StripX0, TY, 400.f, TBH);
+        const float TY = BarY + UtilH + 4.f;
+        const float TBH = FMath::Clamp(FMath::RoundToFloat(22.f * ActiveLayout.HudScale), 18.f, 34.f);
+        const float TBW = FMath::Max(40.f, (UtilW - BtnGap * 4.f) / 5.f);
+        RegisterPanelBlocker(StripX0, TY, UtilW, TBH);
         auto AddToolBtn = [&](const TCHAR* Lbl, bool bOn, const FLinearColor& Acc, FName Act, const TCHAR* TipT, const TCHAR* Tip1)
         {
             if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, TEXT(""), TX, TY, TBW, TBH, MousePos, bOn, true, Acc))
@@ -137,7 +142,7 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
                 HoverTooltipTitle = TipT; HoverTooltipLine1 = Tip1; HoverTooltipAccent = Acc;
             }
             RegisterClickRect(TX, TY, TBW, TBH, Act);
-            TX += TBW + 5.f;
+            TX += TBW + BtnGap;
         };
         AddToolBtn(TEXT("SAVE"),   false, FLinearColor(0.32f, 0.92f, 0.54f), TEXT("QuickSave"),    TEXT("QUICK SAVE [F5] / LOAD [F9]"), TEXT("Save full match state to disk (press F9 anytime to restore)."));
         AddToolBtn(TEXT("MEDALS"), PC->bShowMedalsProfilePanel, FLinearColor(0.98f, 0.84f, 0.30f), TEXT("MedalsToggle"), TEXT("MEDALS & PROFILE [F3]"), TEXT("32 Achievements, 13 Team Colors, 11 Emblems & Match Statistics."));
@@ -192,18 +197,21 @@ void AWW3HUD::DrawSoundtrackBar()
             break;
     }
 
-    const float BarW = 400.f;
-    const float BarH = 24.f;
-    const float BarX = Canvas->ClipX - 410.f;
-    const float BarY = 34.f;
+    const float RowGap = 3.f;
+    const float TopRowH = FMath::Max(14.f, FMath::FloorToFloat((ActiveLayout.TopUtilityRect.W - RowGap) * 0.5f));
+    const float BarW = ActiveLayout.TopUtilityRect.Z;
+    const float BarH = FMath::Max(14.f, ActiveLayout.TopUtilityRect.W - TopRowH - RowGap);
+    const float BarX = ActiveLayout.TopUtilityRect.X;
+    const float BarY = ActiveLayout.TopUtilityRect.Y + TopRowH + RowGap;
 
     RegisterPanelBlocker(BarX, BarY, BarW, BarH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, BarX, BarY, BarW, BarH,
         FLinearColor(0.05f, 0.07f, 0.085f, 0.93f), Accent, Accent, true);
 
-    float X = BarX + 4.f;
-    const float BY = BarY + 3.f;
-    const float BH = 18.f;
+    float X = BarX + 3.f;
+    const float BY = BarY + 2.f;
+    const float BH = FMath::Max(10.f, BarH - 4.f);
+    const float CtrlW = FMath::Clamp(FMath::RoundToFloat(24.f * ActiveLayout.HudScale), 18.f, 36.f);
 
     auto Btn = [&](const FString& Lbl, float BW, bool bOn, FName Act, const FString& TipT, const FString& Tip1)
     {
@@ -217,20 +225,18 @@ void AWW3HUD::DrawSoundtrackBar()
         X += BW + 3.f;
     };
 
-    const bool bPlayingNow = St.bYouTubePlaying || (!St.bUserPaused && (!St.bYouTubeEnabled || St.bUsingFallback || !St.bYouTubeStandby));
-    Btn(TEXT("|<"), 24.f, false, TEXT("SoundtrackPrev"), TEXT("PREVIOUS TRACK"), TEXT("Jump to previous soundtrack track."));
-    Btn(bPlayingNow ? TEXT("||") : TEXT(">"), 24.f, bPlayingNow, TEXT("SoundtrackPlay"),
-        St.bYouTubeStandby ? TEXT("START FACTION COMBAT MUSIC") : (bPlayingNow ? TEXT("PAUSE SOUNDTRACK") : TEXT("PLAY SOUNDTRACK")),
-        St.bYouTubeStandby ? TEXT("Currently in Calm standby — click to jump straight into your faction soundtrack.") : TEXT("Play or pause the soundtrack."));
-    Btn(TEXT(">|"), 24.f, false, TEXT("SoundtrackNext"), TEXT("NEXT TRACK"), TEXT("Skip to next soundtrack track."));
+    const bool bPlayingNow = !St.bUserPaused;
+    Btn(TEXT("|<"), CtrlW, false, TEXT("SoundtrackPrev"), TEXT("PREVIOUS TRACK"), TEXT("Jump to previous soundtrack track."));
+    Btn(bPlayingNow ? TEXT("||") : TEXT(">"), CtrlW, bPlayingNow, TEXT("SoundtrackPlay"),
+        bPlayingNow ? TEXT("PAUSE SOUNDTRACK") : TEXT("PLAY SOUNDTRACK"),
+        TEXT("Play or pause the native orchestral soundtrack."));
+    Btn(TEXT(">|"), CtrlW, false, TEXT("SoundtrackNext"), TEXT("NEXT TRACK"), TEXT("Skip to next soundtrack track."));
 
-    // Right-side Mode pill + YT video toggle
+    // Right-side clean native Mode pill (Mix / Orchestral / Cultural — zero YouTube overlay button)
     const FString ModeLbl = Aud->GetModeDisplayLabel();
-    const float YtW = 28.f;
-    const float ModeW = FMath::Clamp(ModeLbl.Len() * 6.5f + 14.f, 44.f, 82.f);
-    const float RightEdge = BarX + BarW - 4.f;
-    const float YtX = RightEdge - YtW;
-    const float ModeX = YtX - 3.f - ModeW;
+    const float ModeW = FMath::Clamp((ModeLbl.Len() * 6.5f + 14.f) * FMath::Clamp(ActiveLayout.HudScale, 0.80f, 1.35f), 40.f, 96.f);
+    const float RightEdge = BarX + BarW - 3.f;
+    const float ModeX = RightEdge - ModeW;
 
     if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, ModeLbl, TEXT(""), ModeX, BY, ModeW, BH, MousePos, St.Mode != EWW3SoundtrackMode::Mix, true, FLinearColor(0.95f, 0.80f, 0.36f)))
     {
@@ -240,23 +246,16 @@ void AWW3HUD::DrawSoundtrackBar()
     }
     RegisterClickRect(ModeX, BY, ModeW, BH, TEXT("SoundtrackMode"));
 
-    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("YT"), TEXT(""), YtX, BY, YtW, BH, MousePos, St.bVideoExpanded, true, Accent))
-    {
-        HoverTooltipTitle = TEXT("YOUTUBE PLAYER OVERLAY");
-        HoverTooltipLine1 = St.bVideoExpanded ? TEXT("Hide embedded YouTube mini-player.") : TEXT("Show embedded YouTube mini-player (256x144).");
-        HoverTooltipAccent = Accent;
-    }
-    RegisterClickRect(YtX, BY, YtW, BH, TEXT("SoundtrackVideo"));
-
     // Center Mood + Track Title readout
-    const float TextAreaW = FMath::Max(60.f, ModeX - X - 6.f);
+    const float TextAreaW = FMath::Max(48.f, ModeX - X - 6.f);
+    const float FontS = FMath::Clamp(0.64f * ActiveLayout.HudScale, 0.52f, 0.92f);
     FString Display = FString::Printf(TEXT("[%s] %s"), *St.MoodTag.ToUpper(), *St.TrackTitle);
-    const int32 MaxChars = FMath::Max(12, FMath::FloorToInt(TextAreaW / 6.2f));
+    const int32 MaxChars = FMath::Max(10, FMath::FloorToInt(TextAreaW / FMath::Max(4.5f, 6.2f * ActiveLayout.HudScale)));
     if (Display.Len() > MaxChars)
     {
         Display = Display.Left(MaxChars - 2) + TEXT("..");
     }
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Display, X + 3.f, BarY + 5.f, TextCol, 0.64f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Display, X + 3.f, BarY + FMath::Max(2.f, (BarH - 12.f * FontS) * 0.4f), TextCol, FontS);
 
     // Rich hover tooltip over the title strip
     if (MousePos.X >= X && MousePos.X <= ModeX && MousePos.Y >= BarY && MousePos.Y <= BarY + BarH)
@@ -281,13 +280,10 @@ void AWW3HUD::DrawFloatingTacticalBar()
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
 
-    const float LeftEdge = Minimap.RectPos.X + Minimap.RectSize.X + 14.f;
-    const float AvailW = FMath::Max(540.f, Canvas->ClipX - LeftEdge - 14.f);
-    const float InspW = FMath::Clamp(AvailW * 0.31f, 256.f, 355.f);
-    const float BarX = LeftEdge + InspW + 8.f;
-    const float MaxBarX = Canvas->ClipX - 14.f;
-    const float BarY = Canvas->ClipY - 190.f;
-    const float BH = 26.f;
+    const float BarX = ActiveLayout.FloatingTacticalRect.X;
+    const float MaxBarX = ActiveLayout.FloatingTacticalRect.X + ActiveLayout.FloatingTacticalRect.Z;
+    const float BarY = ActiveLayout.FloatingTacticalRect.Y;
+    const float BH = FMath::Clamp(ActiveLayout.FloatingTacticalRect.W, 20.f, 40.f);
     float X = BarX;
     float CurY = BarY;
     FloatingBarTopY = BarY;
@@ -918,7 +914,7 @@ void AWW3HUD::DrawTutorialOverlay()
 
     // Golden 3D objective ring marker in world space
     FVector2D GoalSP;
-    if (GM->TutorialStep < 6 && PC->ProjectWorldLocationToScreen(GM->GetTutorialTargetWorld() + FVector(0, 0, 110.f), GoalSP, true))
+    if (GM->TutorialStep < 7 && PC->ProjectWorldLocationToScreen(GM->GetTutorialTargetWorld() + FVector(0, 0, 110.f), GoalSP, true))
     {
         const float R = 20.f + FMath::Sin(GM->MatchTime * 6.f) * 6.f;
         const FLinearColor Gold(1.f, 0.84f, 0.22f, 0.95f);
@@ -929,8 +925,9 @@ void AWW3HUD::DrawTutorialOverlay()
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("OBJECTIVE"), GoalSP.X - 30.f, GoalSP.Y - R - 18.f, Gold, 0.78f);
     }
 
-    const float PW = 470.f, PH = 114.f;
-    const float PX = FMath::Min((Canvas->ClipX - PW) * 0.5f, FMath::Max(10.f, Canvas->ClipX - 420.f - PW));
+    const float PW = FMath::Min(470.f, ActiveLayout.TopWarbarRect.Z);
+    const float PH = 114.f;
+    const float PX = ActiveLayout.TopWarbarRect.X + FMath::Max(0.f, (ActiveLayout.TopWarbarRect.Z - PW) * 0.5f);
     const float PY = TopCenterBannerY;
     RegisterPanelBlocker(PX, PY, PW, PH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.05f, 0.045f, 0.025f, 0.94f), FLinearColor(0.98f, 0.80f, 0.24f, 0.95f), FLinearColor(1.f, 0.84f, 0.24f, 1.f), true);
@@ -940,7 +937,7 @@ void AWW3HUD::DrawTutorialOverlay()
 
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SHOW ME"), TEXT(""), PX + 14.f, PY + 76.f, 96.f, 26.f, MousePos, false, true, FLinearColor(0.32f, 0.88f, 0.98f));
     RegisterClickRect(PX + 14.f, PY + 76.f, 96.f, 26.f, TEXT("TutShowMe"));
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SKIP STEP"), TEXT(""), PX + 118.f, PY + 76.f, 96.f, 26.f, MousePos, false, GM->TutorialStep < 6, FLinearColor(0.98f, 0.76f, 0.22f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SKIP STEP"), TEXT(""), PX + 118.f, PY + 76.f, 96.f, 26.f, MousePos, false, GM->TutorialStep < 7, FLinearColor(0.98f, 0.76f, 0.22f));
     RegisterClickRect(PX + 118.f, PY + 76.f, 96.f, 26.f, TEXT("TutSkip"));
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("EXIT TUTORIAL"), TEXT(""), PX + PW - 122.f, PY + 76.f, 108.f, 26.f, MousePos, false, true, FLinearColor(0.96f, 0.32f, 0.22f));
     RegisterClickRect(PX + PW - 122.f, PY + 76.f, 108.f, 26.f, TEXT("TutExit"));

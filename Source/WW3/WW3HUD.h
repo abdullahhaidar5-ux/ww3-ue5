@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "WW3MinimapRenderer.h"
+#include "WW3HUDViewModel.h"
 #include "WW3Types.h"
 #include "WW3MassBattleSubsystem.h"
 #include "WW3HUD.generated.h"
@@ -28,15 +29,20 @@ public:
     virtual void DrawHUD() override;
 
     bool HandleLeftClick(const FVector2D& ScreenPos);
+    bool HandleRightClick(const FVector2D& ScreenPos);
     bool HandleMinimapRightClick(const FVector2D& ScreenPos, FVector& OutWorld) const;
     bool IsPointOverHUD(const FVector2D& ScreenPos) const;
     const FWW3MinimapRenderer& GetMinimap() const { return Minimap; }
+    const FWW3HUDLayoutMetrics& GetActiveLayout() const { return ActiveLayout; }
 
     /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 MenuSubPage = 0; // 0 = War Room, 1 = Skirmish Setup, 2 = Settings
 
     /** Currently inspected territorial town ID (INDEX_NONE when none). */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 SelectedTownId = INDEX_NONE;
+
+    /** Active 4-tab EndScreen index: 0=Score, 1=Timeline, 2=Awards, 3=Map. */
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 VictoryTabIdx = 0;
 
     UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
 
@@ -74,6 +80,7 @@ private:
         FName Payload = NAME_None;
     };
 
+    FWW3HUDLayoutMetrics ActiveLayout;
     FWW3MinimapRenderer Minimap;
     TArray<FClickableRect> ClickRects;
     TArray<FBox2D> PanelBlockerRects;

@@ -13,17 +13,118 @@ void AWW3HUD::DrawFloatingCombatTexts()
 {
     AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
-    if (!GM || !PC || !Canvas) return;
+    if (!GM || !PC || !Canvas || GM->FloatingTexts.Num() == 0) return;
+
+    const float S = ActiveLayout.HudScale;
+    const float TextScale = FMath::Clamp(0.82f * FMath::Clamp(S, 0.80f, 1.25f), 0.68f, 1.05f);
+
+    // Build critical HUD anti-overlap guard rects so floating combat callouts (e.g. "FLANK +22%")
+    // NEVER overlap TopWarbarRect, active Incoming Missile / Doctrine / Status banners, Killfeed, or bottom console!
+    TArray<FVector4, TInlineAllocator<12>> GuardRects;
+    auto AddPaddedGuard = [&](const FVector4& R, float Pad)
+    {
+        if (R.Z <= 0.f || R.W <= 0.f) return;
+        GuardRects.Emplace(R.X - Pad, R.Y - Pad, R.Z + Pad * 2.f, R.W + Pad * 2.f);
+    };
+
+    // 1. Top Strategic Warbar & Top-Right Utility/Soundtrack Strip
+    AddPaddedGuard(ActiveLayout.TopWarbarRect, 6.f);
+    const float ExtraToolsH = bShowExtraToolsRow ? (FMath::Clamp(FMath::RoundToFloat(22.f * S), 18.f, 34.f) + 6.f) : 0.f;
+    AddPaddedGuard(FVector4(ActiveLayout.TopUtilityRect.X, ActiveLayout.TopUtilityRect.Y,
+        ActiveLayout.TopUtilityRect.Z, ActiveLayout.TopUtilityRect.W + ExtraToolsH), 6.f);
+
+    // 2. Active Top-Center Banner zone (Incoming Missile Strike, Status Toast, Ride-Cam, General's View, Doctrine, Tutorial)
+    bool bHostileMissileActive = false;
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        if (M.bHostile) { bHostileMissileActive = true; break; }
+    }
+    const bool bRideBannerActive = PC->bRidingMissile || (GM->bRideMissileArmed && GM->MatchMode == EWW3MatchMode::TestRange);
+    const bool bStatusToastActive = (PC->StatusMessageTimer > 0.f && !PC->StatusMessage.IsEmpty());
+    const bool bTutorialActive = (GM->MatchMode == EWW3MatchMode::Tutorial);
+    const bool bTestRangeBarActive = (GM->MatchMode == EWW3MatchMode::TestRange);
+
+    float ActiveBannerStackH = 0.f;
+    if (bHostileMissileActive)
+    {
+        ActiveBannerStackH += FMath::Max(26.f, FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 44.f)) + FMath::RoundToFloat(6.f * S);
+    }
+    if (bTestRangeBarActive) ActiveBannerStackH += 38.f;
+    if (PC->bGeneralsView)   ActiveBannerStackH += 32.f;
+    if (bRideBannerActive)   ActiveBannerStackH += 38.f;
+    if (bTutorialActive)     ActiveBannerStackH += 74.f;
+    if (bStatusToastActive)  ActiveBannerStackH += FMath::Clamp(FMath::RoundToFloat(24.f * S), 20.f, 36.f) + 6.f;
+
+    if (ActiveBannerStackH > 0.f || PC->bShowDoctrinePanel)
+    {
+        const float GuardBottomY = TopCenterBannerY + FMath::Max(26.f, ActiveBannerStackH) + 8.f;
+        const float BannerLeftX = FMath::Min(ActiveLayout.TopWarbarRect.X, Canvas->ClipX * 0.5f - 260.f * S) - 10.f;
+        const float BannerRightX = FMath::Max(ActiveLayout.TopWarbarRect.X + ActiveLayout.TopWarbarRect.Z, Canvas->ClipX * 0.5f + 260.f * S) + 10.f;
+        GuardRects.Emplace(BannerLeftX, 0.f, FMath::Max(100.f, BannerRightX - BannerLeftX), GuardBottomY);
+    }
+
+    // 3. Top-Right Tactical Killfeed Rect
+    if (KillfeedEntries.Num() > 0 && !GM->bMapEditorActive)
+    {
+        const float RightMargin = FMath::RoundToFloat(8.f * S);
+        const float FeedW = FMath::Clamp(ActiveLayout.TopUtilityRect.Z * 0.84f, 200.f, FMath::RoundToFloat(340.f * S));
+        const float FeedX = FMath::Max(8.f, Canvas->ClipX - FeedW - RightMargin);
+        const float FeedY = ActiveLayout.TopUtilityRect.Y + ActiveLayout.TopUtilityRect.W + ExtraToolsH + FMath::RoundToFloat(6.f * S);
+        const float RowH = FMath::Clamp(FMath::RoundToFloat(22.f * S), 18.f, 36.f);
+        const float RowGap = FMath::Clamp(FMath::RoundToFloat(3.f * S), 2.f, 6.f);
+        const int32 ShowN = FMath::Min(KillfeedEntries.Num(), 4);
+        const float FeedH = ShowN * RowH + FMath::Max(0, ShowN - 1) * RowGap;
+        AddPaddedGuard(FVector4(FeedX, FeedY, FeedW, FeedH), 8.f);
+    }
+
+    // 4. Bottom HUD Console & Minimap panels
+    AddPaddedGuard(ActiveLayout.MinimapRect, 4.f);
+    AddPaddedGuard(ActiveLayout.UnitInspectorRect, 4.f);
+    AddPaddedGuard(ActiveLayout.CommandCardRect, 4.f);
+    AddPaddedGuard(ActiveLayout.FloatingTacticalRect, 4.f);
+    if (GM->TacticalAlerts.Num() > 0)
+    {
+        AddPaddedGuard(ActiveLayout.AlertFeedRect, 4.f);
+    }
 
     for (const FWW3FloatingCombatText& FT : GM->FloatingTexts)
     {
         FVector2D SP;
-        if (PC->ProjectWorldLocationToScreen(FT.WorldLoc, SP, true))
+        if (!PC->ProjectWorldLocationToScreen(FT.WorldLoc, SP, true))
         {
-            const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
-            const FLinearColor Col(FT.Color.R, FT.Color.G, FT.Color.B, Alpha);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FT.Text, SP.X - 38.f, SP.Y - 12.f, Col, 0.82f);
+            continue;
         }
+
+        const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, FT.Text, TextScale);
+        const float TextW = FMath::Max(24.f, TxtSz.X);
+        const float TextH = FMath::Max(14.f, TxtSz.Y);
+        const float DrawX = SP.X - TextW * 0.5f;
+        const float DrawY = SP.Y - TextH * 0.5f;
+
+        if (DrawX < 6.f || DrawX + TextW > Canvas->ClipX - 6.f ||
+            DrawY < 6.f || DrawY + TextH > Canvas->ClipY - 6.f)
+        {
+            continue;
+        }
+
+        const FVector4 TextBox(DrawX - 3.f, DrawY - 2.f, TextW + 6.f, TextH + 4.f);
+        bool bObstructed = false;
+        for (const FVector4& Guard : GuardRects)
+        {
+            if (FWW3HUDLayoutMetrics::RectsOverlap(TextBox, Guard))
+            {
+                bObstructed = true;
+                break;
+            }
+        }
+        if (bObstructed)
+        {
+            continue;
+        }
+
+        const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
+        const FLinearColor Col(FT.Color.R, FT.Color.G, FT.Color.B, Alpha);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FT.Text, DrawX, DrawY, Col, TextScale);
     }
 }
 

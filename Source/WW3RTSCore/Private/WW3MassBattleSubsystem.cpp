@@ -9,6 +9,7 @@
 #include "WW3SimMath.h"
 #include "WW3ScaleTable.h"
 #include "WW3CombatRules.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3RTSCoreModule.h"
 #include "MassEntitySubsystem.h"
 #include "MassEntityManager.h"
@@ -24,6 +25,55 @@
 
 namespace
 {
+    template <typename TAsset>
+    static TAsset* ProbePackageAsset(const FString& PkgPath)
+    {
+        if (!FPackageName::IsValidLongPackageName(PkgPath))
+        {
+            return nullptr;
+        }
+        const FString ShortName = FPackageName::GetShortName(PkgPath);
+        if (UPackage* LoadedPkg = FindPackage(nullptr, *PkgPath))
+        {
+            if (TAsset* Existing = FindObject<TAsset>(LoadedPkg, *ShortName))
+            {
+                return Existing;
+            }
+        }
+        if (FPackageName::DoesPackageExist(PkgPath))
+        {
+            const FString ObjPath = PkgPath + TEXT(".") + ShortName;
+            return LoadObject<TAsset>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        return nullptr;
+    }
+
+    static UStaticMesh* LoadSoldierVATMeshAsset()
+    {
+        const FString PrimaryPath = FWW3FactionVisualRegistry::GetMassSoldierVATMeshPath();
+        const FString ShortName = FPackageName::GetShortName(PrimaryPath);
+        const FString DirPath = FPackageName::GetLongPackagePath(PrimaryPath);
+        const FString Candidates[] = {
+            PrimaryPath,
+            DirPath + TEXT("/StaticMeshes/") + ShortName,
+            PrimaryPath + TEXT("/StaticMeshes/") + ShortName,
+            TEXT("/Game/StaticMeshes/SM_WW3_MassSoldier_VAT")
+        };
+        for (const FString& PkgPath : Candidates)
+        {
+            if (UStaticMesh* M = ProbePackageAsset<UStaticMesh>(PkgPath))
+            {
+                return M;
+            }
+        }
+        return nullptr;
+    }
+
+    static UMaterialInterface* LoadSoldierVATMaterialAsset()
+    {
+        return ProbePackageAsset<UMaterialInterface>(FWW3FactionVisualRegistry::GetMassSoldierVATMaterialPath());
+    }
+
     static UStaticMesh* ProbeMassSoldierIdleMesh(const TCHAR* ArchName)
     {
         const FString Name(ArchName);
@@ -35,18 +85,13 @@ namespace
             FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s/StaticMeshes/%s"), *Name, *BaseAsset, *BaseAsset),
             FString::Printf(TEXT("/Game/Assets/Soldiers/%s"), *BaseAsset),
             FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s"), *Name, *BaseAsset),
-            FString::Printf(TEXT("/Game/Assets/Soldiers/StaticMeshes/%s"), *BaseAsset),
-            FString::Printf(TEXT("/Game/ImportedFromBrowser/Models/%s_pose/%s_pose/StaticMeshes/%s_pose"), *Name, *Name, *Name)
+            FString::Printf(TEXT("/Game/Assets/Soldiers/StaticMeshes/%s"), *BaseAsset)
         };
         for (const FString& PkgPath : Candidates)
         {
-            if (FPackageName::IsValidLongPackageName(PkgPath) && FPackageName::DoesPackageExist(PkgPath))
+            if (UStaticMesh* M = ProbePackageAsset<UStaticMesh>(PkgPath))
             {
-                const FString ObjPath = PkgPath + TEXT(".") + FPackageName::GetShortName(PkgPath);
-                if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
-                {
-                    return M;
-                }
+                return M;
             }
         }
         return nullptr;
@@ -121,18 +166,28 @@ void UWW3MassBattleSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     ScratchDugoutTransforms.Reserve(256);
     ScratchExtraTransforms.Reserve(256);
     ScratchChecksumEntries.Reserve(1200);
+    ScratchTurretYawByDetId.Reserve(512);
+    ScratchVATPackedByDetId.Reserve(1200);
+    SimTimeSeconds = 0.0;
+    VisualSubstepSeconds = 0.0;
+
+    // Preload GPU VAT soldier mesh & material assets (GC-rooted UPROPERTY(Transient))
+    SoldierVATMesh = LoadSoldierVATMeshAsset();
+    SoldierVATMaterial = LoadSoldierVATMaterialAsset();
 }
 
 void UWW3MassBattleSubsystem::Deinitialize()
 {
     SimPipeline.ResetQueries();
     ExternalDamageQuery.Clear();
+    VATStateQuery.Clear();
     UnitHandles.Reset();
     SpatialProxies.Reset();
     DeterministicIdToIndex.Reset();
     ExternalStructureTargets.Reset();
     PendingExternalDamage.Reset();
     ScratchTurretYawByDetId.Reset();
+    ScratchVATPackedByDetId.Reset();
     ScratchCommands.Reset();
     ScratchCommandLookup.Reset();
     ScratchPendingDamage.Reset();
@@ -154,6 +209,10 @@ void UWW3MassBattleSubsystem::Deinitialize()
     OnCombatAlert.Clear();
     bArchetypeReady = false;
     RenderHostActor = nullptr;
+    SoldierVATMaterial = nullptr;
+    SoldierVATMesh = nullptr;
+    SimTimeSeconds = 0.0;
+    VisualSubstepSeconds = 0.0;
     VisualArchetypes.Reset();
     Super::Deinitialize();
 }
@@ -206,29 +265,54 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
                 ExternalDamageQuery.AddRequirement<FWW3FactionFragment>(EMassFragmentAccess::ReadWrite);
                 ExternalDamageQuery.AddTagRequirement<FWW3UnitTag>(EMassFragmentPresence::All);
                 ExternalDamageQuery.AddTagRequirement<FWW3DeadTag>(EMassFragmentPresence::None);
+
+                VATStateQuery.Clear();
+                VATStateQuery.Initialize(SharedEM);
+                VATStateQuery.AddRequirement<FWW3UnitIdentityFragment>(EMassFragmentAccess::ReadOnly);
+                VATStateQuery.AddRequirement<FWW3TransformFragment>(EMassFragmentAccess::ReadOnly);
+                VATStateQuery.AddRequirement<FWW3HealthFragment>(EMassFragmentAccess::ReadOnly);
+                VATStateQuery.AddRequirement<FWW3CombatFragment>(EMassFragmentAccess::ReadOnly);
+                VATStateQuery.AddRequirement<FWW3FactionFragment>(EMassFragmentAccess::ReadOnly);
+                VATStateQuery.AddRequirement<FWW3RenderLODFragment>(EMassFragmentAccess::ReadWrite);
+                VATStateQuery.AddTagRequirement<FWW3UnitTag>(EMassFragmentPresence::All);
+                VATStateQuery.AddTagRequirement<FWW3DeadTag>(EMassFragmentPresence::None);
             }
         }
     }
 
     if (bHeadlessBenchmarkMode) return;
 
+    if (!SoldierVATMesh)
+    {
+        SoldierVATMesh = LoadSoldierVATMeshAsset();
+    }
+    if (!SoldierVATMaterial)
+    {
+        SoldierVATMaterial = LoadSoldierVATMaterialAsset();
+    }
     if (!FallbackInfantryMesh)
     {
-        FallbackInfantryMesh = ProbeMassSoldierIdleMesh(TEXT("sol_m"));
+        FallbackInfantryMesh = SoldierVATMesh;
+        if (!FallbackInfantryMesh)
+        {
+            FallbackInfantryMesh = ProbePackageAsset<UStaticMesh>(
+                FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Rifleman));
+        }
+        if (!FallbackInfantryMesh) FallbackInfantryMesh = ProbeMassSoldierIdleMesh(TEXT("sol_m"));
         if (!FallbackInfantryMesh) FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     }
     if (!FallbackVehicleMesh)
     {
         FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
         if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/technical/technical/StaticMeshes/technical.technical"));
-        if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_humvee/m_humvee/StaticMeshes/m_humvee.m_humvee"));
+        if (!FallbackVehicleMesh) FallbackVehicleMesh = ProbePackageAsset<UStaticMesh>(TEXT("/Game/Assets/Units/SM_WW3_Unit_Technical"));
         if (!FallbackVehicleMesh) FallbackVehicleMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     }
     if (!FallbackTankMesh)
     {
         FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
         if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/tank/tank/StaticMeshes/tank.tank"));
-        if (!FallbackTankMesh) FallbackTankMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/m_t72/m_t72/StaticMeshes/m_t72.m_t72"));
+        if (!FallbackTankMesh) FallbackTankMesh = ProbePackageAsset<UStaticMesh>(TEXT("/Game/Assets/Units/SM_WW3_Unit_HeavyMBT"));
         if (!FallbackTankMesh) FallbackTankMesh = FallbackVehicleMesh;
     }
     if (!FallbackArtyMesh)
@@ -323,6 +407,7 @@ void UWW3MassBattleSubsystem::ClearAllUnits()
     DeterministicIdToIndex.Reset();
     PendingExternalDamage.Reset();
     ScratchTurretYawByDetId.Reset();
+    ScratchVATPackedByDetId.Reset();
     CombatEvents.Reset();
     NextDeterministicId = 1;
     AliveTeam0 = 0;
@@ -332,6 +417,8 @@ void UWW3MassBattleSubsystem::ClearAllUnits()
     LastLOD1Count = 0;
     LastLOD2Count = 0;
     SimTickMsAccum = 0.0;
+    SimTimeSeconds = 0.0;
+    VisualSubstepSeconds = 0.0;
     SimTickSamples = 0;
 
     for (FWW3MassArchetypeVisual& Vis : VisualArchetypes)
@@ -359,6 +446,15 @@ UStaticMesh* UWW3MassBattleSubsystem::LoadRealUnitMesh(FName FactionKey, FName U
     switch (UnitClass)
     {
     case EWW3MassUnitClass::Infantry:
+        if (SoldierVATMesh)
+        {
+            return SoldierVATMesh;
+        }
+        if (UStaticMesh* RoleMesh = ProbePackageAsset<UStaticMesh>(
+                FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Rifleman)))
+        {
+            return RoleMesh;
+        }
         if (bWest) { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_w"))) return M; }
         else if (bEast) { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_e"))) return M; }
         else { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_m"))) return M; }
@@ -465,6 +561,9 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
         const FLinearColor FactionStripeCol = (TeamId == 0)
             ? FLinearColor(0.14f, 0.42f, 0.22f, 1.f)
             : FLinearColor(0.46f, 0.14f, 0.12f, 1.f);
+        const FLinearColor BlocAccentCol = FWW3FactionVisualRegistry::GetBlocAccentColor(
+            FWW3FactionVisualRegistry::ResolveBloc(FactionKey));
+        const FLinearColor InfantryVATCol = FMath::Lerp(BlocAccentCol, FactionStripeCol, 0.35f);
 
         // UE 5.8 ForcedLodModel is 1-indexed (0 = auto, 1 = force LOD0, 2 = force LOD1, 3 = force LOD2)
         auto MakeISM = [&](UStaticMesh* MeshAsset, const FString& CompName, bool bCastShadows, int32 ForcedLodOneBased) -> UInstancedStaticMeshComponent*
@@ -477,11 +576,26 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
             ISM->SetCanEverAffectNavigation(false);
             ISM->bDisableCollision = true;
             ISM->NumCustomDataFloats = 4; // [0]=TeamId, [1]=AnimPhase/VAT, [2]=MuzzleFlash, [3]=HP01
-            ISM->SetForcedLodModel(ForcedLodOneBased);
+            const int32 SafeForcedLod = MeshAsset
+                ? FMath::Clamp(ForcedLodOneBased, 0, FMath::Max(0, MeshAsset->GetNumLODs()))
+                : 0;
+            ISM->SetForcedLodModel(SafeForcedLod);
             if (MeshAsset)
             {
+                bool bAppliedVATSlot0 = false;
+                if (UnitClass == EWW3MassUnitClass::Infantry && SoldierVATMaterial != nullptr)
+                {
+                    if (UMaterialInstanceDynamic* VATMID = UMaterialInstanceDynamic::Create(SoldierVATMaterial, RenderHostActor))
+                    {
+                        VATMID->SetVectorParameterValue(TEXT("FactionColor"), InfantryVATCol);
+                        VATMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.25f);
+                        ISM->SetMaterial(0, VATMID);
+                        bAppliedVATSlot0 = true;
+                    }
+                }
+
                 const int32 NumM = ISM->GetNumMaterials();
-                for (int32 mi = 0; mi < NumM; ++mi)
+                for (int32 mi = bAppliedVATSlot0 ? 1 : 0; mi < NumM; ++mi)
                 {
                     if (UMaterialInterface* BaseM = ISM->GetMaterial(mi))
                     {
@@ -498,6 +612,13 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
             return ISM;
         };
 
+        Vis.PendingLOD0.Reserve(MaxLOD0Instances);
+        Vis.PendingLOD1.Reserve(512);
+        Vis.PendingLOD2.Reserve(512);
+        Vis.PendingCustomDataLOD0.Reserve(MaxLOD0Instances * 4);
+        Vis.PendingCustomDataLOD1.Reserve(512 * 4);
+        Vis.PendingCustomDataLOD2.Reserve(512 * 4);
+
         const int32 Idx = VisualArchetypes.Num();
         Vis.ISM_LOD0 = MakeISM(RealMesh, FString::Printf(TEXT("MassISM_LOD0_%d"), Idx), true, 1);
         Vis.ISM_LOD1 = MakeISM(RealMesh, FString::Printf(TEXT("MassISM_LOD1_%d"), Idx), true, 2);
@@ -513,6 +634,8 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
                 const FVector TSz = TB.GetSize();
                 Vis.TurretYawOffsetDeg = (TSz.Y > TSz.X * 1.18f) ? -90.f : Vis.MeshYawOffsetDeg;
                 Vis.TurretZOffset = Vis.ZOffset;
+                Vis.PendingTurretTransforms.Reserve(256);
+                Vis.PendingTurretCustomData.Reserve(256 * 4);
                 Vis.TurretISM = MakeISM(Vis.TurretMesh, FString::Printf(TEXT("MassTurretISM_%d"), Idx), true, 0);
             }
         }
@@ -620,7 +743,7 @@ void UWW3MassBattleSubsystem::InitializeUnitFragments(FMassEntityManager& EM, co
 
     FWW3RenderLODFragment& RenderLOD = EM.GetFragmentDataChecked<FWW3RenderLODFragment>(Handle);
     RenderLOD.CustomData[0] = static_cast<float>(Spec.TeamId);
-    RenderLOD.CustomData[1] = Xf.AnimPhase;
+    RenderLOD.CustomData[1] = FWW3FactionVisualRegistry::PackVATStatePhase(0, static_cast<float>(DetId % 31u) * 0.032f);
     RenderLOD.CustomData[2] = 0.f;
     RenderLOD.CustomData[3] = 1.f;
     RenderLOD.bVisibleToLocalTeam = 1;
@@ -906,6 +1029,7 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
     SimPipeline.ExecuteChunkedMovementPhase(ExecCtx, SimCtx);
 
     // Advance lockstep tick and publish authoritative checksum
+    SimTimeSeconds += static_cast<double>(FixedDt);
     Lockstep->AdvanceTickCounter();
     const uint64 TickHash = SimPipeline.ExecuteChunkedChecksum(ExecCtx, SimCtx);
     Lockstep->SetLastChecksum(TickHash);
@@ -1002,6 +1126,56 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
     FMassExecutionContext ExecCtx = EM.CreateExecutionContext(0.f);
     SimPipeline.ExecuteChunkedVisualSyncPhase(ExecCtx, SimCtx, CameraWorldPos);
 
+    // Pack deterministic GPU VAT state+phase into PerInstanceCustomData[1] (zero per-frame heap/GC allocs)
+    ScratchVATPackedByDetId.Reset();
+    const float EffectiveSimTime = static_cast<float>(SimTimeSeconds + VisualSubstepSeconds);
+    VATStateQuery.ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3TransformFragment>    Xfs     = ChunkCtx.GetFragmentView<FWW3TransformFragment>();
+        TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+        TConstArrayView<FWW3CombatFragment>       Combats = ChunkCtx.GetFragmentView<FWW3CombatFragment>();
+        TConstArrayView<FWW3FactionFragment>      Facs    = ChunkCtx.GetFragmentView<FWW3FactionFragment>();
+        TArrayView<FWW3RenderLODFragment>         RenderLODs = ChunkCtx.GetMutableFragmentView<FWW3RenderLODFragment>();
+
+        for (int32 i = 0; i < Num; ++i)
+        {
+            if (!Healths[i].bAlive || !RenderLODs[i].bVisibleToLocalTeam) continue;
+
+            const FWW3UnitIdentityFragment& IdFrag = Ids[i];
+            const FWW3TransformFragment& Xf = Xfs[i];
+            const FWW3CombatFragment& Combat = Combats[i];
+            const FWW3FactionFragment& Fac = Facs[i];
+            FWW3RenderLODFragment& RenderLOD = RenderLODs[i];
+
+            const float MuzzleFlash01 = FMath::Clamp(Combat.MuzzleFlashTimer / 0.12f, 0.f, 1.f);
+            const bool bInCover = (Fac.bInDugout != 0) || (Fac.CoverLevel > static_cast<uint8>(EWW3CoverLevel::None));
+            const float SpeedSqUU = static_cast<float>(Xf.Velocity.SizeSquared());
+            const bool bSprinting = (SpeedSqUU > (15.f * 15.f));
+            const bool bRecentlyFired = (MuzzleFlash01 > 0.05f)
+                || (Combat.TargetDeterministicId != 0 && Combat.CooldownRemaining > Combat.FireCooldownSec * 0.55f && !bSprinting);
+
+            int32 AnimStateIdx = 0; // 0=Idle
+            float SpeedFactor = 0.55f;
+            if (bRecentlyFired || bInCover)
+            {
+                AnimStateIdx = 2; // 2=CrouchFire
+                SpeedFactor = 1.6f;
+            }
+            else if (bSprinting)
+            {
+                AnimStateIdx = 1; // 1=Sprint
+                SpeedFactor = FMath::Clamp(FMath::Sqrt(SpeedSqUU) / 260.f, 0.85f, 2.2f);
+            }
+
+            const float Phase01 = EffectiveSimTime * SpeedFactor + static_cast<float>(IdFrag.DeterministicId % 31u) * 0.032f;
+            const float PackedVAT = FWW3FactionVisualRegistry::PackVATStatePhase(AnimStateIdx, Phase01);
+            RenderLOD.CustomData[1] = PackedVAT;
+            ScratchVATPackedByDetId.Add(IdFrag.DeterministicId, PackedVAT);
+        }
+    });
+
     // Closest-first sort so LOD0Budget ALWAYS prioritizes units closest to the camera!
     ScratchVisualCandidates.Sort([](const FWW3MassVisualCandidate& A, const FWW3MassVisualCandidate& B)
     {
@@ -1015,10 +1189,15 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
     LastLOD2Count = 0;
     SelectedCount = 0;
 
-    for (const FWW3MassVisualCandidate& Cand : ScratchVisualCandidates)
+    for (FWW3MassVisualCandidate& Cand : ScratchVisualCandidates)
     {
         if (!VisualArchetypes.IsValidIndex(Cand.MeshArchetypeIdx)) continue;
         FWW3MassArchetypeVisual& Vis = VisualArchetypes[Cand.MeshArchetypeIdx];
+
+        if (const float* PackedVAT = ScratchVATPackedByDetId.Find(Cand.DeterministicId))
+        {
+            Cand.CustomData[1] = *PackedVAT;
+        }
 
         if (Cand.DistSqToCamera <= LOD0DistSqUU && LOD0Budget > 0)
         {
@@ -1091,9 +1270,19 @@ void UWW3MassBattleSubsystem::TickMassBattle(float FrameDeltaSeconds, const FVec
     if (!Lockstep) return;
 
     const int32 Steps = Lockstep->ConsumeFixedSteps(FrameDeltaSeconds);
-    for (int32 s = 0; s < Steps; ++s)
+    if (Steps > 0)
     {
-        ExecuteDeterministicTick(static_cast<float>(UWW3LockstepSubsystem::FixedStepSec));
+        for (int32 s = 0; s < Steps; ++s)
+        {
+            ExecuteDeterministicTick(static_cast<float>(UWW3LockstepSubsystem::FixedStepSec));
+        }
+        VisualSubstepSeconds = 0.0;
+    }
+    else
+    {
+        VisualSubstepSeconds = FMath::Min(
+            VisualSubstepSeconds + static_cast<double>(FMath::Max(0.f, FrameDeltaSeconds)),
+            UWW3LockstepSubsystem::FixedStepSec * 0.99);
     }
 
     UpdateTiered3DVisuals(CameraWorldPos);

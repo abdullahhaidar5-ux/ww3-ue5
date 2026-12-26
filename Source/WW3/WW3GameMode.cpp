@@ -1596,9 +1596,143 @@ bool AWW3GameMode::LoadOsmMapData(FName MapId)
     ParseDistrictList(TEXT("villages"),      false, TEXT("village_villa"));
     ParseDistrictList(TEXT("landmarks"),     true,  TEXT("landmark_tower"));
 
-    UE_LOG(LogTemp, Display, TEXT("[WW3OSM] Loaded %s: Biome=%s Archetype=%s Towns=%d Districts=%d"),
+    // Cycle 2: Parse bespoke Hero Landmark + [x, y, yaw] placement (backward-compatible)
+    if (Root->TryGetStringField(TEXT("hero_landmark"), ActiveOsmMapData.HeroLandmark) && !ActiveOsmMapData.HeroLandmark.IsEmpty())
+    {
+        bool bParsedHeroPos = false;
+        const TArray<TSharedPtr<FJsonValue>>* HeroPosArr = nullptr;
+        if (Root->TryGetArrayField(TEXT("hero_landmark_pos"), HeroPosArr) && HeroPosArr && HeroPosArr->Num() >= 2)
+        {
+            const double HX = (*HeroPosArr)[0].IsValid() ? (*HeroPosArr)[0]->AsNumber() : 0.0;
+            const double HY = (*HeroPosArr)[1].IsValid() ? (*HeroPosArr)[1]->AsNumber() : 0.0;
+            if (FMath::Abs(HX) <= 1.05 && FMath::Abs(HY) <= 1.05)
+            {
+                ActiveOsmMapData.HeroLandmarkPos2D = FVector2D(static_cast<float>(HX * 13500.0), static_cast<float>(HY * 7800.0));
+            }
+            else
+            {
+                ActiveOsmMapData.HeroLandmarkPos2D = FVector2D(static_cast<float>(HX), static_cast<float>(HY));
+            }
+            if (HeroPosArr->Num() >= 3 && (*HeroPosArr)[2].IsValid())
+            {
+                ActiveOsmMapData.HeroLandmarkYawDeg = static_cast<float>((*HeroPosArr)[2]->AsNumber());
+            }
+            bParsedHeroPos = true;
+        }
+        else if (const TSharedPtr<FJsonObject>* HeroPosObj = nullptr;
+                 Root->TryGetObjectField(TEXT("hero_landmark_pos"), HeroPosObj) && HeroPosObj && (*HeroPosObj).IsValid())
+        {
+            if (ParseXY(*HeroPosObj, ActiveOsmMapData.HeroLandmarkPos2D))
+            {
+                double HYaw = 0.0;
+                if ((*HeroPosObj)->TryGetNumberField(TEXT("yaw"), HYaw) || (*HeroPosObj)->TryGetNumberField(TEXT("rotation"), HYaw))
+                {
+                    ActiveOsmMapData.HeroLandmarkYawDeg = static_cast<float>(HYaw);
+                }
+                bParsedHeroPos = true;
+            }
+        }
+        if (!bParsedHeroPos)
+        {
+            for (const FWW3OsmDistrict& D : ActiveOsmMapData.Districts)
+            {
+                if (D.bIsLandmark)
+                {
+                    ActiveOsmMapData.HeroLandmarkPos2D = D.Center;
+                    ActiveOsmMapData.HeroLandmarkYawDeg = D.YawDeg;
+                    bParsedHeroPos = true;
+                    break;
+                }
+            }
+        }
+        ActiveOsmMapData.bHasHeroLandmark = bParsedHeroPos;
+    }
+
+    // Cycle 2: Parse curved OSM road_polylines (points: [[x,y], ...], width_uu)
+    const TArray<TSharedPtr<FJsonValue>>* RoadArr = nullptr;
+    if (Root->TryGetArrayField(TEXT("road_polylines"), RoadArr) && RoadArr)
+    {
+        for (const TSharedPtr<FJsonValue>& RV : *RoadArr)
+        {
+            const TSharedPtr<FJsonObject> RO = RV.IsValid() ? RV->AsObject() : nullptr;
+            if (!RO.IsValid()) continue;
+            FWW3OsmRoadPolyline Poly;
+            double WUU = 360.0;
+            if (RO->TryGetNumberField(TEXT("width_uu"), WUU) || RO->TryGetNumberField(TEXT("width"), WUU))
+            {
+                Poly.WidthUU = FMath::Clamp(static_cast<float>(WUU), 160.f, 920.f);
+            }
+            const TArray<TSharedPtr<FJsonValue>>* PtArr = nullptr;
+            if (RO->TryGetArrayField(TEXT("points"), PtArr) && PtArr)
+            {
+                Poly.Points.Reserve(PtArr->Num());
+                for (const TSharedPtr<FJsonValue>& PV : *PtArr)
+                {
+                    if (!PV.IsValid()) continue;
+                    const TArray<TSharedPtr<FJsonValue>>* PairArr = nullptr;
+                    if (PV->TryGetArray(PairArr) && PairArr && PairArr->Num() >= 2
+                        && (*PairArr)[0].IsValid() && (*PairArr)[1].IsValid())
+                    {
+                        const double PX = (*PairArr)[0]->AsNumber();
+                        const double PY = (*PairArr)[1]->AsNumber();
+                        if (FMath::Abs(PX) <= 1.05 && FMath::Abs(PY) <= 1.05)
+                        {
+                            Poly.Points.Add(FVector2D(static_cast<float>(PX * 13500.0), static_cast<float>(PY * 7800.0)));
+                        }
+                        else
+                        {
+                            Poly.Points.Add(FVector2D(static_cast<float>(PX), static_cast<float>(PY)));
+                        }
+                    }
+                    else if (const TSharedPtr<FJsonObject>* PO = nullptr; PV->TryGetObject(PO) && PO && (*PO).IsValid())
+                    {
+                        FVector2D Pt2D;
+                        if (ParseXY(*PO, Pt2D))
+                        {
+                            Poly.Points.Add(Pt2D);
+                        }
+                    }
+                }
+            }
+            if (Poly.Points.Num() >= 2)
+            {
+                ActiveOsmMapData.RoadPolylines.Add(MoveTemp(Poly));
+            }
+        }
+    }
+
+    // Cycle 2: Parse instanced OSM street_props (prop, x, y, yaw)
+    const TArray<TSharedPtr<FJsonValue>>* PropArr = nullptr;
+    if (Root->TryGetArrayField(TEXT("street_props"), PropArr) && PropArr)
+    {
+        ActiveOsmMapData.StreetProps.Reserve(PropArr->Num());
+        for (const TSharedPtr<FJsonValue>& PV : *PropArr)
+        {
+            const TSharedPtr<FJsonObject> PO = PV.IsValid() ? PV->AsObject() : nullptr;
+            if (!PO.IsValid()) continue;
+            FWW3OsmStreetProp SP;
+            if (!PO->TryGetStringField(TEXT("prop"), SP.Prop))
+            {
+                if (!PO->TryGetStringField(TEXT("kind"), SP.Prop))
+                {
+                    PO->TryGetStringField(TEXT("type"), SP.Prop);
+                }
+            }
+            if (SP.Prop.IsEmpty() || !ParseXY(PO, SP.Pos)) continue;
+            double PYaw = 0.0;
+            if (PO->TryGetNumberField(TEXT("yaw"), PYaw) || PO->TryGetNumberField(TEXT("rotation"), PYaw))
+            {
+                SP.YawDeg = static_cast<float>(PYaw);
+            }
+            ActiveOsmMapData.StreetProps.Add(MoveTemp(SP));
+        }
+    }
+
+    UE_LOG(LogTemp, Display, TEXT("[WW3OSM] Loaded %s: Biome=%s Archetype=%s Towns=%d Districts=%d Hero=%s Roads=%d Props=%d"),
         *FilePath, *ActiveOsmMapData.Biome, *ActiveOsmMapData.Archetype,
-        ActiveOsmMapData.TownNames.Num(), ActiveOsmMapData.Districts.Num());
+        ActiveOsmMapData.TownNames.Num(), ActiveOsmMapData.Districts.Num(),
+        ActiveOsmMapData.bHasHeroLandmark ? *ActiveOsmMapData.HeroLandmark : TEXT("none"),
+        ActiveOsmMapData.RoadPolylines.Num(), ActiveOsmMapData.StreetProps.Num());
     return true;
 }
 
@@ -2167,6 +2301,8 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     FRandomStream Rng(static_cast<int32>((MapSeed ^ 0x5A17C03Du) & 0x7FFFFFFFu));
     ActiveOsmMapData.SpawnedDistrictBuildings = 0;
     ActiveOsmMapData.SpawnedLandmarks = 0;
+    ActiveOsmMapData.SpawnedRoadSegments = 0;
+    ActiveOsmMapData.SpawnedStreetProps = 0;
 
     // Build exact exclusion circles around every spawned building, town center, and capturable site
     struct FExclZone { FVector2D Pos; float LargeR; float SmallR; };
@@ -2670,9 +2806,239 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     // ------------------------------------------------------------------------
-    // LAYER 2B: Real-World OSM Neighborhoods, Suburbs, Villages, Industrial Ports & Iconic Landmarks
+    // LAYER 2B: Cycle 2 Bespoke Hero Landmarks, Curved OSM Street Polylines, Street Furniture & OSM Neighborhoods
     // ------------------------------------------------------------------------
     {
+        const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+        auto SampleOsmGroundZ = [&](float X, float Y, float& OutZ, FVector& OutN, bool bAllowShore) -> bool
+        {
+            if (PathSys && PathSys->IsGridBuilt())
+            {
+                const float ZC = PathSys->SampleTerrainHeightZ(FVector(X, Y, 0.f), false);
+                constexpr float Step = 80.f;
+                const float DzDx = (PathSys->SampleTerrainHeightZ(FVector(X + Step, Y, 0.f), false) - PathSys->SampleTerrainHeightZ(FVector(X - Step, Y, 0.f), false)) / (2.f * Step);
+                const float DzDy = (PathSys->SampleTerrainHeightZ(FVector(X, Y + Step, 0.f), false) - PathSys->SampleTerrainHeightZ(FVector(X, Y - Step, 0.f), false)) / (2.f * Step);
+                OutZ = ZC;
+                OutN = FVector(-DzDx, -DzDy, 1.f).GetSafeNormal();
+                const float MinZ = bAllowShore ? -45.f : -18.f;
+                return OutZ >= MinZ;
+            }
+            return TraceGround(X, Y, OutZ, OutN, bAllowShore);
+        };
+
+        // 1. Bespoke Cycle-2 Hero Landmark (/Game/Assets/HeroLandmarks/SM_WW3_Hero_*)
+        if (ActiveOsmMapData.bHasHeroLandmark && !ActiveOsmMapData.HeroLandmark.IsEmpty())
+        {
+            const FString HeroKeyL = ActiveOsmMapData.HeroLandmark.ToLower();
+            const TCHAR* HeroAssetPath = nullptr;
+            if (HeroKeyL == TEXT("taipei_tower"))               HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_TaipeiTower");
+            else if (HeroKeyL == TEXT("azovstal_works"))        HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_AzovstalWorks");
+            else if (HeroKeyL == TEXT("miraflores_locks"))      HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_MirafloresLocks");
+            else if (HeroKeyL == TEXT("gibraltar_bastion"))     HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_GibraltarBastion");
+            else if (HeroKeyL == TEXT("alcatraz_cellhouse"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_AlcatrazCellhouse");
+            else if (HeroKeyL == TEXT("manhattan_skyscraper"))  HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_ManhattanSkyscraper");
+            else if (HeroKeyL == TEXT("fulda_cathedral"))       HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_FuldaCathedral");
+            else if (HeroKeyL == TEXT("minaret_dome"))          HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_MinaretDome");
+
+            UStaticMesh* HeroMesh = HeroAssetPath ? ResolveMesh(HeroAssetPath, NAME_None) : nullptr;
+            const float HX = ActiveOsmMapData.HeroLandmarkPos2D.X;
+            const float HY = ActiveOsmMapData.HeroLandmarkPos2D.Y;
+            float HZ = 0.f;
+            FVector HN = FVector::UpVector;
+            if (!SampleOsmGroundZ(HX, HY, HZ, HN, true))
+            {
+                HZ = (PathSys && PathSys->IsGridBuilt()) ? PathSys->SampleTerrainHeightZ(FVector(HX, HY, 0.f), false) : 0.f;
+            }
+            ActiveOsmMapData.HeroLandmarkWorldPos = FVector(HX, HY, HZ);
+
+            if (HeroMesh)
+            {
+                UStaticMeshComponent* HeroComp = NewObject<UStaticMeshComponent>(CoH3DressingHost, TEXT("CoH3_HeroLandmark"));
+                HeroComp->SetupAttachment(RootComp);
+                HeroComp->SetMobility(EComponentMobility::Static);
+                HeroComp->SetStaticMesh(HeroMesh);
+                HeroComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                HeroComp->SetGenerateOverlapEvents(false);
+                HeroComp->SetCastShadow(true);
+
+                const FBoxSphereBounds HB = HeroMesh->GetBounds();
+                const float ExX = static_cast<float>(HB.BoxExtent.X) * 2.f;
+                const float ExY = static_cast<float>(HB.BoxExtent.Y) * 2.f;
+                const float ExZ = FMath::Max<float>(static_cast<float>(HB.BoxExtent.Z) * 2.f, 1.f);
+                const float MaxSpan = FMath::Max3<float>(ExX, ExY, ExZ);
+                float HeroScale = 1.f;
+                if (MaxSpan < 400.f)
+                {
+                    HeroScale = FMath::Clamp(2400.f / FMath::Max(MaxSpan, 1.f), 1.f, 40.f);
+                }
+                else if (MaxSpan > 6500.f)
+                {
+                    HeroScale = 6500.f / MaxSpan;
+                }
+                const float MinZ = static_cast<float>(HB.Origin.Z) - static_cast<float>(HB.BoxExtent.Z);
+                // Cleanly grounded with subtle -18 cm foundation sink so it NEVER floats on slopes!
+                const float FlushZ = HZ - (MinZ * HeroScale) - 18.f;
+                HeroComp->SetWorldLocationAndRotation(FVector(HX, HY, FlushZ), FRotator(0.f, ActiveOsmMapData.HeroLandmarkYawDeg, 0.f));
+                HeroComp->SetWorldScale3D(FVector(HeroScale));
+                HeroComp->RegisterComponent();
+
+                const float FootR = FMath::Clamp(FMath::Max(ExX, ExY) * HeroScale * 0.58f, 750.f, 1800.f);
+                ExclZones.Add({ FVector2D(HX, HY), FootR + 280.f, FootR + 80.f });
+                ++ActiveOsmMapData.SpawnedLandmarks;
+                ++TotalInstances;
+            }
+            else
+            {
+                // Keep HeroLandmarkWorldPos recorded even if asset is not yet cooked, or clear bHasHeroLandmark only if invalid
+                UE_LOG(LogTemp, Warning, TEXT("[WW3OSM] Hero landmark mesh missing for key '%s' (%s)"), *ActiveOsmMapData.HeroLandmark, HeroAssetPath ? HeroAssetPath : TEXT("unknown"));
+            }
+        }
+
+        // 2. Curved OSM Street Polylines (HISM instances of SM_WW3_Prop_AsphaltRoadSeg every ~460 cm, terrain-pitched +-16 deg, +8 cm offset)
+        if (ActiveOsmMapData.RoadPolylines.Num() > 0)
+        {
+            if (FHismPool* RoadSegPool = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_AsphaltRoadSeg"), false, 22000, 32000, false); RoadSegPool && RoadSegPool->Comp && RoadSegPool->Mesh)
+            {
+                const FBoxSphereBounds RB = RoadSegPool->Mesh->GetBounds();
+                const float RawX = FMath::Max<float>(static_cast<float>(RB.BoxExtent.X) * 2.f, 1.f);
+                const float RawY = FMath::Max<float>(static_cast<float>(RB.BoxExtent.Y) * 2.f, 1.f);
+                const float RawZ = FMath::Max<float>(static_cast<float>(RB.BoxExtent.Z) * 2.f, 1.f);
+                const bool bLongIsY = (RawY > RawX * 1.15f);
+                const float MeshLen = bLongIsY ? RawY : RawX;
+                const float MeshWid = bLongIsY ? RawX : RawY;
+                const float MeshMinZ = static_cast<float>(RB.Origin.Z) - static_cast<float>(RB.BoxExtent.Z);
+                const float ScaleZ = (RawZ > 36.f) ? (14.f / RawZ) : 1.f;
+                const FQuat MeshAxisAlignQ = bLongIsY ? FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.f)) : FQuat::Identity;
+
+                for (const FWW3OsmRoadPolyline& Poly : ActiveOsmMapData.RoadPolylines)
+                {
+                    if (Poly.Points.Num() < 2) continue;
+                    const float WidthScale = FMath::Clamp(Poly.WidthUU / MeshWid, 0.25f, 18.f);
+                    for (int32 pi = 0; pi + 1 < Poly.Points.Num(); ++pi)
+                    {
+                        const FVector2D P0 = Poly.Points[pi];
+                        const FVector2D P1 = Poly.Points[pi + 1];
+                        const FVector2D Delta = P1 - P0;
+                        const float SegLen = static_cast<float>(Delta.Size());
+                        if (SegLen < 40.f) continue;
+
+                        const FVector2D Dir2D = Delta / SegLen;
+                        const float YawDeg = FMath::RadiansToDegrees(FMath::Atan2(Dir2D.Y, Dir2D.X));
+                        const int32 NumSteps = FMath::Max(1, FMath::RoundToInt(SegLen / 460.f));
+                        const float StepLen = SegLen / static_cast<float>(NumSteps);
+                        const float LenScale = FMath::Clamp((StepLen * 1.05f) / MeshLen, 0.25f, 22.f);
+                        const FVector RoadScale = bLongIsY ? FVector(WidthScale, LenScale, ScaleZ) : FVector(LenScale, WidthScale, ScaleZ);
+
+                        for (int32 si = 0; si < NumSteps; ++si)
+                        {
+                            const FVector2D A2D = P0 + Dir2D * (static_cast<float>(si) * StepLen);
+                            const FVector2D B2D = P0 + Dir2D * (static_cast<float>(si + 1) * StepLen);
+                            const FVector2D M2D = 0.5f * (A2D + B2D);
+
+                            float ZA = 0.f, ZB = 0.f, ZM = 0.f;
+                            FVector NA = FVector::UpVector, NB = FVector::UpVector, NM = FVector::UpVector;
+                            const bool bValidA = SampleOsmGroundZ(A2D.X, A2D.Y, ZA, NA, false);
+                            const bool bValidB = SampleOsmGroundZ(B2D.X, B2D.Y, ZB, NB, false);
+                            const bool bValidM = SampleOsmGroundZ(M2D.X, M2D.Y, ZM, NM, false);
+                            // Skip points submerged under water (Z < -18 cm)
+                            if (!bValidM || ZM < -18.f || (bValidA && ZA < -18.f) || (bValidB && ZB < -18.f))
+                            {
+                                continue;
+                            }
+                            if (!bValidA) ZA = ZM;
+                            if (!bValidB) ZB = ZM;
+
+                            const float PitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ZB - ZA, StepLen)), -16.f, 16.f);
+                            const FQuat SegRot = FRotator(PitchDeg, YawDeg, 0.f).Quaternion() * MeshAxisAlignQ;
+                            const float PlaceZ = ZM - (MeshMinZ * ScaleZ) + 8.f;
+                            RoadSegPool->Comp->AddInstance(FTransform(SegRot, FVector(M2D.X, M2D.Y, PlaceZ), RoadScale), true);
+                            ++ActiveOsmMapData.SpawnedRoadSegments;
+                            ++TotalInstances;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Instanced HISM Street Furniture (streetlamp, parked_sedan, jersey_barrier, power_pylon)
+        if (ActiveOsmMapData.StreetProps.Num() > 0)
+        {
+            FHismPool* PropLampPool   = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_Streetlamp"),     true, 16000, 22000, true);
+            FHismPool* PropSedanPool  = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ParkedSedan"),    true, 16000, 22000, false);
+            FHismPool* PropJerseyPool = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ConcreteJersey"), true, 15000, 21000, false);
+            FHismPool* PropPylonPool  = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_PowerPylon"),     true, 22000, 30000, true);
+
+            for (const FWW3OsmStreetProp& SP : ActiveOsmMapData.StreetProps)
+            {
+                // Skip HQ base footprints and water channel
+                if (FVector2D::Distance(SP.Pos, Base0_2D) < 2500.f || FVector2D::Distance(SP.Pos, Base1_2D) < 2500.f)
+                {
+                    continue;
+                }
+                if (bMapHasWater && FMath::Abs(SP.Pos.X) < 2250.f)
+                {
+                    continue;
+                }
+                bool bInsideExcl = false;
+                for (const FExclZone& Z : ExclZones)
+                {
+                    if (FVector2D::DistSquared(SP.Pos, Z.Pos) < Z.SmallR * Z.SmallR)
+                    {
+                        bInsideExcl = true;
+                        break;
+                    }
+                }
+                if (bInsideExcl) continue;
+
+                float PZ = 0.f;
+                FVector PN = FVector::UpVector;
+                if (!SampleOsmGroundZ(SP.Pos.X, SP.Pos.Y, PZ, PN, false) || PZ < -18.f)
+                {
+                    continue;
+                }
+
+                const FString PK = SP.Prop.ToLower();
+                FHismPool* Pool = nullptr;
+                float TargetCm = 460.f;
+                float TiltBlend = 0.15f;
+                float SinkCm = 4.f;
+                if (PK == TEXT("streetlamp") || PK.Contains(TEXT("lamp")))
+                {
+                    Pool = PropLampPool;
+                    TargetCm = 680.f;
+                    TiltBlend = 0.02f;
+                    SinkCm = 6.f;
+                }
+                else if (PK == TEXT("parked_sedan") || PK.Contains(TEXT("sedan")) || PK.Contains(TEXT("car")))
+                {
+                    Pool = PropSedanPool;
+                    TargetCm = 460.f;
+                    TiltBlend = 0.45f;
+                    SinkCm = 3.f;
+                }
+                else if (PK == TEXT("jersey_barrier") || PK.Contains(TEXT("jersey")) || PK.Contains(TEXT("barrier")))
+                {
+                    Pool = PropJerseyPool;
+                    TargetCm = 260.f;
+                    TiltBlend = 0.35f;
+                    SinkCm = 4.f;
+                }
+                else if (PK == TEXT("power_pylon") || PK.Contains(TEXT("pylon")))
+                {
+                    Pool = PropPylonPool;
+                    TargetCm = 1650.f;
+                    TiltBlend = 0.02f;
+                    SinkCm = 18.f;
+                }
+
+                if (Pool)
+                {
+                    AddInst(Pool, SP.Pos.X, SP.Pos.Y, PZ, PN, TargetCm, SP.YawDeg, TiltBlend, SinkCm);
+                    ++ActiveOsmMapData.SpawnedStreetProps;
+                }
+            }
+        }
+
         TArray<FWW3OsmDistrict> EffectiveDistricts = ActiveOsmMapData.Districts;
         if (EffectiveDistricts.IsEmpty())
         {
@@ -4749,21 +5115,99 @@ void AWW3GameMode::SpawnContrailPuff(const FVector& Loc, float SizeUU, float Lif
     }
 }
 
+FLinearColor AWW3GameMode::GetBiomeDustTint() const
+{
+    const FWW3MapDef* CurMap = GetCurrentMap();
+    const FString MapIdL = CurMap ? CurMap->Id.ToString().ToLower() : FString();
+    const FString ThemeL = CurMap ? CurMap->Theme.ToString().ToLower() : FString();
+    const FString BiomeStr = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
+
+    const bool bIsSnow =
+        SelectedSeasonIndex == 3
+        || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic")
+        || BiomeStr.Contains(TEXT("snow")) || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || BiomeStr.Contains(TEXT("taiga"))
+        || MapIdL == TEXT("korean_dmz") || MapIdL == TEXT("kashmir_lac") || MapIdL == TEXT("salang_pass")
+        || MapIdL == TEXT("murmansk") || MapIdL == TEXT("lofoten") || MapIdL == TEXT("siberian_taiga");
+    if (bIsSnow)
+    {
+        return FLinearColor(0.93f, 0.96f, 1.00f, 0.44f); // Crisp snow-white powder plume
+    }
+
+    const bool bIsDesert =
+        ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
+        || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
+        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis");
+    if (bIsDesert)
+    {
+        return FLinearColor(0.86f, 0.72f, 0.46f, 0.42f); // Warm golden desert sand roostertail
+    }
+
+    const bool bIsUrban =
+        ThemeL == TEXT("urban") || ThemeL == TEXT("city")
+        || BiomeStr.Contains(TEXT("urban")) || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro");
+    if (bIsUrban)
+    {
+        return FLinearColor(0.62f, 0.61f, 0.58f, 0.36f); // Concrete/asphalt urban dust
+    }
+
+    return FLinearColor(0.58f, 0.50f, 0.38f, 0.38f); // Temperate earthy dust
+}
+
+void AWW3GameMode::SpawnTankCookOffFX(const FVector& Loc, float VisualRadiusUU)
+{
+    UWorld* W = GetWorld();
+    if (!W || !FApp::CanEverRender()) return;
+    const float CookScale = FMath::Clamp(VisualRadiusUU / 165.f, 0.85f, 1.75f);
+    AWW3FXActor::SpawnAmmoRackCookOff(W, Loc, CookScale);
+    // Secondary staggered black oil column rising above the turret ring for unmistakable battlefield wreck silhouette
+    AWW3FXActor::SpawnAmmoRackCookOff(W, Loc + FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f), CookScale * 0.82f);
+}
+
+void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kind)
+{
+    UWorld* W = GetWorld();
+    if (!W || !FApp::CanEverRender()) return;
+    const bool bBallistic = (Kind == EWW3OrdnanceKind::BallisticStrike);
+    const float RingRadius = bBallistic ? 940.f : 700.f;
+    AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
+    }
+}
+
+void AWW3GameMode::SpawnPoppedTurretDebris(UStaticMesh* TurretStaticMesh, const FVector& WorldLoc, const FRotator& WorldRot, const FVector& WorldScale)
+{
+    UWorld* W = GetWorld();
+    if (!W || !FApp::CanEverRender()) return;
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    UStaticMesh* MeshToLaunch = TurretStaticMesh ? TurretStaticMesh : CubeMesh.Get();
+    if (!MeshToLaunch) return;
+
+    if (AWW3DebrisActor* PoppedTurret = W->SpawnActor<AWW3DebrisActor>(AWW3DebrisActor::StaticClass(), WorldLoc + FVector(0.f, 0.f, 34.f), WorldRot, P))
+    {
+        const float Ang = FMath::FRandRange(0.f, 2.f * PI);
+        const float HorizSpd = FMath::FRandRange(160.f, 360.f);
+        // High-energy vertical ammo-rack turret pop-off ballistic spin!
+        const FVector LaunchVel(FMath::Cos(Ang) * HorizSpd, FMath::Sin(Ang) * HorizSpd, FMath::FRandRange(880.f, 1380.f));
+        const FVector TumblingSpin(FMath::FRandRange(-420.f, 420.f), FMath::FRandRange(-360.f, 360.f), FMath::FRandRange(-520.f, 520.f));
+        PoppedTurret->InitDebris(MeshToLaunch, GetWreckMaterial(), WorldScale, LaunchVel, TumblingSpin, 1450.f, 16.f, false);
+    }
+}
+
 void AWW3GameMode::SpawnDustPuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
     if (!W) return;
+    if (AWW3FXActor::SpawnDustPuff(W, Loc, GetBiomeDustTint(), FMath::Clamp(SizeUU / 88.f, 0.45f, 1.9f), Life))
+    {
+        return;
+    }
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         VfxSys->SpawnVehicleDust(Loc, FMath::Clamp(SizeUU / 140.f, 0.35f, 1.8f));
-        return;
-    }
-    if (!SphereMesh || ActiveFXCount >= 85) return;
-    FActorSpawnParameters P;
-    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
-    {
-        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.56f, 0.49f, 0.37f, 0.40f), SizeUU, Life, true, true, this);
     }
 }
 
@@ -5079,6 +5523,19 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
                 }
             });
             Proj->SetContrailCallback(ContrailDel);
+
+            if (Kind == EWW3OrdnanceKind::CruiseMissile || Kind == EWW3OrdnanceKind::BallisticStrike)
+            {
+                FWW3OnProjectileShockwave ShockDel;
+                ShockDel.BindLambda([WeakGM](const FVector& HitPos, EWW3OrdnanceKind HitKind)
+                {
+                    if (AWW3GameMode* LocalGM = WeakGM.Get())
+                    {
+                        LocalGM->SpawnMachShockwaveFX(HitPos, HitKind);
+                    }
+                });
+                Proj->SetShockwaveCallback(ShockDel);
+            }
         }
 
         const float HorizDist = FVector::Dist2D(Start, End);
@@ -5129,6 +5586,16 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
             }
         });
         Proj->SetContrailCallback(ContrailDel);
+
+        FWW3OnProjectileShockwave ShockDel;
+        ShockDel.BindLambda([WeakGM](const FVector& HitPos, EWW3OrdnanceKind HitKind)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                LocalGM->SpawnMachShockwaveFX(HitPos, HitKind);
+            }
+        });
+        Proj->SetShockwaveCallback(ShockDel);
 
         const EWW3OrdnanceKind StrikeKind = (WeaponType == TEXT("cruise") || WeaponType == TEXT("missile"))
             ? EWW3OrdnanceKind::CruiseMissile
@@ -5311,6 +5778,19 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
                 }
             });
             Proj->SetContrailCallback(ContrailDel);
+
+            if (Kind == EWW3OrdnanceKind::CruiseMissile || Kind == EWW3OrdnanceKind::BallisticStrike)
+            {
+                FWW3OnProjectileShockwave ShockDel;
+                ShockDel.BindLambda([WeakGM](const FVector& HitPos, EWW3OrdnanceKind HitKind)
+                {
+                    if (AWW3GameMode* LocalGM = WeakGM.Get())
+                    {
+                        LocalGM->SpawnMachShockwaveFX(HitPos, HitKind);
+                    }
+                });
+                Proj->SetShockwaveCallback(ShockDel);
+            }
         }
         Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Kind, true, HomingTarget);
         if (bTrackForRideCam)

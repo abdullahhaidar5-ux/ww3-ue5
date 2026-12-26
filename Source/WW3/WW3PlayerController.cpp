@@ -3120,6 +3120,136 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
 
     if (AuditIndex >= GM->FactionOrder.Num())
     {
+        // Cycle 2: Dedicated Sky & Ordnance Showcase shot (audit_sky_drones_missiles) right after all 22 factions!
+        if (!bAuditSkyShowcaseDone)
+        {
+            AuditTimer += Dt;
+            const FVector SkyOrigin(-4800.f, -2400.f, 0.f);
+            const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+            const float GroundZ = (PathSys && PathSys->IsGridBuilt()) ? PathSys->SampleTerrainHeightZ(SkyOrigin, false) : 0.f;
+
+            if (AuditSkySubStage == 0)
+            {
+                GM->RestartMatch(EWW3MatchMode::Battle, TEXT("US"), TEXT("IR"), 0);
+                GM->bInMainMenu = false;
+                if (Hud)
+                {
+                    Hud->MenuSubPage = 0;
+                    if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+                    {
+                        MenuW->SetPauseMenuMode(true);
+                        MenuW->ResetToRootScreen();
+                    }
+                }
+
+                // Resolve drone keys for US (Reaper) & IR (Shahed) and spawn all 3 Cycle-1 Drones in clean clear-sky formation!
+                const FWW3FactionDef* UsFac = GM->GetFaction(TEXT("US"));
+                const FWW3FactionDef* IrFac = GM->GetFaction(TEXT("IR"));
+                auto PickDroneKey = [](const FWW3FactionDef* F) -> FName
+                {
+                    if (!F) return TEXT("drone");
+                    for (const TCHAR* K : { TEXT("drone"), TEXT("tb2"), TEXT("fpvt"), TEXT("uav"), TEXT("shahed") })
+                    {
+                        if (F->Units.Contains(FName(K))) return FName(K);
+                    }
+                    for (const auto& KV : F->Units)
+                    {
+                        if (KV.Value.Cls == TEXT("drone") || KV.Value.Category == EWW3Category::Aircraft) return KV.Key;
+                    }
+                    return NAME_None;
+                };
+
+                const FName UsDroneK = PickDroneKey(UsFac);
+                const FName IrDroneK = PickDroneKey(IrFac);
+                struct FSkyDroneSpec { int32 TeamId; FName Key; const TCHAR* MeshPath; FVector Offset; float AirZ; float Yaw; };
+                const FSkyDroneSpec DroneSpecs[3] = {
+                    { 0, UsDroneK, TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Reaper"), FVector(420.f, -460.f, 0.f), 430.f, 55.f },
+                    { 1, IrDroneK, TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Shahed"), FVector(620.f,    0.f, 0.f), 510.f, 68.f },
+                    { 0, UsDroneK, TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_FPV"),    FVector(360.f,  440.f, 0.f), 375.f, 76.f }
+                };
+
+                AWW3Entity* SpawnedDrones[3] = { nullptr, nullptr, nullptr };
+                for (int32 di = 0; di < 3; ++di)
+                {
+                    const FSkyDroneSpec& Sp = DroneSpecs[di];
+                    if (Sp.Key.IsNone()) continue;
+                    const FVector Pos = SkyOrigin + Sp.Offset;
+                    if (AWW3Entity* D = GM->SpawnEntity(Sp.TeamId, Sp.Key, false, Pos, true, Sp.Yaw))
+                    {
+                        if (UStaticMesh* ExactMesh = GM->ResolveMesh(Sp.MeshPath, NAME_None); ExactMesh && D->Body)
+                        {
+                            D->Body->SetStaticMesh(ExactMesh);
+                        }
+                        const float TargetZ = GroundZ + Sp.AirZ;
+                        D->SetBaseZ(TargetZ);
+                        D->SetActorLocation(FVector(Pos.X, Pos.Y, TargetZ));
+                        SpawnedDrones[di] = D;
+                    }
+                }
+                // Let Reaper & FPV lock onto the hostile Shahed so EO/IR red/amber targeting pod glint glows crisply!
+                if (SpawnedDrones[0] && SpawnedDrones[1]) SpawnedDrones[0]->OrderAttack(SpawnedDrones[1]);
+                if (SpawnedDrones[2] && SpawnedDrones[1]) SpawnedDrones[2]->OrderAttack(SpawnedDrones[1]);
+
+                // Frame elevated clear-sky formation view overlooking all 3 drones + incoming diagonal missile lanes
+                CameraYaw = 0.f;
+                DesiredArmLength = 2250.f;
+                const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
+                const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
+                ManualPitchOffset = -18.f - BasePitch;
+                if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
+                {
+                    Cam->Arm->TargetArmLength = DesiredArmLength;
+                }
+                JumpCameraToWorld(SkyOrigin + FVector(480.f, 0.f, GroundZ + 320.f));
+
+                AuditTimer = 0.f;
+                AuditSkySubStage = 1;
+                return;
+            }
+
+            if (AuditSkySubStage == 1)
+            {
+                if (AuditTimer < 0.70f) return;
+
+                // Launch all 3 visible missiles (ATGM, Cruise, Ballistic) streaking diagonally across camera view with mach-diamond plumes & contrails!
+                GM->SpawnBallisticProjectile(
+                    SkyOrigin + FVector(-260.f, -1120.f, GroundZ + 260.f),
+                    SkyOrigin + FVector(1220.f,  1120.f, GroundZ + 440.f),
+                    TEXT("atgm"), true, nullptr, nullptr, false);
+                GM->SpawnOffMapBallisticStrike(
+                    SkyOrigin + FVector(-980.f, -1320.f, GroundZ + 620.f),
+                    SkyOrigin + FVector(1680.f,  1320.f, GroundZ + 220.f),
+                    TEXT("cruise"), 1.75f, 760.f, true, false, nullptr, nullptr);
+                GM->SpawnOffMapBallisticStrike(
+                    SkyOrigin + FVector(-1220.f,  1220.f, GroundZ + 1080.f),
+                    SkyOrigin + FVector( 1560.f, -1220.f, GroundZ + 160.f),
+                    TEXT("ballistic"), 1.85f, 1240.f, true, false, nullptr, nullptr);
+
+                AuditTimer = 0.f;
+                AuditSkySubStage = 2;
+                return;
+            }
+
+            if (AuditSkySubStage == 2)
+            {
+                if (AuditTimer < 0.62f) return;
+                ConsoleCommand(TEXT("Shot ShowUI filename=audit_sky_drones_missiles"), false);
+                UE_LOG(LogTemp, Display, TEXT("[WW3AuditAllFactions] Captured Sky & Ordnance Showcase: audit_sky_drones_missiles.png"));
+                AuditTimer = 0.f;
+                AuditSkySubStage = 3;
+                return;
+            }
+
+            if (AuditSkySubStage == 3 && AuditTimer >= 0.55f)
+            {
+                bAuditSkyShowcaseDone = true;
+                AuditSkySubStage = 0;
+                AuditTimer = 0.f;
+                FinalizeAuditAndMaybeExit(true);
+            }
+            return;
+        }
+
         FinalizeAuditAndMaybeExit(true);
         return;
     }
@@ -3467,37 +3597,47 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
             }
         }
 
-        // Sweeping elevated tactical panorama (Dist ~ 2900, Pitch ~ -38 deg) overlooking
-        // an OSM neighborhood cluster & landmark + the real AWS DEM terrain slope/water!
+        // Cycle 2: If map has a bespoke Hero Landmark, center sweeping elevated panorama (Dist=3200, Pitch=-35 deg, Yaw=-30 deg) directly on it!
         const FWW3TheaterTerrainProfile& Prof = GM->GetActiveTheaterProfile();
         const FWW3OsmMapData& Osm = GM->GetActiveOsmMapData();
         FVector FocusPt = Prof.bHasSeaChannel ? FVector(-1400.f, 1600.f, 0.f) : FVector(-2200.f, 2200.f, 0.f);
-        const FWW3OsmDistrict* LandmarkDist = nullptr;
-        const FWW3OsmDistrict* ClusterDist  = nullptr;
-        for (const FWW3OsmDistrict& D : Osm.Districts)
+        if (Osm.bHasHeroLandmark)
         {
-            if (D.bIsLandmark && !LandmarkDist)
+            FocusPt = Osm.HeroLandmarkWorldPos;
+            CameraYaw = -30.f;
+            DesiredArmLength = 3200.f;
+            const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
+            const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
+            ManualPitchOffset = -35.f - BasePitch;
+        }
+        else
+        {
+            const FWW3OsmDistrict* LandmarkDist = nullptr;
+            const FWW3OsmDistrict* ClusterDist  = nullptr;
+            for (const FWW3OsmDistrict& D : Osm.Districts)
             {
-                LandmarkDist = &D;
+                if (D.bIsLandmark && !LandmarkDist)
+                {
+                    LandmarkDist = &D;
+                }
+                else if (!D.bIsLandmark && !ClusterDist)
+                {
+                    ClusterDist = &D;
+                }
             }
-            else if (!D.bIsLandmark && !ClusterDist)
+            if (LandmarkDist)
             {
-                ClusterDist = &D;
+                // Center directly on the iconic OSM landmark + surrounding neighborhood buildings!
+                FocusPt = FVector(LandmarkDist->Center.X, LandmarkDist->Center.Y, 0.f);
             }
+            else if (ClusterDist)
+            {
+                FocusPt = FVector(ClusterDist->Center.X, ClusterDist->Center.Y, 0.f);
+            }
+            CameraYaw = -26.f;
+            DesiredArmLength = 3400.f;
+            ManualPitchOffset = -1.5f;
         }
-        if (LandmarkDist)
-        {
-            // Center directly on the iconic OSM landmark + surrounding neighborhood buildings!
-            FocusPt = FVector(LandmarkDist->Center.X, LandmarkDist->Center.Y, 0.f);
-        }
-        else if (ClusterDist)
-        {
-            FocusPt = FVector(ClusterDist->Center.X, ClusterDist->Center.Y, 0.f);
-        }
-
-        CameraYaw = -26.f;
-        DesiredArmLength = 3400.f;
-        ManualPitchOffset = -1.5f;
         if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
         {
             Cam->Arm->TargetArmLength = DesiredArmLength;
@@ -3544,6 +3684,10 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         MapObj->SetNumberField(TEXT("osm_district_entries"), Osm.Districts.Num());
         MapObj->SetNumberField(TEXT("spawned_district_buildings"), Osm.SpawnedDistrictBuildings);
         MapObj->SetNumberField(TEXT("spawned_landmarks"), Osm.SpawnedLandmarks);
+        MapObj->SetBoolField(TEXT("has_hero_landmark"), Osm.bHasHeroLandmark);
+        MapObj->SetStringField(TEXT("hero_landmark"), Osm.HeroLandmark);
+        MapObj->SetNumberField(TEXT("spawned_road_segments"), Osm.SpawnedRoadSegments);
+        MapObj->SetNumberField(TEXT("spawned_street_props"), Osm.SpawnedStreetProps);
         MapObj->SetNumberField(TEXT("avg_fps"), AvgFPS);
         MapObj->SetStringField(TEXT("screenshot"), FString::Printf(TEXT("audit_map_%s.png"), *TargetId));
 
@@ -3552,9 +3696,10 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         AuditMapJsonEntries.Add(EntryJson);
 
         ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=audit_map_%s"), *TargetId), false);
-        UE_LOG(LogTemp, Display, TEXT("[WW3AuditWorldMaps] [%d/%d] %s -> Arch=%s Biome=%s OSM=%d Blds=%d Landmarks=%d FPS=%.1f"),
+        UE_LOG(LogTemp, Display, TEXT("[WW3AuditWorldMaps] [%d/%d] %s -> Arch=%s Biome=%s OSM=%d Hero=%s Roads=%d Props=%d Blds=%d Landmarks=%d FPS=%.1f"),
             AuditIndex + 1, NumAuditMaps, *TargetId, *Prof.DemArchetype.ToString(), *Prof.BiomeKey.ToString(),
-            Osm.bLoadedFromJson ? 1 : 0, Osm.SpawnedDistrictBuildings, Osm.SpawnedLandmarks, AvgFPS);
+            Osm.bLoadedFromJson ? 1 : 0, Osm.bHasHeroLandmark ? *Osm.HeroLandmark : TEXT("none"),
+            Osm.SpawnedRoadSegments, Osm.SpawnedStreetProps, Osm.SpawnedDistrictBuildings, Osm.SpawnedLandmarks, AvgFPS);
 
         AuditTimer = 0.f;
         AuditSubStage = 2;

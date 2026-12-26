@@ -210,6 +210,8 @@ private:
     bool bAuditWorldMaps = false;
     bool bAuditExitOnDone = false;
     bool bAuditResApplied = false;
+    bool bAuditSkyShowcaseDone = false;
+    int32 AuditSkySubStage = 0;
     int32 AuditIndex = 0;
     int32 AuditSubStage = 0; // 0=Setup, 1=RunCombat/Wait, 2=WaitShotFlush
     float AuditTimer = 0.f;

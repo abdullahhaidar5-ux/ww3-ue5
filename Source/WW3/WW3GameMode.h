@@ -14,6 +14,7 @@ class AWW3CapturableActor;
 class AWW3TownSectorActor;
 class AWW3CoverPropActor;
 class AWW3ProjectileActor;
+enum class EWW3OrdnanceKind : uint8;
 class UStaticMesh;
 class USkeletalMesh;
 class UMaterialInterface;
@@ -65,6 +66,19 @@ struct FWW3OsmDistrict
     TArray<FWW3OsmBuildingPlacement> ExplicitBuildings;
 };
 
+struct FWW3OsmRoadPolyline
+{
+    TArray<FVector2D> Points;
+    float WidthUU = 360.f;
+};
+
+struct FWW3OsmStreetProp
+{
+    FString Prop; // streetlamp, parked_sedan, jersey_barrier, power_pylon
+    FVector2D Pos = FVector2D::ZeroVector;
+    float YawDeg = 0.f;
+};
+
 struct FWW3OsmMapData
 {
     bool bLoadedFromJson = false;
@@ -73,8 +87,18 @@ struct FWW3OsmMapData
     FString Archetype;
     TArray<FString> TownNames;
     TArray<FWW3OsmDistrict> Districts;
+    // Cycle 2: Bespoke Hero Landmarks, Curved OSM Street Polylines & Street Furniture
+    FString HeroLandmark;
+    FVector2D HeroLandmarkPos2D = FVector2D::ZeroVector;
+    float HeroLandmarkYawDeg = 0.f;
+    bool bHasHeroLandmark = false;
+    FVector HeroLandmarkWorldPos = FVector::ZeroVector;
+    TArray<FWW3OsmRoadPolyline> RoadPolylines;
+    TArray<FWW3OsmStreetProp> StreetProps;
     int32 SpawnedDistrictBuildings = 0;
     int32 SpawnedLandmarks = 0;
+    int32 SpawnedRoadSegments = 0;
+    int32 SpawnedStreetProps = 0;
 
     void Reset()
     {
@@ -84,8 +108,17 @@ struct FWW3OsmMapData
         Archetype.Reset();
         TownNames.Reset();
         Districts.Reset();
+        HeroLandmark.Reset();
+        HeroLandmarkPos2D = FVector2D::ZeroVector;
+        HeroLandmarkYawDeg = 0.f;
+        bHasHeroLandmark = false;
+        HeroLandmarkWorldPos = FVector::ZeroVector;
+        RoadPolylines.Reset();
+        StreetProps.Reset();
         SpawnedDistrictBuildings = 0;
         SpawnedLandmarks = 0;
+        SpawnedRoadSegments = 0;
+        SpawnedStreetProps = 0;
     }
 };
 
@@ -382,6 +415,10 @@ public:
     AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr);
     void ApplyDeferredBallisticExplosion(int32 AttackerTeam, AWW3Entity* InstigatorEnt, const FVector& ImpactPos, const FVector& ImpactDir, float RadiusUU, float UnitDamage, float BuildingDamage, FName WeaponType, uint8 MassWeaponClass, float CraterRadiusUU, float FXScaleUU, float ShakeIntensity);
     void SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding);
+    void SpawnPoppedTurretDebris(UStaticMesh* TurretStaticMesh, const FVector& WorldLoc, const FRotator& WorldRot, const FVector& WorldScale);
+    void SpawnTankCookOffFX(const FVector& Loc, float VisualRadiusUU);
+    void SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kind);
+    FLinearColor GetBiomeDustTint() const;
     void ApplyExplosionShockwaveToNearby(const FVector& Center, float RadiusUU, float YieldKg);
     AWW3Entity* FindHQ(int32 TeamId) const;
     AWW3Entity* FindLeader(int32 TeamId) const;

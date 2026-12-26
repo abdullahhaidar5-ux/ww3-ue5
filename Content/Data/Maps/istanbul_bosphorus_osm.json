@@ -1,0 +1,1379 @@
+{
+  "map_id": "istanbul_bosphorus",
+  "display_name": "Istanbul: Bosphorus Strait",
+  "lat": 41.0453,
+  "lon": 29.0342,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_strait",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_istanbul_bosphorus",
+  "town_names": [
+    "Ortakoy",
+    "Beylerbeyi",
+    "Besiktas",
+    "Uskudar",
+    "Kuzguncuk",
+    "Arnavutkoy"
+  ],
+  "districts": [
+    {
+      "name": "Ortakoy",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6624.3,
+          "y": 2370.3,
+          "yaw": 90.0,
+          "scale_cm": 969.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5160.3,
+          "y": 2403.7,
+          "yaw": 180.0,
+          "scale_cm": 914.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3865.5,
+          "y": 2405.8,
+          "yaw": 90.0,
+          "scale_cm": 868.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6637.5,
+          "y": 3796.3,
+          "yaw": 0.0,
+          "scale_cm": 974.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5206.7,
+          "y": 3815.6,
+          "yaw": 180.0,
+          "scale_cm": 904.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3856.5,
+          "y": 3736.2,
+          "yaw": 270.0,
+          "scale_cm": 912.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5673.3,
+          "y": 1744.7,
+          "yaw": 90.0,
+          "scale_cm": 905.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4674.6,
+          "y": 1748.5,
+          "yaw": 90.0,
+          "scale_cm": 880.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4706.5,
+          "y": 4403.3,
+          "yaw": 270.0,
+          "scale_cm": 832.3
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Beylerbeyi",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3835.5,
+          "y": 2351.4,
+          "yaw": 90.0,
+          "scale_cm": 927.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5181.3,
+          "y": 2438.1,
+          "yaw": 180.0,
+          "scale_cm": 934.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6598.8,
+          "y": 2455.0,
+          "yaw": 180.0,
+          "scale_cm": 912.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3787.5,
+          "y": 3780.3,
+          "yaw": 90.0,
+          "scale_cm": 875.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5203.2,
+          "y": 3765.9,
+          "yaw": 180.0,
+          "scale_cm": 893.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6640.3,
+          "y": 3748.7,
+          "yaw": 0.0,
+          "scale_cm": 927.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4712.4,
+          "y": 1739.9,
+          "yaw": 90.0,
+          "scale_cm": 843.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5740.8,
+          "y": 1784.3,
+          "yaw": 90.0,
+          "scale_cm": 886.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Besiktas",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6554.0,
+          "y": -3710.4,
+          "yaw": 0.0,
+          "scale_cm": 1031.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5226.9,
+          "y": -3831.9,
+          "yaw": 90.0,
+          "scale_cm": 947.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3764.5,
+          "y": -3715.7,
+          "yaw": 180.0,
+          "scale_cm": 997.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6573.2,
+          "y": -2364.6,
+          "yaw": 180.0,
+          "scale_cm": 901.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5246.2,
+          "y": -2353.6,
+          "yaw": 270.0,
+          "scale_cm": 953.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3800.0,
+          "y": -2385.1,
+          "yaw": 0.0,
+          "scale_cm": 930.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4676.1,
+          "y": -1799.7,
+          "yaw": 270.0,
+          "scale_cm": 972.4
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Uskudar",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3838.9,
+          "y": -3727.1,
+          "yaw": 180.0,
+          "scale_cm": 1222.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5149.9,
+          "y": -3737.2,
+          "yaw": 270.0,
+          "scale_cm": 1003.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6519.9,
+          "y": -3730.3,
+          "yaw": 270.0,
+          "scale_cm": 1130.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3852.8,
+          "y": -2394.5,
+          "yaw": 0.0,
+          "scale_cm": 994.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5230.5,
+          "y": -2389.9,
+          "yaw": 90.0,
+          "scale_cm": 1273.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6544.9,
+          "y": -2438.5,
+          "yaw": 180.0,
+          "scale_cm": 989.0
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Kuzguncuk",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15990.9,
+          "y": 3948.9,
+          "yaw": 90.0,
+          "scale_cm": 971.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14554.2,
+          "y": 3895.1,
+          "yaw": 0.0,
+          "scale_cm": 891.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13251.2,
+          "y": 3903.2,
+          "yaw": 270.0,
+          "scale_cm": 847.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15995.8,
+          "y": 5301.7,
+          "yaw": 270.0,
+          "scale_cm": 957.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14640.4,
+          "y": 5237.4,
+          "yaw": 180.0,
+          "scale_cm": 901.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13277.2,
+          "y": 5274.5,
+          "yaw": 180.0,
+          "scale_cm": 893.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15090.2,
+          "y": 5937.8,
+          "yaw": 270.0,
+          "scale_cm": 906.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14081.4,
+          "y": 5955.6,
+          "yaw": 270.0,
+          "scale_cm": 840.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15105.9,
+          "y": 3216.0,
+          "yaw": 90.0,
+          "scale_cm": 922.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Arnavutkoy",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13180.2,
+          "y": -5292.8,
+          "yaw": 0.0,
+          "scale_cm": 1008.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14586.8,
+          "y": -5320.2,
+          "yaw": 270.0,
+          "scale_cm": 929.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16001.2,
+          "y": -5312.2,
+          "yaw": 0.0,
+          "scale_cm": 1023.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13266.9,
+          "y": -3971.6,
+          "yaw": 0.0,
+          "scale_cm": 947.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14532.4,
+          "y": -3869.3,
+          "yaw": 0.0,
+          "scale_cm": 934.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16004.2,
+          "y": -3903.2,
+          "yaw": 90.0,
+          "scale_cm": 969.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15067.7,
+          "y": -5980.8,
+          "yaw": 90.0,
+          "scale_cm": 912.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15075.5,
+          "y": -3272.9,
+          "yaw": 270.0,
+          "scale_cm": 892.1
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Ortakoy Quay",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Beylerbeyi Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Bosphorus Bridge Expressway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Ciragan Coastal Ave",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Beylerbeyi Shore Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Barbaros Boulevard",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Nakkastepe Ridge",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "bosphorus_bridge",
+  "hero_landmark_pos": [
+    -4692.9,
+    8379.2,
+    307.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Bosphorus Bridge Expressway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1079.9
+        ],
+        [
+          -15675.0,
+          1883.7
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2416.9
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2416.9
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1883.7
+        ],
+        [
+          16200.0,
+          -1079.9
+        ]
+      ]
+    },
+    {
+      "name": "Ciragan Coastal Ave Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5791.1,
+          4140.1
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5111.6,
+          6945.8
+        ],
+        [
+          -4942.9,
+          7859.2
+        ],
+        [
+          -3974.1,
+          7520.8
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1378.6,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5810.0
+        ],
+        [
+          5200.0,
+          4539.9
+        ],
+        [
+          6656.2,
+          3672.5
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Beylerbeyi Shore Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3616.2
+        ],
+        [
+          -5200.0,
+          -4439.9
+        ],
+        [
+          -3956.2,
+          -5753.7
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Barbaros Boulevard Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Nakkastepe Ridge Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15648.6,
+      "y": 2412.0,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13070.9,
+      "y": 2036.7,
+      "yaw": 354.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8193.4,
+      "y": 901.3,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6042.9,
+      "y": 7929.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3397.1,
+      "y": -6278.1,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9530.8,
+      "y": -2518.8,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5517.7,
+      "y": 1016.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3209.1,
+      "y": -356.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4587.1,
+      "y": 94.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6825.7,
+      "y": -1380.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14441.8,
+      "y": -2159.2,
+      "yaw": 174.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4805.8,
+      "y": 6033.2,
+      "yaw": 86.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2866.4,
+      "y": 6272.4,
+      "yaw": 319.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5213.2,
+      "y": 5048.1,
+      "yaw": 134.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6941.0,
+      "y": 3121.8,
+      "yaw": 333.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4848.3,
+      "y": -5342.3,
+      "yaw": 313.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4376.7,
+      "y": -8414.0,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5646.7,
+      "y": -6098.8,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6809.0,
+      "y": 1343.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6259.3,
+      "y": -1179.9,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15279.4,
+      "y": -2622.0,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5439.3,
+      "y": 7015.9,
+      "yaw": 79.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6285.5,
+      "y": 4745.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6318.3,
+      "y": 4898.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6230.8,
+      "y": -1296.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -7140.8,
+      "y": -4526.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3813.5,
+      "y": 616.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4504.4,
+      "y": -756.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15773.8,
+      "y": -2322.5,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -4241.4,
+      "y": -5976.1,
+      "yaw": 133.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -12138.5,
+      "y": 4401.0,
+      "yaw": 353.4,
+      "scale": 1.0
+    }
+  ]
+}

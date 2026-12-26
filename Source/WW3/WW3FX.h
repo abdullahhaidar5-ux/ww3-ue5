@@ -16,7 +16,8 @@ enum class EWW3FXStyle : uint8
 {
     StandardBlast = 0,
     AmmoRackCookOff = 1,
-    MachShockwave = 2
+    MachShockwave = 2,
+    ContrailPuff = 3
 };
 
 /** CoH3 Multi-Stage Combat VFX:

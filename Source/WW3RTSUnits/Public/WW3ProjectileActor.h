@@ -26,6 +26,7 @@ enum class EWW3OrdnanceKind : uint8
 DECLARE_DELEGATE_ThreeParams(FWW3OnProjectileImpact, const FVector& /*ImpactPos*/, const FVector& /*ImpactDirNorm*/, bool /*bHitTerrain*/);
 DECLARE_DELEGATE_ThreeParams(FWW3OnProjectileContrailPuff, const FVector& /*PuffPos*/, float /*SizeUU*/, float /*LifeSec*/);
 DECLARE_DELEGATE_TwoParams(FWW3OnProjectileShockwave, const FVector& /*ImpactPos*/, EWW3OrdnanceKind /*Kind*/);
+DECLARE_DELEGATE_TwoParams(FWW3OnProjectileGroundCrater, const FVector& /*ImpactPos*/, float /*CraterRadiusUU*/);
 
 /** Hyper-Realistic CoD MW + CoH3 + Zero Hour Newtonian Ballistic & Guided Ordnance Actor:
  *  - Integrates true velocity under gravity (-980 cm/s^2), quadratic aerodynamic drag & weather wind
@@ -96,6 +97,9 @@ public:
     /** Binds supersonic Mach condensation shockwave callback on CruiseMissile & BallisticStrike detonation. */
     void SetShockwaveCallback(FWW3OnProjectileShockwave InCallback) { OnShockwave = InCallback; }
 
+    /** Binds persistent ground impact crater callback on Tank / Artillery / Cruise / Ballistic detonation. */
+    void SetCraterCallback(FWW3OnProjectileGroundCrater InCallback) { OnGroundCrater = InCallback; }
+
     /** Assigns an optional moving target actor for proportional-navigation terminal homing. */
     void SetHomingTarget(AActor* TargetActor);
 
@@ -137,6 +141,7 @@ private:
     FWW3OnProjectileImpact OnImpact;
     FWW3OnProjectileContrailPuff OnContrailPuff;
     FWW3OnProjectileShockwave OnShockwave;
+    FWW3OnProjectileGroundCrater OnGroundCrater;
 
     void SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMaterialInterface* TracerMat, const FLinearColor& Color, float ScaleUU);
     void UpdateExhaustVisuals(const FVector& Pos, const FVector& DirNorm);

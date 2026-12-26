@@ -876,28 +876,39 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
 
     // Single authoritative Wave 4 lighting & bounded Histogram exposure preset
     const FWW3LightingPreset Preset = FWW3LightingPreset::ForTimeAndWeather(ActiveConditionKey, CurrentWeatherKey);
+    const bool bClearWeather = (CurrentWeatherKey.IsNone() || CurrentWeatherKey == TEXT("clear"));
+    const bool bUseTheaterAtmo = ActiveTheaterAtmo.bValid && !bIsNight && !bIsDusk && bClearWeather;
 
-    float DesiredPitch = Preset.SunPitchDeg;
-    float DesiredYaw = Preset.SunYawDeg;
-    float DesiredLux = Preset.SunIntensityLux;
-    float DesiredTempK = Preset.SunTempK;
-    float DesiredFog = Preset.FogDensity;
-    FLinearColor DesiredFogTint = Preset.FogInscattering;
+    float DesiredPitch = bUseTheaterAtmo ? ActiveTheaterAtmo.SunPitchDeg : Preset.SunPitchDeg;
+    float DesiredYaw = bUseTheaterAtmo ? ActiveTheaterAtmo.SunYawDeg : Preset.SunYawDeg;
+    float DesiredLux = bUseTheaterAtmo ? ActiveTheaterAtmo.SunIntensityLux : Preset.SunIntensityLux;
+    float DesiredTempK = bUseTheaterAtmo ? 6500.f : Preset.SunTempK;
+    FLinearColor DesiredSunColor = bUseTheaterAtmo ? ActiveTheaterAtmo.SunColor : FLinearColor::White;
+    float DesiredFog = bUseTheaterAtmo ? ActiveTheaterAtmo.FogDensity : Preset.FogDensity;
+    float DesiredFogStart = bUseTheaterAtmo ? ActiveTheaterAtmo.FogStartDistance : 3600.f;
+    FLinearColor DesiredFogTint = bUseTheaterAtmo ? ActiveTheaterAtmo.FogInscattering : Preset.FogInscattering;
+    FLinearColor DesiredSkyTint = bUseTheaterAtmo ? ActiveTheaterAtmo.SkyLightTint : FLinearColor::White;
+    float DesiredSkyIntensity = bUseTheaterAtmo ? ActiveTheaterAtmo.SkyLightIntensity : Preset.SkyLightIntensity;
 
     if (bLiveDayCycleEnabled && !bIsNight && !bIsDusk)
     {
         const float DayFrac = FMath::Clamp((TimeOfDayHours - 6.f) / 12.f, 0.f, 1.f);
         DesiredPitch = -FMath::Lerp(16.f, 40.f, FMath::Sin(DayFrac * PI));
         DesiredYaw = FMath::Lerp(-64.f, 38.f, DayFrac);
-        DesiredLux = FMath::Lerp(Preset.SunIntensityLux * 0.68f, Preset.SunIntensityLux, FMath::Sin(DayFrac * PI));
-        DesiredTempK = FMath::Lerp(4300.f, Preset.SunTempK, FMath::Sin(DayFrac * PI));
+        const float PeakLux = bUseTheaterAtmo ? ActiveTheaterAtmo.SunIntensityLux : Preset.SunIntensityLux;
+        DesiredLux = FMath::Lerp(PeakLux * 0.68f, PeakLux, FMath::Sin(DayFrac * PI));
+        if (!bUseTheaterAtmo)
+        {
+            DesiredTempK = FMath::Lerp(4300.f, Preset.SunTempK, FMath::Sin(DayFrac * PI));
+        }
     }
     else if (CurrentWeatherKey == TEXT("snow") && !bIsNight)
     {
         DesiredLux *= 0.82f;
         DesiredTempK = 7000.f;
-        DesiredFog = FMath::Max(DesiredFog, 0.0072f);
-        DesiredFogTint = FLinearColor(0.68f, 0.74f, 0.82f, 1.f);
+        DesiredSunColor = FLinearColor(1.0f, 0.97f, 0.94f, 1.f);
+        DesiredFog = FMath::Max(DesiredFog, 0.0062f);
+        DesiredFogTint = FLinearColor(0.62f, 0.72f, 0.85f, 1.f);
     }
 
     BaseSunIntensity = DesiredLux;
@@ -917,6 +928,7 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
         }
         if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
         {
+            DLC->SetLightColor(DesiredSunColor);
             DLC->bUseTemperature = true;
             DLC->SetTemperature(DesiredTempK);
             DLC->SetIntensity(DesiredLux);
@@ -928,14 +940,15 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
         {
             FC->SetFogDensity(DesiredFog);
             FC->SetFogInscatteringColor(DesiredFogTint);
-            FC->SetStartDistance(3600.f);
+            FC->SetStartDistance(DesiredFogStart);
         }
     }
     if (SkyLightActor)
     {
         if (USkyLightComponent* SLC = SkyLightActor->GetLightComponent())
         {
-            SLC->SetIntensity(Preset.SkyLightIntensity);
+            SLC->SetLightColor(DesiredSkyTint);
+            SLC->SetIntensity(DesiredSkyIntensity);
             SLC->SetRealTimeCapture(Preset.bSkyLightRealTimeCapture);
         }
     }
@@ -970,6 +983,12 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
         PP.AutoExposureBias = Preset.ExposureBias;
         PP.bOverride_BloomIntensity = true;
         PP.BloomIntensity = Preset.BloomIntensity;
+        PP.bOverride_ColorSaturation = true;
+        PP.ColorSaturation = bUseTheaterAtmo ? ActiveTheaterAtmo.ColorSaturation : FVector4(1.08, 1.08, 1.08, 1.0);
+        PP.bOverride_ColorContrast = true;
+        PP.ColorContrast = bUseTheaterAtmo ? ActiveTheaterAtmo.ColorContrast : FVector4(1.06, 1.06, 1.06, 1.0);
+        PP.bOverride_ColorGain = true;
+        PP.ColorGain = bUseTheaterAtmo ? ActiveTheaterAtmo.ColorGain : FVector4(1.0, 1.0, 1.0, 1.0);
     }
 }
 
@@ -1076,6 +1095,12 @@ void AWW3GameMode::ClearMatchActors()
     BattlefieldProps.Reset();
     if (IsValid(CoH3DressingHost)) { CoH3DressingHost->Destroy(); }
     CoH3DressingHost = nullptr;
+    if (IsValid(ImpactCraterHost)) { ImpactCraterHost->Destroy(); }
+    ImpactCraterHost = nullptr;
+    ImpactCraterHISM = nullptr;
+    ImpactCraterDecals.Reset();
+    ImpactCraterWriteIdx = 0;
+    ImpactCraterCount = 0;
     for (AActor* S : ScorchActors) { if (IsValid(S)) S->Destroy(); }
     ScorchActors.Reset();
     for (const TWeakObjectPtr<AActor>& TM : TrackMarkActors)
@@ -1795,9 +1820,12 @@ void AWW3GameMode::ApplyMapThemeTint()
         || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
         || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green");
 
+    FTheaterAtmoGrade Atmo;
+    Atmo.bValid = true;
+
     if (bSnowTheater)
     {
-        // Snow / Alpine / Korean DMZ / Kashmir / Arctic: crisp white-slate snowpack
+        // Snow / Alpine / Korean DMZ / Kashmir / Arctic: crisp white-slate snowpack + high-altitude steel-blue sky bounce
         BiomeTint = FLinearColor(0.90f, 0.94f, 1.00f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.82f, 0.86f, 0.94f, 1.f);
@@ -1807,10 +1835,23 @@ void AWW3GameMode::ApplyMapThemeTint()
         SunTempK = 6800.f;
         WaterShallow = FLinearColor(0.038f, 0.095f, 0.148f, 1.f);
         WaterDeep = FLinearColor(0.011f, 0.028f, 0.058f, 1.f);
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.97f, 0.94f, 1.f);
+        Atmo.SunIntensityLux = 8.6f;
+        Atmo.SunPitchDeg = -26.f;
+        Atmo.SunYawDeg = -42.f;
+        Atmo.SkyLightTint = FLinearColor(0.76f, 0.86f, 1.00f, 1.f);
+        Atmo.SkyLightIntensity = 1.38f;
+        Atmo.FogInscattering = FLinearColor(0.62f, 0.72f, 0.85f, 1.f);
+        Atmo.FogDensity = 0.0046f;
+        Atmo.FogStartDistance = 4600.f;
+        Atmo.ColorSaturation = FVector4(0.98, 1.00, 1.04, 1.0);
+        Atmo.ColorContrast = FVector4(1.06, 1.06, 1.07, 1.0);
+        Atmo.ColorGain = FVector4(0.98, 1.00, 1.03, 1.0);
     }
     else if (bDesertLevantTheater)
     {
-        // Desert / Strait / Gaza / Suez / Levant: warm sandy ochre
+        // Desert / Strait / Gaza / Suez / Levant: warm sandy ochre + golden-hour Mediterranean/Desert sun (zero overexposure)
         BiomeTint = FLinearColor(1.12f, 0.96f, 0.76f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.96f, 0.84f, 0.66f, 1.f);
@@ -1818,10 +1859,23 @@ void AWW3GameMode::ApplyMapThemeTint()
         AridityAmount = 0.85f;
         UrbanAmount = (IdL == TEXT("gaza") || BiomeStr.Contains(TEXT("urban"))) ? 0.55f : 0.0f;
         SunTempK = 5150.f;
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.91f, 0.78f, 1.f);
+        Atmo.SunIntensityLux = 8.8f;
+        Atmo.SunPitchDeg = -27.f;
+        Atmo.SunYawDeg = -48.f;
+        Atmo.SkyLightTint = FLinearColor(0.96f, 0.92f, 0.86f, 1.f);
+        Atmo.SkyLightIntensity = 1.32f;
+        Atmo.FogInscattering = FLinearColor(0.84f, 0.72f, 0.56f, 1.f);
+        Atmo.FogDensity = 0.0052f;
+        Atmo.FogStartDistance = 4800.f;
+        Atmo.ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
+        Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
+        Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
     }
     else if (bUrbanMetroTheater)
     {
-        // Urban Metro / Dnipro / Downtown Metro: weathered concrete-asphalt
+        // Urban Metro / Dnipro / Downtown Metro: weathered concrete-asphalt + moody CoH3/MW crisp overcast-sun break
         BiomeTint = FLinearColor(0.80f, 0.80f, 0.82f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.68f, 0.69f, 0.71f, 1.f);
@@ -1831,10 +1885,23 @@ void AWW3GameMode::ApplyMapThemeTint()
         SunTempK = 5500.f;
         WaterShallow = FLinearColor(0.032f, 0.095f, 0.118f, 1.f);
         WaterDeep = FLinearColor(0.012f, 0.032f, 0.052f, 1.f);
+
+        Atmo.SunColor = FLinearColor(0.96f, 0.96f, 0.98f, 1.f);
+        Atmo.SunIntensityLux = 8.2f;
+        Atmo.SunPitchDeg = -28.f;
+        Atmo.SunYawDeg = -52.f;
+        Atmo.SkyLightTint = FLinearColor(0.84f, 0.89f, 0.96f, 1.f);
+        Atmo.SkyLightIntensity = 1.36f;
+        Atmo.FogInscattering = FLinearColor(0.58f, 0.65f, 0.74f, 1.f);
+        Atmo.FogDensity = 0.0048f;
+        Atmo.FogStartDistance = 4500.f;
+        Atmo.ColorSaturation = FVector4(0.96, 0.98, 1.02, 1.0);
+        Atmo.ColorContrast = FVector4(1.07, 1.07, 1.08, 1.0);
+        Atmo.ColorGain = FVector4(0.99, 1.00, 1.02, 1.0);
     }
     else if (bCoastalSubtropicalTheater)
     {
-        // Subtropical Coastal / Taiwan / Panama Canal / Gibraltar
+        // Subtropical Coastal / Taiwan / Panama Canal / Gibraltar: bright humid coastal sun + turquoise-blue horizon haze
         BiomeTint = FLinearColor(0.82f, 0.96f, 0.76f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.84f, 0.84f, 0.68f, 1.f);
@@ -1844,10 +1911,23 @@ void AWW3GameMode::ApplyMapThemeTint()
         SunTempK = 5400.f;
         WaterShallow = FLinearColor(0.048f, 0.205f, 0.215f, 1.f);
         WaterDeep = FLinearColor(0.012f, 0.054f, 0.092f, 1.f);
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.96f, 0.88f, 1.f);
+        Atmo.SunIntensityLux = 9.2f;
+        Atmo.SunPitchDeg = -31.f;
+        Atmo.SunYawDeg = -44.f;
+        Atmo.SkyLightTint = FLinearColor(0.86f, 0.95f, 1.00f, 1.f);
+        Atmo.SkyLightIntensity = 1.42f;
+        Atmo.FogInscattering = FLinearColor(0.52f, 0.70f, 0.82f, 1.f);
+        Atmo.FogDensity = 0.0045f;
+        Atmo.FogStartDistance = 4900.f;
+        Atmo.ColorSaturation = FVector4(1.08, 1.08, 1.06, 1.0);
+        Atmo.ColorContrast = FVector4(1.06, 1.06, 1.06, 1.0);
+        Atmo.ColorGain = FVector4(1.01, 1.01, 1.00, 1.0);
     }
     else if (bTemperateGreenTheater)
     {
-        // Lush European Meadow / Fulda Gap / Suwalki Gap (or golden russet in Autumn)
+        // Lush European Meadow / Fulda Gap / Suwalki Gap: moody CoH3/MW crisp European overcast-sun break + slate-blue depth
         BiomeTint = bForceAutumn ? FLinearColor(1.02f, 0.84f, 0.62f, 1.f) : FLinearColor(0.74f, 0.92f, 0.62f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.70f, 0.68f, 0.56f, 1.f);
@@ -1857,6 +1937,19 @@ void AWW3GameMode::ApplyMapThemeTint()
         SunTempK = 5650.f;
         WaterShallow = FLinearColor(0.038f, 0.125f, 0.155f, 1.f);
         WaterDeep = FLinearColor(0.012f, 0.040f, 0.068f, 1.f);
+
+        Atmo.SunColor = FLinearColor(0.96f, 0.96f, 0.98f, 1.f);
+        Atmo.SunIntensityLux = 8.2f;
+        Atmo.SunPitchDeg = -28.f;
+        Atmo.SunYawDeg = -52.f;
+        Atmo.SkyLightTint = FLinearColor(0.84f, 0.89f, 0.96f, 1.f);
+        Atmo.SkyLightIntensity = 1.36f;
+        Atmo.FogInscattering = FLinearColor(0.58f, 0.65f, 0.74f, 1.f);
+        Atmo.FogDensity = 0.0048f;
+        Atmo.FogStartDistance = 4500.f;
+        Atmo.ColorSaturation = FVector4(0.96, 0.98, 1.02, 1.0);
+        Atmo.ColorContrast = FVector4(1.07, 1.07, 1.08, 1.0);
+        Atmo.ColorGain = FVector4(0.99, 1.00, 1.02, 1.0);
     }
     else if (BiomeStr.Contains(TEXT("arid_mountain")) || ThemeL == TEXT("mountain"))
     {
@@ -1868,6 +1961,19 @@ void AWW3GameMode::ApplyMapThemeTint()
         AridityAmount = 0.75f;
         UrbanAmount = 0.0f;
         SunTempK = 5450.f;
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.91f, 0.78f, 1.f);
+        Atmo.SunIntensityLux = 8.8f;
+        Atmo.SunPitchDeg = -27.f;
+        Atmo.SunYawDeg = -48.f;
+        Atmo.SkyLightTint = FLinearColor(0.94f, 0.91f, 0.86f, 1.f);
+        Atmo.SkyLightIntensity = 1.32f;
+        Atmo.FogInscattering = FLinearColor(0.84f, 0.72f, 0.56f, 1.f);
+        Atmo.FogDensity = 0.0050f;
+        Atmo.FogStartDistance = 4800.f;
+        Atmo.ColorSaturation = FVector4(1.05, 1.03, 1.00, 1.0);
+        Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
+        Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
     }
     else
     {
@@ -1875,7 +1981,21 @@ void AWW3GameMode::ApplyMapThemeTint()
         BiomeTint = FLinearColor(1.12f, 0.96f, 0.76f, 1.f);
         PrimaryTint = BiomeTint;
         AridityAmount = 0.85f;
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.91f, 0.78f, 1.f);
+        Atmo.SunIntensityLux = 8.8f;
+        Atmo.SunPitchDeg = -27.f;
+        Atmo.SunYawDeg = -48.f;
+        Atmo.SkyLightTint = FLinearColor(0.96f, 0.92f, 0.86f, 1.f);
+        Atmo.SkyLightIntensity = 1.32f;
+        Atmo.FogInscattering = FLinearColor(0.84f, 0.72f, 0.56f, 1.f);
+        Atmo.FogDensity = 0.0052f;
+        Atmo.FogStartDistance = 4800.f;
+        Atmo.ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
+        Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
+        Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
     }
+    ActiveTheaterAtmo = Atmo;
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
     {
@@ -2414,7 +2534,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         if (!bHit) return false;
         OutZ = static_cast<float>(Hit.ImpactPoint.Z);
         OutNormal = Hit.ImpactNormal;
-        const float MinAllowedZ = bAllowShoreline ? -45.f : -12.f;
+        const float MinAllowedZ = bAllowShoreline ? -48.f : -12.f;
         if (OutZ < MinAllowedZ) return false;
         return true;
     };
@@ -2826,13 +2946,13 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                 const float DzDy = (PathSys->SampleTerrainHeightZ(FVector(X, Y + Step, 0.f), false) - PathSys->SampleTerrainHeightZ(FVector(X, Y - Step, 0.f), false)) / (2.f * Step);
                 OutZ = ZC;
                 OutN = FVector(-DzDx, -DzDy, 1.f).GetSafeNormal();
-                const float MinZ = bAllowShore ? -45.f : -18.f;
+                const float MinZ = bAllowShore ? -48.f : -18.f;
                 return OutZ >= MinZ;
             }
             return TraceGround(X, Y, OutZ, OutN, bAllowShore);
         };
 
-        // 1. Bespoke Cycle-2 Hero Landmark (/Game/Assets/HeroLandmarks/SM_WW3_Hero_*)
+        // 1. Bespoke Cycle 2 & Cycle 3 Hero Landmarks (/Game/Assets/HeroLandmarks/SM_WW3_Hero_*)
         if (ActiveOsmMapData.bHasHeroLandmark && !ActiveOsmMapData.HeroLandmark.IsEmpty())
         {
             const FString HeroKeyL = ActiveOsmMapData.HeroLandmark.ToLower();
@@ -2845,6 +2965,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             else if (HeroKeyL == TEXT("manhattan_skyscraper"))  HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_ManhattanSkyscraper");
             else if (HeroKeyL == TEXT("fulda_cathedral"))       HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_FuldaCathedral");
             else if (HeroKeyL == TEXT("minaret_dome"))          HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_MinaretDome");
+            else if (HeroKeyL == TEXT("kremlin_tower"))         HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_KremlinTower");
+            else if (HeroKeyL == TEXT("golden_gate_pylon"))     HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_GoldenGatePylon");
+            else if (HeroKeyL == TEXT("suez_control_tower"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_SuezControlTower");
+            else if (HeroKeyL == TEXT("seoul_namsan_tower"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_SeoulNamsanTower");
+            else if (HeroKeyL == TEXT("alpine_bunker_fort"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_AlpineBunkerFort");
+            else if (HeroKeyL == TEXT("oil_refinery_rig"))      HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_OilRefineryRig");
 
             UStaticMesh* HeroMesh = HeroAssetPath ? ResolveMesh(HeroAssetPath, NAME_None) : nullptr;
             const float HX = ActiveOsmMapData.HeroLandmarkPos2D.X;
@@ -2971,22 +3097,29 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             }
         }
 
-        // 3. Instanced HISM Street Furniture (streetlamp, parked_sedan, jersey_barrier, power_pylon)
+        // 3. Instanced HISM Street Furniture (Cycle 2 + Cycle 3 Google Street View props)
         if (ActiveOsmMapData.StreetProps.Num() > 0)
         {
-            FHismPool* PropLampPool   = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_Streetlamp"),     true, 16000, 22000, true);
-            FHismPool* PropSedanPool  = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ParkedSedan"),    true, 16000, 22000, false);
-            FHismPool* PropJerseyPool = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ConcreteJersey"), true, 15000, 21000, false);
-            FHismPool* PropPylonPool  = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_PowerPylon"),     true, 22000, 30000, true);
+            FHismPool* PropLampPool     = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_Streetlamp"),       true, 16000, 22000, true);
+            FHismPool* PropSedanPool    = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ParkedSedan"),      true, 16000, 22000, false);
+            FHismPool* PropJerseyPool   = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ConcreteJersey"),   true, 15000, 21000, false);
+            FHismPool* PropPylonPool    = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_PowerPylon"),       true, 22000, 30000, true);
+            FHismPool* PropOverpassPool = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_HighwayOverpass"),  true, 24000, 34000, false);
+            FHismPool* PropPierPool     = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_HarborPier"),       true, 20000, 28000, false);
+            FHismPool* PropFencePool    = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_SuburbFenceYard"),  true, 16000, 22000, false);
+            FHismPool* PropBusPool      = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_CivilianBusTruck"), true, 18000, 25000, false);
 
             for (const FWW3OsmStreetProp& SP : ActiveOsmMapData.StreetProps)
             {
-                // Skip HQ base footprints and water channel
+                const FString PK = SP.Prop.ToLower();
+                const bool bIsHarborPier = (PK == TEXT("harbor_pier") || PK.Contains(TEXT("pier")) || PK.Contains(TEXT("dock")));
+
+                // Skip HQ base footprints and water channel (allow harbor_pier to project cleanly over shoreline water edges!)
                 if (FVector2D::Distance(SP.Pos, Base0_2D) < 2500.f || FVector2D::Distance(SP.Pos, Base1_2D) < 2500.f)
                 {
                     continue;
                 }
-                if (bMapHasWater && FMath::Abs(SP.Pos.X) < 2250.f)
+                if (bMapHasWater && !bIsHarborPier && FMath::Abs(SP.Pos.X) < 2250.f)
                 {
                     continue;
                 }
@@ -3003,12 +3136,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
                 float PZ = 0.f;
                 FVector PN = FVector::UpVector;
-                if (!SampleOsmGroundZ(SP.Pos.X, SP.Pos.Y, PZ, PN, false) || PZ < -18.f)
+                const float PropMinZ = bIsHarborPier ? -48.f : -18.f;
+                if (!SampleOsmGroundZ(SP.Pos.X, SP.Pos.Y, PZ, PN, bIsHarborPier) || PZ < PropMinZ)
                 {
                     continue;
                 }
 
-                const FString PK = SP.Prop.ToLower();
                 FHismPool* Pool = nullptr;
                 float TargetCm = 460.f;
                 float TiltBlend = 0.15f;
@@ -3040,6 +3173,34 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                     TargetCm = 1650.f;
                     TiltBlend = 0.02f;
                     SinkCm = 18.f;
+                }
+                else if (PK == TEXT("highway_overpass") || PK.Contains(TEXT("overpass")))
+                {
+                    Pool = PropOverpassPool;
+                    TargetCm = 2400.f;
+                    TiltBlend = 0.04f;
+                    SinkCm = 22.f;
+                }
+                else if (bIsHarborPier)
+                {
+                    Pool = PropPierPool;
+                    TargetCm = 1600.f;
+                    TiltBlend = 0.0f;
+                    SinkCm = 14.f;
+                }
+                else if (PK == TEXT("suburb_fence_yard") || PK.Contains(TEXT("fence")) || PK.Contains(TEXT("yard")))
+                {
+                    Pool = PropFencePool;
+                    TargetCm = 720.f;
+                    TiltBlend = 0.30f;
+                    SinkCm = 6.f;
+                }
+                else if (PK == TEXT("civilian_bus") || PK.Contains(TEXT("bus")) || PK.Contains(TEXT("civ_truck")))
+                {
+                    Pool = PropBusPool;
+                    TargetCm = 1020.f;
+                    TiltBlend = 0.42f;
+                    SinkCm = 3.f;
                 }
 
                 if (Pool)
@@ -3572,6 +3733,9 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Units/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Environment/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle1/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Cycle3/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/HeroLandmarks/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/StreetProps/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
                     Key.StartsWith(TEXT("/Game/Maps/Terrain/"));
                 if (bWave5AssetRoot)
@@ -3895,7 +4059,7 @@ void AWW3GameMode::Tick(float Dt)
                     {
                         if (CraterMarksThisFrame < 4)
                         {
-                            SpawnScorchMark(Ev.StartWorld, 340.f);
+                            SpawnImpactCrater(Ev.StartWorld, 175.f);
                             ++CraterMarksThisFrame;
                         }
                         if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
@@ -3924,7 +4088,7 @@ void AWW3GameMode::Tick(float Dt)
                     {
                         SpawnImpactFX(Ev.StartWorld, 340.f, FLinearColor(1.0f, 0.48f, 0.12f), 0.85f);
                         SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 80.f), 260.f, 2.2f);
-                        SpawnScorchMark(Ev.StartWorld, 340.f);
+                        SpawnImpactCrater(Ev.StartWorld, 185.f);
                         if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
                         {
                             Terr->RegisterCrater(Ev.StartWorld, 340.f);
@@ -5121,8 +5285,8 @@ void AWW3GameMode::SpawnContrailPuff(const FVector& Loc, float SizeUU, float Lif
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
-        // Soft sunlit white-grey missile contrail smoke ribbon cloud
-        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.86f, 0.87f, 0.89f, 0.72f), FMath::Clamp(SizeUU, 75.f, 190.f), FMath::Clamp(Life, 0.85f, 1.75f), true, false, this);
+        // Crisp sunlit thick white missile contrail smoke ribbon cloud
+        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.95f, 0.96f, 0.99f, 0.88f), FMath::Clamp(SizeUU, 85.f, 200.f), FMath::Clamp(Life, 0.90f, 1.85f), true, false, this, EWW3FXStyle::ContrailPuff);
     }
 }
 
@@ -5291,6 +5455,135 @@ void AWW3GameMode::SpawnScorchMark(const FVector& Loc, float SizeUU)
         Act->SetActorScale3D(FVector(Sc, Sc, 1.f));
         ScorchActors.Add(Act);
     }
+}
+
+void AWW3GameMode::SpawnImpactCrater(const FVector& WorldPos, float RadiusUU)
+{
+    UWorld* W = GetWorld();
+    UMaterialInterface* Mat = GetScorchMaterial();
+    if (!W || !Mat || !FApp::CanEverRender()) return;
+
+    // Same-frame proximity dedup so dual impact+explosion callbacks never double-stamp the same detonation
+    static uint64 GLastCraterFrame = MAX_uint64;
+    static FVector GLastCraterPos = FVector::ZeroVector;
+    if (GFrameCounter == GLastCraterFrame && FVector::DistSquared2D(GLastCraterPos, WorldPos) < 1600.f)
+    {
+        return;
+    }
+
+    FVector HitPos(WorldPos.X, WorldPos.Y, WorldPos.Z);
+    FVector HitNorm = FVector::UpVector;
+    if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
+    {
+        constexpr float StepUU = 85.f;
+        const float ZC = PathSys->SampleTerrainHeightZ(WorldPos, true);
+        const float DzDx = (PathSys->SampleTerrainHeightZ(WorldPos + FVector(StepUU, 0.f, 0.f), true) - PathSys->SampleTerrainHeightZ(WorldPos - FVector(StepUU, 0.f, 0.f), true)) / (2.f * StepUU);
+        const float DzDy = (PathSys->SampleTerrainHeightZ(WorldPos + FVector(0.f, StepUU, 0.f), true) - PathSys->SampleTerrainHeightZ(WorldPos - FVector(0.f, StepUU, 0.f), true)) / (2.f * StepUU);
+        HitPos.Z = ZC;
+        HitNorm = FVector(-DzDx, -DzDy, 1.f).GetSafeNormal();
+    }
+    else
+    {
+        FHitResult CraterHit;
+        if (W->LineTraceSingleByObjectType(CraterHit, FVector(WorldPos.X, WorldPos.Y, 5000.f), FVector(WorldPos.X, WorldPos.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WW3ImpactCrater), false)))
+        {
+            HitPos = CraterHit.ImpactPoint;
+            HitNorm = CraterHit.ImpactNormal.GetSafeNormal();
+        }
+    }
+
+    // Never stamp persistent earth craters deep under water channel
+    if (ActiveTheaterProfile.bHasSeaChannel && (GetCurrentMap() ? GetCurrentMap()->bHasWater : true) && HitPos.Z < -35.f)
+    {
+        return;
+    }
+
+    GLastCraterFrame = GFrameCounter;
+    GLastCraterPos = HitPos;
+
+    if (!IsValid(ImpactCraterHost))
+    {
+        FActorSpawnParameters P;
+        P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ImpactCraterHost = W->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, P);
+        if (!IsValid(ImpactCraterHost)) return;
+        USceneComponent* CraterRoot = NewObject<USceneComponent>(ImpactCraterHost, TEXT("WW3_ImpactCraterRoot"));
+        CraterRoot->SetMobility(EComponentMobility::Movable);
+        ImpactCraterHost->SetRootComponent(CraterRoot);
+        CraterRoot->RegisterComponent();
+        ImpactCraterHISM = nullptr;
+        ImpactCraterDecals.Reset();
+        ImpactCraterWriteIdx = 0;
+        ImpactCraterCount = 0;
+    }
+
+    const float RandYaw = FMath::FRandRange(0.f, 360.f);
+    const float ClampedRad = FMath::Clamp(RadiusUU, 110.f, 520.f);
+    const UMaterial* BaseM = Mat->GetMaterial();
+    const bool bIsDeferredDecalMat = (BaseM && BaseM->MaterialDomain == MD_DeferredDecal);
+
+    if (bIsDeferredDecalMat)
+    {
+        // Zero-GC capped 64-slot UDecalComponent ring buffer attached to a single host actor
+        UDecalComponent* DC = nullptr;
+        if (ImpactCraterDecals.Num() < MaxImpactCraters)
+        {
+            DC = NewObject<UDecalComponent>(ImpactCraterHost, FName(*FString::Printf(TEXT("WW3_CraterDecal_%d"), ImpactCraterDecals.Num())));
+            DC->SetupAttachment(ImpactCraterHost->GetRootComponent());
+            DC->SetMobility(EComponentMobility::Movable);
+            DC->SetDecalMaterial(Mat);
+            DC->SetFadeScreenSize(0.0018f);
+            DC->RegisterComponent();
+            ImpactCraterDecals.Add(DC);
+        }
+        else
+        {
+            DC = ImpactCraterDecals[ImpactCraterWriteIdx].Get();
+        }
+        if (DC)
+        {
+            DC->SetWorldLocationAndRotation(FVector(HitPos.X, HitPos.Y, HitPos.Z + 6.f), FRotator(-90.f, RandYaw, 0.f));
+            DC->DecalSize = FVector(140.f, ClampedRad, ClampedRad);
+            DC->MarkRenderStateDirty();
+        }
+        ImpactCraterWriteIdx = (ImpactCraterWriteIdx + 1) % MaxImpactCraters;
+        ImpactCraterCount = FMath::Min(MaxImpactCraters, ImpactCraterCount + 1);
+        return;
+    }
+
+    // Zero-GC capped 64-slot HISM ring buffer (1 draw call total for all persistent craters!)
+    if (!PlaneMesh) return;
+    if (!IsValid(ImpactCraterHISM))
+    {
+        ImpactCraterHISM = NewObject<UHierarchicalInstancedStaticMeshComponent>(ImpactCraterHost, TEXT("WW3_ImpactCraterHISM"));
+        ImpactCraterHISM->SetupAttachment(ImpactCraterHost->GetRootComponent());
+        ImpactCraterHISM->SetMobility(EComponentMobility::Movable);
+        ImpactCraterHISM->SetStaticMesh(PlaneMesh);
+        ImpactCraterHISM->SetMaterial(0, Mat);
+        ImpactCraterHISM->SetCastShadow(false);
+        ImpactCraterHISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        ImpactCraterHISM->SetGenerateOverlapEvents(false);
+        ImpactCraterHISM->bAffectDistanceFieldLighting = false;
+        ImpactCraterHISM->RegisterComponent();
+    }
+
+    const FQuat AlignQ = FQuat::FindBetweenNormals(FVector::UpVector, HitNorm) * FQuat(FVector::UpVector, FMath::DegreesToRadians(RandYaw));
+    const float PlaneScale = FMath::Clamp((ClampedRad * 2.15f) / 100.f, 2.2f, 11.2f);
+    const float AspectX = FMath::FRandRange(0.90f, 1.12f);
+    const float AspectY = FMath::FRandRange(0.90f, 1.12f);
+    const FVector CraterLoc = FVector(HitPos.X, HitPos.Y, HitPos.Z + 6.f) + FVector(HitNorm.X * 1.5f, HitNorm.Y * 1.5f, 0.f);
+    const FTransform Xform(AlignQ, CraterLoc, FVector(PlaneScale * AspectX, PlaneScale * AspectY, 1.f));
+
+    if (ImpactCraterHISM->GetInstanceCount() < MaxImpactCraters)
+    {
+        ImpactCraterHISM->AddInstance(Xform, true);
+    }
+    else
+    {
+        ImpactCraterHISM->UpdateInstanceTransform(ImpactCraterWriteIdx, Xform, true, true, true);
+    }
+    ImpactCraterWriteIdx = (ImpactCraterWriteIdx + 1) % MaxImpactCraters;
+    ImpactCraterCount = FMath::Min(MaxImpactCraters, ImpactCraterCount + 1);
 }
 
 void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float WidthUU)
@@ -5549,6 +5842,29 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
             }
         }
 
+        if (bIsOrdnance || bIsCannon || bHeavySplash)
+        {
+            FWW3OnProjectileGroundCrater CraterDel;
+            CraterDel.BindLambda([WeakGM](const FVector& HitPos, float CraterRad)
+            {
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    if (UWorld* LW = LocalGM->GetWorld())
+                    {
+                        if (UWW3PathfindingSubsystem* PS = LW->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+                        {
+                            if (HitPos.Z > PS->SampleTerrainHeightZ(HitPos, true) + 320.f)
+                            {
+                                return; // Skip mid-air interceptions
+                            }
+                        }
+                    }
+                    LocalGM->SpawnImpactCrater(HitPos, CraterRad);
+                }
+            });
+            Proj->SetCraterCallback(CraterDel);
+        }
+
         const float HorizDist = FVector::Dist2D(Start, End);
         if (bHighArc && Kind == EWW3OrdnanceKind::BallisticStrike && (Start.Z - End.Z > 1200.f || HorizDist > 4500.f))
         {
@@ -5607,6 +5923,26 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
             }
         });
         Proj->SetShockwaveCallback(ShockDel);
+
+        FWW3OnProjectileGroundCrater CraterDel;
+        CraterDel.BindLambda([WeakGM](const FVector& HitPos, float CraterRad)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                if (UWorld* LW = LocalGM->GetWorld())
+                {
+                    if (UWW3PathfindingSubsystem* PS = LW->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+                    {
+                        if (HitPos.Z > PS->SampleTerrainHeightZ(HitPos, true) + 320.f)
+                        {
+                            return;
+                        }
+                    }
+                }
+                LocalGM->SpawnImpactCrater(HitPos, CraterRad);
+            }
+        });
+        Proj->SetCraterCallback(CraterDel);
 
         const EWW3OrdnanceKind StrikeKind = (WeaponType == TEXT("cruise") || WeaponType == TEXT("missile"))
             ? EWW3OrdnanceKind::CruiseMissile
@@ -5672,10 +6008,10 @@ void AWW3GameMode::ApplyDeferredBallisticExplosion(
         }
     }
 
-    // 5. Crater stamp & scorch mark
+    // 5. Persistent battleground impact crater & terrain crater registration
     if (CraterRadiusUU > 10.f)
     {
-        SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.2f), FMath::Max(CraterRadiusUU * 1.4f, 340.f));
+        SpawnImpactCrater(ImpactPos, FMath::Max(CraterRadiusUU, 200.f));
         if (W)
         {
             if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
@@ -5802,6 +6138,29 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
                 });
                 Proj->SetShockwaveCallback(ShockDel);
             }
+        }
+        if (bArc || bIsCannon || bHeavySplash)
+        {
+            TWeakObjectPtr<AWW3GameMode> WeakGM2(this);
+            FWW3OnProjectileGroundCrater CraterDel;
+            CraterDel.BindLambda([WeakGM2](const FVector& HitPos, float CraterRad)
+            {
+                if (AWW3GameMode* LocalGM = WeakGM2.Get())
+                {
+                    if (UWorld* LW = LocalGM->GetWorld())
+                    {
+                        if (UWW3PathfindingSubsystem* PS = LW->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+                        {
+                            if (HitPos.Z > PS->SampleTerrainHeightZ(HitPos, true) + 320.f)
+                            {
+                                return;
+                            }
+                        }
+                    }
+                    LocalGM->SpawnImpactCrater(HitPos, CraterRad);
+                }
+            });
+            Proj->SetCraterCallback(CraterDel);
         }
         Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Kind, true, HomingTarget);
         if (bTrackForRideCam)

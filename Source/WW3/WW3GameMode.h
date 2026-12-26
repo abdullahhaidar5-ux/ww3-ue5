@@ -24,6 +24,8 @@ class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
 class APostProcessVolume;
+class UHierarchicalInstancedStaticMeshComponent;
+class UDecalComponent;
 
 /** Compact per-frame spatial entry shared by WW3Entity, WW3GameMode & WW3PagesDevSystems O(k) queries. */
 struct FWW3EntitySpatialEntry
@@ -74,7 +76,7 @@ struct FWW3OsmRoadPolyline
 
 struct FWW3OsmStreetProp
 {
-    FString Prop; // streetlamp, parked_sedan, jersey_barrier, power_pylon
+    FString Prop; // streetlamp, parked_sedan, jersey_barrier, power_pylon, highway_overpass, harbor_pier, suburb_fence_yard, civilian_bus
     FVector2D Pos = FVector2D::ZeroVector;
     float YawDeg = 0.f;
 };
@@ -428,6 +430,8 @@ public:
     void SpawnContrailPuff(const FVector& Loc, float SizeUU, float Life = 1.25f);
     void SpawnDustPuff(const FVector& Loc, float SizeUU, float Life = 1.0f);
     void SpawnScorchMark(const FVector& Loc, float SizeUU);
+    void SpawnImpactCrater(const FVector& WorldPos, float RadiusUU);
+    int32 GetImpactCraterCount() const { return ImpactCraterCount; }
     void SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float WidthUU);
     void SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir, float ScaleUU, bool bHeavyCannon);
     void SpawnRicochetFX(const FVector& ImpactLoc, const FVector& ImpactNormal);
@@ -441,6 +445,31 @@ private:
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
     UPROPERTY() TObjectPtr<APostProcessVolume> MasterPPVActor;
     UPROPERTY(Transient) TObjectPtr<AActor> CoH3DressingHost;
+    UPROPERTY(Transient) TObjectPtr<AActor> ImpactCraterHost;
+    UPROPERTY(Transient) TObjectPtr<UHierarchicalInstancedStaticMeshComponent> ImpactCraterHISM;
+    UPROPERTY(Transient) TArray<TObjectPtr<UDecalComponent>> ImpactCraterDecals;
+    int32 ImpactCraterWriteIdx = 0;
+    int32 ImpactCraterCount = 0;
+    static constexpr int32 MaxImpactCraters = 64;
+
+    // Cycle 3: CoD Modern Warfare per-theater atmospheric lighting & sky grading cache
+    struct FTheaterAtmoGrade
+    {
+        bool bValid = false;
+        FLinearColor SunColor = FLinearColor(1.0f, 0.91f, 0.78f, 1.f);
+        float SunIntensityLux = 8.8f;
+        float SunPitchDeg = -27.f;
+        float SunYawDeg = -48.f;
+        FLinearColor SkyLightTint = FLinearColor(0.96f, 0.92f, 0.86f, 1.f);
+        float SkyLightIntensity = 1.35f;
+        FLinearColor FogInscattering = FLinearColor(0.84f, 0.72f, 0.56f, 1.f);
+        float FogDensity = 0.0052f;
+        float FogStartDistance = 4800.f;
+        FVector4 ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
+        FVector4 ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
+        FVector4 ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
+    };
+    FTheaterAtmoGrade ActiveTheaterAtmo;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> TextureCache;

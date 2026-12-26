@@ -263,6 +263,9 @@ private:
     FVector TurretMeshBaseRelLoc = FVector::ZeroVector;
     float TurretRecoilAlpha = 0.f;
     float FireRecoilTimer = 0.f;
+    float FireRecoilDuration = 0.42f;
+    float FireRecoilKickDeg = 4.8f;
+    bool bIsHeavySPGHowitzer = false;
     FVector2D DroneOrbitCenter = FVector2D::ZeroVector;
     bool bHasDroneOrbitCenter = false;
     bool bIsLoiteringMunition = false;

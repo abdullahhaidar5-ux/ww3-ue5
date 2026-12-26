@@ -441,6 +441,13 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bool bResolvedCycle6MBTEastHD = false;
     bool bResolvedCycle6JLTVMRAPHD = false;
     bool bResolvedCycle6HEMTTSupplyHD = false;
+    bool bResolvedCycle7SPGHowitzerHD = false;
+    bool bResolvedCycle7SubmarineHD = false;
+    bool bResolvedCycle7CarrierHD = false;
+    bool bResolvedCycle7HeavyBomberHD = false;
+    bIsHeavySPGHowitzer = false;
+    FireRecoilDuration = 0.42f;
+    FireRecoilKickDeg = 4.8f;
     TArray<UStaticMesh*> LoadedMeshes;
     if (GM)
     {
@@ -554,25 +561,44 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 LoadedMeshes.Add(DroneMesh);
             }
         }
-        // Cycle 5 HD Supersonic Stealth Jet & Attack Gunship replacements (graceful fallback if asset absent)
+        // Cycle 7 HD Strategic Heavy Bomber + Cycle 5 HD Supersonic Stealth Jet & Attack Gunship replacements (graceful fallback if asset absent)
         else if (Def.Category == EWW3Category::Aircraft && IsJetAircraft() && LoadedMeshes.Num() == 0)
         {
-            const bool bWantsStealthJetHD =
-                MeshShortL == TEXT("jet") || RawMeshKeyL == TEXT("jet")
-                || MeshShortL == TEXT("m_f18") || RawMeshKeyL.Contains(TEXT("m_f18"))
-                || MeshShortL == TEXT("m_j10") || RawMeshKeyL.Contains(TEXT("m_j10"))
-                || NameL.Contains(TEXT("f-35")) || NameL.Contains(TEXT("f-22"))
-                || NameL.Contains(TEXT("j-20")) || NameL.Contains(TEXT("su-57"))
-                || NameL.Contains(TEXT("stealth"));
-            if (bWantsStealthJetHD)
+            const bool bWantsHeavyBomberHD =
+                KeyL == TEXT("bomber") || ClsL == TEXT("bomber")
+                || KeyL == TEXT("b2") || KeyL == TEXT("b21") || KeyL == TEXT("tu160")
+                || NameL.Contains(TEXT("bomber")) || NameL.Contains(TEXT("b-2")) || NameL.Contains(TEXT("b-21"))
+                || NameL.Contains(TEXT("raider")) || NameL.Contains(TEXT("spirit"));
+            if (bWantsHeavyBomberHD)
             {
-                const FString JetHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_StealthJet_HD"));
-                if (UStaticMesh* JetHDMesh = ResolveWave5Mesh(JetHDPath))
+                const FString BomberHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_HeavyBomber_HD"));
+                if (UStaticMesh* BomberHDMesh = ResolveWave5Mesh(BomberHDPath))
                 {
-                    SeenKeys.Add(JetHDPath.ToLower());
-                    SeenMeshes.Add(JetHDMesh);
-                    LoadedMeshes.Add(JetHDMesh);
-                    bResolvedCycle5StealthJetHD = true;
+                    SeenKeys.Add(BomberHDPath.ToLower());
+                    SeenMeshes.Add(BomberHDMesh);
+                    LoadedMeshes.Add(BomberHDMesh);
+                    bResolvedCycle7HeavyBomberHD = true;
+                }
+            }
+            if (LoadedMeshes.Num() == 0)
+            {
+                const bool bWantsStealthJetHD =
+                    MeshShortL == TEXT("jet") || RawMeshKeyL == TEXT("jet")
+                    || MeshShortL == TEXT("m_f18") || RawMeshKeyL.Contains(TEXT("m_f18"))
+                    || MeshShortL == TEXT("m_j10") || RawMeshKeyL.Contains(TEXT("m_j10"))
+                    || NameL.Contains(TEXT("f-35")) || NameL.Contains(TEXT("f-22"))
+                    || NameL.Contains(TEXT("j-20")) || NameL.Contains(TEXT("su-57"))
+                    || NameL.Contains(TEXT("stealth"));
+                if (bWantsStealthJetHD)
+                {
+                    const FString JetHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_StealthJet_HD"));
+                    if (UStaticMesh* JetHDMesh = ResolveWave5Mesh(JetHDPath))
+                    {
+                        SeenKeys.Add(JetHDPath.ToLower());
+                        SeenMeshes.Add(JetHDMesh);
+                        LoadedMeshes.Add(JetHDMesh);
+                        bResolvedCycle5StealthJetHD = true;
+                    }
                 }
             }
         }
@@ -660,6 +686,11 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 || RawMeshKeyL.Contains(TEXT("tigris")) || RawMeshKeyL.Contains(TEXT("cobra"))
                 || ((VehBloc != EWW3VisualBloc::AxisResistance)
                     && (ClsL == TEXT("jeep") || KeyL == TEXT("jeep") || KeyL == TEXT("recon") || ClsL == TEXT("recon")));
+            const bool bWantsSPGHowitzerHD =
+                !bWantsMLRSHD
+                && (ClsL == TEXT("arty") || KeyL == TEXT("arty")
+                    || RawMeshKeyL.Contains(TEXT("paladin")) || RawMeshKeyL.Contains(TEXT("msta")) || RawMeshKeyL.Contains(TEXT("howitzer"))
+                    || NameL.Contains(TEXT("paladin")) || NameL.Contains(TEXT("howitzer")) || NameL.Contains(TEXT("spg")));
 
             if (bWantsTechnicalHD)
             {
@@ -775,19 +806,42 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     bResolvedCycle6JLTVMRAPHD = true;
                 }
             }
+            else if (bWantsSPGHowitzerHD)
+            {
+                const FString SpgHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_SPG_Howitzer_HD"));
+                if (UStaticMesh* SpgHDMesh = ResolveWave5Mesh(SpgHDPath))
+                {
+                    SeenKeys.Add(SpgHDPath.ToLower());
+                    SeenMeshes.Add(SpgHDMesh);
+                    LoadedMeshes.Add(SpgHDMesh);
+                    bResolvedCycle7SPGHowitzerHD = true;
+                }
+            }
+
+            bIsHeavySPGHowitzer = bResolvedCycle7SPGHowitzerHD || (bWantsSPGHowitzerHD && !IsRocketMLRSUnit());
         }
-        // Cycle 4 HD Patrol Gunboats / Missile Boats & Cycle 5 HD Destroyers/Frigates (graceful fallback to Wave 5 / BakedModels)
+        // Cycle 4 HD Patrol Gunboats / Missile Boats, Cycle 5 HD Destroyers & Cycle 7 HD Submarines / Carriers (graceful fallback to Wave 5 / BakedModels)
         if (Def.Category == EWW3Category::Naval && LoadedMeshes.Num() == 0)
         {
+            const bool bWantsSubmarineHD =
+                KeyL == TEXT("sub") || ClsL == TEXT("sub")
+                || RawMeshKeyL.Contains(TEXT("sub")) || NameL.Contains(TEXT("sub"));
+            const bool bWantsCarrierHD =
+                Def.bAircraftCarrier
+                || KeyL == TEXT("carrier") || ClsL == TEXT("carrier")
+                || NameL.Contains(TEXT("carrier"));
             const bool bWantsMissileBoatHD =
-                MeshShortL == TEXT("boat")
-                || RawMeshKeyL == TEXT("boat")
-                || KeyL == TEXT("boat")
-                || KeyL == TEXT("gunboat")
-                || KeyL == TEXT("corvette")
-                || KeyL == TEXT("fast");
+                !bWantsSubmarineHD && !bWantsCarrierHD
+                && (MeshShortL == TEXT("boat")
+                    || RawMeshKeyL == TEXT("boat")
+                    || KeyL == TEXT("boat")
+                    || KeyL == TEXT("gunboat")
+                    || KeyL == TEXT("corvette")
+                    || KeyL == TEXT("fast"));
             const bool bWantsDestroyerHD =
                 !Def.bAircraftCarrier
+                && !bWantsSubmarineHD
+                && !bWantsCarrierHD
                 && KeyL != TEXT("lander")
                 && KeyL != TEXT("sub")
                 && (MeshShortL == TEXT("ship") || RawMeshKeyL == TEXT("ship")
@@ -815,6 +869,28 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     SeenMeshes.Add(DestroyerHDMesh);
                     LoadedMeshes.Add(DestroyerHDMesh);
                     bResolvedCycle5DestroyerHD = true;
+                }
+            }
+            else if (bWantsSubmarineHD)
+            {
+                const FString SubHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_Submarine_HD"));
+                if (UStaticMesh* SubHDMesh = ResolveWave5Mesh(SubHDPath))
+                {
+                    SeenKeys.Add(SubHDPath.ToLower());
+                    SeenMeshes.Add(SubHDMesh);
+                    LoadedMeshes.Add(SubHDMesh);
+                    bResolvedCycle7SubmarineHD = true;
+                }
+            }
+            else if (bWantsCarrierHD)
+            {
+                const FString CarrierHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_Carrier_HD"));
+                if (UStaticMesh* CarrierHDMesh = ResolveWave5Mesh(CarrierHDPath))
+                {
+                    SeenKeys.Add(CarrierHDPath.ToLower());
+                    SeenMeshes.Add(CarrierHDMesh);
+                    LoadedMeshes.Add(CarrierHDMesh);
+                    bResolvedCycle7CarrierHD = true;
                 }
             }
         }
@@ -1069,12 +1145,20 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TargetDim = 680.f; // CoH3 real-world 8x8 HEMTT military supply truck proportion (~680 cm)
             }
+            else if (bResolvedCycle7SPGHowitzerHD)
+            {
+                TargetDim = 780.f; // Cycle 7 real-world 155mm tracked SPG Howitzer proportion (~780 cm)
+            }
             VisualRadius = TargetDim * 0.54f;
             VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
             break;
         case EWW3Category::Aircraft:
             TargetDim = FWW3ScaleTable::ResolveAircraftSizeCm(Def.Key);
-            if (bResolvedCycle5StealthJetHD)
+            if (bResolvedCycle7HeavyBomberHD)
+            {
+                TargetDim = 1480.f; // Cycle 7 strategic flying-wing heavy bomber proportion (~1480 cm)
+            }
+            else if (bResolvedCycle5StealthJetHD)
             {
                 TargetDim = 1250.f; // CoH3 real-world stealth fighter proportion (~1250 cm)
             }
@@ -1090,6 +1174,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             if (bResolvedCycle5DestroyerHD)
             {
                 TargetDim = 2400.f; // CoH3 real-world guided-missile destroyer proportion (~2400 cm)
+            }
+            else if (bResolvedCycle7SubmarineHD)
+            {
+                TargetDim = 1550.f; // Cycle 7 attack/ballistic submarine proportion (~1550 cm)
+            }
+            else if (bResolvedCycle7CarrierHD)
+            {
+                TargetDim = 2450.f; // Cycle 7 nuclear supercarrier proportion (~2450 cm)
             }
             VisualRadius = TargetDim * 0.50f;
             VisualHeight = FMath::Clamp(TargetDim * 0.24f, 260.f, 520.f);
@@ -1130,11 +1222,12 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         else if (Def.Category == EWW3Category::Vehicle)
         {
-            const bool bAnyCycle6VehHD = bResolvedCycle6MBTWestHD || bResolvedCycle6MBTEastHD
-                || bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD;
+            const bool bAnyCycle6Or7VehHD = bResolvedCycle6MBTWestHD || bResolvedCycle6MBTEastHD
+                || bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD
+                || bResolvedCycle7SPGHowitzerHD;
             const bool bNamedMBT = !bResolvedCycle3TechnicalHD && !bResolvedCycle3DozerHD
                 && !bResolvedCycle4SAMLauncherHD && !bResolvedCycle4MLRSHD && !bResolvedCycle4RadarSiteHD
-                && !bResolvedCycle5IFVHD && !bAnyCycle6VehHD && (
+                && !bResolvedCycle5IFVHD && !bAnyCycle6Or7VehHD && (
                 MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
                 || MKL.Contains(TEXT("m_abrams")) || MKL.Contains(TEXT("m_t90"))
                 || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank"));
@@ -1143,7 +1236,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 || UKL.Contains(TEXT("arty")) || UKL == TEXT("mlrs") || UKL == TEXT("mortar")
                 || UKL == TEXT("aa") || UKL == TEXT("sam") || UKL == TEXT("dsam")
                 || UKL == TEXT("idome") || CKL == TEXT("arty") || CKL == TEXT("mlrs");
-            const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && !bResolvedCycle5IFVHD && !bAnyCycle6VehHD && (
+            const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && !bResolvedCycle5IFVHD && !bAnyCycle6Or7VehHD && (
                 bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD
                 || MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
                 || UKL == TEXT("jeep") || UKL == TEXT("apc") || UKL == TEXT("ifv") || UKL == TEXT("dozer")
@@ -1155,6 +1248,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             else if (bResolvedCycle6MBTEastHD)      { SafeMinXY = 660.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
             else if (bResolvedCycle6JLTVMRAPHD)     { SafeMinXY = 480.f; SafeMaxXY = 600.f; SafeMaxH = 380.f; }
             else if (bResolvedCycle6HEMTTSupplyHD)  { SafeMinXY = 600.f; SafeMaxXY = 740.f; SafeMaxH = 420.f; }
+            else if (bResolvedCycle7SPGHowitzerHD)  { SafeMinXY = 680.f; SafeMaxXY = 860.f; SafeMaxH = 440.f; }
             else if (bIsLightOrAPC)                 { SafeMinXY = 380.f; SafeMaxXY = 650.f; SafeMaxH = 380.f; }
             else if (bIsArtyOrAA)                   { SafeMinXY = 540.f; SafeMaxXY = 980.f; SafeMaxH = 480.f; }
             else if (bNamedMBT)                     { SafeMinXY = 620.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
@@ -1162,7 +1256,13 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         else if (Def.Category == EWW3Category::Aircraft)
         {
-            if (IsDroneAircraft())
+            if (bResolvedCycle7HeavyBomberHD)
+            {
+                SafeMinXY = 1250.f;
+                SafeMaxXY = 1650.f;
+                SafeMaxH  = 520.f;
+            }
+            else if (IsDroneAircraft())
             {
                 SafeMinXY = 140.f;
                 SafeMaxXY = 550.f;
@@ -1183,9 +1283,24 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         else if (Def.Category == EWW3Category::Naval)
         {
-            SafeMinXY = 1000.f;
-            SafeMaxXY = 2800.f;
-            SafeMaxH  = 1100.f;
+            if (bResolvedCycle7SubmarineHD)
+            {
+                SafeMinXY = 1300.f;
+                SafeMaxXY = 1800.f;
+                SafeMaxH  = 700.f;
+            }
+            else if (bResolvedCycle7CarrierHD)
+            {
+                SafeMinXY = 2100.f;
+                SafeMaxXY = 2750.f;
+                SafeMaxH  = 1100.f;
+            }
+            else
+            {
+                SafeMinXY = 1000.f;
+                SafeMaxXY = 2800.f;
+                SafeMaxH  = 1100.f;
+            }
         }
 
         if (SafeMinXY > 0.f && RawMaxXY > KINDA_SMALL_NUMBER && (RawMaxXY * UniformScale) < SafeMinXY)
@@ -1217,6 +1332,11 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         // glTF +Z forward imports into UE +Y forward -> rotate -90 around Z so soldiers face +X forward cleanly!
         bAlignYaw90 = true;
     }
+    else if (bResolvedCycle7HeavyBomberHD)
+    {
+        // Cycle 7 HeavyBomber_HD flying wing is authored +X forward with wingspan wider than fuselage length along Y
+        bAlignYaw90 = false;
+    }
 
     float BottomZ = (float)CombinedBox.Min.Z * MeshScale.Z;
     float GroundClearanceBiasZ = 0.f;
@@ -1225,16 +1345,34 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD ||
         bResolvedCycle5IFVHD ||
         bResolvedCycle6MBTWestHD || bResolvedCycle6MBTEastHD ||
-        bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD);
+        bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD ||
+        bResolvedCycle7SPGHowitzerHD);
     if (bIsCycleHDGroundVehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
     {
         // Compute exact lowest tire/track vertex Z from Bounds.Origin.Z - Bounds.BoxExtent.Z + clean slope clearance bias
         const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
         const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
-        // Cycle 4/5/6 Grounding Polish: lift MilTechnical_HD +16cm, wheeled JLTV/HEMTT +20cm for desert dune slopes, tracked/heavy HD chassis +6cm!
+        // Cycle 4/5/6/7 Grounding Polish: lift MilTechnical_HD +16cm, wheeled JLTV/HEMTT +20cm for desert dune slopes, tracked/heavy HD chassis (incl. SPG Howitzer) +6cm!
         GroundClearanceBiasZ = bResolvedCycle3TechnicalHD ? 16.f
             : ((bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD) ? 20.f : 6.f);
+    }
+    else if (bResolvedCycle7SubmarineHD && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Cycle 7 Submarine_HD: seat slightly submerged (~34% hull height) so sail/conning tower & upper hull slice cleanly through the water!
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
+        const float SubScaledHeight = static_cast<float>(B.BoxExtent.Z) * 2.0f * static_cast<float>(MeshScale.Z);
+        BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
+        GroundClearanceBiasZ = -FMath::Clamp(SubScaledHeight * 0.34f, 45.f, 130.f);
+    }
+    else if (bResolvedCycle7CarrierHD && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Cycle 7 Carrier_HD: seat hull waterline cleanly with subtle -18cm draft so flight deck rides proudly above sea swells
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
+        BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
+        GroundClearanceBiasZ = -18.f;
     }
     else if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0]
         && (Def.MeshKey.Contains(TEXT("humvee"), ESearchCase::IgnoreCase) || LoadedMeshes[0]->GetName().Contains(TEXT("humvee"), ESearchCase::IgnoreCase)))
@@ -1637,8 +1775,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         MuzzleLight->SetCastShadows(false);
         MuzzleLight->RegisterComponent();
     }
-    // 3e. Cycle-5 Supersonic Fighter Jet Twin Afterburner Plumes (additive glowing exhaust cones at rear nozzles)
-    else if (Def.Category == EWW3Category::Aircraft && IsJetAircraft() && Def.Cls != TEXT("heli") && Def.Cls != TEXT("drone") && GM)
+    // 3e. Cycle-5 Supersonic Fighter Jet Twin Afterburner Plumes (additive glowing exhaust cones at rear nozzles; omit on stealth flying-wing HeavyBomber_HD)
+    else if (Def.Category == EWW3Category::Aircraft && IsJetAircraft() && !bResolvedCycle7HeavyBomberHD && Def.Cls != TEXT("heli") && Def.Cls != TEXT("drone") && GM)
     {
         UStaticMesh* ExhaustMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_RocketExhaustCone"), NAME_None);
         if (!ExhaustMesh)
@@ -2111,10 +2249,13 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         AnimPhase += Dt * FMath::Lerp(5.4f, 15.0f, FMath::Clamp(EngineThrottle, bIsCurrentlyMoving ? 0.65f : 0.f, 1.f));
         const float EngineHumZ = FMath::Sin(AnimPhase) * FMath::Lerp(0.45f, 1.65f, EngineThrottle);
         const float RecoilSlide = -RecoilAlpha * (bHasIndependentTurret ? 11.f : 26.f);
-        // Cycle 6: Damped sinusoidal main-gun recoil pitch-up kick (+4.8 deg * exp(-6t) * sin(14t)) on tank/arty/IFV firing!
-        const float RecoilElapsed = FMath::Clamp(0.42f - FireRecoilTimer, 0.f, 0.42f);
+        // Cycle 6 & 7: Damped sinusoidal main-gun recoil pitch-up kick (+4.8 deg MBT / +6.2 deg 155mm SPG Howitzer!)
+        const float RecoilDur = FMath::Max(0.10f, FireRecoilDuration);
+        const float RecoilElapsed = FMath::Clamp(RecoilDur - FireRecoilTimer, 0.f, RecoilDur);
+        const float RecoilDamp = bIsHeavySPGHowitzer ? 4.6f : 6.0f;
+        const float RecoilFreq = bIsHeavySPGHowitzer ? 11.2f : 14.0f;
         const float FireKickPitchDeg = (FireRecoilTimer > 0.f)
-            ? (4.8f * FMath::Exp(-6.f * RecoilElapsed) * FMath::Sin(14.f * RecoilElapsed))
+            ? (FireRecoilKickDeg * FMath::Exp(-RecoilDamp * RecoilElapsed) * FMath::Sin(RecoilFreq * RecoilElapsed))
             : 0.f;
         ModelPivot->SetRelativeLocation(FVector(RecoilSlide, 0.f, EngineHumZ + Suspension.HeaveUU));
         ModelPivot->SetRelativeRotation(FRotator(
@@ -4548,8 +4689,18 @@ void AWW3Entity::FireAt(AWW3Entity* T)
             Def.Cls == TEXT("tank") || Def.Cls == TEXT("arty") || Def.Cls == TEXT("ifv") || Def.Cls == TEXT("mlrs")
             || Def.Key == TEXT("tank") || Def.Key == TEXT("mbt") || Def.Key == TEXT("ifv") || Def.Key == TEXT("arty")
             || Def.Weapon.Type == TEXT("tank") || Def.Weapon.Type == TEXT("cannon") || Def.Weapon.Type == TEXT("arty") || Def.Weapon.Type == TEXT("ap");
-        if (bHasHeavyMainGun)
+        if (bIsHeavySPGHowitzer)
         {
+            Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 4.5f;
+            Suspension.HeaveVel -= 22.f;
+            FireRecoilDuration = 0.56f;
+            FireRecoilKickDeg = 6.2f;
+            FireRecoilTimer = 0.56f;
+        }
+        else if (bHasHeavyMainGun)
+        {
+            FireRecoilDuration = 0.42f;
+            FireRecoilKickDeg = 4.8f;
             FireRecoilTimer = 0.42f;
         }
     }
@@ -4645,28 +4796,41 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     }
 
     // Exact barrel-tip directional muzzle blast + cannon ground-dust kickback + firing audio immediately at shot
-    const bool bHeavyCannon = (Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
-        && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f);
-    const float MuzzleBlastScale = bHeavyCannon
-        ? FMath::Clamp(VisualRadius * 0.54f, 135.f, 250.f)
-        : (bHeavy ? 92.f : 44.f);
-    GM->SpawnMuzzleBlast(Muzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    const bool bHeavyCannon = bIsHeavySPGHowitzer
+        || ((Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
+            && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f));
+    const float MuzzleBlastScale = bIsHeavySPGHowitzer
+        ? FMath::Clamp(VisualRadius * 0.78f, 185.f, 320.f)
+        : (bHeavyCannon ? FMath::Clamp(VisualRadius * 0.54f, 135.f, 250.f) : (bHeavy ? 92.f : 44.f));
+    const FVector EffectiveMuzzle = bIsHeavySPGHowitzer
+        ? (Muzzle + FVector(0.f, 0.f, VisualHeight * 0.18f))
+        : Muzzle;
+    GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    if (bIsHeavySPGHowitzer)
+    {
+        // Cycle 7: Heavy 155mm SPG Howitzer high-arc fiery orange muzzle flash + proximity camera micro-shake!
+        GM->SpawnImpactFX(EffectiveMuzzle + FwdDir * 28.f, FMath::Clamp(VisualRadius * 0.58f, 145.f, 240.f), FLinearColor(1.0f, 0.44f, 0.08f, 1.f), 0.34f);
+        GM->TriggerCameraShake(GetActorLocation(), 0.56f);
+    }
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
         if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
-            VfxSys->SpawnVehicleDust(KickDustPos, 0.82f);
+            VfxSys->SpawnVehicleDust(KickDustPos, bIsHeavySPGHowitzer ? 1.25f : 0.82f);
         }
         else
         {
-            GM->SpawnDustPuff(KickDustPos, 110.f, 0.85f);
+            GM->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 165.f : 110.f, bIsHeavySPGHowitzer ? 1.15f : 0.85f);
         }
         if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W)
         {
-            // Cycle 6: Low-altitude muzzle overpressure ground shock-dust ring directly beneath the main-gun barrel!
+            // Cycle 6 & 7: Low-altitude muzzle overpressure ground shock-dust ring directly beneath the main-gun barrel!
             const FVector BarrelGroundPos = GetActorLocation() + FwdDir * (VisualRadius * 0.95f) + FVector(0.f, 0.f, 10.f);
-            AWW3FXActor::SpawnDustPuff(W, BarrelGroundPos, GM->GetBiomeDustTint(), FMath::Clamp(VisualRadius / 240.f, 0.72f, 1.35f), 0.65f);
+            const float BlastDustScale = bIsHeavySPGHowitzer
+                ? FMath::Clamp(VisualRadius / 170.f, 1.15f, 1.95f)
+                : FMath::Clamp(VisualRadius / 240.f, 0.72f, 1.35f);
+            AWW3FXActor::SpawnDustPuff(W, BarrelGroundPos, GM->GetBiomeDustTint(), BlastDustScale, bIsHeavySPGHowitzer ? 0.92f : 0.65f);
         }
     }
     if (W) LastFireTime = W->GetTimeSeconds();
@@ -4678,7 +4842,7 @@ void AWW3Entity::FireAt(AWW3Entity* T)
 
     // Launch TRUE Newtonian ballistic / guided projectile: damage, armor ricochet & explosive blast impulse trigger on PHYSICAL IMPACT!
     const bool bFireAntiAir = (Def.Weapon.AntiAir >= 2 || Def.Cls == TEXT("aa") || Def.Key == TEXT("sam") || (T && T->Def.Category == EWW3Category::Aircraft));
-    GM->SpawnBallisticProjectile(Muzzle, HitLoc, WepType, SplashSim >= 22.f,
+    GM->SpawnBallisticProjectile(EffectiveMuzzle, HitLoc, WepType, SplashSim >= 22.f,
         [WeakSelf, WeakTarget, WeakGM, Dmg, WepType, SplashSim, bHeavy, MyTeam](AWW3ProjectileActor* Proj, const FVector& ImpactPos, const FVector& ImpactDir, bool bHitTerrain)
         {
             AWW3GameMode* LocalGM = WeakGM.Get();
@@ -4810,8 +4974,18 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
             Def.Cls == TEXT("tank") || Def.Cls == TEXT("arty") || Def.Cls == TEXT("ifv") || Def.Cls == TEXT("mlrs")
             || Def.Key == TEXT("tank") || Def.Key == TEXT("mbt") || Def.Key == TEXT("ifv") || Def.Key == TEXT("arty")
             || Def.Weapon.Type == TEXT("tank") || Def.Weapon.Type == TEXT("cannon") || Def.Weapon.Type == TEXT("arty") || Def.Weapon.Type == TEXT("ap");
-        if (bHasHeavyMainGun)
+        if (bIsHeavySPGHowitzer)
         {
+            Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 4.5f;
+            Suspension.HeaveVel -= 22.f;
+            FireRecoilDuration = 0.56f;
+            FireRecoilKickDeg = 6.2f;
+            FireRecoilTimer = 0.56f;
+        }
+        else if (bHasHeavyMainGun)
+        {
+            FireRecoilDuration = 0.42f;
+            FireRecoilKickDeg = 4.8f;
             FireRecoilTimer = 0.42f;
         }
     }
@@ -4866,27 +5040,39 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         return;
     }
 
-    const bool bHeavyCannon = (Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
-        && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f);
-    const float MuzzleBlastScale = bHeavyCannon
-        ? FMath::Clamp(VisualRadius * 0.54f, 135.f, 250.f)
-        : (bHeavy ? 92.f : 44.f);
-    GM->SpawnMuzzleBlast(Muzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    const bool bHeavyCannon = bIsHeavySPGHowitzer
+        || ((Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
+            && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f));
+    const float MuzzleBlastScale = bIsHeavySPGHowitzer
+        ? FMath::Clamp(VisualRadius * 0.78f, 185.f, 320.f)
+        : (bHeavyCannon ? FMath::Clamp(VisualRadius * 0.54f, 135.f, 250.f) : (bHeavy ? 92.f : 44.f));
+    const FVector EffectiveMuzzle = bIsHeavySPGHowitzer
+        ? (Muzzle + FVector(0.f, 0.f, VisualHeight * 0.18f))
+        : Muzzle;
+    GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    if (bIsHeavySPGHowitzer)
+    {
+        GM->SpawnImpactFX(EffectiveMuzzle + FwdDir * 28.f, FMath::Clamp(VisualRadius * 0.58f, 145.f, 240.f), FLinearColor(1.0f, 0.44f, 0.08f, 1.f), 0.34f);
+        GM->TriggerCameraShake(GetActorLocation(), 0.56f);
+    }
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
         if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
-            VfxSys->SpawnVehicleDust(KickDustPos, 0.82f);
+            VfxSys->SpawnVehicleDust(KickDustPos, bIsHeavySPGHowitzer ? 1.25f : 0.82f);
         }
         else
         {
-            GM->SpawnDustPuff(KickDustPos, 110.f, 0.85f);
+            GM->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 165.f : 110.f, bIsHeavySPGHowitzer ? 1.15f : 0.85f);
         }
         if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W)
         {
             const FVector BarrelGroundPos = GetActorLocation() + FwdDir * (VisualRadius * 0.95f) + FVector(0.f, 0.f, 10.f);
-            AWW3FXActor::SpawnDustPuff(W, BarrelGroundPos, GM->GetBiomeDustTint(), FMath::Clamp(VisualRadius / 240.f, 0.72f, 1.35f), 0.65f);
+            const float BlastDustScale = bIsHeavySPGHowitzer
+                ? FMath::Clamp(VisualRadius / 170.f, 1.15f, 1.95f)
+                : FMath::Clamp(VisualRadius / 240.f, 0.72f, 1.35f);
+            AWW3FXActor::SpawnDustPuff(W, BarrelGroundPos, GM->GetBiomeDustTint(), BlastDustScale, bIsHeavySPGHowitzer ? 0.92f : 0.65f);
         }
     }
     if (W) LastFireTime = W->GetTimeSeconds();
@@ -4896,7 +5082,7 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         Aud->PlayWeaponSFX(WepType, GetActorLocation(), bHeavy ? 0.72f : 0.42f);
     }
 
-    GM->SpawnBallisticProjectile(Muzzle, HitLoc, WepType, SplashSim >= 22.f,
+    GM->SpawnBallisticProjectile(EffectiveMuzzle, HitLoc, WepType, SplashSim >= 22.f,
         [WeakSelf, WeakGM, Dmg, WepType, SplashSim, bHeavy, MyTeam, bDamageCoverProps](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
         {
             AWW3GameMode* LocalGM = WeakGM.Get();
@@ -5055,6 +5241,8 @@ void AWW3Entity::LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity*
         const float FwdDot = static_cast<float>(FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), FwdDir));
         Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 5.2f;
         Suspension.HeaveVel -= 18.f;
+        FireRecoilDuration = 0.42f;
+        FireRecoilKickDeg = 4.8f;
         FireRecoilTimer = 0.42f;
     }
 

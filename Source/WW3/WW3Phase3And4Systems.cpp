@@ -86,7 +86,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("cairo_nile"),           TEXT("Cairo - Nile Delta & Giza"),            TEXT("desert"),    2, 4, true  },
         { TEXT("dubai_marina"),         TEXT("Dubai Marina - Palm Coast"),            TEXT("desert"),    2, 4, true  },
         { TEXT("baltic_suwalki"),       TEXT("Baltic - Suwalki Corridor"),            TEXT("temperate"), 2, 4, false },
-        { TEXT("hormuz_island"),        TEXT("Hormuz Island - Persian Gulf Gate"),    TEXT("desert"),    2, 4, true  }
+        { TEXT("hormuz_island"),        TEXT("Hormuz Island - Persian Gulf Gate"),    TEXT("desert"),    2, 4, true  },
+        // Cycle-7 New Iconic Global Conflict Maps (6 new maps)
+        { TEXT("sydney_harbor"),        TEXT("Sydney Harbor - Opera Bay"),            TEXT("coastal"),   2, 4, true  },
+        { TEXT("rome_tiber"),           TEXT("Rome - Tiber River & Colosseum"),       TEXT("urban"),     2, 4, true  },
+        { TEXT("okinawa_naha"),         TEXT("Okinawa - Naha Harbor Chain"),          TEXT("coastal"),   2, 4, true  },
+        { TEXT("golan_heights"),        TEXT("Golan Heights - Basalt Ridge"),         TEXT("mountain"),  2, 4, false },
+        { TEXT("black_sea_crimea"),     TEXT("Black Sea - Crimea Isthmus"),           TEXT("coastal"),   2, 4, true  },
+        { TEXT("panama_gatun"),         TEXT("Panama - Gatun Locks Corridor"),        TEXT("coastal"),   2, 4, true  }
     };
 
     TSet<FName> Existing;

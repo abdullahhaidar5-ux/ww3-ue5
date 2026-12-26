@@ -4,7 +4,43 @@
 #include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+
+namespace
+{
+    UMaterialInterface* GetCoH3VolSmokeMat()
+    {
+        static TWeakObjectPtr<UMaterialInterface> Cached;
+        if (!Cached.IsValid())
+        {
+            Cached = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_VolSmoke.M_WW3_CoH3_VolSmoke"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        return Cached.Get();
+    }
+
+    UMaterialInterface* GetCoH3VolFireMat()
+    {
+        static TWeakObjectPtr<UMaterialInterface> Cached;
+        if (!Cached.IsValid())
+        {
+            Cached = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_VolFire.M_WW3_CoH3_VolFire"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        return Cached.Get();
+    }
+
+    void FacePlaneTowardCamera(UStaticMeshComponent* Comp, const FVector& CamLoc, float RollDeg)
+    {
+        if (!Comp || !Comp->IsVisible()) return;
+        const FVector ToCam = (CamLoc - Comp->GetComponentLocation()).GetSafeNormal();
+        if (ToCam.IsNearlyZero()) return;
+        const FQuat BaseQ = FRotationMatrix::MakeFromZ(ToCam).ToQuat();
+        const FQuat SpinQ(FVector::UpVector, FMath::DegreesToRadians(RollDeg));
+        Comp->SetWorldRotation(BaseQ * SpinQ);
+    }
+}
 
 AWW3FXActor::AWW3FXActor()
 {
@@ -91,19 +127,24 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
     SmokeSpin = FRotator(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(-22.f, 22.f));
     SecSpin   = FRotator(FMath::FRandRange(-36.f, 36.f), FMath::FRandRange(-55.f, 55.f), FMath::FRandRange(-28.f, 28.f));
 
-    if (Mesh)
+    UMaterialInterface* VolFireMat  = GetCoH3VolFireMat();
+    UMaterialInterface* VolSmokeMat = GetCoH3VolSmokeMat();
+    const bool bUseVolBillboards = (PlaneMesh != nullptr) && (VolSmokeMat != nullptr);
+    UStaticMesh* CloudMesh = bUseVolBillboards ? PlaneMesh : Mesh;
+
+    if (CloudMesh)
     {
-        FlashCore->SetStaticMesh(Mesh);
-        SmokePlume->SetStaticMesh(Mesh);
-        SecondarySmoke->SetStaticMesh(Mesh);
+        FlashCore->SetStaticMesh(CloudMesh);
+        SmokePlume->SetStaticMesh(CloudMesh);
+        SecondarySmoke->SetStaticMesh(CloudMesh);
     }
 
-    // Random initial orientations so plumes never align uniformly
-    FlashCore->SetRelativeRotation(FRotator(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(0.f, 360.f), FMath::FRandRange(-18.f, 18.f)));
-    SmokePlume->SetRelativeRotation(FRotator(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(0.f, 360.f), FMath::FRandRange(-30.f, 30.f)));
-    SecondarySmoke->SetRelativeRotation(FRotator(FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(0.f, 360.f), FMath::FRandRange(-35.f, 35.f)));
+    // Random initial roll orientations so billowing clouds never repeat identically
+    FlashCore->SetRelativeRotation(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
+    SmokePlume->SetRelativeRotation(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
+    SecondarySmoke->SetRelativeRotation(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
 
-    if (PlaneMesh && !bSmokeOnly && Size >= 140.f)
+    if (PlaneMesh && !bSmokeOnly && Size >= 160.f)
     {
         ShockRing->SetStaticMesh(PlaneMesh);
         ShockRing->SetRelativeLocation(FVector(0.f, 0.f, 6.f));
@@ -112,7 +153,7 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
         if (RingMat)
         {
             RingMID = UMaterialInstanceDynamic::Create(RingMat, this);
-            RingMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.54f, 0.42f, 0.22f));
+            RingMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.54f, 0.42f, 0.24f));
             ShockRing->SetMaterial(0, RingMID);
         }
     }
@@ -121,30 +162,37 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
         ShockRing->SetVisibility(false);
     }
 
-    if (FXMat)
+    UMaterialInterface* ActiveFireMat  = VolFireMat ? VolFireMat : FXMat;
+    UMaterialInterface* ActiveSmokeMat = VolSmokeMat ? VolSmokeMat : FXMat;
+    if (ActiveFireMat)
     {
-        CoreMID = UMaterialInstanceDynamic::Create(FXMat, this);
-        CoreMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.95f, 0.84f, 0.62f, 0.48f));
-        CoreMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 1.6f);
+        CoreMID = UMaterialInstanceDynamic::Create(ActiveFireMat, this);
+        CoreMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.50f, 0.12f, 0.92f));
+        CoreMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 3.6f);
         FlashCore->SetMaterial(0, CoreMID);
-
-        SmokeMID = UMaterialInstanceDynamic::Create(FXMat, this);
+    }
+    if (ActiveSmokeMat)
+    {
+        SmokeMID = UMaterialInstanceDynamic::Create(ActiveSmokeMat, this);
+        // CoH3 sunlit warm ochre-grey billowing battlefield smoke (Screenshot 4 & 6!)
         const FLinearColor SmokeBase = bDustPuff
-            ? FLinearColor(0.50f, 0.44f, 0.34f, 0.16f)
-            : (bSmokeOnly ? FLinearColor(0.10f, 0.095f, 0.09f, 0.26f) : FLinearColor(0.16f, 0.12f, 0.09f, 0.28f));
+            ? FLinearColor(0.64f, 0.56f, 0.44f, 0.34f)
+            : (bSmokeOnly ? FLinearColor(0.36f, 0.34f, 0.31f, 0.72f) : FLinearColor(0.46f, 0.42f, 0.37f, 0.80f));
         SmokeMID->SetVectorParameterValue(TEXT("Color"), SmokeBase);
-        SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bDustPuff ? 0.05f : (bSmokeOnly ? 0.06f : 0.22f));
+        SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bDustPuff ? 0.78f : 0.92f);
         SmokePlume->SetMaterial(0, SmokeMID);
         SecondarySmoke->SetMaterial(0, SmokeMID);
     }
 
     FlashCore->SetVisibility(!bSmokeOnly);
-    SecondarySmoke->SetVisibility(!bDustPuff && Size >= 120.f);
-    const float InitS = FMath::Max(0.06f, Size * 0.0020f);
-    FlashCore->SetRelativeScale3D(CoreAsym * (InitS * 0.55f));
-    SmokePlume->SetRelativeScale3D(SmokeAsym * (InitS * 0.85f));
-    SecondarySmoke->SetRelativeLocation(FVector(FMath::FRandRange(-24.f, 24.f), FMath::FRandRange(-24.f, 24.f), 6.f));
-    SecondarySmoke->SetRelativeScale3D(SecAsym * (InitS * 0.55f));
+    SecondarySmoke->SetVisibility(!bDustPuff && Size >= 90.f);
+    const float InitS = FMath::Max(0.45f, Size * 0.0085f);
+    FlashCore->SetRelativeLocation(FVector(0.f, 0.f, 38.f));
+    FlashCore->SetRelativeScale3D(FVector(InitS * 0.90f));
+    SmokePlume->SetRelativeLocation(FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f));
+    SmokePlume->SetRelativeScale3D(FVector(InitS * 1.15f));
+    SecondarySmoke->SetRelativeLocation(FVector(FMath::FRandRange(-68.f, 68.f), FMath::FRandRange(-68.f, 68.f), 85.f));
+    SecondarySmoke->SetRelativeScale3D(FVector(InitS * 0.95f));
 
     // Grounded subtle fallback flash illumination (no blown-out orange balloon glare)
     if (BlastLight && !bSmokeOnly)
@@ -174,30 +222,40 @@ void AWW3FXActor::Tick(float Dt)
     if (Age >= Lifetime) { Destroy(); return; }
 
     const float T = Age / Lifetime;
+    FVector CamLoc = GetActorLocation() + FVector(0.f, -1500.f, 1800.f);
+    if (UWorld* W = GetWorld())
+    {
+        if (APlayerController* PC = W->GetFirstPlayerController())
+        {
+            if (PC->PlayerCameraManager)
+            {
+                CamLoc = PC->PlayerCameraManager->GetCameraLocation();
+            }
+        }
+    }
 
-    // Stage 1: Brief, tight grounded flash core (NO cartoony oversized orange balloon!)
+    // Stage 1: Lush CoH3 incandescent orange-amber licking flame cloud wrapped in dark soot rim
     if (!bSmokeOnly && FlashCore)
     {
-        const float FireT = FMath::Clamp(T / 0.18f, 0.f, 1.f);
+        const float FireT = FMath::Clamp(T / 0.34f, 0.f, 1.f);
         const bool bFireVisible = (FireT < 1.f);
         FlashCore->SetVisibility(bFireVisible);
         if (bFireVisible)
         {
             const float Env = FMath::Sin(FireT * PI);
-            const float BaseS = FMath::Max(0.015f, (Size / 100.f) * Env * 0.24f);
-            const float SquashXY = FMath::Lerp(0.85f, 1.12f, FireT);
-            const float StretchZ = FMath::Lerp(0.70f, 0.92f, FireT);
-            FlashCore->SetRelativeScale3D(FVector(CoreAsym.X * BaseS * SquashXY, CoreAsym.Y * BaseS * SquashXY, CoreAsym.Z * BaseS * StretchZ));
-            FlashCore->AddLocalOffset(FVector(0.f, 0.f, 24.f * Dt));
+            const float BaseS = FMath::Clamp((Size / 100.f) * FMath::Lerp(0.75f, 1.55f, FMath::Sqrt(FireT)), 0.70f, 2.8f);
+            FlashCore->SetRelativeScale3D(FVector(BaseS, BaseS, 1.f));
+            FlashCore->AddLocalOffset(FVector(0.f, 0.f, 75.f * Dt));
+            FacePlaneTowardCamera(FlashCore, CamLoc, SmokeSpin.Yaw * Age * 0.45f);
 
             if (CoreMID)
             {
                 const FLinearColor StageCol = FMath::Lerp(
-                    FLinearColor(0.95f, 0.84f, 0.60f, 0.44f),
-                    FLinearColor(0.18f, 0.12f, 0.08f, 0.f),
+                    FLinearColor(1.0f, 0.54f, 0.14f, Env * 0.90f),
+                    FLinearColor(0.55f, 0.18f, 0.05f, 0.f),
                     FireT);
                 CoreMID->SetVectorParameterValue(TEXT("Color"), StageCol);
-                CoreMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(1.6f, 0.15f, FireT));
+                CoreMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(3.6f, 0.75f, FireT));
             }
         }
         if (BlastLight)
@@ -222,59 +280,56 @@ void AWW3FXActor::Tick(float Dt)
             ShockRing->SetRelativeScale3D(FVector(RScale, RScale, 1.f));
             if (RingMID)
             {
-                const float RingAlpha = FMath::Pow(1.f - RingT, 1.5f) * 0.22f;
+                const float RingAlpha = FMath::Pow(1.f - RingT, 1.5f) * 0.24f;
                 RingMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.54f, 0.42f, RingAlpha));
             }
         }
     }
 
-    // Stage 3: Grounded, softly translucent charcoal soot / desert dust plumes
+    // Stage 3: CoH3 billowing camera-facing volumetric battlefield smoke & dust clouds (Screenshots 4 & 6!)
     if (SmokePlume)
     {
-        const float EaseExpand = 1.f - FMath::Pow(1.f - T, 2.15f);
-        const float LateTaper = FMath::Lerp(1.0f, 0.86f, FMath::Clamp((T - 0.65f) / 0.35f, 0.f, 1.f));
-        const float SmokeGrow = FMath::Lerp(0.22f, bDustPuff ? 0.66f : 0.68f, EaseExpand) * LateTaper;
-        const float S = (Size / 100.f) * SmokeGrow;
-        const float HorizSpread = FMath::Lerp(0.88f, bDustPuff ? 1.24f : 1.08f, EaseExpand);
-        const float VertStretch = bDustPuff ? FMath::Lerp(0.72f, 0.42f, T) : FMath::Lerp(0.76f, 0.96f, T);
-        SmokePlume->SetRelativeScale3D(FVector(SmokeAsym.X * S * HorizSpread, SmokeAsym.Y * S * HorizSpread, SmokeAsym.Z * S * VertStretch));
+        const float EaseExpand = 1.f - FMath::Pow(1.f - T, 1.85f);
+        const float SmokeGrow = FMath::Lerp(0.90f, bDustPuff ? 1.85f : 2.35f, EaseExpand);
+        const float S = FMath::Clamp((Size / 100.f) * SmokeGrow, 0.75f, 3.8f);
+        SmokePlume->SetRelativeScale3D(FVector(S, S, 1.f));
 
-        // Brisk thermal rise that decelerates naturally while wind carries wisps away
-        const float Buoyancy = FMath::Lerp(1.25f, 0.48f, T);
+        // Brisk thermal rise that decelerates naturally while wind carries plumes sideways
+        const float Buoyancy = FMath::Lerp(1.35f, 0.45f, T);
         SmokePlume->AddLocalOffset(FVector(DriftVel.X * Dt, DriftVel.Y * Dt, DriftVel.Z * Buoyancy * Dt));
-        SmokePlume->AddLocalRotation(SmokeSpin * Dt);
+        FacePlaneTowardCamera(SmokePlume, CamLoc, SmokeSpin.Yaw * Age * 0.6f);
 
         if (SecondarySmoke && SecondarySmoke->IsVisible())
         {
-            const float S2 = S * FMath::Lerp(0.52f, 0.70f, EaseExpand);
-            SecondarySmoke->SetRelativeScale3D(FVector(SecAsym.X * S2 * 1.04f, SecAsym.Y * S2 * 1.04f, SecAsym.Z * S2 * 0.72f));
+            const float S2 = S * FMath::Lerp(0.82f, 1.12f, EaseExpand);
+            SecondarySmoke->SetRelativeScale3D(FVector(S2, S2, 1.f));
             SecondarySmoke->AddLocalOffset(FVector(SecDriftVel.X * Dt, SecDriftVel.Y * Dt, SecDriftVel.Z * Buoyancy * Dt));
-            SecondarySmoke->AddLocalRotation(SecSpin * Dt);
+            FacePlaneTowardCamera(SecondarySmoke, CamLoc, -SecSpin.Yaw * Age * 0.55f + 90.f);
         }
 
         if (SmokeMID)
         {
             const float FadeIn = FMath::Clamp(T / 0.10f, 0.f, 1.f);
-            const float FadeOut = FMath::Pow(1.f - T, 1.45f);
+            const float FadeOut = FMath::Pow(1.f - T, 1.35f);
             const float AlphaEnv = FadeIn * FadeOut;
             if (bDustPuff)
             {
-                SmokeMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.52f, 0.46f, 0.36f, AlphaEnv * 0.16f));
+                SmokeMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.64f, 0.56f, 0.44f, AlphaEnv * 0.34f));
             }
             else if (bSmokeOnly)
             {
-                SmokeMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.095f, 0.09f, AlphaEnv * 0.25f));
+                SmokeMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.42f, 0.39f, 0.35f, AlphaEnv * 0.72f));
             }
             else
             {
-                // Grounded dark charcoal soot with subtle warm base glow (max opacity 0.28)
-                const float CoolT = FMath::Clamp(T / 0.25f, 0.f, 1.f);
+                // Warm backlit ochre-charcoal smoke shifting to sunlit battlefield pale-grey haze (CoH3 Screenshot 6!)
+                const float CoolT = FMath::Clamp(T / 0.40f, 0.f, 1.f);
                 const FLinearColor SootCol = FMath::Lerp(
-                    FLinearColor(0.22f, 0.13f, 0.08f, AlphaEnv * 0.28f),
-                    FLinearColor(0.08f, 0.075f, 0.07f, AlphaEnv * 0.22f),
+                    FLinearColor(0.48f, 0.34f, 0.24f, AlphaEnv * 0.84f),
+                    FLinearColor(0.56f, 0.52f, 0.46f, AlphaEnv * 0.70f),
                     CoolT);
                 SmokeMID->SetVectorParameterValue(TEXT("Color"), SootCol);
-                SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(0.24f, 0.04f, CoolT));
+                SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(1.05f, 0.88f, CoolT));
             }
         }
     }

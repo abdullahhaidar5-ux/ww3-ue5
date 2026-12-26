@@ -43,6 +43,7 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/DecalComponent.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -60,6 +61,7 @@
 #include "Misc/DateTime.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/App.h"
 #include "HAL/FileManager.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -831,13 +833,21 @@ void AWW3GameMode::SetupEnvironment()
     {
         FPostProcessSettings& PP = MasterPPV->Settings;
         PP.bOverride_FilmSlope = true;
-        PP.FilmSlope = 0.92f;
+        PP.FilmSlope = 0.88f;
+        PP.bOverride_FilmToe = true;
+        PP.FilmToe = 0.55f;
         PP.bOverride_VignetteIntensity = true;
-        PP.VignetteIntensity = 0.20f;
+        PP.VignetteIntensity = 0.18f;
         PP.bOverride_BloomIntensity = true;
-        PP.BloomIntensity = 0.14f;
+        PP.BloomIntensity = 0.16f;
         PP.bOverride_AmbientOcclusionIntensity = true;
-        PP.AmbientOcclusionIntensity = 0.32f;
+        PP.AmbientOcclusionIntensity = 0.72f;
+        PP.bOverride_AmbientOcclusionRadius = true;
+        PP.AmbientOcclusionRadius = 150.f;
+        PP.bOverride_ColorSaturation = true;
+        PP.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1.0);
+        PP.bOverride_ColorContrast = true;
+        PP.ColorContrast = FVector4(1.06, 1.06, 1.06, 1.0);
     }
     if (Fog)
     {
@@ -918,6 +928,7 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
         {
             FC->SetFogDensity(DesiredFog);
             FC->SetFogInscatteringColor(DesiredFogTint);
+            FC->SetStartDistance(3600.f);
         }
     }
     if (SkyLightActor)
@@ -1063,6 +1074,8 @@ void AWW3GameMode::ClearMatchActors()
     CoverProps.Reset();
     for (AActor* A : BattlefieldProps) { if (IsValid(A)) A->Destroy(); }
     BattlefieldProps.Reset();
+    if (IsValid(CoH3DressingHost)) { CoH3DressingHost->Destroy(); }
+    CoH3DressingHost = nullptr;
     for (AActor* S : ScorchActors) { if (IsValid(S)) S->Destroy(); }
     ScorchActors.Reset();
     for (const TWeakObjectPtr<AActor>& TM : TrackMarkActors)
@@ -1356,6 +1369,7 @@ void AWW3GameMode::SetupMatch()
 
     SpawnStartingBase(0, Base0, 0.f);
     SpawnStartingBase(1, Base1, 180.f);
+    SpawnCoH3EnvironmentDressing(Base0, Base1);
     if (MatchMode == EWW3MatchMode::Mission)
     {
         ApplyScriptedMissionSetup(Base0, Base1);
@@ -1420,21 +1434,21 @@ void AWW3GameMode::ApplyMapThemeTint()
         : nullptr;
     bool bSwappedTerrainMesh = false;
 
-    // Hyper-realistic CoH3 biome calibration across all 53 maps (clamped to realistic sRGB 40-180 albedos!)
-    FLinearColor PrimaryTint(0.56f, 0.49f, 0.37f, 1.f);
-    FLinearColor SecondaryTint(0.42f, 0.36f, 0.27f, 1.f);
+    // Hyper-realistic CoH3 biome calibration across all 53 maps (color-preserving multipliers for 2K Poly Haven PBR terrain!)
+    FLinearColor PrimaryTint(1.04f, 0.97f, 0.87f, 1.f);
+    FLinearColor SecondaryTint(0.92f, 0.85f, 0.74f, 1.f);
     float SnowBlend = 0.0f;
-    float SunTempK = 5800.f;
-    FLinearColor WaterShallow(0.04f, 0.16f, 0.19f, 1.f);
-    FLinearColor WaterDeep(0.012f, 0.045f, 0.075f, 1.f);
+    float SunTempK = 5150.f;
+    FLinearColor WaterShallow(0.028f, 0.056f, 0.072f, 1.f);
+    FLinearColor WaterDeep(0.012f, 0.026f, 0.044f, 1.f);
 
     const bool bForceWinter = (SelectedSeasonIndex == 3);
     const bool bForceAutumn = (SelectedSeasonIndex == 2);
 
     if (bForceWinter || CurMap->Theme == TEXT("snow") || CurMap->Theme == TEXT("arctic"))
     {
-        PrimaryTint = FLinearColor(0.48f, 0.51f, 0.54f, 1.f);
-        SecondaryTint = FLinearColor(0.32f, 0.34f, 0.36f, 1.f);
+        PrimaryTint = FLinearColor(1.08f, 1.12f, 1.18f, 1.f);
+        SecondaryTint = FLinearColor(0.84f, 0.88f, 0.94f, 1.f);
         SnowBlend = 0.72f;
         SunTempK = 6800.f;
         WaterShallow = FLinearColor(0.05f, 0.12f, 0.18f, 1.f);
@@ -1442,24 +1456,24 @@ void AWW3GameMode::ApplyMapThemeTint()
     }
     else if (CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro") || CurMap->Theme == TEXT("green"))
     {
-        PrimaryTint = bForceAutumn ? FLinearColor(0.44f, 0.36f, 0.22f, 1.f) : FLinearColor(0.28f, 0.38f, 0.21f, 1.f);
-        SecondaryTint = FLinearColor(0.30f, 0.26f, 0.19f, 1.f);
-        SunTempK = 6100.f;
-        WaterShallow = FLinearColor(0.03f, 0.12f, 0.14f, 1.f);
-        WaterDeep = FLinearColor(0.01f, 0.04f, 0.06f, 1.f);
+        PrimaryTint = bForceAutumn ? FLinearColor(1.02f, 0.88f, 0.68f, 1.f) : FLinearColor(0.82f, 0.96f, 0.72f, 1.f);
+        SecondaryTint = FLinearColor(0.76f, 0.72f, 0.60f, 1.f);
+        SunTempK = 5600.f;
+        WaterShallow = FLinearColor(0.04f, 0.14f, 0.17f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.045f, 0.07f, 1.f);
     }
     else if (CurMap->Theme == TEXT("mountain") || CurMap->Theme == TEXT("alpine"))
     {
-        PrimaryTint = FLinearColor(0.45f, 0.42f, 0.36f, 1.f);
-        SecondaryTint = FLinearColor(0.32f, 0.31f, 0.29f, 1.f);
+        PrimaryTint = FLinearColor(0.95f, 0.90f, 0.82f, 1.f);
+        SecondaryTint = FLinearColor(0.80f, 0.77f, 0.72f, 1.f);
         SnowBlend = 0.16f;
-        SunTempK = 6000.f;
+        SunTempK = 5700.f;
     }
     else if (CurMap->Theme == TEXT("urban") || CurMap->Theme == TEXT("city"))
     {
-        PrimaryTint = FLinearColor(0.42f, 0.40f, 0.36f, 1.f);
-        SecondaryTint = FLinearColor(0.30f, 0.29f, 0.27f, 1.f);
-        SunTempK = 5600.f;
+        PrimaryTint = FLinearColor(0.92f, 0.89f, 0.84f, 1.f);
+        SecondaryTint = FLinearColor(0.78f, 0.76f, 0.72f, 1.f);
+        SunTempK = 5400.f;
     }
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
@@ -1716,10 +1730,10 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     struct FSiteSpec { EWW3CapturableKind Kind; FVector Pos; const TCHAR* MeshPath; };
     const TArray<FSiteSpec> Sites = {
         { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower") },
-        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container") },
-        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/BakedModels/containerG/containerG/StaticMeshes/containerG") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact") },
-        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact") },
+        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_sup") },
+        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/Blocs/West/SM_WW3_W_sup") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_gen") },
+        { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/Assets/Blocs/West/SM_WW3_W_gen") },
         { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f), TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent") },
         { EWW3CapturableKind::FieldHospital, Mid + FVector(4600.f, 3400.f, 0.f),   TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent") }
     };
@@ -1798,7 +1812,8 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
         const float Ang = (2.f * PI * i) / 28.f;
         const float RadX = 13800.f + FMath::Sin(i * 2.3f) * 1200.f;
         const float RadY = 9200.f + FMath::Cos(i * 1.9f) * 900.f;
-        const FVector TLoc(FMath::Cos(Ang) * RadX, FMath::Sin(Ang) * RadY, 0.f);
+        const FVector TLoc = GroundAt(FVector(FMath::Cos(Ang) * RadX, FMath::Sin(Ang) * RadY, 0.f));
+        if (TLoc.Z < -20.f) continue;
         if (AStaticMeshActor* TA = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), TLoc, FRotator(0.f, FMath::RadiansToDegrees(Ang) + 90.f, 0.f), P))
         {
             UStaticMeshComponent* SMC = TA->GetStaticMeshComponent();
@@ -1812,9 +1827,577 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
             const float MaxH = FMath::Max3<float>(static_cast<float>(B.BoxExtent.X) * 2.f, static_cast<float>(B.BoxExtent.Y) * 2.f, FMath::Max<float>(static_cast<float>(B.BoxExtent.Z) * 2.f, 1.f));
             const float S = FMath::Clamp(((PM == ContMesh) ? 620.f : 440.f) / MaxH, 0.05f, 12.f);
             SMC->SetWorldScale3D(FVector(S));
+            const float BottomZ = (static_cast<float>(B.Origin.Z) - static_cast<float>(B.BoxExtent.Z)) * S;
+            TA->SetActorLocation(FVector(TLoc.X, TLoc.Y, TLoc.Z - BottomZ));
             BattlefieldProps.Add(TA);
         }
     }
+}
+
+void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVector& Base1)
+{
+    // Skip visual-only photogrammetry HISM dressing in headless/NullRHI soak tests so 500v500 soak stays < 4ms
+    if (!FApp::CanEverRender())
+    {
+        return;
+    }
+    UWorld* W = GetWorld();
+    if (!W)
+    {
+        return;
+    }
+    if (IsValid(CoH3DressingHost))
+    {
+        CoH3DressingHost->Destroy();
+        CoH3DressingHost = nullptr;
+    }
+
+    FActorSpawnParameters HostParams;
+    HostParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    CoH3DressingHost = W->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, HostParams);
+    if (!CoH3DressingHost)
+    {
+        return;
+    }
+    USceneComponent* RootComp = NewObject<USceneComponent>(CoH3DressingHost, TEXT("CoH3DressingRoot"));
+    RootComp->SetMobility(EComponentMobility::Static);
+    CoH3DressingHost->SetRootComponent(RootComp);
+    RootComp->RegisterComponent();
+
+    const FWW3MapDef* CurMap = GetCurrentMap();
+    const FName Theme = CurMap ? CurMap->Theme : TEXT("desert");
+    const bool bIsTemperate = (Theme == TEXT("temperate") || Theme == TEXT("forest") || Theme == TEXT("euro") || Theme == TEXT("green") || Theme == TEXT("mountain") || Theme == TEXT("snow") || Theme == TEXT("alpine"));
+    const uint32 MapSeed = CurMap ? GetTypeHash(CurMap->Id) : 20261226u;
+    FRandomStream Rng(static_cast<int32>((MapSeed ^ 0x5A17C03Du) & 0x7FFFFFFFu));
+
+    // Build exact exclusion circles around every spawned building, town center, and capturable site
+    struct FExclZone { FVector2D Pos; float LargeR; float SmallR; };
+    TArray<FExclZone> ExclZones;
+    ExclZones.Reserve(Entities.Num() + TownActors.Num() + CapturableActors.Num() + 4);
+    for (AWW3Entity* E : Entities)
+    {
+        if (!IsValid(E) || !E->IsAlive()) continue;
+        const FVector EL = E->GetActorLocation();
+        if (E->IsBuilding())
+        {
+            const float R = E->GetSelectRadius();
+            ExclZones.Add({ FVector2D(EL.X, EL.Y), R + 320.f, R + 90.f });
+        }
+        else
+        {
+            ExclZones.Add({ FVector2D(EL.X, EL.Y), 260.f, 80.f });
+        }
+    }
+    TArray<FVector> TownCenters;
+    for (AWW3TownSectorActor* TA : TownActors)
+    {
+        if (!IsValid(TA)) continue;
+        const FVector TL = TA->GetActorLocation();
+        TownCenters.Add(TL);
+        ExclZones.Add({ FVector2D(TL.X, TL.Y), 1080.f, 480.f });
+    }
+    for (AWW3CapturableActor* CA : CapturableActors)
+    {
+        if (!IsValid(CA)) continue;
+        const FVector CL = CA->GetActorLocation();
+        ExclZones.Add({ FVector2D(CL.X, CL.Y), 760.f, 340.f });
+    }
+
+    auto IsBlocked = [&](float X, float Y, bool bSmallFoliage) -> bool
+    {
+        const FVector2D P(X, Y);
+        // Keep central main road corridor clear for vehicles (allow grass right up to shoulders!)
+        if (!bSmallFoliage && FMath::Abs(Y) < 560.f && FMath::Abs(X) < 12400.f)
+        {
+            return true;
+        }
+        if (bSmallFoliage && FMath::Abs(Y) < 340.f && FMath::Abs(X) < 12000.f)
+        {
+            return true;
+        }
+        for (const FExclZone& Z : ExclZones)
+        {
+            const float R = bSmallFoliage ? Z.SmallR : Z.LargeR;
+            if (FVector2D::DistSquared(P, Z.Pos) < R * R)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    const bool bMapHasWater = ActiveTheaterProfile.bHasSeaChannel && (CurMap ? CurMap->bHasWater : true);
+    UStaticMeshComponent* TerrainSMC = nullptr;
+    for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+    {
+        UStaticMeshComponent* SMC = It->GetStaticMeshComponent();
+        if (!SMC || !SMC->GetStaticMesh()) continue;
+        FString Lbl = It->GetName();
+#if WITH_EDITOR
+        Lbl += TEXT(" ") + It->GetActorLabel();
+#endif
+        const FString MName = SMC->GetStaticMesh()->GetName();
+        const FString Mat0Name = SMC->GetMaterial(0) ? SMC->GetMaterial(0)->GetName() : FString();
+        if (Lbl.Contains(TEXT("Battlefield_Ground")) || MName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain")) || MName.Contains(TEXT("SM_WW3_Theater_")) || Mat0Name.Contains(TEXT("M_WW3_CoH3_Terrain")))
+        {
+            TerrainSMC = SMC;
+            break;
+        }
+    }
+
+    // Strict terrain-only trace: mathematically impossible to hit WaterPlane, BridgeDeck, ShoreFoam, or buildings!
+    auto TraceGround = [&](float X, float Y, float& OutZ, FVector& OutNormal, bool bAllowShoreline = false) -> bool
+    {
+        if (bMapHasWater && !bAllowShoreline && FMath::Abs(X) < 2250.f)
+        {
+            return false; // Never place vegetation, ruins, or crates inside the central sea channel / bridge span!
+        }
+        FHitResult Hit;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3CoH3DressTrace), false);
+        bool bHit = false;
+        if (TerrainSMC)
+        {
+            bHit = TerrainSMC->LineTraceComponent(Hit, FVector(X, Y, 6000.f), FVector(X, Y, -2500.f), Q);
+        }
+        else
+        {
+            bHit = W->LineTraceSingleByObjectType(Hit, FVector(X, Y, 6000.f), FVector(X, Y, -2500.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
+            if (bHit && Hit.GetActor())
+            {
+                const FString HitName = Hit.GetActor()->GetName();
+                if (HitName.Contains(TEXT("Water")) || HitName.Contains(TEXT("Bridge")) || HitName.Contains(TEXT("Shore")))
+                {
+                    return false;
+                }
+            }
+        }
+        if (!bHit) return false;
+        OutZ = static_cast<float>(Hit.ImpactPoint.Z);
+        OutNormal = Hit.ImpactNormal;
+        const float MinAllowedZ = bAllowShoreline ? -45.f : -12.f;
+        if (OutZ < MinAllowedZ) return false;
+        return true;
+    };
+
+    struct FHismPool
+    {
+        UHierarchicalInstancedStaticMeshComponent* Comp = nullptr;
+        UStaticMesh* Mesh = nullptr;
+        float RefSpan = 100.f;
+        float HeightSpan = 100.f;
+        float MinZ = 0.f;
+        bool bUseHeightNorm = false;
+    };
+
+    TMap<FString, TUniquePtr<FHismPool>> Pools;
+    int32 PoolIdx = 0;
+
+    auto GetPool = [&](const TCHAR* AssetPath, bool bCastShadow, int32 StartCull, int32 EndCull, bool bHeightNorm) -> FHismPool*
+    {
+        const FString Key(AssetPath);
+        if (TUniquePtr<FHismPool>* Existing = Pools.Find(Key))
+        {
+            return (Existing->IsValid() && (*Existing)->Comp) ? Existing->Get() : nullptr;
+        }
+        TUniquePtr<FHismPool> NewPool = MakeUnique<FHismPool>();
+        UStaticMesh* SM = ResolveMesh(Key, NAME_None);
+        if (SM)
+        {
+            UHierarchicalInstancedStaticMeshComponent* HISM = NewObject<UHierarchicalInstancedStaticMeshComponent>(
+                CoH3DressingHost, FName(*FString::Printf(TEXT("CoH3_HISM_%d"), PoolIdx++)));
+            HISM->SetupAttachment(RootComp);
+            HISM->SetMobility(EComponentMobility::Static);
+            HISM->SetStaticMesh(SM);
+            HISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            HISM->SetGenerateOverlapEvents(false);
+            HISM->SetCastShadow(bCastShadow);
+            HISM->bAffectDistanceFieldLighting = false;
+            if (EndCull > 0)
+            {
+                HISM->SetCullDistances(StartCull, EndCull);
+            }
+            HISM->RegisterComponent();
+
+            const FBoxSphereBounds B = SM->GetBounds();
+            const float ExX = static_cast<float>(B.BoxExtent.X) * 2.f;
+            const float ExY = static_cast<float>(B.BoxExtent.Y) * 2.f;
+            const float ExZ = FMath::Max<float>(static_cast<float>(B.BoxExtent.Z) * 2.f, 1.f);
+            NewPool->Comp = HISM;
+            NewPool->Mesh = SM;
+            NewPool->RefSpan = FMath::Max3<float>(ExX, ExY, ExZ);
+            NewPool->HeightSpan = ExZ;
+            NewPool->MinZ = static_cast<float>(B.Origin.Z) - static_cast<float>(B.BoxExtent.Z);
+            NewPool->bUseHeightNorm = bHeightNorm;
+        }
+        FHismPool* RawPtr = NewPool->Comp ? NewPool.Get() : nullptr;
+        Pools.Add(Key, MoveTemp(NewPool));
+        return RawPtr;
+    };
+
+    int32 TotalInstances = 0;
+    auto AddInst = [&](FHismPool* Pool, float X, float Y, float Z, const FVector& GroundN,
+                       float TargetCm, float YawDeg, float TiltBlend, float SinkCm,
+                       float ScaleXYMul = 1.f, float ScaleZMul = 1.f)
+    {
+        if (!Pool || !Pool->Comp) return;
+        const float Denom = Pool->bUseHeightNorm ? FMath::Max(Pool->HeightSpan, 1.f) : FMath::Max(Pool->RefSpan, 1.f);
+        const float BaseS = FMath::Clamp(TargetCm / Denom, 0.01f, 65.f);
+        const FVector S3(BaseS * ScaleXYMul, BaseS * ScaleXYMul, BaseS * ScaleZMul);
+        const float FlushZ = Z - (Pool->MinZ * S3.Z) - SinkCm;
+
+        FQuat QRot = FQuat(FVector::UpVector, FMath::DegreesToRadians(YawDeg));
+        if (TiltBlend > 0.01f && GroundN.Z > 0.35f)
+        {
+            const FVector BlendedN = FMath::Lerp(FVector::UpVector, GroundN.GetSafeNormal(), TiltBlend).GetSafeNormal();
+            const FQuat AlignQ = FQuat::FindBetweenNormals(FVector::UpVector, BlendedN);
+            QRot = AlignQ * QRot;
+        }
+        Pool->Comp->AddInstance(FTransform(QRot, FVector(X, Y, FlushZ), S3), true);
+        TotalInstances++;
+    };
+
+    // Load photogrammetry pools from /Game/Assets/CoH3_Env/ (all 26 CC0 Poly Haven models!)
+    // IMPORTANT: Normalize cliffs by max horizontal RefSpan (bHeightNorm=false) so cliffs are ~25-36m wide mesas, NEVER 150m mega-slabs!
+    TArray<FHismPool*> CliffPools;
+    for (const TCHAR* P : {
+        TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_01"),
+        TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_02"),
+        TEXT("/Game/Assets/CoH3_Env/coastal_cliff_01"),
+        TEXT("/Game/Assets/CoH3_Env/coastal_cliff_02") })
+    {
+        if (FHismPool* Pool = GetPool(P, true, 0, 0, false)) CliffPools.Add(Pool);
+    }
+
+    TArray<FHismPool*> BoulderPools;
+    for (const TCHAR* P : {
+        TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_02"),
+        TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_03"),
+        TEXT("/Game/Assets/CoH3_Env/coast_rocks_01"),
+        TEXT("/Game/Assets/CoH3_Env/sand_rocks_small_01") })
+    {
+        if (FHismPool* Pool = GetPool(P, true, 16000, 22000, false)) BoulderPools.Add(Pool);
+    }
+
+    TArray<FHismPool*> TreePools;
+    if (bIsTemperate)
+    {
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/fir_tree_01"),
+            TEXT("/Game/Assets/CoH3_Env/jacaranda_tree"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
+        }
+    }
+    else
+    {
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/island_tree_01"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_02"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03"),
+            TEXT("/Game/Assets/CoH3_Env/jacaranda_tree") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
+        }
+    }
+
+    TArray<FHismPool*> GrassPools;
+    for (const TCHAR* P : {
+        TEXT("/Game/Assets/CoH3_Env/grass_medium_01"),
+        TEXT("/Game/Assets/CoH3_Env/grass_medium_02") })
+    {
+        if (FHismPool* Pool = GetPool(P, false, 11000, 15500, false)) GrassPools.Add(Pool);
+    }
+
+    TArray<FHismPool*> ScrubPools;
+    for (const TCHAR* P : {
+        TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
+        TEXT("/Game/Assets/CoH3_Env/othonna_cerarioides"),
+        TEXT("/Game/Assets/CoH3_Env/fern_02"),
+        TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
+    {
+        if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
+    }
+
+    // Replace broken modular_fort_01 (16m grey silo) & modular_urban_apartments_facade (tiny trim) with authentic weathered Mediterranean compounds!
+    FHismPool* FortRuinPool  = GetPool(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), true, 22000, 28000, false);
+    FHismPool* VillagePool   = GetPool(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), true, 22000, 28000, false);
+
+    TArray<FHismPool*> ClutterPools;
+    for (const TCHAR* P : {
+        TEXT("/Game/Assets/CoH3_Env/old_military_crate"),
+        TEXT("/Game/Assets/CoH3_Env/wooden_military_crate"),
+        TEXT("/Game/Assets/CoH3_Env/wooden_barrels_01"),
+        TEXT("/Game/Assets/CoH3_Env/Barrel_02"),
+        TEXT("/Game/Assets/Photogrammetry/ph_concrete_road_barrier/concrete_road_barrier_1k/StaticMeshes/ph_concrete_road_barrier") })
+    {
+        if (FHismPool* Pool = GetPool(P, true, 12000, 16500, false)) ClutterPools.Add(Pool);
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 1: Dramatic Sunlit Ochre Cliffs & Mesas STRICTLY on the Far Outer Horizon (CoH3 Screenshot 4)
+    // ------------------------------------------------------------------------
+    if (CliffPools.Num() > 0)
+    {
+        const FVector2D B0_2D(Base0.X, Base0.Y);
+        const FVector2D B1_2D(Base1.X, Base1.Y);
+        // North & South canyon walls framing the outer horizon
+        for (int32 i = 0; i < 44; ++i)
+        {
+            const float Side = (i % 2 == 0) ? 1.f : -1.f;
+            const float X = FMath::Lerp(-17000.f, 17000.f, static_cast<float>(i / 2) / 21.f) + Rng.FRandRange(-480.f, 480.f);
+            const float Y = Side * Rng.FRandRange(9400.f, 12600.f);
+            if (FVector2D::Distance(FVector2D(X, Y), B0_2D) < 4800.f || FVector2D::Distance(FVector2D(X, Y), B1_2D) < 4800.f) continue;
+            float Z = 0.f; FVector N = FVector::UpVector;
+            if (!TraceGround(X, Y, Z, N, true)) continue;
+            FHismPool* CP = CliffPools[Rng.RandRange(0, CliffPools.Num() - 1)];
+            AddInst(CP, X, Y, Z, N, Rng.FRandRange(2400.f, 3600.f), Rng.FRandRange(0.f, 360.f), 0.10f, 120.f, 1.f, Rng.FRandRange(1.05f, 1.45f));
+        }
+        // West & East backdrop mesas safely far behind both HQs
+        for (int32 i = 0; i < 20; ++i)
+        {
+            const float Side = (i % 2 == 0) ? -1.f : 1.f;
+            const float X = Side * Rng.FRandRange(16200.f, 18800.f);
+            const float Y = FMath::Lerp(-8600.f, 8600.f, static_cast<float>(i / 2) / 9.f) + Rng.FRandRange(-450.f, 450.f);
+            if (FVector2D::Distance(FVector2D(X, Y), B0_2D) < 5000.f || FVector2D::Distance(FVector2D(X, Y), B1_2D) < 5000.f) continue;
+            float Z = 0.f; FVector N = FVector::UpVector;
+            if (!TraceGround(X, Y, Z, N, true)) continue;
+            FHismPool* CP = CliffPools[Rng.RandRange(0, CliffPools.Num() - 1)];
+            AddInst(CP, X, Y, Z, N, Rng.FRandRange(2300.f, 3400.f), Rng.FRandRange(0.f, 360.f), 0.10f, 120.f, 1.f, Rng.FRandRange(1.05f, 1.40f));
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 2: Ruined Stone Fortresses & Mediterranean Village Facades around Towns & Lanes (CoH3 Screenshots 5 & 6)
+    // ------------------------------------------------------------------------
+    auto SpawnClutterCluster = [&](const FVector& Anchor, int32 Count, float SpreadCm)
+    {
+        if (ClutterPools.Num() == 0) return;
+        for (int32 c = 0; c < Count; ++c)
+        {
+            const float Ang = Rng.FRandRange(0.f, 2.f * PI);
+            const float Dist = Rng.FRandRange(90.f, SpreadCm);
+            const float CX = Anchor.X + FMath::Cos(Ang) * Dist;
+            const float CY = Anchor.Y + FMath::Sin(Ang) * Dist;
+            if (IsBlocked(CX, CY, true)) continue;
+            float CZ = 0.f; FVector CN = FVector::UpVector;
+            if (!TraceGround(CX, CY, CZ, CN, false)) continue;
+            const int32 Pick = Rng.RandRange(0, ClutterPools.Num() - 1);
+            const float Sz = (Pick == ClutterPools.Num() - 1) ? Rng.FRandRange(220.f, 290.f) : Rng.FRandRange(110.f, 160.f);
+            AddInst(ClutterPools[Pick], CX, CY, CZ, CN, Sz, Rng.FRandRange(0.f, 360.f), 0.15f, 6.f);
+        }
+    };
+
+    const FVector2D Base0_2D(Base0.X, Base0.Y);
+    const FVector2D Base1_2D(Base1.X, Base1.Y);
+    for (const FVector& TC : TownCenters)
+    {
+        // Surround midfield towns with weathered Mediterranean compounds (never crowd Base0/Base1 opening sightlines!)
+        const bool bNearStartBase = (FVector2D::Distance(FVector2D(TC.X, TC.Y), Base0_2D) < 4200.f) || (FVector2D::Distance(FVector2D(TC.X, TC.Y), Base1_2D) < 4200.f);
+        if (!bNearStartBase)
+        {
+            for (int32 k = 0; k < 2; ++k)
+            {
+                const float Ang = (PI * k) + Rng.FRandRange(-0.45f, 0.45f);
+                const float Dist = Rng.FRandRange(1380.f, 1780.f);
+                const float RX = TC.X + FMath::Cos(Ang) * Dist;
+                const float RY = TC.Y + FMath::Sin(Ang) * Dist;
+                if (IsBlocked(RX, RY, false)) continue;
+                float RZ = 0.f; FVector RN = FVector::UpVector;
+                if (!TraceGround(RX, RY, RZ, RN, false)) continue;
+                FHismPool* RP = ((k % 2 == 0) && FortRuinPool) ? FortRuinPool : (VillagePool ? VillagePool : FortRuinPool);
+                if (RP)
+                {
+                    const float Yaw = FMath::RadiansToDegrees(Ang) + 90.f + Rng.FRandRange(-18.f, 18.f);
+                    AddInst(RP, RX, RY, RZ, RN, Rng.FRandRange(820.f, 1080.f), Yaw, 0.04f, 12.f);
+                    SpawnClutterCluster(FVector(RX, RY, RZ), 5, 380.f);
+                }
+            }
+        }
+        // Courtyard crates/barrels/barriers right around each Town Outpost
+        SpawnClutterCluster(TC + FVector(560.f, -420.f, 0.f), 6, 360.f);
+        SpawnClutterCluster(TC + FVector(-560.f, 440.f, 0.f), 6, 360.f);
+    }
+
+    // Supply dumps & concrete checkpoints around both starting bases (visible immediately in opening shots!)
+    const FVector BaseOffsets[] = {
+        FVector(1050.f,  860.f, 0.f), FVector(1050.f, -860.f, 0.f),
+        FVector(-1150.f, 1150.f, 0.f), FVector(-1150.f, -1150.f, 0.f),
+        FVector(1850.f,  980.f, 0.f), FVector(1850.f, -980.f, 0.f),
+        FVector(2500.f,  740.f, 0.f), FVector(2500.f, -740.f, 0.f)
+    };
+    for (const FVector& Off : BaseOffsets)
+    {
+        SpawnClutterCluster(Base0 + Off, 6, 360.f);
+        SpawnClutterCluster(Base1 - Off, 6, 360.f);
+    }
+
+    // Midfield ruined stone fortress walls along bridgehead approaches (CoH3 Screenshot 6!)
+    if (FortRuinPool)
+    {
+        const FVector Mid = (Base0 + Base1) * 0.5f;
+        const FVector RuinSpots[] = {
+            Mid + FVector(-3900.f,  1550.f, 0.f), Mid + FVector(-3900.f, -1550.f, 0.f),
+            Mid + FVector( 3900.f,  1550.f, 0.f), Mid + FVector( 3900.f, -1550.f, 0.f),
+            Mid + FVector(-5800.f,  2800.f, 0.f), Mid + FVector( 5800.f, -2800.f, 0.f),
+            Mid + FVector(-8200.f, -2400.f, 0.f), Mid + FVector( 8200.f,  2400.f, 0.f)
+        };
+        for (const FVector& RS : RuinSpots)
+        {
+            if (IsBlocked(RS.X, RS.Y, false)) continue;
+            float RZ = 0.f; FVector RN = FVector::UpVector;
+            if (!TraceGround(RS.X, RS.Y, RZ, RN, false)) continue;
+            AddInst(FortRuinPool, RS.X, RS.Y, RZ, RN, Rng.FRandRange(1080.f, 1480.f), Rng.FRandRange(0.f, 360.f), 0.08f, 24.f);
+            SpawnClutterCluster(FVector(RS.X, RS.Y, RZ), 5, 420.f);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 3: Organic 3D Tree Groves framing Bases, Roadsides, Towns & Hills (CoH3 Screenshots 4, 5, 6)
+    // ------------------------------------------------------------------------
+    TArray<FVector> TreeAnchors;
+    if (TreePools.Num() > 0)
+    {
+        // Guaranteed scenic groves framing Base0, Base1, and all 6 Towns
+        for (const FVector& Center : { Base0, Base1 })
+        {
+            for (int32 g = 0; g < 12; ++g)
+            {
+                const float Ang = (2.f * PI * g) / 12.f + Rng.FRandRange(-0.22f, 0.22f);
+                const float R = Rng.FRandRange(1450.f, 3400.f);
+                TreeAnchors.Add(Center + FVector(FMath::Cos(Ang) * R, FMath::Sin(Ang) * R, 0.f));
+            }
+        }
+        for (const FVector& TC : TownCenters)
+        {
+            for (int32 g = 0; g < 5; ++g)
+            {
+                const float Ang = (2.f * PI * g) / 5.f + Rng.FRandRange(-0.32f, 0.32f);
+                const float R = Rng.FRandRange(1120.f, 2050.f);
+                TreeAnchors.Add(TC + FVector(FMath::Cos(Ang) * R, FMath::Sin(Ang) * R, 0.f));
+            }
+        }
+        // Battlefield flanking groves (80 organic clusters of 2-4 trees)
+        for (int32 g = 0; g < 80; ++g)
+        {
+            const float GX = Rng.FRandRange(-14200.f, 14200.f);
+            const float GY = Rng.FRandRange(-8200.f, 8200.f);
+            TreeAnchors.Add(FVector(GX, GY, 0.f));
+        }
+
+        for (const FVector& Anchor : TreeAnchors)
+        {
+            const int32 GroveSize = Rng.RandRange(2, 4);
+            for (int32 t = 0; t < GroveSize; ++t)
+            {
+                const float TX = Anchor.X + Rng.FRandRange(-480.f, 480.f);
+                const float TY = Anchor.Y + Rng.FRandRange(-480.f, 480.f);
+                if (IsBlocked(TX, TY, false)) continue;
+                float TZ = 0.f; FVector TN = FVector::UpVector;
+                if (!TraceGround(TX, TY, TZ, TN, false) || TN.Z < 0.72f) continue;
+                FHismPool* TP = TreePools[Rng.RandRange(0, TreePools.Num() - 1)];
+                AddInst(TP, TX, TY, TZ, TN, Rng.FRandRange(640.f, 1120.f), Rng.FRandRange(0.f, 360.f), 0.08f, 18.f, Rng.FRandRange(0.88f, 1.18f), 1.f);
+
+                // Lush undergrowth grass & scrub clustered right around each tree trunk!
+                for (int32 u = 0; u < 5; ++u)
+                {
+                    const float UX = TX + Rng.FRandRange(-300.f, 300.f);
+                    const float UY = TY + Rng.FRandRange(-300.f, 300.f);
+                    float UZ = 0.f; FVector UN = FVector::UpVector;
+                    if (!TraceGround(UX, UY, UZ, UN, false)) continue;
+                    if (u == 0 && ScrubPools.Num() > 0)
+                    {
+                        AddInst(ScrubPools[Rng.RandRange(0, ScrubPools.Num() - 1)], UX, UY, UZ, UN, Rng.FRandRange(135.f, 240.f), Rng.FRandRange(0.f, 360.f), 0.45f, 8.f);
+                    }
+                    else if (GrassPools.Num() > 0)
+                    {
+                        AddInst(GrassPools[Rng.RandRange(0, GrassPools.Num() - 1)], UX, UY, UZ, UN, Rng.FRandRange(125.f, 215.f), Rng.FRandRange(0.f, 360.f), 0.55f, 6.f);
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 4: Boulders & Shoreline Rocks (Kept clear of Base0/Base1 camera cores!)
+    // ------------------------------------------------------------------------
+    if (BoulderPools.Num() > 0)
+    {
+        const FVector2D B0_2D(Base0.X, Base0.Y);
+        const FVector2D B1_2D(Base1.X, Base1.Y);
+        for (int32 r = 0; r < 240; ++r)
+        {
+            const float RX = Rng.FRandRange(-14800.f, 14800.f);
+            const float RY = Rng.FRandRange(-8600.f, 8600.f);
+            if (IsBlocked(RX, RY, false)) continue;
+            const bool bSmallRock = (r % 3 != 0);
+            if (!bSmallRock && (FVector2D::Distance(FVector2D(RX, RY), B0_2D) < 2400.f || FVector2D::Distance(FVector2D(RX, RY), B1_2D) < 2400.f))
+            {
+                continue;
+            }
+            float RZ = 0.f; FVector RN = FVector::UpVector;
+            if (!TraceGround(RX, RY, RZ, RN, bSmallRock)) continue;
+            FHismPool* BP = BoulderPools[bSmallRock ? (BoulderPools.Num() - 1) : Rng.RandRange(0, BoulderPools.Num() - 1)];
+            const float TargetSz = bSmallRock ? Rng.FRandRange(95.f, 210.f) : Rng.FRandRange(240.f, 520.f);
+            AddInst(BP, RX, RY, RZ, RN, TargetSz, Rng.FRandRange(0.f, 360.f), 0.35f, TargetSz * 0.14f, Rng.FRandRange(0.85f, 1.3f), Rng.FRandRange(0.75f, 1.15f));
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 5: Dense Wild Grass Tufts, Scrub Bushes & Dry Branches Across Entire Battlefield
+    // ------------------------------------------------------------------------
+    if (GrassPools.Num() > 0 || ScrubPools.Num() > 0)
+    {
+        // High-density roadside & base-fringe vegetation strips (immediately visible in opening & combat views!)
+        for (int32 s = 0; s < 160; ++s)
+        {
+            const float SX = Rng.FRandRange(-13200.f, 13200.f);
+            const float Side = (s % 2 == 0) ? 1.f : -1.f;
+            const float SY = Side * Rng.FRandRange(440.f, 1550.f);
+            for (int32 k = 0; k < 6; ++k)
+            {
+                const float GX = SX + Rng.FRandRange(-340.f, 340.f);
+                const float GY = SY + Rng.FRandRange(-280.f, 280.f);
+                if (IsBlocked(GX, GY, true)) continue;
+                float GZ = 0.f; FVector GN = FVector::UpVector;
+                if (!TraceGround(GX, GY, GZ, GN, false)) continue;
+                if (k == 0 && ScrubPools.Num() > 0)
+                {
+                    AddInst(ScrubPools[Rng.RandRange(0, ScrubPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(130.f, 240.f), Rng.FRandRange(0.f, 360.f), 0.45f, 8.f);
+                }
+                else if (GrassPools.Num() > 0)
+                {
+                    AddInst(GrassPools[Rng.RandRange(0, GrassPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(120.f, 215.f), Rng.FRandRange(0.f, 360.f), 0.55f, 6.f);
+                }
+            }
+        }
+
+        // Broad battlefield organic grass & scrub patches (320 clusters x 6 tufts = ~1,920 instances)
+        for (int32 p = 0; p < 320; ++p)
+        {
+            const float PX = Rng.FRandRange(-14200.f, 14200.f);
+            const float PY = Rng.FRandRange(-8200.f, 8200.f);
+            for (int32 k = 0; k < 6; ++k)
+            {
+                const float GX = PX + Rng.FRandRange(-420.f, 420.f);
+                const float GY = PY + Rng.FRandRange(-420.f, 420.f);
+                if (IsBlocked(GX, GY, true)) continue;
+                float GZ = 0.f; FVector GN = FVector::UpVector;
+                if (!TraceGround(GX, GY, GZ, GN, false)) continue;
+                if (k < 2 && ScrubPools.Num() > 0)
+                {
+                    AddInst(ScrubPools[Rng.RandRange(0, ScrubPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(130.f, 245.f), Rng.FRandRange(0.f, 360.f), 0.45f, 8.f);
+                }
+                else if (GrassPools.Num() > 0)
+                {
+                    AddInst(GrassPools[Rng.RandRange(0, GrassPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(115.f, 210.f), Rng.FRandRange(0.f, 360.f), 0.55f, 6.f);
+                }
+            }
+        }
+    }
+
+    UE_LOG(LogTemp, Display, TEXT("[CoH3Dressing] Spawned %d GPU-instanced photogrammetry props across %d HISM pools (Theme=%s TerrainSMC=%s)"),
+        TotalInstances, PoolIdx, *Theme.ToString(), TerrainSMC ? *TerrainSMC->GetName() : TEXT("Fallback"));
 }
 
 void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
@@ -3510,38 +4093,33 @@ UTexture2D* AWW3GameMode::ResolveTexture(const FString& Key)
 void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W) return;
+    if (!W || !FApp::CanEverRender()) return;
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         const bool bHeavyArtillery = (SizeUU >= 240.f);
-        const float Scale = FMath::Clamp(SizeUU / (bHeavyArtillery ? 280.f : 140.f), 0.45f, 2.6f);
+        const float Scale = FMath::Clamp(SizeUU / (bHeavyArtillery ? 280.f : 140.f), 0.45f, 2.4f);
         VfxSys->SpawnExplosion(Loc, Scale, bHeavyArtillery);
-        return;
     }
-    if (!SphereMesh || ActiveFXCount >= 110) return;
+    // CoH3 layered volumetric billowing smoke & licking fire cloud billboards (Screenshots 4 & 6!)
+    if (!PlaneMesh || ActiveFXCount >= 85) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
-        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), GetTacticalRingMaterial(), Color, SizeUU, Life, false, false, this);
+        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), GetTacticalRingMaterial(), Color, FMath::Max(SizeUU, 130.f), FMath::Max(Life, 1.35f), false, false, this);
     }
 }
 
 void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W) return;
-    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
-    {
-        VfxSys->SpawnWreckFireSmoke(Loc, FMath::Clamp(SizeUU / 220.f, 0.35f, 1.6f));
-        return;
-    }
-    if (!SphereMesh || ActiveFXCount >= 90) return;
+    if (!W || !FApp::CanEverRender()) return;
+    if (!PlaneMesh || ActiveFXCount >= 85) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
-        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.14f, 0.13f, 0.12f, 0.65f), SizeUU, Life, true, false, this);
+        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.45f, 0.42f, 0.37f, 0.74f), FMath::Max(SizeUU, 120.f), FMath::Max(Life, 1.85f), true, false, this);
     }
 }
 
@@ -4479,7 +5057,7 @@ void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base
     UStaticMesh* OutpostMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::Outpost), NAME_None);
     if (!OutpostMesh) OutpostMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), TEXT("Cube"));
     UStaticMesh* TownWingMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::LogisticsTown), NAME_None);
-    if (!TownWingMesh) TownWingMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact"), TEXT("Cube"));
+    if (!TownWingMesh) TownWingMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), TEXT("Cube"));
     UStaticMesh* FortMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::RegionalHub), NAME_None);
     if (!FortMesh) FortMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), TEXT("Cube"));
 

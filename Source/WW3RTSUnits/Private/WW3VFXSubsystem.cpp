@@ -59,14 +59,14 @@ namespace
         return OutSlot.Get();
     }
 
-    void ApplyMilitarySpriteMaterial(UNiagaraSystem* System, UMaterialInterface* Mat)
+    void ApplyMilitarySpriteMaterial(UNiagaraSystem* System, UMaterialInterface* Mat, bool bKeepVelocityAligned = false)
     {
         if (!System || !Mat)
         {
             return;
         }
 
-        auto OverrideRendererMaterial = [Mat](UNiagaraRendererProperties* Renderer)
+        auto OverrideRendererMaterial = [Mat, bKeepVelocityAligned](UNiagaraRendererProperties* Renderer)
         {
             if (!Renderer)
             {
@@ -79,6 +79,11 @@ namespace
                 Sprite->MICMaterial = nullptr;
 #endif
                 Sprite->SubImageSize = FVector2D(1.0, 1.0);
+                if (!bKeepVelocityAligned)
+                {
+                    // Prevent white/stretched vertical icicle spikes on explosion, smoke, and dust puffs!
+                    Sprite->Alignment = ENiagaraSpriteAlignment::Unaligned;
+                }
             }
             else if (UNiagaraRibbonRendererProperties* Ribbon = Cast<UNiagaraRibbonRendererProperties>(Renderer))
             {
@@ -155,13 +160,13 @@ int32 UWW3VFXSubsystem::PreloadNiagaraSystems()
     UMaterialInterface* MDust   = LoadVFXMaterialSafe(MatDust,     TEXT("/Game/Materials/M_WW3_NiagaraDust"));
     UMaterialInterface* MTracer = LoadVFXMaterialSafe(MatTracer,   TEXT("/Game/Materials/M_WW3_NiagaraTracer"));
 
-    ApplyMilitarySpriteMaterial(NS_ArtilleryBlast.Get(),    MFire);
-    ApplyMilitarySpriteMaterial(NS_SmallExplosion.Get(),    MFire);
-    ApplyMilitarySpriteMaterial(NS_RocketTrailRibbon.Get(), MSmoke);
-    ApplyMilitarySpriteMaterial(NS_WreckFireSmoke.Get(),    MSmoke);
-    ApplyMilitarySpriteMaterial(NS_VehicleDust.Get(),       MDust);
-    ApplyMilitarySpriteMaterial(NS_MuzzleFlash.Get(),       MTracer);
-    ApplyMilitarySpriteMaterial(NS_BallisticTracer.Get(),   MTracer);
+    ApplyMilitarySpriteMaterial(NS_ArtilleryBlast.Get(),    MFire,   false);
+    ApplyMilitarySpriteMaterial(NS_SmallExplosion.Get(),    MFire,   false);
+    ApplyMilitarySpriteMaterial(NS_RocketTrailRibbon.Get(), MSmoke,  false);
+    ApplyMilitarySpriteMaterial(NS_WreckFireSmoke.Get(),    MSmoke,  false);
+    ApplyMilitarySpriteMaterial(NS_VehicleDust.Get(),       MDust,   false);
+    ApplyMilitarySpriteMaterial(NS_MuzzleFlash.Get(),       MTracer, true);
+    ApplyMilitarySpriteMaterial(NS_BallisticTracer.Get(),   MTracer, true);
 
     LoadedSystemCount = Count;
     return LoadedSystemCount;
@@ -201,7 +206,7 @@ bool UWW3VFXSubsystem::SpawnExplosion(const FVector& WorldLoc, float Scale, bool
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale * (bHeavyArtillery ? 0.65f : 0.48f), 0.25f, 1.45f);
+    const float ClampedScale = FMath::Clamp(Scale * (bHeavyArtillery ? 0.62f : 0.44f), 0.22f, 1.25f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
@@ -213,6 +218,22 @@ bool UWW3VFXSubsystem::SpawnExplosion(const FVector& WorldLoc, float Scale, bool
         /*bAutoActivate=*/true,
         ENCPoolMethod::AutoRelease,
         /*bPreCullCheck=*/true);
+
+    // CoH3 layered volumetric explosion: wrap every fiery blast core in a rich billowing dark-ochre smoke cloud!
+    if (NS_WreckFireSmoke && TryConsumeBudget())
+    {
+        const float SmokeScale = FMath::Clamp(ClampedScale * 1.35f, 0.38f, 1.65f);
+        UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+            World,
+            NS_WreckFireSmoke.Get(),
+            WorldLoc + FVector(0.f, 0.f, 28.f),
+            FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f),
+            FVector(SmokeScale),
+            /*bAutoDestroy=*/true,
+            /*bAutoActivate=*/true,
+            ENCPoolMethod::AutoRelease,
+            /*bPreCullCheck=*/true);
+    }
     return Comp != nullptr;
 }
 

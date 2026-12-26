@@ -90,7 +90,7 @@ UWW3CommonMenuScreen* UWW3RootMenuLayout::PushMenuScreenTag(FName ScreenTag)
     }
 
     UWW3CommonMenuScreen* NewScreen = nullptr;
-    if (MenuStack)
+    if (MenuStack && WidgetTree && MenuStack->IsConstructed())
     {
         NewScreen = MenuStack->AddWidget<UWW3CommonMenuScreen>(UWW3CommonMenuScreen::StaticClass());
     }

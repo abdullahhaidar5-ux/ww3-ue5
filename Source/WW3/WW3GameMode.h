@@ -352,6 +352,7 @@ private:
     UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
     UPROPERTY() TObjectPtr<APostProcessVolume> MasterPPVActor;
+    UPROPERTY(Transient) TObjectPtr<AActor> CoH3DressingHost;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> TextureCache;
@@ -430,6 +431,7 @@ private:
     void ClearMatchActors();
     void SetupMatch();
     void BuildBattlefieldTerrainAndCover(const FVector& Base0, const FVector& Base1);
+    void SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVector& Base1);
     void SpawnStartingBase(int32 TeamId, const FVector& Center, float FacingYaw);
     void TickEconomy(float Dt);
     void TickTerritoryAndFoW(float Dt);

@@ -421,7 +421,7 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         const float TargetLen = bGeneralsView ? 17200.f : DesiredArmLength;
         Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, TargetLen, Dt, 10.f);
         const float ZoomAlpha = FMath::Clamp((Cam->Arm->TargetArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
-        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-28.f, -52.f, ZoomAlpha);
+        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-35.f, -54.f, ZoomAlpha);
         const float FinalPitch = FMath::Clamp(BasePitch + ManualPitchOffset, -89.f, 12.f);
         Cam->Arm->SetRelativeRotation(FRotator(FinalPitch + ShakePitch, 0.f, ShakeRoll));
 
@@ -2854,15 +2854,26 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         }
         GM->bInMainMenu = false;
         Hud->MenuSubPage = 0;
-        JumpCameraToHQ();
-        DesiredArmLength = 4400.f;
+        if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
+        {
+            JumpCameraToWorld(HQ->GetActorLocation() + FVector(1250.f, -120.f, 0.f));
+        }
+        else
+        {
+            JumpCameraToHQ();
+        }
+        DesiredArmLength = 4600.f;
         PlaytestStage = 4;
     }
-    // Stage 4: Capture Opening Battle HQ + HUD + Minimap
+    // Stage 4: Capture Opening Battle HQ + Sunlit Foliage + Trees + Crates
     else if (PlaytestStage == 4 && PlaytestTimer >= 7.2f)
     {
         Snap(TEXT("04_battle_opening_hq"));
-        // Place War Factory with Dozer + select Barracks & queue infantry + select combat units
+        PlaytestStage = 14;
+    }
+    else if (PlaytestStage == 14 && PlaytestTimer >= 7.6f)
+    {
+        // Place War Factory with Dozer + select Barracks & queue infantry
         AWW3Entity* HQ = GM->FindHQ(PlayerTeam);
         AWW3Entity* Dozer = FindBestDozer();
         const FVector FacSpot = HQ ? HQ->GetActorLocation() + FVector(1200.f, -2100.f, 0.f) : FVector(-9800.f, -2100.f, 0.f);
@@ -2888,35 +2899,57 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     else if (PlaytestStage == 5 && PlaytestTimer >= 9.2f)
     {
         Snap(TEXT("05_selected_and_build"));
-        // Close-up realism shot on starting armor + 4-man infantry squads!
+        PlaytestStage = 15;
+    }
+    else if (PlaytestStage == 15 && PlaytestTimer >= 9.6f)
+    {
+        // Close-up realism shot on real textured human infantry + tanks + sunlit olive trees + crates!
         SelectAllCombatUnits();
         if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
         {
-            JumpCameraToWorld(HQ->GetActorLocation() + FVector(3050.f, -120.f, 0.f));
+            JumpCameraToWorld(HQ->GetActorLocation() + FVector(2200.f, 60.f, 0.f));
         }
-        DesiredArmLength = 2100.f;
+        DesiredArmLength = 2250.f;
         PlaytestStage = 6;
     }
     // Stage 6: Close-up unit hyper-realism audit
     else if (PlaytestStage == 6 && PlaytestTimer >= 11.2f)
     {
         Snap(TEXT("06_closeup_units_realism"));
-        // Order entire battlegroup to advance & capture center Oil Derrick + engage enemy!
-        DesiredArmLength = 3800.f;
+        PlaytestStage = 16;
+    }
+    else if (PlaytestStage == 16 && PlaytestTimer >= 11.6f)
+    {
+        // Frame West Midfield Town + Power Plant + Mediterranean Compounds + Trees + Wild Grass (1:1 comparison with Screenshot 3!)
+        JumpCameraToWorld(FVector(-3800.f, 2550.f, 0.f));
+        DesiredArmLength = 3900.f;
         bShowSupplyOverlay = false;
-        const FVector Mid(0.f, 0.f, 0.f);
-        IssueMoveOrAttackAt(Mid, nullptr, false, Mid, Mid);
-        // Spawn a crisp enemy armored defense across the East bridgehead for live combined-arms engagement!
+        PlaytestStage = 7;
+    }
+    // Stage 7: Capture West Midfield Town + Power Plant + Sunlit Mediterranean Environment!
+    else if (PlaytestStage == 7 && PlaytestTimer >= 13.2f)
+    {
+        Snap(TEXT("07_midfield_supply_and_combat"));
+        PlaytestStage = 17;
+    }
+    else if (PlaytestStage == 17 && PlaytestTimer >= 13.6f)
+    {
+        // Stage live combined-arms bridge battle + billowing CoH3 volumetric explosions & smoke!
         GM->SpawnEntity(1, TEXT("tank"), false, FVector(1520.f, -260.f, 16.f), true, 180.f);
         GM->SpawnEntity(1, TEXT("tank"), false, FVector(1680.f,  260.f, 16.f), true, 180.f);
         GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1020.f, -180.f, 16.f), true, 180.f);
         GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1060.f,  220.f, 16.f), true, 180.f);
-        // Advance our spearhead in clean 2-lane armored bridge column (zero overlap!)
         int32 Moved = 0;
         for (AWW3Entity* E : GM->Entities)
         {
             if (E && E->IsAlive() && E->Team == PlayerTeam && E->IsCombatUnit())
             {
+                if (E->Def.Category == EWW3Category::Aircraft)
+                {
+                    E->SetActorLocation(FVector(-1200.f, 1750.f, 520.f));
+                    E->OrderMove(FVector(900.f, 1550.f, 520.f), true);
+                    continue;
+                }
                 const float LaneY = (Moved % 2 == 0) ? -250.f : 250.f;
                 const float ColX  = -780.f - (Moved / 2) * 560.f;
                 E->SetActorLocation(FVector(ColX, LaneY, 18.f));
@@ -2924,24 +2957,16 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
                 ++Moved;
             }
         }
-        JumpCameraToWorld(FVector(0.f, 0.f, 0.f));
-        PlaytestStage = 7;
-    }
-    // Stage 7: Capture Supply Overlay + Midfield Advance & Capture
-    else if (PlaytestStage == 7 && PlaytestTimer >= 13.5f)
-    {
-        Snap(TEXT("07_midfield_supply_and_combat"));
-        bShowSupplyOverlay = false;
         ActivateLeaderAbility();
         FString Msg;
         GM->TryUseGeneralPower(PlayerTeam, FVector(1100.f, 50.f, 0.f), &Msg);
         PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower: %s\n"), PlaytestTimer, *Msg);
-        DesiredArmLength = 3800.f;
+        DesiredArmLength = 3700.f;
         JumpCameraToWorld(FVector(420.f, 20.f, 0.f));
         PlaytestStage = 8;
     }
-    // Stage 8: Capture Heavy Combined-Arms Battle + Artillery Barrage + Explosions + Tracers!
-    else if (PlaytestStage == 8 && PlaytestTimer >= 14.3f)
+    // Stage 8: Capture Heavy Combined-Arms Battle + Billowing Volumetric Smoke & Fireballs!
+    else if (PlaytestStage == 8 && PlaytestTimer >= 16.0f)
     {
         Snap(TEXT("08_heavy_combat_and_barrage"));
         PlaytestStage = 9;

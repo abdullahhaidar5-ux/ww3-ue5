@@ -1,7 +1,7 @@
 # WW3 UE 5.8 Grand Revamp — Final Session Handoff
 
-**Last Updated:** 2026-12-25 22:32  
-**Status:** **`ALL 6 WAVES CERTIFIED GREEN & WIN64 SHIPPING RELEASE PACKAGED`**  
+**Last Updated:** 2026-12-26 14:55  
+**Status:** **`ALL 6 WAVES + COH3 VISUAL REALISM OVERHAUL CERTIFIED GREEN & WIN64 SHIPPING PACKAGED`**  
 **Git Branch:** `master` (clean, bootable, compiled, visually & deterministically verified, Shipping packaged)  
 
 ---
@@ -18,4 +18,10 @@
    - DPI-scaled non-overlapping `FWW3HUDLayoutMetrics` verified across `1280×720`, `1920×1080`, `2560×1440`, `3840×2160`, `3440×1440`; `depot`/`shipyard` + power badges + clickable `ProdQueueStrip` (RMB cancel/refund); 4-tab EndScreen; 7-step Tutorial; 6 scripted Missions.
    - WebBrowser/CEF retired (`WebBrowserWidget` disabled, `0` CEF files); `1.70 GB` `Content/ImportedFromBrowser/`, `L_AuditStage.umap`, and 14 dead root `.py` scripts archived to `_Archive/`; `validate_w6_ship_ready.py` **`9/9 PASS`**; `WW3_Wave6Verify.json` **`PASS`**; 500v500 soak **`3.2910 ms`** avg (bit-identical `13947699327213948677`).
    - **Win64 Shipping Build:** `RunUAT BuildCookRun` exit `0`, **`0`** `ImportedFromBrowser` cooked, packaged size **`1,036.1 MB`** (`555.24 MiB` compressed IoStore), Desktop shortcut `C:\Users\abdul\Desktop\WW3.lnk -> C:\WW3_Build\Packaged\Windows\WW3.exe` updated, live Shipping boot **`PASS`**.
-   - **Post-Revamp Overall Score:** **`9.1 / 10`** (up from `3.0 / 10`).
+   - **Post-Revamp Baseline Score:** **`9.1 / 10`** (up from `3.0 / 10`).
+8. **CoH3 Visual Realism Overhaul (CERTIFIED GREEN):**
+   - Real textured human soldiers (`SM_WW3_Inf_*` + 1,493-vert real human GPU VAT + articulated `GSoldierPoseCache`), 14 CC0 Poly Haven 2K PBR texture sets (`MI_PH_*`), metric-UV kitbashed buildings & weathered industrial Power Plants (`SM_WW3_{E,W}_gen`), 27 legacy low-poly pyramid trees purged from `WW3_Main.umap`.
+   - `AWW3GameMode::SpawnCoH3EnvironmentDressing()`: ~3,669 terrain-component-snapped GPU-instanced photogrammetry props (cliffs, boulders, Mediterranean trees, wild grass, scrub, crates, barrels, barriers) bound to project-owned `M_WW3_CoH3_PropInstanced` & sunlit backlit `M_WW3_CoH3_FoliageMasked`/`FoliageOpaque` (**0 failed shaders, 0 instancing warnings, 0 ensures**).
+   - Layered billowing CoH3 volumetric explosion smoke & fire clouds (`M_WW3_CoH3_VolSmoke`/`VolFire` with fixed `DepthFade("Opacity")`) + clean non-SubUV `RadialBurst` golden impact sparks + deep muted rippled Mediterranean water (`M_WW3_CoH3_Water`) + golden-hour lighting & GTAO `0.72`.
+   - **All 6 Gates Green:** `W5 Uniqueness` PASS, `W6 Ship-Ready` 9/9 PASS, `Wave 4/5/6 Verify` PASS, `500v500` soak **`3.2226 ms`** avg (bit-identical `10385602823966081522`).
+   - **Win64 Shipping Build:** `RunUAT BuildCookRun` exit `0`, `1,856.6 MB`, `CEF_COUNT=0`, `0` `ImportedFromBrowser`, `Packaged\Windows\WW3.exe` live boot **`PASS`**, overall **`9.4 / 10`**.

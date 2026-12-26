@@ -1,0 +1,159 @@
+{
+  "wave": "W0-Baseline",
+  "contract_commit": "10f79ca8eb44c069f0e82f2c2595631a6e6c5df2",
+  "tasks": [
+    {
+      "id": "W0-001",
+      "lane": "lane-tools",
+      "type": "code",
+      "audit_ref": "P0-TOOL-01,P0-TOOL-02,P1-TOOL-04,P2-TOOL-05",
+      "owned_paths": [
+        ".gitignore",
+        ".gitattributes",
+        "Build/Windows/Application.ico"
+      ],
+      "depends_on": [],
+      "acceptance_criteria": "Snapshot all 180 validated Pass 1-3 dirty files onto a clean checkpoint commit on master via native git/LFS (zero 130-byte LFS pointer corruption); anchor /Windows/, /Logs/, /Packaged/ in .gitignore and track Build/Windows/Application.ico; add explicit LF/CRLF EOL rules in .gitattributes; provision C:\\WW3_Worktrees\\{lane-sim,lane-gameplay,lane-ui,lane-tools} cleanly.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-002",
+      "lane": "lane-tools",
+      "type": "code",
+      "audit_ref": "P1-TOOL-01,P1-TOOL-03,P1-TOOL-07,P2-TOOL-01,P2-VIS-02",
+      "owned_paths": [
+        "build_ww3.ps1",
+        "quick_play.ps1",
+        "Config/DefaultEngine.ini",
+        "Config/DefaultScalability.ini",
+        "Content/ww3_spec_manifest.json",
+        "_Staging/ww3_spec_manifest.json",
+        "WW3_GameData_Manifest.json"
+      ],
+      "depends_on": [
+        "W0-001"
+      ],
+      "acceptance_criteria": "Replace hardcoded C:\\WW3_Build paths with $PSScriptRoot in build_ww3.ps1 and quick_play.ps1; update build_ww3.ps1 to clean Packaged/, pass -nodebuginfo for Shipping, remove -allmaps (respect DefaultGame.ini MapsToCook), target Packaged\\Windows\\WW3.exe explicitly, terminate smoke-test WW3.exe on exit, and gate Desktop shortcut update behind -UpdateShortcut; fix deprecated r.PSOPrecache.ProxyCreationStrategy, move VRAM pool CVars to DefaultScalability.ini, add Low-GI ambient fallback, and strip dead AndroidFileServer block from DefaultEngine.ini; delete duplicate Content/ww3_spec_manifest.json, stale _Staging/ww3_spec_manifest.json, and corrupt WW3_GameData_Manifest.json.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-003",
+      "lane": "lane-sim",
+      "type": "code",
+      "audit_ref": "P1-SIM-02,P2-TOOL-02",
+      "owned_paths": [
+        "Source/WW3RTSCore/Public/WW3AudioSubsystem.h",
+        "Source/WW3RTSCore/Private/WW3AudioSubsystem.cpp",
+        "Source/WW3RTSCore/WW3RTSCore.Build.cs",
+        "Plugins/Tactix/Source/TactixDebug/TactixDebug.Build.cs"
+      ],
+      "depends_on": [
+        "W0-001"
+      ],
+      "acceptance_criteria": "Convert FBuiltinDeck to USTRUCT() with UPROPERTY() TObjectPtr<UAudioComponent> Comp stored in UPROPERTY() TArray<FBuiltinDeck> BuiltinDecks to eliminate untracked GC pointer risk; clean up audio device teardown references; remove deprecated StructUtils and unused module dependencies from WW3RTSCore.Build.cs (keeping currently compiled includes intact) and replace deprecated EditorStyle in TactixDebug.Build.cs.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-004",
+      "lane": "lane-gameplay",
+      "type": "code",
+      "audit_ref": "P0-TOOL-03,P1-TOOL-01,P1-VIS-01,P2-GAME-03",
+      "owned_paths": [
+        "Source/WW3/WW3GameMode.cpp",
+        "Source/WW3/WW3MainMenuGameMode.cpp",
+        "Source/WW3/WW3Entity.cpp",
+        "Source/WW3/WW3RTSUnit.h",
+        "Source/WW3/WW3RTSUnit.cpp",
+        "Source/WW3/WW3RTSCore.h",
+        "Source/WW3/WW3RTSCore.cpp",
+        "Source/WW3/WW3.Build.cs",
+        "Source/WW3RTSUnits/WW3RTSUnits.Build.cs"
+      ],
+      "depends_on": [
+        "W0-001"
+      ],
+      "acceptance_criteria": "Profile and eliminate the Pass 3 0.94 FPS combat regression (preload projectile/FX meshes including missile.missile at startup to kill mid-battle FlushAsyncLoading stalls, throttle/cache Pass 3 per-frame material/raycast hotspots, eliminate black vertical slab & Actor/Mass tank spawn overlap); remove hardcoded C:/WW3_Build/_Staging/ manifest fallbacks; delete 100% dead prototype files WW3RTSUnit.h/.cpp and WW3RTSCore.h/.cpp; prune unused Build.cs dependencies in WW3 and WW3RTSUnits.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-005",
+      "lane": "lane-ui",
+      "type": "code",
+      "audit_ref": "P0-TOOL-04,P1-TOOL-02,P2-TOOL-02",
+      "owned_paths": [
+        "Source/WW3/WW3HUD.h",
+        "Source/WW3/WW3HUD.cpp",
+        "Source/WW3RTSUI/Public/WW3MinimapRenderer.h",
+        "Source/WW3RTSUI/Private/WW3MinimapRenderer.cpp",
+        "Source/WW3RTSUI/Private/WW3CommonMenuWidget.cpp",
+        "Source/WW3RTSUI/WW3RTSUI.Build.cs"
+      ],
+      "depends_on": [
+        "W0-001"
+      ],
+      "acceptance_criteria": "Eliminate RenderThread CanvasRenderThreadScope access violation (0x000000010000002f) by GC-rooting all HUD/minimap textures via UPROPERTY() TObjectPtr<> and validating IsValid(Tex) && Tex->GetResource() != nullptr before FCanvasTileItem submission; fix LogUIActionRouter error on boot by setting bIsBackHandler = false in WW3CommonMenuWidget.cpp until Wave 5 CommonInput DefaultBackAction asset is wired; prune unused WW3RTSUI.Build.cs dependencies.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-006",
+      "lane": "lane-content",
+      "type": "content",
+      "audit_ref": "P0-TOOL-05,P1-TOOL-03,P2-VIS-03",
+      "owned_paths": [
+        "Content/Assets/Soldiers/*",
+        "Content/Assets/Upgraded/*",
+        "Content/UI/Portraits/*",
+        "Content/Maps/M_WW3_CoH3_Terrain.uasset",
+        "Content/Maps/L_AuditStage.umap",
+        "Content/Data/ww3_spec_manifest.json"
+      ],
+      "depends_on": [
+        "W0-002",
+        "W0-003",
+        "W0-004",
+        "W0-005"
+      ],
+      "acceptance_criteria": "Merge code lanes W0-002..W0-05 into master and verify clean UBT compile (0 errors); then via serialized UnrealEditor-Cmd.exe -ExecutePythonScript migrate the remaining referenced assets out of Content/ImportedFromBrowser/ (22 portraits, soldier camo textures, m_humvee/m_t72 fallbacks, menu_world) into /Game/UI/Portraits/ and /Game/Assets/, update manifest & material references, delete dead Content/Assets/Upgraded/ and duplicate Content/Maps/M_WW3_CoH3_Terrain.uasset, and relocate L_AuditStage.umap to /Game/Developers/.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-007",
+      "lane": "lane-content",
+      "type": "content",
+      "audit_ref": "P0-TOOL-05,P2-TOOL-02",
+      "owned_paths": [
+        "Content/ImportedFromBrowser/*",
+        "Config/DefaultGame.ini",
+        "WW3.uproject"
+      ],
+      "depends_on": [
+        "W0-006"
+      ],
+      "acceptance_criteria": "Remove DirectoriesToAlwaysCook entries for /Game/ImportedFromBrowser/ from Config/DefaultGame.ini; disable unused plugins (WebBrowserWidget, Metasound, MassAI, MassCrowd, ZoneGraph, ZoneGraphAnnotations) in WW3.uproject after verifying zero asset/code references; purge 1.70 GB Content/ImportedFromBrowser/ and obsolete root Windows/ build folder.",
+      "status": "PENDING",
+      "strike_count": 0
+    },
+    {
+      "id": "W0-008",
+      "lane": "lane-content",
+      "type": "content",
+      "audit_ref": "P0-TOOL-03,P0-TOOL-04,P1-TOOL-03,P1-TOOL-05",
+      "owned_paths": [
+        "Saved/Logs/*",
+        "Packaged/*"
+      ],
+      "depends_on": [
+        "W0-007"
+      ],
+      "acceptance_criteria": "Wave 0 Exit Gate: RunUAT BuildCookRun -Config=Shipping -FullCook exits 0 with 0 M_WW3_GPU_FogOfWar_PP SM5/SM6 shader compile warnings, 0 ImportedFromBrowser entries in Manifest_UFSFiles_Win64.txt, and 0 PDBs in Packaged/; live DX12 playtest verifies Boot-to-L_MainMenu PASS, 0 LogUIActionRouter errors, 0 crashes, 0 mid-combat FlushAsyncLoading hitches, and >= 45 FPS in active combat. After PASS, roll TASK_DAG.json forward to W1-CoreSim.",
+      "status": "PENDING",
+      "strike_count": 0
+    }
+  ]
+}

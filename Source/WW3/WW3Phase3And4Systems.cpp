@@ -363,11 +363,12 @@ void AWW3GameMode::BuildDistinctMapFeatures(const FWW3MapDef* CurMap, const FVec
     FRandomStream Rng((int32)(Seed & 0x7FFFFFFF));
     const FVector Mid = (Base0 + Base1) * 0.5f;
 
-    UStaticMesh* Tree1 = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree1/tree1/StaticMeshes/tree1"), NAME_None);
-    UStaticMesh* Tree2 = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree2/tree2/StaticMeshes/tree2"), NAME_None);
-    UStaticMesh* BldM  = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr/b_barr/StaticMeshes/b_barr"), NAME_None);
-    UStaticMesh* ContM = ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
-    UStaticMesh* SandM = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
+    UStaticMesh* Tree1   = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree1/tree1/StaticMeshes/tree1"), NAME_None);
+    UStaticMesh* Tree2   = ResolveMesh(TEXT("/Game/Assets/BakedModels/tree2/tree2/StaticMeshes/tree2"), NAME_None);
+    UStaticMesh* BldM    = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr/b_barr/StaticMeshes/b_barr"), NAME_None);
+    UStaticMesh* ContM   = ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
+    UStaticMesh* SandM   = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
+    UStaticMesh* BoulderM = ResolveMesh(TEXT("/Game/Assets/Photogrammetry/ph_boulder_01/boulder_01_1k/StaticMeshes/ph_boulder_01"), NAME_None);
 
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -398,12 +399,22 @@ void AWW3GameMode::BuildDistinctMapFeatures(const FWW3MapDef* CurMap, const FVec
 
     if (CurMap->Theme == TEXT("mountain") || CurMap->Theme == TEXT("snow"))
     {
-        // High rocky mountain ridges framing choke passes + pine forest belts
+        // Verified Poly Haven photogrammetry rocky boulders framing mountain choke passes + pine forest belts
+        const float BoulderBaseSpan = BoulderM ? FMath::Max3<float>((float)BoulderM->GetBounds().BoxExtent.X * 2.f, (float)BoulderM->GetBounds().BoxExtent.Y * 2.f, 1.f) : 100.f;
         for (int32 i = 0; i < 14; ++i)
         {
             const float X = Mid.X + Rng.FRandRange(-7200.f, 7200.f);
             const float Y = (i % 2 == 0 ? 1.f : -1.f) * Rng.FRandRange(2200.f, 7400.f);
-            SpawnFeatureProp(CubeMesh, FVector(X, Y, 0.f), Rng.FRandRange(0.f, 360.f), FVector(Rng.FRandRange(4.f, 8.f), Rng.FRandRange(3.f, 6.f), Rng.FRandRange(2.2f, 4.5f)), GetMilContainerMaterial());
+            if (BoulderM)
+            {
+                const float BaseS = Rng.FRandRange(680.f, 1280.f) / BoulderBaseSpan;
+                SpawnFeatureProp(BoulderM, FVector(X, Y, 0.f), Rng.FRandRange(0.f, 360.f),
+                    FVector(BaseS * Rng.FRandRange(0.9f, 1.35f), BaseS * Rng.FRandRange(0.85f, 1.25f), BaseS * Rng.FRandRange(0.75f, 1.20f)));
+            }
+            else
+            {
+                SpawnFeatureProp(CubeMesh, FVector(X, Y, 0.f), Rng.FRandRange(0.f, 360.f), FVector(Rng.FRandRange(4.f, 8.f), Rng.FRandRange(3.f, 6.f), Rng.FRandRange(2.2f, 4.5f)), GetConcreteMaterial());
+            }
             if (Tree1) SpawnFeatureProp(Tree1, FVector(X + 420.f, Y - 320.f, 0.f), Rng.FRandRange(0.f, 360.f), FVector(Rng.FRandRange(1.4f, 2.2f)));
         }
     }
@@ -470,7 +481,22 @@ void AWW3GameMode::ApplyEditorBrushAt(const FVector& WorldLoc)
         else if (EditorBrush == EWW3EditorBrush::Oil)    { Mesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower"), NAME_None); Scale = FVector(1.8f); }
         else if (EditorBrush == EWW3EditorBrush::Supply) { Mesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None); Scale = FVector(2.2f); }
         else if (EditorBrush == EWW3EditorBrush::Bridge || EditorBrush == EWW3EditorBrush::Road) { Mesh = PlaneMesh.Get(); Scale = FVector(8.5f, 4.2f, 1.f); }
-        else if (EditorBrush == EWW3EditorBrush::RaiseRidge || EditorBrush == EWW3EditorBrush::Rocks) { Mesh = CubeMesh.Get(); Scale = FVector(6.5f, 5.2f, 3.2f); }
+        else if (EditorBrush == EWW3EditorBrush::RaiseRidge || EditorBrush == EWW3EditorBrush::Rocks)
+        {
+            Mesh = ResolveMesh(TEXT("/Game/Assets/Photogrammetry/ph_boulder_01/boulder_01_1k/StaticMeshes/ph_boulder_01"), NAME_None);
+            if (Mesh)
+            {
+                const float Span = FMath::Max3<float>((float)Mesh->GetBounds().BoxExtent.X * 2.f, (float)Mesh->GetBounds().BoxExtent.Y * 2.f, 1.f);
+                const float TargetSpan = (EditorBrush == EWW3EditorBrush::RaiseRidge) ? 950.f : 560.f;
+                const float Sc = TargetSpan / Span;
+                Scale = FVector(Sc * 1.15f, Sc, Sc * (EditorBrush == EWW3EditorBrush::RaiseRidge ? 1.1f : 0.85f));
+            }
+            else
+            {
+                Mesh = CubeMesh.Get();
+                Scale = FVector(6.5f, 5.2f, 3.2f);
+            }
+        }
         else if (EditorBrush == EWW3EditorBrush::LowerWater || EditorBrush == EWW3EditorBrush::River) { Mesh = PlaneMesh.Get(); Scale = FVector(9.0f, 9.0f, 1.f); }
         else if (EditorBrush == EWW3EditorBrush::Start)  { Mesh = CylinderMesh.Get(); Scale = FVector(3.5f, 3.5f, 0.35f); }
         if (!Mesh) Mesh = CubeMesh.Get();
@@ -485,10 +511,18 @@ void AWW3GameMode::ApplyEditorBrushAt(const FVector& WorldLoc)
             SMC->SetWorldScale3D(Scale);
             if (EditorBrush == EWW3EditorBrush::LowerWater || EditorBrush == EWW3EditorBrush::River)
             {
-                if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GetTacticalRingMaterial(), Act))
+                if (UMaterialInterface* WaterMat = GetWaterMaterial())
                 {
-                    MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.42f, 0.72f, 0.85f));
-                    SMC->SetMaterial(0, MID);
+                    if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(WaterMat, Act))
+                    {
+                        MID->SetVectorParameterValue(TEXT("ShallowColor"), FLinearColor(0.04f, 0.16f, 0.19f, 1.f));
+                        MID->SetVectorParameterValue(TEXT("DeepColor"), FLinearColor(0.012f, 0.045f, 0.075f, 1.f));
+                        SMC->SetMaterial(0, MID);
+                    }
+                    else
+                    {
+                        SMC->SetMaterial(0, WaterMat);
+                    }
                 }
             }
             EditorSpawnedActors.Add(Act);

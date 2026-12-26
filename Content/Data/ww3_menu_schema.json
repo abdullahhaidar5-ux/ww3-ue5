@@ -402,7 +402,7 @@
     },
     "test_range_screen": {
       "title": "Test range",
-      "description": "Sandbox proving ground \u2014 unlimited funds, unlimited ammo, instant spawn & 500v500 battle stress test",
+      "description": "Sandbox proving ground — unlimited funds, unlimited ammo, instant spawn & 500v500 battle stress test",
       "controls": {
         "player_nation": {
           "label": "Your Nation",
@@ -506,45 +506,45 @@
       "missions": [
         {
           "index": 0,
-          "name": "Mission 1",
+          "name": "Hold the Pass",
           "nation": "RS",
           "map": "beqaa",
-          "summary": ""
+          "summary": "Entrench forward AT teams and mobile SAMs along the Beqaa mountain corridor to repel armored spearheads and hold the valley line."
         },
         {
           "index": 1,
-          "name": "Mission 2",
+          "name": "Supply Run",
           "nation": "DW",
           "map": "tihama",
-          "summary": ""
+          "summary": "Escort vital logistics convoys across the coastal Tihama highway under drone threat while neutralizing enemy ambush checkpoints."
         },
         {
           "index": 2,
-          "name": "Mission 3",
+          "name": "Mountain Fortress",
           "nation": "IR",
           "map": "zagros",
-          "summary": ""
+          "summary": "Fortify high-altitude Zagros ridgelines, deploy long-range artillery batteries, and shatter the coalition assault before it reaches the missile silos."
         },
         {
           "index": 3,
-          "name": "Mission 4",
+          "name": "Retake the Village",
           "nation": "RS",
           "map": "golan",
-          "summary": ""
+          "summary": "Launch a coordinated infantry and mechanized counterattack through contested Golan heights to liberate key urban crossroads."
         },
         {
           "index": 4,
-          "name": "Mission 5",
+          "name": "Combined Arms",
           "nation": "IR",
           "map": "caspian",
-          "summary": ""
+          "summary": "Synchronize naval strike groups, air-superiority squadrons, and armored divisions across the Caspian coast to dismantle enemy command infrastructure."
         },
         {
           "index": 5,
-          "name": "Mission 6",
+          "name": "Bridgehead on the Euphrates",
           "nation": "RV",
           "map": "euphrates",
-          "summary": ""
+          "summary": "Seize and fortify the three strategic river crossings under heavy artillery fire, establish a forward depot, and break the enemy HQ across the strait."
         }
       ],
       "back_label": "Back"
@@ -685,7 +685,7 @@
     "credits_screen": {
       "title": "Credits",
       "lines": [
-        "World War 3 \u2014 Native UE 5.8 Hyper-Realistic RTS",
+        "World War 3 — Native UE 5.8 Hyper-Realistic RTS",
         "Architecture: Mass Entity ECS (500v500 / 1,000-Unit Deterministic Lockstep)",
         "Audio & Voices: CC0 / CC-BY Free Military SFX & Native Language Radio VO (No National Anthems)",
         "3D Assets & Materials: PBR Military Hardware, Nanite Terrain, Lumen Tactical Lighting"
@@ -734,7 +734,7 @@
       "order": 0,
       "text": "Welcome to Battle! Air defense, the Strike Center, radio and the Airfield need power. Build a Generator; capturing map power plants adds more.",
       "action": "Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
-      "action_shown": "\u25b6 Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
+      "action_shown": "▶ Click your Dozer (Construction Vehicle), open Build, click Generator, then click the ground near your base.",
       "script_js": {
         "ok": "()=>!!tutBld('gen')",
         "hl": "()=>tutBPlace('gen',-100,-110)",
@@ -746,7 +746,7 @@
       "order": 1,
       "text": "Your Supply Trucks haul money to the Command Center. A Supply Depot next to a far supply field shortens the trip.",
       "action": "Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
-      "action_shown": "\u25b6 Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
+      "action_shown": "▶ Click your Dozer, open Build, click Supply Depot, then click the ground near your base.",
       "script_js": {
         "ok": "()=>!!tutBld('depot')",
         "hl": "()=>tutBPlace('depot',-130,90)",
@@ -758,7 +758,7 @@
       "order": 2,
       "text": "Barracks train infantry, and they unlock the rest of your tech tree.",
       "action": "Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
-      "action_shown": "\u25b6 Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
+      "action_shown": "▶ Click your Dozer, open Build, click Barracks, then click next to your base. Hold Shift to line up several buildings.",
       "script_js": {
         "ok": "()=>!!tutBld('barracks')",
         "hl": "()=>tutBPlace('barracks',120,90)",
@@ -770,7 +770,7 @@
       "order": 3,
       "text": "The War Factory builds tanks and other vehicles. It needs a Barracks first.",
       "action": "With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
-      "action_shown": "\u25b6 With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
+      "action_shown": "▶ With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.",
       "script_js": {
         "ok": "()=>!!tutBld('factory')",
         "hl": "()=>tutBPlace('factory',150,-60)",
@@ -782,7 +782,7 @@
       "order": 4,
       "text": "SUPPLY LINES: troops refill ammo near your buildings and along your supply roads (green). Outside them they fight until empty, then must come back or get an Ammo Truck (War Factory). Craters and blown bridges cut a line.",
       "action": "Press L to show your supply lines (the minimap shows them too).",
-      "action_shown": "\u25b6 Press L to show your supply lines (the minimap shows them too).",
+      "action_shown": "▶ Press L to show your supply lines (the minimap shows them too).",
       "script_js": {
         "ok": "()=>!!(typeof LGU!=='undefined'&&LGU.on)",
         "hl": "()=>({d:'#mm'})",
@@ -794,7 +794,7 @@
       "order": 5,
       "text": "Now put the factory to work. A selected production building shows what it can make and its own queue. Vehicles are built only in the War Factory.",
       "action": "Click your War Factory, then click a vehicle to train it.",
-      "action_shown": "\u25b6 Click your War Factory, then click a vehicle to train it.",
+      "action_shown": "▶ Click your War Factory, then click a vehicle to train it.",
       "script_js": {
         "ok": "()=>tutMob().length>TUTS.k0",
         "hl": "()=>{const b=tutBld('factory');if(!b)return{w:tutHQ()};return G.sel.includes(b)?{d:'#u_tank'}:{w:b};}",
@@ -807,7 +807,7 @@
       "order": 6,
       "text": "Your army is ready. Select it (Ctrl+A selects everything), then send it at the enemy with a right-click. Keep an eye on its ammo bar far from your supply lines. Destroy every enemy building to win.",
       "action": "Select your army and right-click an enemy building.",
-      "action_shown": "\u25b6 Select your army and right-click an enemy building.",
+      "action_shown": "▶ Select your army and right-click an enemy building.",
       "script_js": {
         "ok": "()=>false",
         "hl": "()=>({w:tutFoeHQ()})",

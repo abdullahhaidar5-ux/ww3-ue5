@@ -173,20 +173,26 @@ void FWW3TacticalHUDHelper::DrawRadialCooldown(UCanvas* Canvas, float CenterX, f
 {
     if (!Canvas || CooldownRatio01 <= 0.01f) return;
     const float R = FMath::Clamp(CooldownRatio01, 0.f, 1.f);
+    // At 0% charge (CooldownRatio01 >= 0.99f), show a subtle dark overlay only (no bright vertical yellow line)
+    if (R >= 0.99f)
+    {
+        DrawRectFill(Canvas, CenterX - Radius, CenterY - Radius, Radius * 2.f, Radius * 2.f, FLinearColor(0.02f, 0.03f, 0.04f, 0.58f));
+        return;
+    }
     // Segmented 16-spoke radial clock sweep from 12 o'clock clockwise
     constexpr int32 TotalSlices = 16;
     const int32 ActiveSlices = FMath::CeilToInt(R * TotalSlices);
-    const FLinearColor SweepCol(0.02f, 0.03f, 0.04f, 0.72f);
-    const FLinearColor EdgeCol(0.98f, 0.78f, 0.24f, 0.88f);
+    const FLinearColor SweepCol(0.02f, 0.03f, 0.04f, 0.66f);
+    const FLinearColor EdgeCol(0.96f, 0.78f, 0.28f, 0.78f);
     for (int32 i = 0; i < ActiveSlices; ++i)
     {
         const float Ang = -HALF_PI + (2.f * PI * (i + 0.5f)) / TotalSlices;
         const float X2 = CenterX + FMath::Cos(Ang) * Radius;
         const float Y2 = CenterY + FMath::Sin(Ang) * Radius;
-        DrawLine2D(Canvas, CenterX, CenterY, X2, Y2, SweepCol, FMath::Max(4.f, Radius * 0.36f));
+        DrawLine2D(Canvas, CenterX, CenterY, X2, Y2, SweepCol, FMath::Max(3.5f, Radius * 0.34f));
     }
     const float HandAng = -HALF_PI + 2.f * PI * R;
-    DrawLine2D(Canvas, CenterX, CenterY, CenterX + FMath::Cos(HandAng) * Radius, CenterY + FMath::Sin(HandAng) * Radius, EdgeCol, 1.8f);
+    DrawLine2D(Canvas, CenterX, CenterY, CenterX + FMath::Cos(HandAng) * Radius, CenterY + FMath::Sin(HandAng) * Radius, EdgeCol, 1.5f);
 }
 
 bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& Label, const FString& SubLabel, float X, float Y, float W, float H,
@@ -222,9 +228,13 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     if (IsValid(IconTex) && IconTex->GetResource() && H >= 44.f)
     {
         // --- ICON-FIRST AAA COMMAND CARD BUTTON ---
-        const float IconDim = FMath::Clamp(H - 22.f, 24.f, 38.f);
+        // Reserve top 14px for SubLabel & Hotkey badges and bottom 16px for Label so the icon never collides
+        const float TopZoneH = 14.f;
+        const float BotZoneH = 16.f;
+        const float MidZoneH = FMath::Max(16.f, H - TopZoneH - BotZoneH);
+        const float IconDim = FMath::Clamp(MidZoneH, 18.f, 30.f);
         const float IconX = X + (W - IconDim) * 0.5f;
-        const float IconY = Y + 3.f;
+        const float IconY = Y + TopZoneH + (MidZoneH - IconDim) * 0.5f;
         const FLinearColor IconTint = bEnabled
             ? (bHover ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.94f, 0.92f, 0.96f))
             : FLinearColor(0.42f, 0.44f, 0.46f, 0.65f);
@@ -235,35 +245,36 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         // Radial clock-sweep cooldown overlay over icon
         if (CooldownRatio01 > 0.01f)
         {
-            DrawRadialCooldown(Canvas, IconX + IconDim * 0.5f, IconY + IconDim * 0.5f, IconDim * 0.52f, CooldownRatio01);
+            DrawRadialCooldown(Canvas, IconX + IconDim * 0.5f, IconY + IconDim * 0.5f, IconDim * 0.50f, CooldownRatio01);
         }
 
         // Bottom crisp label strip (never truncated mid-word; auto-scales gently if long!)
-        DrawRectFill(Canvas, X + 3.f, Y + H - 17.f, W - 4.f, 16.f, FLinearColor(0.02f, 0.03f, 0.04f, 0.78f));
+        DrawRectFill(Canvas, X + 3.f, Y + H - BotZoneH, W - 4.f, BotZoneH - 1.f, FLinearColor(0.02f, 0.03f, 0.04f, 0.80f));
         const FLinearColor TxtCol = bEnabled ? FLinearColor(0.96f, 0.96f, 0.92f, 1.f) : FLinearColor(0.50f, 0.53f, 0.56f, 0.88f);
         const float AutoScale = FMath::Clamp((W - 8.f) / FMath::Max(1.f, Label.Len() * 8.4f), 0.54f, 0.68f);
-        DrawTextStyled(Canvas, Label, X + W * 0.5f + 1.f, Y + H - 16.f, TxtCol, AutoScale, false, true);
+        DrawTextStyled(Canvas, Label, X + W * 0.5f + 1.f, Y + H - BotZoneH + 0.5f, TxtCol, AutoScale, false, true);
 
-        // Top-left Cost / Status Badge pill
+        // Top-left Cost / Status Badge pill (cleanly in reserved top band above icon)
         if (!SubLabel.IsEmpty())
         {
             const bool bIsCost = SubLabel.StartsWith(TEXT("$"));
-            const float PillW = FMath::Clamp(SubLabel.Len() * 6.0f + 7.f, 24.f, W * 0.56f);
-            DrawRectFill(Canvas, X + 5.f, Y + 3.f, PillW, 13.f, FLinearColor(0.02f, 0.03f, 0.04f, 0.90f));
+            const float MaxPillW = FMath::Max(22.f, W - 36.f);
+            const float PillW = FMath::Clamp(SubLabel.Len() * 5.6f + 6.f, 22.f, MaxPillW);
+            DrawRectFill(Canvas, X + 4.f, Y + 2.f, PillW, 11.5f, FLinearColor(0.02f, 0.03f, 0.04f, 0.92f));
             const FLinearColor SubCol = !bEnabled
                 ? FLinearColor(0.55f, 0.55f, 0.55f, 0.85f)
                 : (bIsCost ? FLinearColor(0.98f, 0.86f, 0.34f, 1.f) : FLinearColor(0.42f, 0.92f, 0.58f, 1.f));
-            DrawTextStyled(Canvas, SubLabel, X + 5.f + PillW * 0.5f, Y + 2.5f, SubCol, 0.58f, false, true);
+            DrawTextStyled(Canvas, SubLabel, X + 4.f + PillW * 0.5f, Y + 1.5f, SubCol, 0.55f, false, true);
         }
 
         // Top-right Hotkey Tag pill
         if (!HotkeyBadge.IsEmpty())
         {
-            const float BW = FMath::Clamp(HotkeyBadge.Len() * 6.0f + 7.f, 16.f, 30.f);
+            const float BW = FMath::Clamp(HotkeyBadge.Len() * 5.8f + 6.f, 15.f, 28.f);
             const float BX = X + W - BW - 3.f;
-            DrawRectFill(Canvas, BX, Y + 3.f, BW, 13.f, FLinearColor(0.02f, 0.03f, 0.04f, 0.92f));
-            DrawLine2D(Canvas, BX, Y + 3.f, BX + BW, Y + 3.f, Strip, 1.2f);
-            DrawTextStyled(Canvas, HotkeyBadge, BX + BW * 0.5f, Y + 2.5f, FLinearColor(0.98f, 0.88f, 0.50f, 1.f), 0.58f, false, true);
+            DrawRectFill(Canvas, BX, Y + 2.f, BW, 11.5f, FLinearColor(0.02f, 0.03f, 0.04f, 0.92f));
+            DrawLine2D(Canvas, BX, Y + 2.f, BX + BW, Y + 2.f, Strip, 1.2f);
+            DrawTextStyled(Canvas, HotkeyBadge, BX + BW * 0.5f, Y + 1.5f, FLinearColor(0.98f, 0.88f, 0.50f, 1.f), 0.55f, false, true);
         }
         return bHover;
     }

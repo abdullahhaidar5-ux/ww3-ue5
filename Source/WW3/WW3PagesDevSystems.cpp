@@ -2,6 +2,7 @@
 #include "WW3Entity.h"
 #include "WW3AudioSubsystem.h"
 #include "WW3MoraleSubsystem.h"
+#include "WW3PhysicsSubsystem.h"
 #include "WW3ProjectileActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -417,10 +418,12 @@ bool AWW3GameMode::TryUseAirborneDrop(int32 TeamId, const FVector& Target, FStri
     if (!T) return false;
     if (T->AirborneCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Airborne ready in %.0fs"), T->AirborneCooldown); return false; }
     T->AirborneCooldown = 95.f;
+    const FWW3FactionDef* Fac = GetTeamFaction(TeamId);
+    const bool bHasAT = Fac && Fac->Units.Contains(TEXT("at"));
     for (int32 i = 0; i < 3; ++i)
     {
         const FVector Pt = Target + FVector(FMath::FRandRange(-380.f, 380.f), FMath::FRandRange(-380.f, 380.f), 0.f);
-        SpawnEntity(TeamId, (i == 2 && GetTeamFaction(TeamId)->Units.Contains(TEXT("at"))) ? TEXT("at") : TEXT("inf"), false, Pt, true, TeamId == 0 ? 0.f : 180.f);
+        SpawnEntity(TeamId, (i == 2 && bHasAT) ? TEXT("at") : TEXT("inf"), false, Pt, true, TeamId == 0 ? 0.f : 180.f);
     }
     SpawnSmokeZone(Target, 550.f, 8.f);
     PushTacticalAlert(TEXT("AIRBORNE DROP"), TEXT("3 paratrooper squads deployed"), Target, FLinearColor(0.32f, 0.86f, 0.98f, 1.f), 7.f);
@@ -461,9 +464,10 @@ bool AWW3GameMode::TryUseBunkerBuster(int32 TeamId, const FVector& Target, FStri
     SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 920.f);
     TriggerCameraShake(Target, 1.2f);
     int32 Hits = 0;
-    for (AWW3Entity* E : Entities)
+    const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+    for (AWW3Entity* E : Snapshot)
     {
-        if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(920.f))
+        if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(920.f))
         {
             const float Dmg = E->IsBuilding() ? 1600.f : 650.f;
             E->ApplyHit(Dmg, nullptr, TEXT("bb"));
@@ -497,9 +501,10 @@ bool AWW3GameMode::TryUseNationPower(int32 TeamId, const FVector& Target, FStrin
         const FVector Imp = Target + FVector(FMath::FRandRange(-780.f, 780.f), FMath::FRandRange(-780.f, 780.f), 0.f);
         SpawnProjectile(Origin, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 80.f), 500.f, F->Color, 1.2f);
-        for (AWW3Entity* E : Entities)
+        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+        for (AWW3Entity* E : Snapshot)
         {
-            if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(640.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(640.f))
             {
                 E->ApplyHit(240.f, nullptr, TEXT("rocket"));
                 ++Hits;
@@ -543,10 +548,14 @@ bool AWW3GameMode::TryBuildRevetment(int32 TeamId, EWW3RevetmentKind Kind, const
         FActorSpawnParameters P;
         P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         UStaticMesh* SB = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
-        UStaticMesh* Hub = (Kind == EWW3RevetmentKind::ElectronicWarfare) ? CylinderMesh.Get() : ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
-        if (!Hub) Hub = CubeMesh.Get();
+        const bool bIsEW = (Kind == EWW3RevetmentKind::ElectronicWarfare);
+        UStaticMesh* Hub = bIsEW
+            ? ResolveMesh(TEXT("/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"), NAME_None)
+            : ResolveMesh(TEXT("/Game/Assets/BakedModels/container/container/StaticMeshes/container"), NAME_None);
+        const bool bHubIsRealAsset = (Hub != nullptr);
+        if (!Hub) Hub = bIsEW ? CylinderMesh.Get() : CubeMesh.Get();
         const FLinearColor RingCol = (Kind == EWW3RevetmentKind::Repair) ? FLinearColor(0.24f, 0.96f, 0.48f, 0.72f)
-            : (Kind == EWW3RevetmentKind::ElectronicWarfare ? FLinearColor(0.68f, 0.46f, 1.f, 0.72f) : FLinearColor(0.96f, 0.78f, 0.24f, 0.72f));
+            : (bIsEW ? FLinearColor(0.68f, 0.46f, 1.f, 0.72f) : FLinearColor(0.96f, 0.78f, 0.24f, 0.72f));
 
         if (AActor* RevAct = W->SpawnActor<AActor>(AActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
         {
@@ -588,16 +597,28 @@ bool AWW3GameMode::TryBuildRevetment(int32 TeamId, EWW3RevetmentKind Kind, const
                     Wall->RegisterComponent();
                 }
             }
-            // Center equipment hub
+            // Center equipment hub (verified b_radar for EW revetment, military container for repair/AT/AA)
             if (Hub)
             {
                 UStaticMeshComponent* Core = NewObject<UStaticMeshComponent>(RevAct);
                 Core->SetupAttachment(RRoot);
                 Core->SetStaticMesh(Hub);
-                Core->SetRelativeLocation(FVector(0.f, 0.f, Kind == EWW3RevetmentKind::ElectronicWarfare ? 120.f : 10.f));
-                Core->SetRelativeScale3D(Kind == EWW3RevetmentKind::ElectronicWarfare ? FVector(0.55f, 0.55f, 2.4f) : FVector(0.85f));
+                if (bIsEW && bHubIsRealAsset)
+                {
+                    const FBox B = Hub->GetBounds().GetBox();
+                    const FVector Sz = B.GetSize();
+                    const float MaxH = FMath::Max3<float>((float)Sz.X, (float)Sz.Y, 1.f);
+                    const float Sc = 260.f / MaxH;
+                    Core->SetRelativeScale3D(FVector(Sc));
+                    Core->SetRelativeLocation(FVector(0.f, 0.f, -(float)B.Min.Z * Sc));
+                }
+                else
+                {
+                    Core->SetRelativeLocation(FVector(0.f, 0.f, bIsEW ? 120.f : 10.f));
+                    Core->SetRelativeScale3D(bIsEW ? FVector(0.55f, 0.55f, 2.4f) : FVector(0.85f));
+                    if (UMaterialInterface* CM = GetMilContainerMaterial()) Core->SetMaterial(0, CM);
+                }
                 Core->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                if (UMaterialInterface* CM = GetMilContainerMaterial()) Core->SetMaterial(0, CM);
                 Core->RegisterComponent();
             }
             BattlefieldProps.Add(RevAct);
@@ -742,9 +763,10 @@ bool AWW3GameMode::TryExecuteHighStakesOrder(int32 TeamId, int32 OrderIdx, AWW3E
         SpawnScorchMark(FVector(Loc.X, Loc.Y, 5.2f), 900.f);
         TriggerCameraShake(Loc, 1.1f);
         int32 Hits = 0;
-        for (AWW3Entity* E : Entities)
+        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+        for (AWW3Entity* E : Snapshot)
         {
-            if (E && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Loc) <= FMath::Square(1250.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Loc) <= FMath::Square(1250.f))
             {
                 E->ApplyHit(650.f, nullptr, TEXT("boom"));
                 ++Hits;
@@ -922,9 +944,17 @@ void AWW3GameMode::TestRangeCycleWeather()
     int32 CurIdx = Keys.IndexOfByKey(CurrentWeather.Key);
     CurIdx = (CurIdx + 1) % Keys.Num();
     CurrentWeather = WeatherKinds[Keys[CurIdx]];
-    // Also toggle dusk/night/day cleanly when cycling
-    TimeOfDayHours = FMath::Fmod(TimeOfDayHours + 5.5f, 24.f);
-    TickDayNight(0.f);
+    // Also cycle Day -> Dusk -> Night cleanly when toggling weather
+    ActiveConditionIndex = (ActiveConditionIndex == 1) ? 2 : ((ActiveConditionIndex == 2) ? 3 : 1);
+    TimeOfDayHours = (ActiveConditionIndex == 1) ? 16.25f : ((ActiveConditionIndex == 2) ? 18.25f : 23.0f);
+    ApplyConditionAndWeatherVisuals(true);
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+        {
+            PhysSys->SetWeatherWind(CurrentWeather.Key);
+        }
+    }
     PushTacticalAlert(TEXT("WEATHER / TIME"), FString::Printf(TEXT("%s  (%s)"), *CurrentWeather.Name, *GetTimeOfDayString()), FVector::ZeroVector, FLinearColor(0.45f, 0.82f, 0.98f, 1.f), 5.f);
 }
 
@@ -1010,9 +1040,10 @@ bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target,
         const FVector Imp = Target + FVector(FMath::FRandRange(-520.f, 520.f), FMath::FRandRange(-520.f, 520.f), 0.f);
         SpawnProjectile(Orig, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 60.f), 380.f, FLinearColor(1.f, 0.58f, 0.14f, 1.f), 1.0f);
-        for (AWW3Entity* E : Entities)
+        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+        for (AWW3Entity* E : Snapshot)
         {
-            if (E && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(460.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(460.f))
             {
                 E->ApplyHit(165.f, Carrier, TEXT("boom"));
                 ++Hits;
@@ -1037,9 +1068,10 @@ bool AWW3GameMode::LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Targ
         const FVector Imp = Target + FVector(FMath::FRandRange(-580.f, 580.f), FMath::FRandRange(-580.f, 580.f), 0.f);
         SpawnProjectile(Orig, Imp, TEXT("missile"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 80.f), 480.f, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 1.2f);
-        for (AWW3Entity* E : Entities)
+        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+        for (AWW3Entity* E : Snapshot)
         {
-            if (E && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(560.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(560.f))
             {
                 E->ApplyHit(260.f, Carrier, TEXT("bomb"));
                 ++Hits;
@@ -1062,9 +1094,10 @@ bool AWW3GameMode::LaunchNavalBarrage(AWW3Entity* Ship, const FVector& Target, F
         const FVector Imp = Target + FVector(FMath::FRandRange(-640.f, 640.f), FMath::FRandRange(-640.f, 640.f), 0.f);
         SpawnProjectile(Orig, Imp, TEXT("arty"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 70.f), 520.f, FLinearColor(1.f, 0.50f, 0.12f, 1.f), 1.1f);
-        for (AWW3Entity* E : Entities)
+        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
+        for (AWW3Entity* E : Snapshot)
         {
-            if (E && E->IsAlive() && AreEnemies(Ship->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(580.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Ship->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(580.f))
             {
                 E->ApplyHit(210.f, Ship, TEXT("shell"));
                 ++Hits;
@@ -1107,7 +1140,9 @@ int32 AWW3GameMode::TestRangeSpawnKey(int32 TeamId, FName Key, bool bIsBuilding,
     FName RealKey = Key;
     if (Key == TEXT("leader")) RealKey = F->HeroUnitKey.IsNone() ? FName(TEXT("hero")) : F->HeroUnitKey;
 
-    const float Spacing = bIsBuilding ? 920.f : 280.f;
+    const FWW3EntityDef* UDef = bIsBuilding ? F->Buildings.Find(RealKey) : F->Units.Find(RealKey);
+    const bool bIsInfantry = (!bIsBuilding && UDef && UDef->Category == EWW3Category::Infantry);
+    const float Spacing = bIsBuilding ? 920.f : (bIsInfantry ? 240.f : 540.f);
     const int32 Cols = FMath::CeilToInt(FMath::Sqrt((float)N));
     for (int32 i = 0; i < N; ++i)
     {
@@ -1142,8 +1177,8 @@ void AWW3GameMode::TestRangeSpawnEnemyOutpost(const FVector& Center)
     SpawnEntity(1, TEXT("barracks"), true, Center + FVector(0.f, 0.f, 0.f), true, 180.f);
     SpawnEntity(1, TEXT("turret"),   true, Center + FVector(-680.f, -480.f, 0.f), true, 180.f);
     SpawnEntity(1, TEXT("sam"),      true, Center + FVector(-680.f,  480.f, 0.f), true, 180.f);
-    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f, -220.f, 0.f), true, 180.f);
-    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f,  220.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f, -300.f, 0.f), true, 180.f);
+    SpawnEntity(1, TEXT("tank"),     false, Center + FVector(-980.f,  300.f, 0.f), true, 180.f);
     SpawnEntity(1, TEXT("inf"),      false, Center + FVector(-1180.f, 0.f, 0.f), true, 180.f);
 }
 
@@ -1189,14 +1224,22 @@ void AWW3GameMode::TestRangeSetWeatherAndTime(int32 PresetIdx)
         if (const FWW3WeatherDef* W = WeatherKinds.Find(WKey)) CurrentWeather = *W;
         else if (const FWW3WeatherDef* C = WeatherKinds.Find(TEXT("clear"))) CurrentWeather = *C;
     };
-    if (PresetIdx == 0)      { TimeOfDayHours = 11.5f; SetW(TEXT("clear")); }
-    else if (PresetIdx == 1) { TimeOfDayHours = 18.2f; SetW(TEXT("clear")); }
-    else if (PresetIdx == 2) { TimeOfDayHours = 23.0f; SetW(TEXT("clear")); }
-    else if (PresetIdx == 3) { TimeOfDayHours = 14.0f; SetW(TEXT("rain")); }
-    else if (PresetIdx == 4) { TimeOfDayHours = 15.0f; SetW(TEXT("sandstorm")); }
-    else if (PresetIdx == 5) { TimeOfDayHours = 12.0f; SetW(TEXT("snow")); }
-    else                     { TimeOfDayHours = 16.5f; SetW(TEXT("storm")); }
-    TickDayNight(0.f);
+    if (PresetIdx == 0)      { ActiveConditionIndex = 1; TimeOfDayHours = 16.25f; SetW(TEXT("clear")); }
+    else if (PresetIdx == 1) { ActiveConditionIndex = 2; TimeOfDayHours = 18.25f; SetW(TEXT("clear")); }
+    else if (PresetIdx == 2) { ActiveConditionIndex = 3; TimeOfDayHours = 23.0f;  SetW(TEXT("clear")); }
+    else if (PresetIdx == 3) { ActiveConditionIndex = 5; TimeOfDayHours = 14.5f;  SetW(TEXT("rain")); }
+    else if (PresetIdx == 4) { ActiveConditionIndex = 6; TimeOfDayHours = 15.5f;  SetW(TEXT("sandstorm")); }
+    else if (PresetIdx == 5) { ActiveConditionIndex = 7; TimeOfDayHours = 12.5f;  SetW(TEXT("snow")); }
+    else                     { ActiveConditionIndex = 5; TimeOfDayHours = 16.5f;  SetW(TEXT("storm")); }
+    bLiveDayCycleEnabled = false;
+    ApplyConditionAndWeatherVisuals(true);
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+        {
+            PhysSys->SetWeatherWind(CurrentWeather.Key);
+        }
+    }
     PushTacticalAlert(TEXT("CONDITIONS UPDATED"), FString::Printf(TEXT("%s (%s)"), *CurrentWeather.Name, *GetTimeOfDayString()), FVector::ZeroVector, FLinearColor(0.45f, 0.84f, 0.98f, 1.f), 4.f);
 }
 
@@ -1255,7 +1298,8 @@ void AWW3GameMode::TestRangeSpawnPreset(int32 PresetIdx, const FVector& Center)
                         E->ApplyVehicleKit((i % 2 == 0) ? EWW3VehicleKit::DozerBlade : EWW3VehicleKit::SlatCage);
                         if (Key == TEXT("super_tank")) E->ApplyRoofTurret((TeamId == 0) ? EWW3RoofTurret::SAM : EWW3RoofTurret::Bunker);
                     }
-                    if (bAttackCenter) E->OrderMove(Center + FVector(0.f, Alpha * SpreadY * 0.65f, 0.f), true);
+                    // Keep Test Range units stationary in staged formation until instructed (or CLASH! is clicked)
+                    (void)bAttackCenter;
                 }
             }
         }

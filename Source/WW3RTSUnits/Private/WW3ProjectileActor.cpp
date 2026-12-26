@@ -4,7 +4,65 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+
+namespace
+{
+    // Cached static ordnance mesh (zero per-shot LoadObject calls!)
+    TWeakObjectPtr<UStaticMesh> GCachedMissileMesh;
+    bool GAttemptedMissileLoad = false;
+    FQuat GCachedMissileAlignQuat = FQuat::Identity;
+    float GCachedMissileMaxAxisUU = 100.f;
+
+    UStaticMesh* GetCachedMissileMesh(FQuat& OutAlignQuat, float& OutMaxAxisUU)
+    {
+        if (!GCachedMissileMesh.IsValid() && !GAttemptedMissileLoad)
+        {
+            GAttemptedMissileLoad = true;
+            UStaticMesh* Loaded = LoadObject<UStaticMesh>(
+                nullptr,
+                TEXT("/Game/Assets/BakedModels/missile/missile/StaticMeshes/missile.missile"),
+                nullptr,
+                LOAD_NoWarn | LOAD_Quiet);
+            if (Loaded)
+            {
+                GCachedMissileMesh = Loaded;
+                const FVector Sz = Loaded->GetBounds().GetBox().GetSize();
+                const float SX = FMath::Max<float>(static_cast<float>(Sz.X), 1.f);
+                const float SY = FMath::Max<float>(static_cast<float>(Sz.Y), 1.f);
+                const float SZ = FMath::Max<float>(static_cast<float>(Sz.Z), 1.f);
+                GCachedMissileMaxAxisUU = FMath::Max3(SX, SY, SZ);
+                // Orient longest missile axis along +X forward flight direction
+                if (SY >= SX && SY >= SZ)
+                {
+                    GCachedMissileAlignQuat = FRotator(0.f, -90.f, 0.f).Quaternion();
+                }
+                else if (SZ > SX && SZ > SY)
+                {
+                    GCachedMissileAlignQuat = FRotator(-90.f, 0.f, 0.f).Quaternion();
+                }
+                else
+                {
+                    GCachedMissileAlignQuat = FQuat::Identity;
+                }
+            }
+        }
+        OutAlignQuat = GCachedMissileAlignQuat;
+        OutMaxAxisUU = GCachedMissileMaxAxisUU;
+        return GCachedMissileMesh.Get();
+    }
+
+    FRotator ComputeProjectileRotation(const FVector& Vel, const UStaticMeshComponent* ShellComp)
+    {
+        const FQuat VelQ = Vel.ToOrientationQuat();
+        if (ShellComp && GCachedMissileMesh.IsValid() && ShellComp->GetStaticMesh() == GCachedMissileMesh.Get())
+        {
+            return (VelQ * GCachedMissileAlignQuat).Rotator();
+        }
+        return VelQ.Rotator();
+    }
+}
 
 AWW3ProjectileActor::AWW3ProjectileActor()
 {
@@ -60,31 +118,68 @@ void AWW3ProjectileActor::LaunchBallistic(
     OnImpact        = InImpactDelegate;
 
     SetActorLocation(Start);
-    if (!Velocity.IsNearlyZero())
+
+    // Distinguish 3 visual ballistic archetypes:
+    //  1) Rockets / ATGM / Missiles / High-Arc Artillery & Superweapons -> real BakedModels/missile mesh
+    //  2) Tank APFSDS / Direct Heavy Cannon Shells -> sleek blazing tungsten dart (thickness 0.10, length 5.2)
+    //  3) Rifle / MG / Autocannon Tracers -> razor-thin amber-gold streak (thickness 0.065, length 4.6)
+    const float LaunchSpeed = InitialVelocityUU.Size();
+    const float PitchSin = (LaunchSpeed > 1.f) ? (FMath::Abs(InitialVelocityUU.Z) / LaunchSpeed) : 0.f;
+    const bool bIsOrdnance =
+        (LaunchSpeed <= 6500.f && (bCreatesCraterOnImpact || ScaleUU >= 46.f || DragCoeff >= 0.0000095f || PitchSin >= 0.28f)) ||
+        (PitchSin >= 0.34f && (bCreatesCraterOnImpact || ScaleUU >= 46.f));
+    const bool bIsTankCannon = !bIsOrdnance &&
+        (bCreatesCraterOnImpact || ScaleUU >= 36.f || (DragCoeff <= 0.000009f && LaunchSpeed >= 7000.f && LaunchSpeed <= 10400.f));
+
+    FQuat MissileAlignQuat = FQuat::Identity;
+    float MissileMaxAxis = 100.f;
+    UStaticMesh* MissileMesh = bIsOrdnance ? GetCachedMissileMesh(MissileAlignQuat, MissileMaxAxis) : nullptr;
+
+    if (MissileMesh)
     {
-        SetActorRotation(Velocity.Rotation());
+        ShellMesh->SetStaticMesh(MissileMesh);
+        const float TargetLenUU = bCreatesCraterOnImpact
+            ? FMath::Clamp(ScaleUU * 3.8f, 175.f, 290.f)
+            : FMath::Clamp(ScaleUU * 4.2f, 130.f, 210.f);
+        const float UniformS = FMath::Clamp(TargetLenUU / FMath::Max(1.f, MissileMaxAxis), 0.15f, 35.f);
+        ShellMesh->SetWorldScale3D(FVector(UniformS));
     }
-
-    if (Mesh) ShellMesh->SetStaticMesh(Mesh);
-
-    const float Len = FMath::Clamp(ScaleUU / 32.f, 0.30f, 2.2f);
-    ShellMesh->SetWorldScale3D(FVector(Len * 3.8f, Len * 0.14f, Len * 0.14f));
-
-    if (TracerMat)
+    else
     {
-        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(TracerMat, this))
+        if (Mesh) ShellMesh->SetStaticMesh(Mesh);
+
+        const float Len = bIsTankCannon
+            ? FMath::Clamp(ScaleUU / 32.f, 0.75f, 1.65f)
+            : FMath::Clamp(ScaleUU / 32.f, 0.35f, 1.50f);
+        const float LenMult = bIsTankCannon ? 5.2f : 4.6f;
+        const float ThickMult = bIsTankCannon ? 0.10f : 0.065f;
+        ShellMesh->SetWorldScale3D(FVector(Len * LenMult, Len * ThickMult, Len * ThickMult));
+
+        if (TracerMat)
         {
-            MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(Color.R, Color.G, Color.B, 1.f));
-            MID->SetScalarParameterValue(TEXT("EmissiveBoost"), bCreatesCraterOnImpact ? 14.f : 10.f);
-            ShellMesh->SetMaterial(0, MID);
+            if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(TracerMat, this))
+            {
+                const FLinearColor TracerCol = bIsTankCannon
+                    ? FLinearColor(1.0f, 0.85f, 0.42f, 1.0f)
+                    : FLinearColor(1.0f, 0.72f, 0.24f, 1.0f);
+                MID->SetVectorParameterValue(TEXT("Color"), TracerCol);
+                MID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsTankCannon ? 14.5f : 11.5f);
+                ShellMesh->SetMaterial(0, MID);
+            }
         }
     }
 
-    if (TracerLight && (bCreatesCraterOnImpact || ScaleUU >= 36.f))
+    if (!Velocity.IsNearlyZero())
     {
-        TracerLight->SetLightColor(Color);
-        TracerLight->SetIntensity(bCreatesCraterOnImpact ? 11000.f : 4200.f);
-        TracerLight->SetAttenuationRadius(bCreatesCraterOnImpact ? 820.f : 460.f);
+        SetActorRotation(ComputeProjectileRotation(Velocity, ShellMesh));
+    }
+
+    if (TracerLight && (bIsOrdnance || bIsTankCannon))
+    {
+        const FLinearColor LightCol = bIsTankCannon ? FLinearColor(1.0f, 0.85f, 0.42f) : Color;
+        TracerLight->SetLightColor(LightCol);
+        TracerLight->SetIntensity(bIsOrdnance ? (bCreatesCraterOnImpact ? 11000.f : 4200.f) : 7200.f);
+        TracerLight->SetAttenuationRadius(bIsOrdnance ? (bCreatesCraterOnImpact ? 820.f : 460.f) : 620.f);
     }
 }
 
@@ -95,7 +190,7 @@ void AWW3ProjectileActor::DeflectRicochet(const FVector& HitPos, const FVector& 
     const float Speed = FMath::Clamp(Velocity.Size() * 0.58f, 1600.f, 5200.f);
     Velocity = (ReflectedDirNorm.GetSafeNormal() + FVector(0.f, 0.f, 0.35f)).GetSafeNormal() * Speed;
     SetActorLocation(HitPos + Velocity.GetSafeNormal() * 45.f);
-    SetActorRotation(Velocity.Rotation());
+    SetActorRotation(ComputeProjectileRotation(Velocity, ShellMesh));
     Elapsed = 0.f;
     MaxDuration = 0.42f;
     GravScale = 1.4f;
@@ -161,7 +256,7 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
 
     if (!Velocity.IsNearlyZero())
     {
-        SetActorRotation(Velocity.Rotation());
+        SetActorRotation(ComputeProjectileRotation(Velocity, ShellMesh));
     }
 
     // Real terrain/bridge swept collision check (prevents shells passing through hills or buildings!)

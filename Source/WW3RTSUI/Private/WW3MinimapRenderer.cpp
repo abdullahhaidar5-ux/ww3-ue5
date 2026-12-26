@@ -21,18 +21,20 @@ bool FWW3MinimapRenderer::ScreenToWorld(const FVector2D& ScreenPt, FVector& OutW
     {
         return false;
     }
+    // North-to-South (Up-to-Down): Top = North (+X), Bottom = South (-X), Left = West (-Y), Right = East (+Y)
     const float U = (ScreenPt.X - RectPos.X) / FMath::Max(1.f, RectSize.X);
     const float V = (ScreenPt.Y - RectPos.Y) / FMath::Max(1.f, RectSize.Y);
-    OutWorld.X = (U - 0.5f) * WorldExtentUU;
-    OutWorld.Y = (V - 0.5f) * WorldExtentUU;
+    OutWorld.X = (0.5f - V) * WorldExtentUU;
+    OutWorld.Y = (U - 0.5f) * WorldExtentUU;
     OutWorld.Z = 0.f;
     return true;
 }
 
 FVector2D FWW3MinimapRenderer::WorldToMinimap(const FVector& WorldLoc) const
 {
-    const float U = FMath::Clamp((WorldLoc.X / WorldExtentUU) + 0.5f, 0.f, 1.f);
-    const float V = FMath::Clamp((WorldLoc.Y / WorldExtentUU) + 0.5f, 0.f, 1.f);
+    // North-to-South (Up-to-Down): +X (North) maps to Top (V=0), -X (South) maps to Bottom (V=1)
+    const float U = FMath::Clamp((WorldLoc.Y / WorldExtentUU) + 0.5f, 0.f, 1.f);
+    const float V = FMath::Clamp(0.5f - (WorldLoc.X / WorldExtentUU), 0.f, 1.f);
     return FVector2D(RectPos.X + U * RectSize.X, RectPos.Y + V * RectSize.Y);
 }
 
@@ -47,14 +49,39 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, RectPos.X - 5.f, RectPos.Y - 22.f, RectSize.X + 10.f, RectSize.Y + 27.f,
         FLinearColor(0.04f, 0.055f, 0.07f, 0.95f), FLinearColor(0.36f, 0.42f, 0.46f, 0.85f),
         FLinearColor(0.84f, 0.68f, 0.28f, 0.95f), true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("TACTICAL RADAR"), RectPos.X + 2.f, RectPos.Y - 18.f, FLinearColor(0.88f, 0.82f, 0.64f, 0.95f), 0.72f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("RADAR"), RectPos.X + 2.f, RectPos.Y - 18.f, FLinearColor(0.88f, 0.82f, 0.64f, 0.95f), 0.70f);
 
-    // 2. Real Orthographic Textured Landscape Backdrop (STRAITS OF THUNDER sea strait, bridges, ridges, roads!)
-    if (TerrainMapTex && TerrainMapTex->GetResource())
+    // 2. Real Orthographic Textured Landscape Backdrop rotated 90 deg CCW so North (+X) is UP and South (-X) is DOWN
+    if (IsValid(TerrainMapTex) && TerrainMapTex->GetResource())
     {
-        FCanvasTileItem MapTile(RectPos, TerrainMapTex->GetResource(), RectSize, FLinearColor(0.95f, 0.95f, 0.94f, 1.f));
-        MapTile.BlendMode = SE_BLEND_Opaque;
-        Canvas->DrawItem(MapTile);
+        const FLinearColor MapTint(0.95f, 0.95f, 0.94f, 1.f);
+        const FVector2D TL(RectPos.X, RectPos.Y);
+        const FVector2D TR(RectPos.X + RectSize.X, RectPos.Y);
+        const FVector2D BR(RectPos.X + RectSize.X, RectPos.Y + RectSize.Y);
+        const FVector2D BL(RectPos.X, RectPos.Y + RectSize.Y);
+        // Texture U = World.X (North=1, South=0), Texture V = World.Y (West=0, East=1)
+        const FVector2D UV_TL(1.f, 0.f); // North-West
+        const FVector2D UV_TR(1.f, 1.f); // North-East
+        const FVector2D UV_BR(0.f, 1.f); // South-East
+        const FVector2D UV_BL(0.f, 0.f); // South-West
+
+        TArray<FCanvasUVTri> Tris;
+        Tris.Reserve(2);
+        FCanvasUVTri T1;
+        T1.V0_Pos = TL; T1.V0_UV = UV_TL; T1.V0_Color = MapTint;
+        T1.V1_Pos = TR; T1.V1_UV = UV_TR; T1.V1_Color = MapTint;
+        T1.V2_Pos = BR; T1.V2_UV = UV_BR; T1.V2_Color = MapTint;
+        Tris.Add(T1);
+
+        FCanvasUVTri T2;
+        T2.V0_Pos = TL; T2.V0_UV = UV_TL; T2.V0_Color = MapTint;
+        T2.V1_Pos = BR; T2.V1_UV = UV_BR; T2.V1_Color = MapTint;
+        T2.V2_Pos = BL; T2.V2_UV = UV_BL; T2.V2_Color = MapTint;
+        Tris.Add(T2);
+
+        FCanvasTriangleItem MapItem(Tris, TerrainMapTex->GetResource());
+        MapItem.BlendMode = SE_BLEND_Opaque;
+        Canvas->DrawItem(MapItem);
     }
     else
     {
@@ -86,9 +113,12 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
                     const uint8 St = Grid[gy * UWW3FogOfWarSubsystem::GridSize + gx];
                     if (St == static_cast<uint8>(EWW3FoWState::Visible)) continue;
                     const float Alpha = (St == static_cast<uint8>(EWW3FoWState::Explored)) ? 0.30f : 0.62f;
+                    // North-to-South mapping: gx (+X North) goes bottom->top, gy (+Y East) goes left->right
+                    const int32 ScreenCol = gy / Step;
+                    const int32 ScreenRow = (UWW3FogOfWarSubsystem::GridSize - Step - gx) / Step;
                     FWW3TacticalHUDHelper::DrawRectFill(Canvas,
-                        RectPos.X + (gx / Step) * TileW,
-                        RectPos.Y + (gy / Step) * TileH,
+                        RectPos.X + ScreenCol * TileW,
+                        RectPos.Y + ScreenRow * TileH,
                         TileW + 0.5f, TileH + 0.5f,
                         FLinearColor(0.02f, 0.03f, 0.04f, Alpha));
                 }
@@ -161,14 +191,14 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X - R, P.Y + R, P.X - R, P.Y - R, C, 1.6f);
     }
 
-    // 7. Crisp White RTS Camera-Frustum Trapezoid (wider at far horizon edge, rotated by CameraYawDeg!)
+    // 7. Crisp White RTS Camera-Frustum Trapezoid (North-Up: Yaw=0 points STRAIGHT UP, Yaw=90 points RIGHT!)
     const FVector2D CamPt = WorldToMinimap(CameraFocusWorld);
     const float HalfH = FMath::Clamp((CameraArmLength * 0.44f / WorldExtentUU) * RectSize.Y, 9.f, RectSize.Y * 0.32f);
     const float FarHalfW  = HalfH * 1.68f;
     const float NearHalfW = HalfH * 1.12f;
     const float YawRad = FMath::DegreesToRadians(CameraYawDeg);
-    const FVector2D Fwd(FMath::Cos(YawRad), FMath::Sin(YawRad));
-    const FVector2D Rgt(-Fwd.Y, Fwd.X);
+    const FVector2D Fwd(FMath::Sin(YawRad), -FMath::Cos(YawRad));
+    const FVector2D Rgt(FMath::Cos(YawRad),  FMath::Sin(YawRad));
 
     auto ClampMinimap = [&](const FVector2D& P) -> FVector2D
     {
@@ -188,10 +218,19 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearR.X, NearR.Y, NearL.X, NearL.Y, CamCol, 1.6f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearL.X, NearL.Y, FarL.X,  FarL.Y,  CamCol, 1.6f);
 
-    // Inner radar outline
+    // Inner radar outline + crisp N / S / W / E compass indicators
     const FLinearColor InnerCol(0.45f, 0.50f, 0.52f, 0.72f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, RectPos.Y, RectPos.X + RectSize.X, RectPos.Y, InnerCol, 1.f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X, RectPos.Y, RectPos.X + RectSize.X, RectPos.Y + RectSize.Y, InnerCol, 1.f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X, RectPos.Y + RectSize.Y, RectPos.X, RectPos.Y + RectSize.Y, InnerCol, 1.f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, RectPos.Y + RectSize.Y, RectPos.X, RectPos.Y, InnerCol, 1.f);
+
+    const float MidX = RectPos.X + RectSize.X * 0.5f;
+    const float MidY = RectPos.Y + RectSize.Y * 0.5f;
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 9.f, RectPos.Y + 2.f, 18.f, 13.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.78f));
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("N"), MidX, RectPos.Y + 1.f, FLinearColor(1.0f, 0.86f, 0.32f, 0.98f), 0.72f, false, true);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 8.f, RectPos.Y + RectSize.Y - 15.f, 16.f, 13.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.72f));
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("S"), MidX, RectPos.Y + RectSize.Y - 16.f, FLinearColor(0.82f, 0.80f, 0.72f, 0.90f), 0.68f, false, true);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("W"), RectPos.X + 8.f, MidY - 6.f, FLinearColor(0.76f, 0.76f, 0.70f, 0.78f), 0.62f, false, true);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("E"), RectPos.X + RectSize.X - 8.f, MidY - 6.f, FLinearColor(0.76f, 0.76f, 0.70f, 0.78f), 0.62f, false, true);
 }

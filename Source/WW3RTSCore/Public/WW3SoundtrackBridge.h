@@ -77,6 +77,7 @@ private:
 
     bool bInitialized = false;
     bool bPageLoaded = false;
+    bool bNavigatedToLoopback = false;
     bool bVideoExpanded = false;
     bool bViewportVisible = true;
     uint32 BoundPort = 0;

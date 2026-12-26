@@ -141,8 +141,10 @@ public:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> CompoundProps;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FlagBannerMesh;
     UPROPERTY() TObjectPtr<USceneComponent> RotorPivot;
+    UPROPERTY() TObjectPtr<USceneComponent> TailRotorPivot;
     UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> SkelParts;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> SquadPivots;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SquadMeshComps;
 
 private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;
@@ -156,8 +158,36 @@ private:
     FVector BaseSquadOffsets[4];
     float BaseSquadYaws[4] = { 0.f, -12.f, 14.f, 5.f };
     float BaseSquadScales[4] = { 1.f, 1.f, 1.f, 1.f };
-    FLinearColor FactionRingColor = FLinearColor(0.22f, 0.90f, 0.38f, 0.85f);
+    float BaseSquadPhaseOffsets[4] = { 0.f, 1.57f, 3.14f, 4.71f };
+    float BaseSquadFreqJitter[4]   = { 1.0f, 1.06f, 0.94f, 1.03f };
+    float SoldierGroundOffsetZ[4]  = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierTargetGroundZ[4]  = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierPostureZ[4]       = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierPitchDeg[4]       = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierRollDeg[4]        = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierYawDeg[4]         = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierRecoilAlpha[4]    = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierCollapseAlpha[4]  = { 0.f, 0.f, 0.f, 0.f };
+    float SoldierFallPitchSign[4]  = { -1.f, 1.f, -1.f, 1.f };
+    float SoldierFallRollSign[4]   = { 1.f, -1.f, 1.f, -1.f };
+    int32 SquadLastPoseIdx[4]      = { -1, -1, -1, -1 };
+    FVector2D SoldierLagOffset[4]  = { FVector2D::ZeroVector, FVector2D::ZeroVector, FVector2D::ZeroVector, FVector2D::ZeroVector };
+    float SoldierSpringStiffness[4]= { 8.0f, 7.1f, 6.4f, 5.7f };
+    FName SoldierArchetypeKey      = NAME_None;
+    float SoldierMeshScaleZ        = 1.f;
+    FVector2D SoldierMeshBaseXY    = FVector2D::ZeroVector;
+    FVector PrevActorLoc           = FVector::ZeroVector;
+    bool  bHasPrevActorLoc         = false;
+    float SoldierGroundTraceTimer  = 0.f;
+    bool  bSquadDeathCollapsing    = false;
+    float DeathCollapseTimer       = 0.f;
+    float AircraftPitchDeg         = 0.f;
+    float HeliLastFwdSpeed         = 0.f;
+    float RotorWashTimer           = 0.f;
+    float RotorWashAngle           = 0.f;
+    FLinearColor FactionRingColor  = FLinearColor(0.18f, 0.78f, 0.42f, 0.62f);
     bool bHasMove = false;
+    bool bExplicitAttackOrder = false;
     bool bAttackMove = false;
     bool bIsCurrentlyMoving = false;
     float Cooldown = 0.f;
@@ -194,10 +224,18 @@ private:
     FVector2D CurrentVel2D = FVector2D::ZeroVector;
     float LastForwardSpeed = 0.f;
     float LastYawDeg = 0.f;
+    float EngineThrottle = 0.f;
+    FVector LastTrackMarkPos = FVector::ZeroVector;
+    bool bHasLastTrackMarkPos = false;
 
     void RequestPathTo(const FVector& DestWorld, bool bAvoidThreat = false);
     void BuildCompoundDressing(const FWW3FactionDef& Faction);
     void RebuildAttachmentVisuals();
+    bool IsJetAircraft() const;
+    bool IsHeliAircraft() const;
+    bool IsDroneAircraft() const;
+    void ApplyHitInternal(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir, bool bPreEvaluatedArmor, FName PreEvaluatedZone);
+    void UpdateDeathCollapse(float Dt);
 
     void BuildVisuals(const FWW3FactionDef& Faction);
     void UpdateSquadAndPostureVisuals(float Dt);

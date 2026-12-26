@@ -140,6 +140,8 @@ public:
     UPROPERTY() TObjectPtr<UMaterialInterface> MilContainerMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> ConcreteMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> WreckMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> WaterMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> TireTracksMaterial;
     UMaterialInterface* GetTacticalRingMaterial();
     UMaterialInterface* GetFXMaterial();
     UMaterialInterface* GetTracerMaterial();
@@ -148,6 +150,8 @@ public:
     UMaterialInterface* GetMilContainerMaterial();
     UMaterialInterface* GetConcreteMaterial();
     UMaterialInterface* GetWreckMaterial();
+    UMaterialInterface* GetWaterMaterial();
+    UMaterialInterface* GetTireTracksMaterial();
     UTexture2D* ResolveTexture(const FString& Key);
     UStaticMesh* GetFallbackMesh(FName Shape) const;
     UStaticMesh* ResolveMesh(const FString& Key, FName Fallback);
@@ -161,6 +165,9 @@ public:
     UPROPERTY() TArray<TObjectPtr<AWW3CoverPropActor>> CoverProps;
     UPROPERTY() TArray<TObjectPtr<AActor>> BattlefieldProps;
     UPROPERTY() TArray<TObjectPtr<AActor>> ScorchActors;
+    TArray<TWeakObjectPtr<AActor>> TrackMarkActors;
+    int32 TrackMarkWriteIdx = 0;
+    int32 ActiveFXCount = 0;
     void RegisterEntity(AWW3Entity* E);
     void OnEntityDied(AWW3Entity* E, AWW3Entity* Killer);
 
@@ -269,6 +276,9 @@ public:
     void SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life = 1.6f);
     void SpawnDustPuff(const FVector& Loc, float SizeUU, float Life = 1.0f);
     void SpawnScorchMark(const FVector& Loc, float SizeUU);
+    void SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float WidthUU);
+    void SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir, float ScaleUU, bool bHeavyCannon);
+    void SpawnRicochetFX(const FVector& ImpactLoc, const FVector& ImpactNormal);
     void TriggerCameraShake(const FVector& WorldLoc, float Intensity);
     FString GetTimeOfDayString() const;
 
@@ -285,12 +295,22 @@ private:
     float EconAccum = 0.f, PowerAccum = 0.f, WeatherAccum = 0.f, StatusAccum = 0.f, SoundBudget = 0.f;
     float FoWAccum = 0.f, InfluenceAccum = 0.f, TerritoryAccum = 0.f;
     float UnderAttackAlertCooldown = 0.f;
-    float BaseFogDensity = 0.0028f;
-    float BaseSunIntensity = 10.5f;
+    float BaseFogDensity = 0.0042f;
+    float BaseSunIntensity = 8.5f;
+    FRotator LastAppliedSunRot = FRotator(-32.f, -46.f, 0.f);
+    float SunUpdateAccum = 0.f;
+    bool bHasAppliedSunRot = false;
+    bool bLiveDayCycleEnabled = false;
+    int32 ActiveConditionIndex = 1;
+    bool bLastNotifiedPauseState = false;
+    mutable TWeakObjectPtr<AWW3Entity> CachedLeaders[2];
+    mutable bool bLeaderCacheDirty[2] = { true, true };
 
     bool LoadManifest();
     void LoadBuiltinFallback();
     void PopulateWW3PagesDevMetadata();
+    void PrewarmCoreAssets();
+    void ApplyConditionAndWeatherVisuals(bool bForceSunUpdate = false);
     void TickAutoBuild(float Dt);
     void TickTacticalZones(float Dt);
     void TickSoundtrackSceneAnalyzer(float Dt);

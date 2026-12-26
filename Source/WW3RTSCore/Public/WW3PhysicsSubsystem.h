@@ -26,15 +26,17 @@ struct FWW3VehiclePhysicsParams
 
 struct FWW3SuspensionState
 {
-    float PitchDeg     = 0.f;
-    float PitchVel     = 0.f;
-    float RollDeg      = 0.f;
-    float RollVel      = 0.f;
-    float HeaveUU      = 0.f;
-    float HeaveVel     = 0.f;
-    float GroundZ      = 0.f;
-    float TargetPitch  = 0.f;
-    float TargetRoll   = 0.f;
+    float PitchDeg       = 0.f;
+    float PitchVel       = 0.f;
+    float RollDeg        = 0.f;
+    float RollVel        = 0.f;
+    float HeaveUU        = 0.f;
+    float HeaveVel       = 0.f;
+    float GroundZ        = 0.f;
+    float TargetPitch    = 0.f;
+    float TargetRoll     = 0.f;
+    float RoughnessPhase = 0.f;
+    bool  bOnBridge      = false;
 };
 
 struct FWW3ArmorImpactResult
@@ -115,12 +117,14 @@ public:
         float& OutSlopePitchDeg,
         float& OutSlopeRollDeg) const;
 
-    /** Steps second-order spring-damper suspension (squat, dive, roll, cannon recoil, blast rock). */
+    /** Steps second-order spring-damper suspension (squat, dive, roll, terrain chatter, cannon recoil, blast rock). */
     static void StepSuspension(
         FWW3SuspensionState& State,
         const FWW3VehiclePhysicsParams& Params,
         float ForwardAccelUU,
         float YawRateDegSec,
         float SpeedUU,
-        float Dt);
+        float Dt,
+        float MaxSpeedUU = 450.f,
+        bool bOnBridge = false);
 };

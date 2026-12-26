@@ -1937,6 +1937,93 @@
       ],
       "url": "https://www.youtube.com/watch?v=xQH1dSdTdAU",
       "standUrl": "https://www.youtube.com/watch?v=xQH1dSdTdAU"
+    },
+    "EU": {
+      "code": "EU",
+      "cultName": "Coalition Marches",
+      "orchLabel": "NATO Coalition Symphonic War Orchestral",
+      "cultLabel": "European Military Marches & Tactical Scores",
+      "label": "NATO Coalition · Symphonic War Orchestral & European Marches",
+      "standLabel": "NATO Coalition · Article 5 & Allied Last Stand",
+      "orch": [
+        "cXOanvv4plU",
+        "xeRwBiu4wfQ",
+        "_hFR5MFBLH0",
+        "GXFSK0ogeg4",
+        "7okulqWTP2Q",
+        "E53mX2SwsG4"
+      ],
+      "cult": [
+        "TwM3oYi5ltQ",
+        "I7zRtRR28sQ",
+        "xqeYKf8tdsU",
+        "2QAXjBQkbvQ",
+        "u0fLZxh7jaY",
+        "CD-WE9OUhts",
+        "OVnxU0dXztw",
+        "njw-g09XPmM"
+      ],
+      "standOrch": [
+        "GXFSK0ogeg4",
+        "cXOanvv4plU",
+        "ynBkhPH4YTA",
+        "OVnxU0dXztw",
+        "T_UXkOixrXo"
+      ],
+      "standCult": [
+        "4meGLb8wV9g",
+        "sURsD_zgOD0",
+        "X0x8AAtkIYM",
+        "TwM3oYi5ltQ",
+        "FpI68CWQc7w",
+        "RWoIalw1M2M"
+      ],
+      "epic": [
+        "cXOanvv4plU",
+        "xeRwBiu4wfQ",
+        "TwM3oYi5ltQ",
+        "GXFSK0ogeg4",
+        "_hFR5MFBLH0",
+        "I7zRtRR28sQ",
+        "7okulqWTP2Q",
+        "xqeYKf8tdsU",
+        "2QAXjBQkbvQ",
+        "E53mX2SwsG4",
+        "OVnxU0dXztw",
+        "CD-WE9OUhts",
+        "u0fLZxh7jaY",
+        "njw-g09XPmM"
+      ],
+      "stand": [
+        "GXFSK0ogeg4",
+        "4meGLb8wV9g",
+        "cXOanvv4plU",
+        "sURsD_zgOD0",
+        "ynBkhPH4YTA",
+        "X0x8AAtkIYM",
+        "OVnxU0dXztw",
+        "FpI68CWQc7w",
+        "T_UXkOixrXo",
+        "RWoIalw1M2M"
+      ],
+      "openers": [
+        "cXOanvv4plU",
+        "xeRwBiu4wfQ",
+        "TwM3oYi5ltQ",
+        "GXFSK0ogeg4",
+        "_hFR5MFBLH0",
+        "I7zRtRR28sQ"
+      ],
+      "standOpeners": [
+        "GXFSK0ogeg4",
+        "4meGLb8wV9g",
+        "cXOanvv4plU",
+        "sURsD_zgOD0",
+        "ynBkhPH4YTA",
+        "X0x8AAtkIYM"
+      ],
+      "url": "https://www.youtube.com/watch?v=cXOanvv4plU",
+      "standUrl": "https://www.youtube.com/watch?v=GXFSK0ogeg4"
     }
   },
   "builtinTracks": [

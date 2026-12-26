@@ -102,6 +102,9 @@ public:
     /** Returns true if world XY is on a paved road or bridge deck. */
     bool IsOnRoadOrBridge(const FVector& WorldLoc) const;
 
+    /** Fast O(1) bilinear terrain height lookup from the cached NavGrid (zero raycasts per frame). */
+    float SampleTerrainHeightZ(const FVector& WorldLoc, bool bIncludeBridge = true) const;
+
     bool IsGridBuilt() const { return bGridBuilt; }
 
 private:
@@ -128,16 +131,33 @@ private:
         TArray<FVector2f> DirGrid; // GridW * GridH unit flow vectors
     };
 
+    struct FAStarHeapNode
+    {
+        int32 Cell = 0;
+        float FScore = 0.f;
+        bool operator<(const FAStarHeapNode& Other) const { return FScore < Other.FScore; }
+    };
+
     TArray<FNavCell> Cells;
     TArray<FWW3BridgeCorridor> Bridges;
     TArray<FCachedFlowField> FlowCache;
     bool bGridBuilt = false;
     uint32 NavGeneration = 1;
 
+    // Preallocated zero-churn scratch buffers for A* & Dijkstra Flow Fields
+    mutable TArray<float> ScratchGScore;
+    mutable TArray<int32> ScratchCameFrom;
+    mutable TArray<uint32> ScratchVisitStamp;
+    mutable TArray<uint32> ScratchClosedStamp;
+    mutable uint32 AStarSearchStamp = 1;
+    mutable TArray<FAStarHeapNode> ScratchOpenHeap;
+    mutable TArray<float> ScratchFlowDist;
+
     FORCEINLINE int32 CellIdx(int32 GX, int32 GY) const { return GY * GridW + GX; }
     FORCEINLINE bool InBounds(int32 GX, int32 GY) const { return GX >= 0 && GX < GridW && GY >= 0 && GY < GridH; }
     void WorldToCell(const FVector& W, int32& OutGX, int32& OutGY) const;
     FVector CellToWorld(int32 GX, int32 GY) const;
+    bool FindBridgeCorridorAt(const FVector2D& Pos, FVector2D& OutAxisDir, float& OutHalfWidth) const;
 
     bool IsCellPassable(int32 GX, int32 GY, EWW3NavDomain Domain) const;
     float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat) const;

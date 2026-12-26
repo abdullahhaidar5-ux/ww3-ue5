@@ -34,6 +34,8 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<UWW3CommonMenuWidget> CommonMenuWidget = nullptr;
     bool bCommonMenuVisible = false;
+    bool bShowExtraToolsRow = false;
+    float FloatingBarTopY = 530.f;
     void SyncCommonMenuVisibility(bool bShouldShow);
     struct FClickableRect
     {

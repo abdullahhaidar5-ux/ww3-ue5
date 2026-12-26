@@ -13,6 +13,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SOverlay.h"
+#include "Rendering/SlateRenderTransform.h"
 #include "Styling/CoreStyle.h"
 
 void UWW3SoundtrackJSBridge::SetOwner(UWW3AudioSubsystem* InOwner)
@@ -183,8 +184,8 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070a0d; }
-  #player { width: 100%; height: 100%; border: 0; display: block; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #player { width: 100%; height: 100%; border: 0; display: block; background: #070a0d; }
 </style>
 </head>
 <body>
@@ -503,21 +504,31 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
 
     OwnerSubsystem = Owner;
     BoundBridge = BridgeObj;
+    bPageLoaded = false;
+    bNavigatedToLoopback = false;
 
-    const FString InitialUrl = FString::Printf(TEXT("http://127.0.0.1:%u/yt.html"), BoundPort);
+    const FString TargetUrl = FString::Printf(TEXT("http://127.0.0.1:%u/yt.html"), BoundPort);
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
 
+    // Construct with about:blank + SupportsTransparency(true) so we can BindUObject BEFORE loading yt.html
+    // (eliminates BindUObject race condition and prevents opaque black CEF boxes over HUD/Menu).
     SAssignNew(BrowserWidget, SWebBrowser)
-        .InitialURL(InitialUrl)
+        .InitialURL(TEXT("about:blank"))
         .ShowControls(false)
         .ShowAddressBar(false)
         .ShowErrorMessage(false)
         .ShowInitialThrobber(false)
-        .SupportsTransparency(false)
+        .SupportsTransparency(true)
         .BrowserFrameRate(15)
-        .BackgroundColor(FColor(7, 10, 13, 255))
+        .BackgroundColor(FColor(7, 10, 13, 0))
         .OnLoadCompleted_Lambda([this]()
         {
+            if (!bNavigatedToLoopback) return;
+            const FString CurUrl = BrowserWidget.IsValid() ? BrowserWidget->GetUrl() : FString();
+            if (!CurUrl.IsEmpty() && CurUrl.Equals(TEXT("about:blank"), ESearchCase::IgnoreCase))
+            {
+                return;
+            }
             bPageLoaded = true;
             if (!PendingLoadScript.IsEmpty())
             {
@@ -528,6 +539,7 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
         })
         .OnLoadError_Lambda([this]()
         {
+            if (!bNavigatedToLoopback) return;
             if (UWW3AudioSubsystem* Aud = OwnerSubsystem.Get())
             {
                 Aud->HandleYouTubeApiError(TEXT("Loopback page load error"));
@@ -540,6 +552,7 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
         return false;
     }
 
+    // Bind JS bridge FIRST before navigating to the loopback YouTube harness URL
     if (BridgeObj)
     {
         BrowserWidget->BindUObject(TEXT("ww3ytbridge"), BridgeObj, true);
@@ -550,11 +563,11 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
         + SOverlay::Slot()
         .HAlign(HAlign_Right)
         .VAlign(VAlign_Top)
-        .Padding(FMargin(0.f, 82.f, 14.f, 0.f))
+        .Padding(FMargin(0.f, 74.f, 14.f, 0.f))
         [
             SAssignNew(FrameBox, SBox)
-            .WidthOverride(256.f)
-            .HeightOverride(144.f)
+            .WidthOverride(1.f)
+            .HeightOverride(1.f)
             [
                 SAssignNew(FrameBorder, SBorder)
                 .BorderImage(WhiteBrush)
@@ -571,6 +584,10 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
     bVideoExpanded = false;
     bViewportVisible = true;
     UpdateContainerLayout();
+
+    // Now navigate to loopback yt.html with window.ue.ww3ytbridge already bound
+    bNavigatedToLoopback = true;
+    BrowserWidget->LoadURL(TargetUrl);
     return true;
 }
 
@@ -592,6 +609,8 @@ void FWW3YouTubeHost::Shutdown()
     StopLoopbackServer();
     bInitialized = false;
     bPageLoaded = false;
+    bNavigatedToLoopback = false;
+    bVideoExpanded = false;
     LastSentVol = -1;
 }
 
@@ -603,18 +622,20 @@ void FWW3YouTubeHost::UpdateContainerLayout()
     {
         FrameBox->SetWidthOverride(256.f);
         FrameBox->SetHeightOverride(144.f);
+        FrameBox->SetRenderTransform(TOptional<FSlateRenderTransform>());
         FrameBox->SetRenderOpacity(1.0f);
         FrameBox->SetVisibility(EVisibility::Visible);
         ViewportOverlay->SetVisibility(EVisibility::SelfHitTestInvisible);
     }
     else
     {
-        // Keep tiny 200x120 non-hit-testable low-opacity CEF frame alive so Chromium never throttles YouTube audio
-        FrameBox->SetWidthOverride(200.f);
-        FrameBox->SetHeightOverride(120.f);
-        FrameBox->SetRenderOpacity(0.005f);
-        FrameBox->SetVisibility(EVisibility::HitTestInvisible);
-        ViewportOverlay->SetVisibility(EVisibility::HitTestInvisible);
+        // Collapse & move off-screen (1x1) so CEF NEVER renders a solid black box or YouTube thumbnail over HUD/Menu
+        FrameBox->SetWidthOverride(1.f);
+        FrameBox->SetHeightOverride(1.f);
+        FrameBox->SetRenderTransform(FSlateRenderTransform(FVector2f(10000.f, -10000.f)));
+        FrameBox->SetRenderOpacity(0.0f);
+        FrameBox->SetVisibility(EVisibility::Collapsed);
+        ViewportOverlay->SetVisibility(EVisibility::Collapsed);
     }
 }
 

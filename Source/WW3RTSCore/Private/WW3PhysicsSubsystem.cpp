@@ -321,6 +321,8 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
     const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
 
     float Zs[4] = { CenterPos.Z, CenterPos.Z, CenterPos.Z, CenterPos.Z };
+    bool bValid[4] = { false, false, false, false };
+    float ValidSum = 0.f;
     int32 Hits = 0;
     for (int32 i = 0; i < 4; ++i)
     {
@@ -328,11 +330,26 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
         FHitResult H;
         if (World->LineTraceSingleByObjectType(H, FVector(P.X, P.Y, CenterPos.Z + 1200.f), FVector(P.X, P.Y, CenterPos.Z - 1200.f), ObjParams, QP))
         {
-            Zs[i] = H.ImpactPoint.Z;
-            ++Hits;
+            // Sanitize outlier hits (barrels, road barriers, bridge curbs) so a single corner never pitches a tank skyward
+            if (FMath::Abs(H.ImpactPoint.Z - CenterPos.Z) <= 110.f)
+            {
+                Zs[i] = H.ImpactPoint.Z;
+                bValid[i] = true;
+                ValidSum += Zs[i];
+                ++Hits;
+            }
         }
     }
     if (Hits == 0) return false;
+
+    const float ValidAvg = ValidSum / static_cast<float>(Hits);
+    for (int32 i = 0; i < 4; ++i)
+    {
+        if (!bValid[i])
+        {
+            Zs[i] = ValidAvg;
+        }
+    }
 
     const float FrontZ = 0.5f * (Zs[0] + Zs[1]);
     const float RearZ  = 0.5f * (Zs[2] + Zs[3]);
@@ -341,22 +358,48 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
 
     OutAvgGroundZ = 0.25f * (Zs[0] + Zs[1] + Zs[2] + Zs[3]);
     OutSlopePitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, FMath::Max(60.f, HalfLengthUU * 2.f))), -22.f, 22.f);
-    OutSlopeRollDeg  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, FMath::Max(40.f, HalfWidthUU * 2.f))), -20.f, 20.f);
+    OutSlopeRollDeg  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, FMath::Max(40.f, HalfWidthUU * 2.f))), -22.f, 22.f);
     return true;
 }
 
 void UWW3PhysicsSubsystem::StepSuspension(
     FWW3SuspensionState& State, const FWW3VehiclePhysicsParams& Params,
-    float ForwardAccelUU, float YawRateDegSec, float SpeedUU, float Dt)
+    float ForwardAccelUU, float YawRateDegSec, float SpeedUU, float Dt,
+    float MaxSpeedUU, bool bOnBridge)
 {
     const float ClampedDt = FMath::Clamp(Dt, 0.001f, 0.05f);
 
-    // Dynamic squat/dive from longitudinal acceleration & body roll from centrifugal turn force
-    const float SquatPitch = FMath::Clamp(-ForwardAccelUU * Params.AccelSquatGain, -7.f, 7.f);
-    const float CentrifugalRoll = FMath::Clamp(YawRateDegSec * (SpeedUU * 0.0022f) * Params.TurnRollGain, -9.f, 9.f);
+    // Dynamic squat/dive from longitudinal acceleration & outward body roll from centrifugal turn force:
+    // +ForwardAccelUU -> weight shifts rearward -> nose lifts UP (+Pitch); braking -> nose dives DOWN (-Pitch).
+    // +YawRateDegSec (right turn) -> centrifugal force rolls body outward to the LEFT (-Roll).
+    const float SquatPitch = FMath::Clamp(ForwardAccelUU * Params.AccelSquatGain, -6.5f, 6.5f);
+    const float CentrifugalRoll = FMath::Clamp(-YawRateDegSec * (SpeedUU * 0.0022f) * Params.TurnRollGain, -9.f, 9.f);
 
-    const float WantPitch = State.TargetPitch + SquatPitch;
-    const float WantRoll  = State.TargetRoll  + CentrifugalRoll;
+    // Physically-damped multi-frequency terrain roughness chatter scaled by ForwardSpeed01,
+    // attenuated by 75% on smooth paved bridge decks (bOnBridge or GroundZ near bridge deck Z=16 UU)
+    const float ForwardSpeed01 = FMath::Clamp(SpeedUU / FMath::Max(120.f, MaxSpeedUU), 0.f, 1.f);
+    const bool bSmoothDeck = bOnBridge || State.bOnBridge || (FMath::Abs(State.GroundZ - 16.f) < 6.f);
+    const float SurfaceRoughness = bSmoothDeck ? 0.25f : 1.0f;
+
+    State.RoughnessPhase += ClampedDt * (SpeedUU * 0.024f);
+    if (State.RoughnessPhase > 6283.185f)
+    {
+        State.RoughnessPhase = FMath::Fmod(State.RoughnessPhase, 6283.185f);
+    }
+
+    const float Ph = State.RoughnessPhase;
+    const float WaveP = 0.62f * FMath::Sin(Ph) + 0.38f * FMath::Sin(Ph * 1.73f + 1.1f);
+    const float WaveR = 0.58f * FMath::Cos(Ph * 1.19f + 0.5f) + 0.42f * FMath::Sin(Ph * 2.37f + 2.3f);
+    const float WaveH = 0.60f * FMath::Sin(Ph * 1.47f + 0.8f) + 0.40f * FMath::Cos(Ph * 2.61f + 1.7f);
+
+    const float ChatterScale = ForwardSpeed01 * SurfaceRoughness;
+    const float BumpPitch = WaveP * 0.85f * ChatterScale;
+    const float BumpRoll  = WaveR * 1.15f * ChatterScale;
+    const float BumpHeave = WaveH * 2.20f * ChatterScale;
+
+    const float WantPitch = State.TargetPitch + SquatPitch + BumpPitch;
+    const float WantRoll  = State.TargetRoll  + CentrifugalRoll + BumpRoll;
+    const float WantHeave = BumpHeave;
 
     // Second-order damped spring integration (explicit semi-implicit Euler — unconditionally stable at 60Hz!)
     const float PitchAcc = -Params.SuspensionK * (State.PitchDeg - WantPitch) - Params.SuspensionC * State.PitchVel;
@@ -367,7 +410,7 @@ void UWW3PhysicsSubsystem::StepSuspension(
     State.RollVel += RollAcc * ClampedDt;
     State.RollDeg = FMath::Clamp(State.RollDeg + State.RollVel * ClampedDt, -24.f, 24.f);
 
-    const float HeaveAcc = -(Params.SuspensionK * 1.4f) * State.HeaveUU - (Params.SuspensionC * 1.2f) * State.HeaveVel;
+    const float HeaveAcc = -(Params.SuspensionK * 1.4f) * (State.HeaveUU - WantHeave) - (Params.SuspensionC * 1.2f) * State.HeaveVel;
     State.HeaveVel += HeaveAcc * ClampedDt;
     State.HeaveUU = FMath::Clamp(State.HeaveUU + State.HeaveVel * ClampedDt, -28.f, 28.f);
 }

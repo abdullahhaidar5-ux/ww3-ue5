@@ -1,62 +1,30 @@
-# WW3 UE 5.8 AAA Visual & UX Overhaul — Final Handoff
+# WW3 (UE 5.8) — Grand Audit & Revamp Orchestrator Handoff
 
-## Executive Build Summary
-- **Project:** `C:\WW3_Build\WW3.uproject` (Unreal Engine 5.8, DX12 SM6, Nanite + Lumen GI/Reflections + VSM + Niagara + Mass Entity ECS + CommonUI)
-- **Packaged Win64 Shipping Executable:** `C:\WW3_Build\Packaged\Windows\WW3.exe` (`RunUAT BuildCookRun` **PASS**, `ExitCode=0`)
-- **Desktop Shortcut:** `C:\Users\abdul\Desktop\WW3.lnk` (Target: `C:\WW3_Build\Packaged\Windows\WW3.exe`, Icon: `C:\WW3_Build\ww3.ico,0`)
-- **Boot-to-Main-Menu Smoke Test:** **PASS** (`WW3_BOOT_TO_MAIN_MENU=PASS`, `Map=L_MainMenu`, `GameMode=AWW3MainMenuGameMode`, `CommonUI=UWW3CommonMenuWidget`, `23` factions, `53` maps, `0` crashes)
-- **Visual & Luminance Verification (`C:\WW3_Build\_AuditSheets\`):** **PASS** across all 4 live Shipping captures (`0.0%–0.19%` pure white, balanced daylight luminance `41.9–87.4 / 255`, contrast stddev `29.2–37.3`, zero HUD overlap/clipping)
+**Last Updated:** `2026-12-25`
+**Orchestrator Phase:** **Grand Audit COMPLETE → Ready to Execute `W0-Baseline`**
+**Branch / HEAD:** `master` @ `10f79ca8eb44c069f0e82f2c2595631a6e6c5df2` (+ **180 untouched uncommitted Pass 1–3 dirty files** awaiting `W0-001` snapshot commit)
+**Engine:** Unreal Engine `5.8.4-58902052` (`C:\Program Files\Epic Games\UE_5.8`) · Target GPU baseline: RTX 2070 Max-Q (8 GB VRAM, DX12 SM6)
 
 ---
 
-## Phase-by-Phase Execution Summary
+## 1. Persistent State Files (Source of Truth)
+1. **`C:\WW3_Build\AUDIT_REPORT.md`** — Full 7-pillar diagnostic scorecard (**Overall: 2.8 / 10**), exact asset uniqueness/scale/browser-parity matrices, **29 P0 + 34 P1 + 20 P2 defects** with `file:line` citations, dead-code & >7.8 GB bloat inventory.
+2. **`C:\WW3_Build\REVAMP_PLAN.md`** — Ordered 7-wave Strangler-Fig roadmap (`W0-Baseline` through `W6-ReleaseGate`) mapping **63 / 63 P0 & P1 defects** with explicit exit gates keeping `master` bootable after every wave.
+3. **`C:\WW3_Build\CONTRACTS.md`** — Frozen C++ module boundaries, `FWW3MapBounds`, `WW3SimMath`, Mass ECS fragments & double-buffered 20Hz processor pipeline, `WW3CombatRules`, budgeted flow-field interface, `WW3UnitDataAssets` schema, and `FWW3HUDViewModel`.
+4. **`C:\WW3_Build\TASK_DAG.json`** — Machine-readable Wave 0 task queue (`W0-001`..`W0-008`) with zero-overlap `owned_paths` across parallel code lanes and strictly serialized 1x FIFO `lane-content`.
 
-### Phase 1 — Kill the White Void (Lighting, Exposure & Shadows) `[Commit dd4a8d9]`
-- **Root Cause Identified & Eliminated:** Purged **12 stacked `DirectionalLight` actors, 5 `SkyLight`s, 5 `SkyAtmosphere`s, and 4 `PostProcessVolume`s** from `/Game/Maps/WW3_Main` that were blasting the viewport with >120 lux and blowing out the scene to `#FFFFFF`.
-- **Physical Sun/Sky & Locked Manual Exposure:** Installed a single calibrated rig on both `/Game/Maps/WW3_Main` and `/Game/Maps/L_MainMenu`:
-  - `DirectionalLight`: `Movable`, `8.0 lux` (`7.5 lux` on menu), `5800K` warm daylight, `Atmosphere Sun Light = True`, `Cast Shadows = True`, VSM contact shadows.
-  - `SkyAtmosphere` + `SkyLight` (`Real Time Capture = True`, Intensity `1.0`).
-  - `ExponentialHeightFog` (`Fog Density = 0.0065`, warm dusty battlefield haze).
-  - Unbound `PostProcessVolume` (`Infinite Extent = True`): `AutoExposureMethod = AEM_MANUAL`, `ApplyPhysicalCameraExposure = False`, `MinEV100 = 0.0`, `MaxEV100 = 0.0`, `ExposureBias = 0.0`, Lumen GI & Reflections enabled.
-- **Renderer Baseline (`Config/DefaultEngine.ini`):** Verified `r.Shadow.Virtual.Enable=1`, `r.Shadow.Virtual.SMRT.RayCountDirectional=4`, `r.DynamicGlobalIlluminationMethod=1`, `r.ReflectionMethod=1`, `r.Nanite=1`, `r.DefaultFeature.AutoExposure.Method=2`, `r.DefaultFeature.AutoExposure.Bias=0.0`.
+---
 
-### Phase 2 — Repair PBR Materials & Textures `[Commit 7c33d5a]`
-- Rebuilt `/Game/Materials/M_WW3_MasterPBR` (`used_with_nanite=True`, `used_with_instanced_static_meshes=True`) with:
-  - Bound `BaseColorTex`, `NormalTex` (+ micro-detail grime normal relief), and `RoughnessMetallicTex` (ORM).
-  - Subtractive realistic weathering grime (`[0.58..0.96]`, never brightens above 1.0).
-  - Hard shader albedo clamp to linear `[0.022 .. 0.45]` (exact **sRGB `40–180`** — mathematically prevents pure-white clay or crushed-black albedos).
-  - Procedural **`FactionColor` + `FactionTintStrength`** tactical stripe / shoulder-patch mask wired per-unit in `WW3Entity.cpp` and `WW3MassBattleSubsystem.cpp`.
-- Audited and repaired **88/88 meshes** (`Nanite = True` on 88/88) and **334 Material Instances**, patched **48 broken single-node model references** (`m_hilux`, `m_mi24`, `m_f18`, `m_rafale`, `truck`, `b_radar`, `hero`, `toontank`, `tankE`) in `Content/Data/ww3_spec_manifest.json`, and fixed `UWW3MassBattleSubsystem::LoadRealUnitMesh` paths + bounds normalization so zero Mass units fall back to basic Cubes/Cylinders.
+## 2. Critical Pre-Execution Hazards (Must Respect Before Editing Code)
+1. **`P0-TOOL-01` (180 Dirty Files):** `C:\WW3_Build` has 37 modified text/C++ files, **86 verified modified LFS `.uasset`/`.umap` binaries**, and 57 untracked Pass 1–3 files. **Do NOT create worktrees or reset before running `W0-001` snapshot commit**, or Pass 1–3 content work will be lost or conflict.
+2. **`P0-TOOL-02` (Git LFS MSYS2 Sandbox Crash `0xC0000022`):** Sandboxed shells crash `git-lfs filter-process` and hooks via MSYS2 `sh.exe`. Run `W0-001` git commit & worktree creation outside the sandbox (or native terminal) so LFS files remain real binaries (never 130-byte ASCII pointers). Keep `C:\WW3_Worktrees\{lane-sim,lane-gameplay,lane-ui,lane-tools}` strictly C++/Config/Script-only; never edit `Content/`, `.uasset`, or `.umap` from a code worktree.
+3. **`P1-TOOL-06` (No Unreal MCP Server Installed):** Neither Unreal MCP nor `RemoteControl` is installed/enabled in `WW3.uproject` or `Plugins/`. Route ALL `lane-content` work sequentially (1x FIFO) via `UnrealEditor-Cmd.exe -ExecutePythonScript=...` after UBT exits `0` and all Editor/game processes are closed.
+4. **`P0-TOOL-03` & `P0-TOOL-04` (Active Regressions in Working Tree):** Latest Pass 3 playtest (`Saved/Logs/WW3_Pass3_Playtest.log`) drops to **`0.94 FPS`** during combat (`AvgFPS=9.9` at 36 entities) with mid-battle `FlushAsyncLoading` stalls (`missile.missile`), plus 2 unresolved RenderThread `CanvasRenderThreadScope` crashes (`0x000000010000002f`). Wave 0 (`W0-003`..`W0-005`) fixes these immediately before Wave 1 begins.
 
-### Phase 3 — AAA Sculpted Terrain (`STRAITS OF THUNDER`) & 53-Map CoH3 Biomes `[Commit 59db173]`
-- Generated and imported **80,000-triangle Nanite sculpted terrain** (`/Game/Maps/Terrain/SM_WW3_StraitsOfThunder_Terrain`, `560m × 440m`, Complex-as-Simple exact collision) with curved Persian Gulf sea strait (`-245 cm`), **3 fortified causeway bridges** (North, Center, South), tactical high-ground ridges (`+290..+480 cm`), and baked per-vertex RGBA splat channels.
-- Built 5-layer height-lerp + macro-variation `/Game/Materials/M_WW3_CoH3_Terrain` blending coastal sand, packed desert dirt, cracked asphalt, wet shoreline mud, and rocky rubble/scree (`T_ww3_rubble_D/N/R`), plus `/Game/Materials/M_WW3_CoH3_Water` (dual-panner wave normals + Fresnel turquoise-navy strait) and `/Game/Materials/M_WW3_CoH3_TireTracks`.
-- Populated `WW3_Main.umap` with **121 grounded environmental storytelling props**: 3 concrete Jersey barrier bridges (`ph_concrete_road_barrier*`), asymmetric coastal villages, supply depots, rocky ridge outcrops (`ph_boulder_01`), fuel dumps, shipping containers, sandbag nests, scorch decals, and tank tread tracks.
-- Restored authentic biome & `has_water` metadata for **all 53 original maps** (`16 coastal`, `13 temperate`, `10 mountain`, `7 desert`, `4 snow`, `3 urban`) driven dynamically via `AWW3GameMode::ApplyMapThemeTint()`.
+---
 
-### Phase 4 — Unit Grounding, Animation & Battlefield VFX `[Commit 4e80ac6]`
-- Upgraded `AWW3Entity` (`WW3Entity.h/.cpp`):
-  - Dynamic terrain-height & slope normal conformance (`TickMovement`) so armor and squads hug hills, slopes, and bridge decks.
-  - Organic 4-man infantry fireteams with per-soldier positional jitter (`±22 cm`), varied tactical facing, subtle scale variance, idle breathing & sector-scanning aim, and crouched cover postures.
-  - Projected ground selection rings (`SelectRing`) + color-coded ground cover-status rings (`CoverRing`: Light Amber / Heavy Green / Dugout Cyan).
-  - Continuous vehicle diesel exhaust wisps + dual-track desert dust clouds.
-- Upgraded `AWW3HUD::DrawMarqueeAndMarkers()` with **3D-projected directional move-order chevron arrows**, target lines, animated order chevrons, and dotted line-formation pips.
-- Upgraded `/Game/Materials/M_WW3_CoH3_FX` with animated 3D world-space volumetric noise erosion + soft Fresnel silhouettes so explosions, muzzle flashes, exhaust, and smoke plumes billow organically.
-
-### Phase 5 — AAA HUD Polish, Command Icons, Real Minimap & Boot-to-Main-Menu `[Commit 3a19334]`
-- **Fixed All Truncated Labels (Zero Clipping):**
-  - `AYATOLLAH MOJTABA KHAM` → **`AYATOLLAH MOJTABA KHAMENEI`** (auto-scaled full name in widened Inspector Card)
-  - `Diesel Gener` → **`Diesel Gen`**, `Saffron Baza` → **`Saffron Bazaar`**, `Bavar-373 Ba` → **`Bavar-373`**, `Mass Mobi` → **`Mass Mobilize`**, `Underground Missile City` → **`Missile City`**
-- **27 Crisp 256×256 Command Card Icons** imported into `/Game/UI/Icons/T_Cmd_*` and bound to icon-first buttons with cost badges, hotkey pills, and **radial clock-sweep cooldown overlays** (`DrawRadialCooldown`).
-- **Visual Hierarchy:** Distinctly separated **CONSTRUCTION / PRODUCTION** (gold header), **UNIT STANCES** (`DIG IN`, `RETREAT`, `HOLD` — steel-blue rail), and **GENERAL'S POWERS & DOCTRINE** (`LEADER`, `BARRAGE`, `STRIKE`, `Mass Mobilize` — crimson-gold rail).
-- **Real Orthographic Terrain Minimap:** Rendered 1024×1024 shaded orthographic `/Game/UI/Minimap/T_Minimap_StraitsOfThunder` layered with live Fog of War, supply corridors, unit blips, animated pings, and a **rotated white camera-frustum trapezoid**.
-- **Clean CommonUI Stack (`L_MainMenu`):** Verified `DefaultEngine.ini` boots directly into `L_MainMenu` with clean, unclipped buttons (`Skirmish / Play`, `Multiplayer`, `Tutorial`, `Test Range`, `Settings`, `Extras`, `Credits`, `Quit`) and working `Back [Esc]` navigation.
-
-### Phase 6 — Visual Verification, Packaging & Smoke Test
-- Visual inspection of live Shipping captures verified all fixes and guided a final polish pass (funneling Mass ECS armies across the 3 fortified bridges instead of water, relocating bridgehead capturable sites onto dry ground, tightening `Settings`/`Credits` utility button padding, and DPI-aware full-frame captures).
-- **Final Verification Evidence (`C:\WW3_Build\_AuditSheets\`):**
-  - `verify_L_MainMenu.png` (`mean_luma=41.91`, `pure_white=0.0%`, **PASS**)
-  - `verify_StraitsOfThunder_HUD.png` (`mean_luma=87.40`, `pure_white=0.0%`, **PASS**)
-  - `verify_StraitsOfThunder_Close.png` (`mean_luma=74.48`, `pure_white=0.19%`, **PASS**)
-  - `verify_StraitsOfThunder_Battle.png` (`mean_luma=72.15`, `pure_white=0.01%`, **PASS**)
-  - Report: `C:\WW3_Build\_Staging\Logs\phase6_verification_report.json` (`overall_pass: true`, `0` crashes)
+## 3. Exact Next Resume Action
+1. **Confirm `W0-001` Execution** (needs unsandboxed Git/LFS execution to snapshot the 180 Pass 1–3 files onto `master` and create `C:\WW3_Worktrees\{lane-sim,lane-gameplay,lane-ui,lane-tools}`).
+2. **Fan Out Parallel Wave 0 Code Lanes:** Execute `W0-002` (`lane-tools`), `W0-003` (`lane-sim`), `W0-004` (`lane-gameplay`), and `W0-005` (`lane-ui`) concurrently against zero-overlap `owned_paths`.
+3. **Merge & Run Serialized Wave 0 Content Gate (`lane-content` 1x FIFO):** Merge `W0-002..W0-05` -> UBT build -> `W0-006` (asset migration out of `ImportedFromBrowser`) -> `W0-007` (purge 1.70 GB `ImportedFromBrowser/` + strip cook dirs/dead plugins) -> `W0-008` (clean `-FullCook` Shipping verify + live DX12 `>= 45 FPS` combat check).
+4. **Roll `TASK_DAG.json` to `W1-CoreSim`:** Implement frozen `CONTRACTS.md` (Unified Mass ECS, `FWW3MapBounds`, `WW3SimMath`, `WW3RTSAudio` split, budgeted macro flow fields, and real 500v500 live-combat soak test `<= 3.5 ms/tick`).

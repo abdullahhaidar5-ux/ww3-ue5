@@ -5,6 +5,8 @@
 #include "WW3AudioSubsystem.generated.h"
 
 class USoundBase;
+class USoundAttenuation;
+class USoundConcurrency;
 class UAudioComponent;
 class UWW3SoundtrackJSBridge;
 class FWW3YouTubeHost;
@@ -109,7 +111,7 @@ struct WW3RTSCORE_API FWW3SoundtrackUIState
     FString TrackAuthor;
     FString MoodTag = TEXT("Menu");
     FString StatusText;
-    bool bYouTubeEnabled = true;
+    bool bYouTubeEnabled = false;
     bool bActionMatching = true;
     bool bYouTubePlaying = false;
     bool bYouTubeStandby = false;
@@ -185,6 +187,7 @@ public:
     void PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy = false, float Volume = 0.85f);
     void PlayUISFX(FName CueName, float Volume = 0.70f);
     void PlayEnginePulse(FName VehicleKind, const FVector& WorldLoc, float Volume = 0.32f);
+    void PlayVehicleEngineLoop(FName VehicleKind, const FVector& WorldLoc, float Volume = 0.32f) { PlayEnginePulse(VehicleKind, WorldLoc, Volume); }
 
     float GetCombatIntensity() const { return CombatIntensity; }
     FString GetDiagnosticSummary() const;
@@ -277,15 +280,20 @@ private:
 
     // Catalog & Sound loading
     void LoadSoundtrackCatalog();
+    void PreloadCoreAudioAssets();
     USoundBase* LoadSoundCached(const FString& AssetPath);
     const FVoiceSheetData* GetOrLoadVoiceSheet(const FString& SheetKey);
     void StartSlicedVO(const FString& SoundAssetPath, float StartSec, float DurationSec, float Volume);
 
     // Built-in dual-deck orchestral soundtrack (ST parity)
     void PlayBuiltinPool(const FString& PoolName, float FadeSec = 3.0f);
+    void PlayBuiltinPoolStep(const FString& PoolName, int32 StepDelta, float FadeSec = 0.9f);
+    void StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, const FString& PoolName, float FadeSec);
     void FadeOutBuiltinAll(float FadeSec = 2.2f);
     void TickBuiltinDecks(float DeltaSeconds);
     const FBuiltinTrackInfo* PickBuiltinTrack(const FString& PoolName);
+    static FString FormatBuiltinTrackTitle(const FString& TrackId, const FBuiltinTrackInfo* Info);
+    FString GetBuiltinPoolForCurrentPhase() const;
 
     // Intelligent YouTube + Action-Matching state machine (YT_MUS parity)
     void TickIntelligentSoundtrack(float DeltaSeconds, bool bInMainMenu, int32 MatchOutcome);
@@ -309,11 +317,14 @@ private:
     void SyncYouTubePlaybackAndVolume();
     void FallbackToBuiltin(const FString& Reason);
     void UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bool bIsRaining);
+    void ApplyAmbienceVolumes(bool bInMainMenu);
     const FFactionSoundtrackConfig* GetFactionConfig(FName FacKey) const;
     static FString MoodToDisplayTag(EWW3SoundtrackMood M);
 
     // Asset caches
     UPROPERTY() TMap<FString, TObjectPtr<USoundBase>> SoundCache;
+    UPROPERTY() TObjectPtr<USoundAttenuation> CombatAttenuation;
+    UPROPERTY() TObjectPtr<USoundConcurrency> CombatConcurrency;
     TSet<FString> MissingPaths;
     TMap<FString, FVoiceSheetData> VoiceSheets;
 
@@ -350,7 +361,7 @@ private:
     EWW3SoundtrackMode SoundtrackMode = EWW3SoundtrackMode::Mix;
     FName ActiveFaction = TEXT("IR");
 
-    bool bYouTubeEnabled = true;
+    bool bYouTubeEnabled = false;
     bool bActionMatching = true;
     bool bYouTubeApiReady = false;
     bool bYouTubePlayerReady = false;
@@ -416,4 +427,6 @@ private:
     float BoomSFXCooldown = 0.f;
     float EngineCooldown = 0.f;
     float LastYouTubeSyncAccum = 0.f;
+    float AmbiencePauseFade = 1.f;
+    bool bLastAmbInMainMenu = true;
 };

@@ -2,6 +2,37 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 
+namespace
+{
+    TWeakObjectPtr<UStaticMesh> GCachedRubbleMesh;
+    bool GAttemptedRubbleLoad = false;
+    float GCachedRubbleRefSizeUU = 100.f;
+
+    UStaticMesh* GetCachedRubbleMesh(float& OutRefSizeUU)
+    {
+        if (!GCachedRubbleMesh.IsValid() && !GAttemptedRubbleLoad)
+        {
+            GAttemptedRubbleLoad = true;
+            UStaticMesh* Loaded = LoadObject<UStaticMesh>(
+                nullptr,
+                TEXT("/Game/Assets/Photogrammetry/ph_boulder_01/boulder_01_1k/StaticMeshes/ph_boulder_01.ph_boulder_01"),
+                nullptr,
+                LOAD_NoWarn | LOAD_Quiet);
+            if (Loaded)
+            {
+                GCachedRubbleMesh = Loaded;
+                const FVector Sz = Loaded->GetBounds().GetBox().GetSize();
+                GCachedRubbleRefSizeUU = FMath::Max3<float>(
+                    static_cast<float>(Sz.X),
+                    static_cast<float>(Sz.Y),
+                    FMath::Max<float>(static_cast<float>(Sz.Z), 1.f));
+            }
+        }
+        OutRefSizeUU = GCachedRubbleRefSizeUU;
+        return GCachedRubbleMesh.Get();
+    }
+}
+
 AWW3DebrisActor::AWW3DebrisActor()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -26,11 +57,28 @@ void AWW3DebrisActor::InitDebris(
     MaxLife = FMath::Max(3.f, LifetimeSec);
     bHeavyHulk = bIsHeavyHulk;
 
-    if (Mesh)
+    UStaticMesh* FinalMesh = Mesh;
+    FVector FinalScale = Scale;
+    if (!bIsHeavyHulk && (!FinalMesh || FinalMesh->GetName().Contains(TEXT("Cube"))))
     {
-        DebrisMesh->SetStaticMesh(Mesh);
+        float RubbleRefSize = 100.f;
+        if (UStaticMesh* RubbleMesh = GetCachedRubbleMesh(RubbleRefSize))
+        {
+            FinalMesh = RubbleMesh;
+            // Scale photogrammetry boulder down to jagged rubble chunks proportional to caller Scale (~45..115 UU)
+            const float Norm = 92.f / FMath::Max(1.f, RubbleRefSize);
+            FinalScale = FVector(
+                FMath::Clamp(Scale.X * Norm, 0.08f, 4.0f),
+                FMath::Clamp(Scale.Y * Norm, 0.08f, 4.0f),
+                FMath::Clamp(Scale.Z * Norm * 0.85f, 0.06f, 3.0f));
+        }
     }
-    DebrisMesh->SetWorldScale3D(Scale);
+
+    if (FinalMesh)
+    {
+        DebrisMesh->SetStaticMesh(FinalMesh);
+    }
+    DebrisMesh->SetWorldScale3D(FinalScale);
     if (WreckMat)
     {
         const int32 NumM = DebrisMesh->GetNumMaterials();

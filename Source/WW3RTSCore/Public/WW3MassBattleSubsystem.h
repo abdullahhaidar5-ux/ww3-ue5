@@ -49,6 +49,7 @@ struct FWW3MassArchetypeVisual
     int32 TeamId = 0;
     float VisualScale = 1.f;
     float ZOffset = 0.f;
+    float MeshYawOffsetDeg = 0.f;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD0 = nullptr;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD1 = nullptr;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD2 = nullptr;
@@ -237,6 +238,8 @@ private:
     double SimTickMsAccum = 0.0;
     int32 SimTickSamples = 0;
     bool bHeadlessBenchmarkMode = false;
+    float DugoutVisualScale = 1.0f;
+    float DugoutZOffset = 0.f;
 
     void EnsureArchetypeAndRenderHost();
     uint8 ResolveOrCreateVisualArchetype(int32 TeamId, FName FactionKey, FName UnitKey, EWW3MassUnitClass UnitClass);

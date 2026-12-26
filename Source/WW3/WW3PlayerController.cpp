@@ -32,10 +32,12 @@
 AWW3PlayerController::AWW3PlayerController()
 {
     bShowMouseCursor = true;
-    DefaultMouseCursor = EMouseCursor::Crosshairs;
+    DefaultMouseCursor = EMouseCursor::Default;
     bEnableClickEvents = true;
     bEnableMouseOverEvents = true;
     PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bTickEvenWhenPaused = true;
+    bShouldPerformFullTickWhenPaused = true;
 }
 
 AWW3GameMode* AWW3PlayerController::GetWW3GM() const
@@ -59,8 +61,9 @@ void AWW3PlayerController::BeginPlay()
 {
     Super::BeginPlay();
     InitEnhancedInputMappings();
+    const UWW3GameInstance* InitGI = Cast<UWW3GameInstance>(GetGameInstance());
     FInputModeGameAndUI Mode;
-    Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    Mode.SetLockMouseToViewportBehavior((InitGI && InitGI->bConfineMouseToWindow) ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
     Mode.SetHideCursorDuringCapture(false);
     SetInputMode(Mode);
 
@@ -135,6 +138,7 @@ void AWW3PlayerController::InitEnhancedInputMappings()
         MakeKeyAction(IA_SupplyOverlay, TEXT("IA_WW3_SupplyOverlay"), EKeys::L);
         MakeKeyAction(IA_Superweapon,   TEXT("IA_WW3_Superweapon"),   EKeys::F6);
         MakeKeyAction(IA_PauseMenu,     TEXT("IA_WW3_PauseMenu"),     EKeys::Escape);
+        if (IA_PauseMenu) IA_PauseMenu->bTriggerWhenPaused = true;
     }
 
     InputSys->AddMappingContext(RTSInputContext, 0);
@@ -160,8 +164,8 @@ void AWW3PlayerController::SetupInputComponent()
     Super::SetupInputComponent();
     if (!InputComponent) return;
 
-    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AWW3PlayerController::OnLeftPressed);
-    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AWW3PlayerController::OnLeftReleased);
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AWW3PlayerController::OnLeftPressed).bExecuteWhenPaused = true;
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AWW3PlayerController::OnLeftReleased).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWW3PlayerController::OnRightPressed);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &AWW3PlayerController::OnRightReleased);
     InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Pressed, this, &AWW3PlayerController::OnMiddlePressed);
@@ -196,7 +200,7 @@ void AWW3PlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Slash, IE_Pressed, this, &AWW3PlayerController::PingMoveAtCursor);
     InputComponent->BindKey(EKeys::Apostrophe, IE_Pressed, this, &AWW3PlayerController::ToggleDrawLineMode);
     InputComponent->BindKey(EKeys::Semicolon, IE_Pressed, this, &AWW3PlayerController::ClearMapDrawings);
-    InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AWW3PlayerController::ToggleMatchPause);
+    InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AWW3PlayerController::ToggleMatchPause).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::Equals, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
     InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &AWW3PlayerController::OnZoomIn);
     InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &AWW3PlayerController::OnZoomOut);
@@ -223,7 +227,7 @@ void AWW3PlayerController::SetupInputComponent()
         InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AWW3PlayerController::ActivateLeaderAbility);
         InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AWW3PlayerController::BeginGeneralPowerTargeting);
         InputComponent->BindKey(EKeys::L, IE_Pressed, this, &AWW3PlayerController::ToggleSupplyOverlay);
-        InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3PlayerController::ToggleMainMenu);
+        InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AWW3PlayerController::ToggleMainMenu).bExecuteWhenPaused = true;
         InputComponent->BindKey(EKeys::F6, IE_Pressed, this, &AWW3PlayerController::BeginSuperweaponTargeting);
     }
 }
@@ -265,18 +269,9 @@ void AWW3PlayerController::UpdateCamera(float Dt)
 
     const AWW3GameMode* GM = GetWW3GM();
 
-    // CoH3 Live War Room Cinematic Slow Orbit when Main Menu is open!
+    // Freeze camera cleanly in place when in-game Pause Menu is open (no jarring auto-orbit while paused!)
     if (GM && GM->bInMainMenu)
     {
-        MenuOrbitAngle += Dt * 4.5f;
-        const float Rad = FMath::DegreesToRadians(MenuOrbitAngle);
-        Cam->SetActorLocation(FVector(FMath::Cos(Rad) * 2600.f, FMath::Sin(Rad) * 1800.f, 0.f));
-        Cam->SetActorRotation(FRotator(0.f, MenuOrbitAngle + 35.f, 0.f));
-        if (Cam->Arm)
-        {
-            Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, 3800.f, Dt, 2.5f);
-            Cam->Arm->SetRelativeRotation(FRotator(-34.f, 0.f, 0.f));
-        }
         return;
     }
 
@@ -387,10 +382,12 @@ void AWW3PlayerController::UpdateCamera(float Dt)
     CameraYaw = FRotator::NormalizeAxis(CameraYaw);
 
     // Subtle combat explosion camera micro-shake
+    UWorld* W = GetWorld();
+    const float NowSec = W ? W->TimeSeconds : 0.f;
     ShakeTrauma = FMath::Max(0.f, ShakeTrauma - Dt * 2.4f);
     const float ShakeAmt = ShakeTrauma * ShakeTrauma;
-    const float ShakePitch = (ShakeAmt > 0.005f) ? FMath::Sin(GetWorld()->TimeSeconds * 55.f) * ShakeAmt * 1.4f : 0.f;
-    const float ShakeRoll  = (ShakeAmt > 0.005f) ? FMath::Cos(GetWorld()->TimeSeconds * 63.f) * ShakeAmt * 1.2f : 0.f;
+    const float ShakePitch = (ShakeAmt > 0.005f) ? FMath::Sin(NowSec * 55.f) * ShakeAmt * 1.4f : 0.f;
+    const float ShakeRoll  = (ShakeAmt > 0.005f) ? FMath::Cos(NowSec * 63.f) * ShakeAmt * 1.2f : 0.f;
 
     Cam->SetActorRotation(FRotator(0.f, CameraYaw, 0.f));
 
@@ -852,7 +849,7 @@ void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* Hi
 
     LastOrderWorld = bAttackTarget ? HitEnt->GetActorLocation() : Pt;
     bLastOrderAttack = bAttackTarget || bAttackMove;
-    OrderMarkerTimer = 1.25f;
+    OrderMarkerTimer = 0.85f;
 
     TArray<AWW3Entity*> MobileUnits;
     for (const TWeakObjectPtr<AWW3Entity>& WPtr : Selected)
@@ -1054,10 +1051,13 @@ void AWW3PlayerController::ApplySelection()
                 Selected.AddUnique(Direct);
             }
 
-            if (UWW3AudioSubsystem* Aud = GetWorld()->GetSubsystem<UWW3AudioSubsystem>())
+            if (UWorld* W = GetWorld())
             {
-                Aud->PlayFactionVO(Direct->FactionKey, Direct->Def.bLeader ? TEXT("hsel") : TEXT("select"), 0.84f);
-                Aud->PlayUISFX(TEXT("click"), 0.40f);
+                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->PlayFactionVO(Direct->FactionKey, Direct->Def.bLeader ? TEXT("hsel") : TEXT("select"), 0.84f);
+                    Aud->PlayUISFX(TEXT("click"), 0.40f);
+                }
             }
         }
         return;
@@ -1262,6 +1262,14 @@ void AWW3PlayerController::ToggleMainMenu()
                 {
                     if (MenuW->HandleBackOrEscape())
                     {
+                        SetPause(GM->bInMainMenu || bMatchPaused);
+                        if (UWorld* W = GetWorld())
+                        {
+                            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                            {
+                                Aud->NotifyBattlePaused(GM->bInMainMenu || bMatchPaused);
+                            }
+                        }
                         return;
                     }
                 }
@@ -1271,6 +1279,14 @@ void AWW3PlayerController::ToggleMainMenu()
         else
         {
             GM->bInMainMenu = true;
+        }
+        SetPause(GM->bInMainMenu || bMatchPaused);
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                Aud->NotifyBattlePaused(GM->bInMainMenu || bMatchPaused);
+            }
         }
     }
 }
@@ -2056,7 +2072,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         Snap(TEXT("06_closeup_units_realism"));
         // Order entire battlegroup to advance & capture center Oil Derrick + engage enemy!
         DesiredArmLength = 4200.f;
-        bShowSupplyOverlay = true;
+        bShowSupplyOverlay = false;
         const FVector Mid(0.f, 0.f, 0.f);
         IssueMoveOrAttackAt(Mid, nullptr, false, Mid, Mid);
         // Spawn a crisp enemy armored defense across the East bridgehead for live combined-arms engagement!
@@ -2108,17 +2124,22 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>();
         UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>();
 
-        // Audit for stacked/overlapping ground units
+        // Audit for stacked/overlapping ground units using real visual radii & ground-domain filter
         int32 OverlapPairs = 0;
         for (int32 i = 0; i < GM->Entities.Num(); ++i)
         {
             AWW3Entity* A = GM->Entities[i];
-            if (!A || !A->IsAlive() || A->IsBuilding() || A->Def.Category == EWW3Category::Aircraft) continue;
+            if (!A || !A->IsAlive() || A->IsBuilding()) continue;
+            const EWW3NavDomain DomA = A->GetNavDomain();
+            if (DomA != EWW3NavDomain::GroundVehicle && DomA != EWW3NavDomain::Infantry) continue;
             for (int32 j = i + 1; j < GM->Entities.Num(); ++j)
             {
                 AWW3Entity* B = GM->Entities[j];
-                if (!B || !B->IsAlive() || B->IsBuilding() || B->Def.Category == EWW3Category::Aircraft) continue;
-                if (FVector::Dist2D(A->GetActorLocation(), B->GetActorLocation()) < 65.f) ++OverlapPairs;
+                if (!B || !B->IsAlive() || B->IsBuilding()) continue;
+                const EWW3NavDomain DomB = B->GetNavDomain();
+                if (DomB != EWW3NavDomain::GroundVehicle && DomB != EWW3NavDomain::Infantry) continue;
+                const float MinSep = (A->GetSelectRadius() + B->GetSelectRadius()) * 0.55f;
+                if (FVector::Dist2D(A->GetActorLocation(), B->GetActorLocation()) < MinSep) ++OverlapPairs;
             }
         }
 

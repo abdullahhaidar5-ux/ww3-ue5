@@ -45,6 +45,7 @@ DECLARE_DELEGATE(FOnWW3MenuRestart);
 DECLARE_DELEGATE(FOnWW3MenuReturnToMain);
 DECLARE_DELEGATE_FourParams(FOnWW3AudioSettingsChanged, float /*Master*/, float /*Music*/, float /*SFX*/, float /*Voice*/);
 DECLARE_DELEGATE_FourParams(FOnWW3GraphicsSettingsChanged, int32 /*Quality*/, bool /*Shadows*/, bool /*Weather*/, bool /*VSync*/);
+DECLARE_DELEGATE_ThreeParams(FOnWW3ControlsSettingsChanged, bool /*EdgeScroll*/, bool /*ConfineMouse*/, bool /*DeselectAfterOrder*/);
 
 /** AAA Modern Military CommonUI Single-Root Activatable Menu Stack:
  *  - Supports dedicated Main Menu mode (L_MainMenu) and In-Game Pause Menu mode (WW3_Main)
@@ -65,6 +66,7 @@ public:
     FOnWW3MenuReturnToMain OnReturnToMainMenu;
     FOnWW3AudioSettingsChanged OnAudioChanged;
     FOnWW3GraphicsSettingsChanged OnGraphicsChanged;
+    FOnWW3ControlsSettingsChanged OnControlsChanged;
 
     /** Switch between Main Menu hub (false, on L_MainMenu) and In-Game Pause Menu (true, on WW3_Main). */
     void SetPauseMenuMode(bool bPauseMode);

@@ -15,6 +15,38 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/PackageName.h"
+
+namespace
+{
+    static UStaticMesh* ProbeMassSoldierIdleMesh(const TCHAR* ArchName)
+    {
+        const FString Name(ArchName);
+        const FString BaseAsset = Name + TEXT("_idle");
+        const FString Candidates[] = {
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s/StaticMeshes/%s"), *Name, *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s/StaticMeshes/%s"), *BaseAsset, *BaseAsset, *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s/StaticMeshes/%s"), *BaseAsset, *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s/StaticMeshes/%s"), *Name, *BaseAsset, *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s"), *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s"), *Name, *BaseAsset),
+            FString::Printf(TEXT("/Game/Assets/Soldiers/StaticMeshes/%s"), *BaseAsset),
+            FString::Printf(TEXT("/Game/ImportedFromBrowser/Models/%s_pose/%s_pose/StaticMeshes/%s_pose"), *Name, *Name, *Name)
+        };
+        for (const FString& PkgPath : Candidates)
+        {
+            if (FPackageName::IsValidLongPackageName(PkgPath) && FPackageName::DoesPackageExist(PkgPath))
+            {
+                const FString ObjPath = PkgPath + TEXT(".") + FPackageName::GetShortName(PkgPath);
+                if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+                {
+                    return M;
+                }
+            }
+        }
+        return nullptr;
+    }
+}
 
 // ============================================================================
 // UWW3MassSimProcessor (UE 5.8 MassProcessor)
@@ -116,7 +148,7 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
 
     if (!FallbackInfantryMesh)
     {
-        FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose.sol_m_pose"));
+        FallbackInfantryMesh = ProbeMassSoldierIdleMesh(TEXT("sol_m"));
         if (!FallbackInfantryMesh) FallbackInfantryMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     }
     if (!FallbackVehicleMesh)
@@ -176,9 +208,17 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
 
             DugoutISM = NewObject<UInstancedStaticMeshComponent>(RenderHostActor, TEXT("DugoutISM"));
             DugoutISM->SetupAttachment(Root);
-            UStaticMesh* SandbagMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/ImportedFromBrowser/Models/sandbag/StaticMeshes/sandbag.sandbag"));
-            if (!SandbagMesh) SandbagMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-            DugoutISM->SetStaticMesh(SandbagMesh);
+            UStaticMesh* BarrierMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/Photogrammetry/ph_concrete_road_barrier/concrete_road_barrier_1k/StaticMeshes/ph_concrete_road_barrier.ph_concrete_road_barrier"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            if (!BarrierMesh) BarrierMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag.sandbag"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            if (!BarrierMesh) BarrierMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+            DugoutISM->SetStaticMesh(BarrierMesh);
+            if (BarrierMesh)
+            {
+                const FBox B = BarrierMesh->GetBounds().GetBox();
+                const float MaxHoriz = FMath::Max3<float>(static_cast<float>(B.GetSize().X), static_cast<float>(B.GetSize().Y), 1.f);
+                DugoutVisualScale = FMath::Clamp(250.f / MaxHoriz, 0.001f, 50.f);
+                DugoutZOffset = -static_cast<float>(B.Min.Z) * DugoutVisualScale;
+            }
             DugoutISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             DugoutISM->SetCastShadow(true);
             DugoutISM->RegisterComponent();
@@ -244,9 +284,9 @@ UStaticMesh* UWW3MassBattleSubsystem::LoadRealUnitMesh(FName FactionKey, FName U
     switch (UnitClass)
     {
     case EWW3MassUnitClass::Infantry:
-        if (bWest) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_w_pose/sol_w_pose/StaticMeshes/sol_w_pose.sol_w_pose"))) return M; }
-        else if (bEast) { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_e_pose/sol_e_pose/StaticMeshes/sol_e_pose.sol_e_pose"))) return M; }
-        else { if (UStaticMesh* M = TryPath(TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose.sol_m_pose"))) return M; }
+        if (bWest) { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_w"))) return M; }
+        else if (bEast) { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_e"))) return M; }
+        else { if (UStaticMesh* M = ProbeMassSoldierIdleMesh(TEXT("sol_m"))) return M; }
         return FallbackInfantryMesh;
 
     case EWW3MassUnitClass::LightVehicle:
@@ -307,13 +347,15 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
     // Target CoH3 real-world dimensions in cm (normalized against mesh bounds!)
     float TargetDimCm = 165.f;
     bool bScaleByHeight = false;
+    Vis.ZOffset = 0.f;
+    Vis.MeshYawOffsetDeg = (UnitClass == EWW3MassUnitClass::Infantry) ? -90.f : 0.f;
     switch (UnitClass)
     {
-    case EWW3MassUnitClass::Infantry:     TargetDimCm = 152.f; bScaleByHeight = true; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::LightVehicle: TargetDimCm = 520.f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = 760.f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::Artillery:    TargetDimCm = 720.f; Vis.ZOffset = 0.f; break;
-    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 860.f; Vis.ZOffset = 1040.f; break;
+    case EWW3MassUnitClass::Infantry:     TargetDimCm = 152.f; bScaleByHeight = true; break;
+    case EWW3MassUnitClass::LightVehicle: TargetDimCm = 520.f; break;
+    case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = 760.f; break;
+    case EWW3MassUnitClass::Artillery:    TargetDimCm = 720.f; break;
+    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 860.f; break; // WorldPos.Z already carries 1040 UU altitude!
     }
     Vis.VisualScale = 1.0f;
 
@@ -329,7 +371,11 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
             const FBox B = RealMesh->GetBounds().GetBox();
             const FVector Sz = B.GetSize();
             const float Ref = bScaleByHeight ? FMath::Max<float>((float)Sz.Z, 1.f) : FMath::Max3<float>((float)Sz.X, (float)Sz.Y, 1.f);
-            Vis.VisualScale = FMath::Clamp(TargetDimCm / Ref, 0.05f, 250.f);
+            Vis.VisualScale = FMath::Clamp(TargetDimCm / Ref, 0.0005f, 500.f);
+            if (UnitClass != EWW3MassUnitClass::Infantry && Sz.Y > Sz.X * 1.18f)
+            {
+                Vis.MeshYawOffsetDeg = -90.f;
+            }
             if (UnitClass != EWW3MassUnitClass::Aircraft)
             {
                 Vis.ZOffset = -(float)B.Min.Z * Vis.VisualScale;
@@ -361,7 +407,7 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
                         if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, RenderHostActor))
                         {
                             MID->SetVectorParameterValue(TEXT("FactionColor"), FactionStripeCol);
-                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.34f);
+                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.10f);
                             ISM->SetMaterial(mi, MID);
                         }
                     }
@@ -424,7 +470,19 @@ uint32 UWW3MassBattleSubsystem::SpawnMassUnit(
 
     FWW3TransformFragment& Xf = EM.GetFragmentDataChecked<FWW3TransformFragment>(Handle);
     Xf.FixedPos = FWW3FixedVec2::FromWorld(WorldPos);
-    Xf.WorldPos = WorldPos;
+    FVector SpawnWorldPos = WorldPos;
+    if (UnitClass == EWW3MassUnitClass::Aircraft)
+    {
+        SpawnWorldPos.Z = 1040.f;
+    }
+    else if (!bHeadlessBenchmarkMode)
+    {
+        if (UWW3PathfindingSubsystem* PathSys = World->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
+        {
+            SpawnWorldPos.Z = PathSys->SampleTerrainHeightZ(WorldPos, true);
+        }
+    }
+    Xf.WorldPos = SpawnWorldPos;
     Xf.YawDeg = YawDeg;
     Xf.TurretYawDeg = YawDeg;
     Xf.MoveSpeedUU = MoveSpeedUU;
@@ -535,7 +593,7 @@ void UWW3MassBattleSubsystem::SpawnCombinedArmsBattle(FName Team0Faction, FName 
     const int32 ClampedPerSide = FMath::Clamp(UnitsPerSide, 1, 600);
     auto SpawnSide = [&](int32 TeamId, FName FactionKey)
     {
-        const float BaseX = (TeamId == 0) ? -9200.f : 9200.f;
+        const float BaseX = (TeamId == 0) ? -7400.f : 7400.f;
         const float FaceYaw = (TeamId == 0) ? 0.f : 180.f;
         const float DirSign = (TeamId == 0) ? 1.f : -1.f;
 
@@ -564,9 +622,10 @@ void UWW3MassBattleSubsystem::SpawnCombinedArmsBattle(FName Team0Faction, FName 
                     const int32 LaneIdx = i % 3;
                     const float LaneCenterY = (LaneIdx == 0) ? 0.f : ((LaneIdx == 1) ? 4800.f : -4800.f);
                     const int32 InLane = i / 3;
-                    Y = LaneCenterY + ((InLane % 5) - 2) * 125.f + JitterY * 0.4f;
+                    const float LaneStep = (Cls == EWW3MassUnitClass::Infantry) ? 145.f : 340.f;
+                    Y = LaneCenterY + ((InLane % 5) - 2) * LaneStep + JitterY * 0.35f;
                 }
-                const float Z = (Cls == EWW3MassUnitClass::Aircraft) ? 680.f : 0.f;
+                const float Z = (Cls == EWW3MassUnitClass::Aircraft) ? 1040.f : 0.f;
                 SpawnMassUnit(TeamId, FactionKey, Key, Cls, FVector(X, Y, Z), FaceYaw, HP, Dmg, Range, Speed, CD, Ammo, WepCls, ArmCls, Splash);
             }
         };
@@ -989,22 +1048,23 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
         {
             const float MyRad = FMath::Max(Xf.RadiusUU, (IdFrag.UnitClass == EWW3MassUnitClass::HeavyArmor || IdFrag.UnitClass == EWW3MassUnitClass::Artillery) ? 310.f : (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle ? 240.f : 115.f));
             const float QueryR = MyRad * 3.1f;
-            int32 NeighborBudget = 12;
+            int32 NeighborBudget = 32;
             SpatialGrid.QueryRadius(Xf.WorldPos.X, Xf.WorldPos.Y, QueryR, [&](int32 OtherIdx) -> bool
             {
                 if (OtherIdx == i) return true;
                 const FSpatialProxy& Other = SpatialProxies[OtherIdx];
-                if (!Other.bAlive) return true;
+                if (!Other.bAlive || Other.ArmorClass == 3) return true; // Ignore aircraft from ground separation!
                 const float Dx = Xf.WorldPos.X - Other.X;
                 const float Dy = Xf.WorldPos.Y - Other.Y;
                 const float D2 = Dx * Dx + Dy * Dy;
-                const float HardR = MyRad * 1.95f;
+                const float OtherRad = FMath::Max(Other.RadiusUU, (Other.ArmorClass == 2) ? 310.f : (Other.ArmorClass == 1 ? 240.f : 115.f));
+                const float HardR = (MyRad + OtherRad) * 1.05f;
                 if (D2 > 0.25f && D2 < HardR * HardR)
                 {
                     const float D = FMath::Sqrt(D2);
                     const float Pen = HardR - D;
                     const FVector2D PushDir(Dx / D, Dy / D);
-                    HardPush += PushDir * (Pen * 0.48f);
+                    HardPush += PushDir * (Pen * 0.52f);
                     // Consistent right-hand tangential passing impulse prevents bridge head-on deadlocks!
                     const FVector2D RightTang(-PushDir.Y, PushDir.X);
                     Separation += PushDir * 1.45f + RightTang * 0.65f;
@@ -1046,7 +1106,13 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
 
         Xf.FixedPos.Xmm = FMath::RoundToInt64(static_cast<double>(NextPos.X) * static_cast<double>(MaxStepScaleMm));
         Xf.FixedPos.Ymm = FMath::RoundToInt64(static_cast<double>(NextPos.Y) * static_cast<double>(MaxStepScaleMm));
-        Xf.WorldPos = Xf.FixedPos.ToWorld(IdFrag.UnitClass == EWW3MassUnitClass::Aircraft ? 1040.f : (bOnBridge ? 16.f : 0.f));
+        float FinalZ = 1040.f;
+        if (IdFrag.UnitClass != EWW3MassUnitClass::Aircraft)
+        {
+            const float TerrainZ = (PathSys && PathSys->IsGridBuilt()) ? PathSys->SampleTerrainHeightZ(NextPos, true) : (bOnBridge ? 16.f : 0.f);
+            FinalZ = bOnBridge ? FMath::Max(TerrainZ, NextPos.Z) : TerrainZ;
+        }
+        Xf.WorldPos = Xf.FixedPos.ToWorld(FinalZ);
 
         if (Xf.Velocity.SizeSquared() > 25.f)
         {
@@ -1107,10 +1173,23 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
         FWW3MassArchetypeVisual& Vis = VisualArchetypes[IdFrag.MeshArchetypeIdx];
 
         const float DistSq = FVector::DistSquared2D(Xf.WorldPos, CameraWorldPos);
-        const float SubtleBob = (IdFrag.UnitClass == EWW3MassUnitClass::Infantry && Xf.Velocity.SizeSquared() > 100.f)
-            ? FMath::Abs(FMath::Sin(Xf.AnimPhase)) * 7.f : 0.f;
+        float SubtleBob = 0.f;
+        float ForwardLeanPitch = 0.f;
+        if (IdFrag.UnitClass == EWW3MassUnitClass::Infantry && Xf.Velocity.SizeSquared() > 100.f)
+        {
+            SubtleBob = FMath::Abs(FMath::Sin(Xf.AnimPhase)) * 5.8f;
+            ForwardLeanPitch = -9.f;
+        }
+        else if (IdFrag.UnitClass == EWW3MassUnitClass::Aircraft)
+        {
+            SubtleBob = FMath::Sin(Xf.AnimPhase * 0.45f + static_cast<float>(IdFrag.DeterministicId) * 1.37f) * 16.f;
+            ForwardLeanPitch = -6.f;
+        }
+        const FQuat WorldOrient =
+            FRotator(ForwardLeanPitch, Xf.YawDeg, 0.f).Quaternion() *
+            FRotator(0.f, Vis.MeshYawOffsetDeg, 0.f).Quaternion();
         const FTransform T(
-            FRotator(0.f, Xf.YawDeg, 0.f),
+            WorldOrient,
             Xf.WorldPos + FVector(0.f, 0.f, Vis.ZOffset + SubtleBob),
             FVector(Xf.VisualScale)
         );
@@ -1139,40 +1218,63 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
         {
             ++SelectedCount;
             const float RingScale = Xf.RadiusUU / 42.f;
-            SelectedRings.Add(FTransform(FRotator::ZeroRotator, FVector(Xf.WorldPos.X, Xf.WorldPos.Y, 6.f), FVector(RingScale, RingScale, 1.f)));
+            SelectedRings.Add(FTransform(FRotator::ZeroRotator, FVector(Xf.WorldPos.X, Xf.WorldPos.Y, Xf.WorldPos.Z + 6.f), FVector(RingScale, RingScale, 1.f)));
         }
         if (Fac.bInDugout)
         {
-            DugoutTransforms.Add(FTransform(FRotator(0.f, Xf.YawDeg, 0.f), FVector(Xf.WorldPos.X, Xf.WorldPos.Y, 18.f), FVector(1.3f, 1.3f, 0.35f)));
+            DugoutTransforms.Add(FTransform(FRotator(0.f, Xf.YawDeg, 0.f), FVector(Xf.WorldPos.X, Xf.WorldPos.Y, Xf.WorldPos.Z + DugoutZOffset), FVector(DugoutVisualScale)));
         }
     }
 
+    // Persistent ISM instance update (avoids per-frame ClearInstances + AddInstances GPU buffer churn!)
+    auto UploadISMPersistent = [](UInstancedStaticMeshComponent* ISM, const TArray<FTransform>& Transforms)
+    {
+        if (!ISM) return;
+        const int32 CurCount = ISM->GetInstanceCount();
+        const int32 NewCount = Transforms.Num();
+        if (NewCount == 0)
+        {
+            if (CurCount > 0) ISM->ClearInstances();
+            return;
+        }
+        if (NewCount == CurCount)
+        {
+            ISM->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);
+            return;
+        }
+        if (NewCount > CurCount)
+        {
+            if (CurCount > 0)
+            {
+                for (int32 k = 0; k < CurCount; ++k)
+                {
+                    ISM->UpdateInstanceTransform(k, Transforms[k], true, false, true);
+                }
+            }
+            TArray<FTransform> Extra;
+            Extra.Append(Transforms.GetData() + CurCount, NewCount - CurCount);
+            ISM->AddInstances(Extra, false, true);
+            ISM->MarkRenderStateDirty();
+            return;
+        }
+        // NewCount < CurCount
+        ISM->BatchUpdateInstancesTransforms(0, Transforms, true, false, true);
+        for (int32 r = CurCount - 1; r >= NewCount; --r)
+        {
+            ISM->RemoveInstance(r);
+        }
+        ISM->MarkRenderStateDirty();
+    };
+
     for (FWW3MassArchetypeVisual& Vis : VisualArchetypes)
     {
-        auto UploadISM = [](UInstancedStaticMeshComponent* ISM, const TArray<FTransform>& Transforms)
-        {
-            if (!ISM) return;
-            ISM->ClearInstances();
-            if (!Transforms.IsEmpty())
-            {
-                ISM->AddInstances(Transforms, false, true);
-            }
-        };
-        UploadISM(Vis.ISM_LOD0, Vis.PendingLOD0);
-        UploadISM(Vis.ISM_LOD1, Vis.PendingLOD1);
-        UploadISM(Vis.ISM_LOD2, Vis.PendingLOD2);
+        UploadISMPersistent(Vis.ISM_LOD0, Vis.PendingLOD0);
+        UploadISMPersistent(Vis.ISM_LOD1, Vis.PendingLOD1);
+        UploadISMPersistent(Vis.ISM_LOD2, Vis.PendingLOD2);
     }
 
-    if (SelectionRingISM)
-    {
-        SelectionRingISM->ClearInstances();
-        if (!SelectedRings.IsEmpty()) SelectionRingISM->AddInstances(SelectedRings, false, true);
-    }
-    if (DugoutISM)
-    {
-        DugoutISM->ClearInstances();
-        if (!DugoutTransforms.IsEmpty()) DugoutISM->AddInstances(DugoutTransforms, false, true);
-    }
+    UploadISMPersistent(SelectionRingISM, SelectedRings);
+    UploadISMPersistent(DugoutISM, DugoutTransforms);
 }
 
 void UWW3MassBattleSubsystem::TickMassBattle(float FrameDeltaSeconds, const FVector& CameraWorldPos)

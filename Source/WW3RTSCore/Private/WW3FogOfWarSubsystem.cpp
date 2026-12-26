@@ -1,6 +1,5 @@
 #include "WW3FogOfWarSubsystem.h"
 #include "Engine/Texture2D.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
@@ -9,6 +8,17 @@
 #include "RenderingThread.h"
 #include "RHICommandList.h"
 #include "RHIResources.h"
+
+namespace
+{
+    // Matches the 560 m x 440 m battlefield extent (-28000..+28000 X, -22000..+22000 Y)
+    static constexpr float WW3FoWExtentXUU = 56000.f;
+    static constexpr float WW3FoWExtentYUU = 44000.f;
+
+    // Persistent double-buffered upload pools reused across 0.25s flushes (zero per-flush allocations)
+    static TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe> GFoWStagingBuffers[2];
+    static int32 GFoWStagingSlot = 0;
+}
 
 void UWW3FogOfWarSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -21,6 +31,8 @@ void UWW3FogOfWarSubsystem::Deinitialize()
     Cells.Empty();
     SmoothVis.Empty();
     UploadBuf.Empty();
+    GFoWStagingBuffers[0].Reset();
+    GFoWStagingBuffers[1].Reset();
     FogGPUStreamTexture = nullptr;
     FogRenderTarget = nullptr;
     FogPostProcessMID = nullptr;
@@ -46,21 +58,6 @@ void UWW3FogOfWarSubsystem::EnsureGPUResources()
         }
     }
 
-    if (!FogRenderTarget && GetWorld())
-    {
-        FogRenderTarget = NewObject<UTextureRenderTarget2D>(this, TEXT("RT_WW3_FogOfWar"));
-        if (FogRenderTarget)
-        {
-            FogRenderTarget->RenderTargetFormat = RTF_RGBA8;
-            FogRenderTarget->ClearColor = FLinearColor(0.08f, 0.08f, 0.08f, 1.f);
-            FogRenderTarget->bAutoGenerateMips = false;
-            FogRenderTarget->AddressX = TA_Clamp;
-            FogRenderTarget->AddressY = TA_Clamp;
-            FogRenderTarget->InitAutoFormat(GridSize, GridSize);
-            FogRenderTarget->UpdateResourceImmediate(true);
-        }
-    }
-
     // Bind Post-Process Fog of War Shroud Material if present in Content/Materials
     if (!FogPostProcessMID && GetWorld())
     {
@@ -70,7 +67,7 @@ void UWW3FogOfWarSubsystem::EnsureGPUResources()
             if (FogPostProcessMID)
             {
                 FogPostProcessMID->SetTextureParameterValue(TEXT("FoWTexture"), FogGPUStreamTexture);
-                FogPostProcessMID->SetScalarParameterValue(TEXT("MapExtentUU"), MapExtentUU);
+                FogPostProcessMID->SetScalarParameterValue(TEXT("MapExtentUU"), WW3FoWExtentXUU);
 
                 FActorSpawnParameters Params;
                 Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -96,8 +93,8 @@ void UWW3FogOfWarSubsystem::ResetFog(bool bRevealAll)
 
 bool UWW3FogOfWarSubsystem::WorldToCell(const FVector& WorldLoc, int32& OutX, int32& OutY) const
 {
-    const float U = (WorldLoc.X + MapExtentUU * 0.5f) / MapExtentUU;
-    const float V = (WorldLoc.Y + MapExtentUU * 0.5f) / MapExtentUU;
+    const float U = (WorldLoc.X + WW3FoWExtentXUU * 0.5f) / WW3FoWExtentXUU;
+    const float V = (WorldLoc.Y + WW3FoWExtentYUU * 0.5f) / WW3FoWExtentYUU;
     OutX = FMath::Clamp(FMath::FloorToInt(U * GridSize), 0, GridSize - 1);
     OutY = FMath::Clamp(FMath::FloorToInt(V * GridSize), 0, GridSize - 1);
     return true;
@@ -120,23 +117,26 @@ void UWW3FogOfWarSubsystem::StampVision(const FVector& WorldLoc, float SightRadi
     if (bFogDisabled || Cells.Num() != GridSize * GridSize) return;
     int32 CX = 0, CY = 0;
     WorldToCell(WorldLoc, CX, CY);
-    const float CellUU = MapExtentUU / GridSize;
-    const int32 RCells = FMath::Max(1, FMath::CeilToInt(SightRadiusUU / CellUU));
-    const int32 R2 = RCells * RCells;
+    const float CellXUU = WW3FoWExtentXUU / GridSize;
+    const float CellYUU = WW3FoWExtentYUU / GridSize;
+    const int32 RCellsX = FMath::Max(1, FMath::CeilToInt(SightRadiusUU / CellXUU));
+    const int32 RCellsY = FMath::Max(1, FMath::CeilToInt(SightRadiusUU / CellYUU));
+    const float R2UU = SightRadiusUU * SightRadiusUU;
 
-    const int32 X0 = FMath::Max(0, CX - RCells);
-    const int32 X1 = FMath::Min(GridSize - 1, CX + RCells);
-    const int32 Y0 = FMath::Max(0, CY - RCells);
-    const int32 Y1 = FMath::Min(GridSize - 1, CY + RCells);
+    const int32 X0 = FMath::Max(0, CX - RCellsX);
+    const int32 X1 = FMath::Min(GridSize - 1, CX + RCellsX);
+    const int32 Y0 = FMath::Max(0, CY - RCellsY);
+    const int32 Y1 = FMath::Min(GridSize - 1, CY + RCellsY);
 
     for (int32 y = Y0; y <= Y1; ++y)
     {
-        const int32 DY = y - CY;
+        const float DYUU = (y - CY) * CellYUU;
+        const float DY2 = DYUU * DYUU;
         const int32 Row = y * GridSize;
         for (int32 x = X0; x <= X1; ++x)
         {
-            const int32 DX = x - CX;
-            if (DX * DX + DY * DY <= R2)
+            const float DXUU = (x - CX) * CellXUU;
+            if (DXUU * DXUU + DY2 <= R2UU)
             {
                 Cells[Row + x] = static_cast<uint8>(EWW3FoWState::Visible);
             }
@@ -166,15 +166,26 @@ void UWW3FogOfWarSubsystem::FlushVisionToGPU(float DeltaSeconds)
 
     if (FTextureResource* Res = FogGPUStreamTexture->GetResource())
     {
-        TArray<FColor> CopyBuf = UploadBuf;
+        GFoWStagingSlot = (GFoWStagingSlot + 1) & 1;
+        TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe>& Staging = GFoWStagingBuffers[GFoWStagingSlot];
+        if (!Staging.IsValid() || !Staging.IsUnique())
+        {
+            Staging = MakeShared<TArray<FColor>, ESPMode::ThreadSafe>();
+        }
+        if (Staging->Num() != Total)
+        {
+            Staging->SetNumUninitialized(Total);
+        }
+        FMemory::Memcpy(Staging->GetData(), UploadBuf.GetData(), Total * sizeof(FColor));
+
         const int32 Size = GridSize;
         ENQUEUE_RENDER_COMMAND(WW3UpdateFoWTexture)(
-            [Res, CopyBuf = MoveTemp(CopyBuf), Size](FRHICommandListImmediate& RHICmdList)
+            [Res, Staging, Size](FRHICommandListImmediate& RHICmdList)
             {
                 if (FRHITexture* TexRHI = Res->GetTextureRHI())
                 {
                     const FUpdateTextureRegion2D Region(0, 0, 0, 0, Size, Size);
-                    RHICmdList.UpdateTexture2D(TexRHI, 0, Region, Size * sizeof(FColor), reinterpret_cast<const uint8*>(CopyBuf.GetData()));
+                    RHICmdList.UpdateTexture2D(TexRHI, 0, Region, Size * sizeof(FColor), reinterpret_cast<const uint8*>(Staging->GetData()));
                 }
             }
         );

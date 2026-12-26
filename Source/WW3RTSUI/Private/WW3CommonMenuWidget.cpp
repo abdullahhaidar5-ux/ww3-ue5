@@ -17,6 +17,7 @@
 #include "Widgets/SInvalidationPanel.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 
 namespace WW3MenuStyle
 {
@@ -386,7 +387,8 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                 if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
                                 {
                                     const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
-                                    return FText::FromString((S.bYouTubePlaying || (!S.bYouTubeStandby && !S.bUserPaused && !S.bYouTubeEnabled)) ? TEXT("||") : TEXT(">"));
+                                    const bool bPlayingNow = S.bYouTubePlaying || (!S.bUserPaused && (!S.bYouTubeEnabled || S.bUsingFallback || !S.bYouTubeStandby));
+                                    return FText::FromString(bPlayingNow ? TEXT("||") : TEXT(">"));
                                 }
                                 return FText::FromString(TEXT(">"));
                             })
@@ -821,7 +823,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Battle Setup"), TEXT("Choose factions (22 nations), theater (53 maps), difficulty & rules"))
+            MakeSectionHeader(TEXT("Battle Setup"), TEXT("Choose factions (23 Nations), theater (53 maps), difficulty & rules"))
         ];
 
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
@@ -1049,7 +1051,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             // ww3rts.pages.dev Intelligent Faction Soundtrack controls
             UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
             const FWW3SoundtrackUIState St = Aud ? Aud->GetSoundtrackUIState() : FWW3SoundtrackUIState();
-            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("YouTube playlists"), St.bYouTubeEnabled ? TEXT("ON (22 Factions)") : TEXT("OFF (Built-in Score)"),
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("YouTube playlists"), St.bYouTubeEnabled ? TEXT("ON (23 Nations)") : TEXT("OFF (Built-in Score)"),
                 FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
                 FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Action matching"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always Faction"),
@@ -1118,15 +1120,28 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         }
         else
         {
+            auto PushControls = [this]()
+            {
+                OnControlsChanged.ExecuteIfBound(bEdgeScrollOn, bPointerLockOn, bDeselectAfterOrder);
+                if (APlayerController* PC = GetOwningPlayer())
+                {
+                    FInputModeGameAndUI Mode;
+                    Mode.SetLockMouseToViewportBehavior(bPointerLockOn ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
+                    Mode.SetHideCursorDuringCapture(false);
+                    PC->SetInputMode(Mode);
+                }
+                PlayClickAudio();
+                RebuildCurrentScreenSlate();
+            };
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Edge scrolling"), bEdgeScrollOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this]() { bEdgeScrollOn = !bEdgeScrollOn; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this]() { bEdgeScrollOn = !bEdgeScrollOn; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([this, PushControls]() { bEdgeScrollOn = !bEdgeScrollOn; PushControls(); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([this, PushControls]() { bEdgeScrollOn = !bEdgeScrollOn; PushControls(); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Confine mouse to window"), bPointerLockOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this]() { bPointerLockOn = !bPointerLockOn; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this]() { bPointerLockOn = !bPointerLockOn; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([this, PushControls]() { bPointerLockOn = !bPointerLockOn; PushControls(); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([this, PushControls]() { bPointerLockOn = !bPointerLockOn; PushControls(); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Deselect units after order"), bDeselectAfterOrder ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this]() { bDeselectAfterOrder = !bDeselectAfterOrder; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this]() { bDeselectAfterOrder = !bDeselectAfterOrder; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([this, PushControls]() { bDeselectAfterOrder = !bDeselectAfterOrder; PushControls(); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([this, PushControls]() { bDeselectAfterOrder = !bDeselectAfterOrder; PushControls(); return FReply::Handled(); })) ];
         }
 
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
@@ -1140,7 +1155,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Replays"), TEXT("Review deterministic lockstep Battle recordings"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("No lockstep replays recorded yet."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Map Editor"), TEXT("Inspect & customize symmetric Battle theaters"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("53 Battle theaters loaded from manifest."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Encyclopedia"), TEXT("22 playable nations, morale doctrines & hardware specs"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("22 Playable Nations | 4 Morale Doctrines | Zealous NEVER routs."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Encyclopedia"), TEXT("23 Nations, morale doctrines & hardware specs"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("23 Nations | 4 Morale Doctrines | Zealous NEVER routs."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Medals"), TEXT("Service ribbons and combat commendations"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("Complete Battle & Mission objectives to earn commendations."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
         if (!StatusBannerText.IsEmpty())
         {

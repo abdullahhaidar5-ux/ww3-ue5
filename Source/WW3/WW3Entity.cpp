@@ -1232,9 +1232,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
         const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
-        // Cycle 4/5/6 Grounding Polish: lift MilTechnical_HD +16cm, wheeled JLTV/HEMTT +8cm, tracked/heavy HD chassis +6cm!
+        // Cycle 4/5/6 Grounding Polish: lift MilTechnical_HD +16cm, wheeled JLTV/HEMTT +20cm for desert dune slopes, tracked/heavy HD chassis +6cm!
         GroundClearanceBiasZ = bResolvedCycle3TechnicalHD ? 16.f
-            : ((bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD) ? 8.f : 6.f);
+            : ((bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD) ? 20.f : 6.f);
     }
     else if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0]
         && (Def.MeshKey.Contains(TEXT("humvee"), ESearchCase::IgnoreCase) || LoadedMeshes[0]->GetName().Contains(TEXT("humvee"), ESearchCase::IgnoreCase)))

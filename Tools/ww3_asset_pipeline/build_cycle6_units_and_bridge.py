@@ -1063,38 +1063,41 @@ def build_bridge_truss_span_hd(bpy, bmesh, Euler, Matrix, Vector):
         # Concrete shear diaphragm wall linking columns
         m.add_box(px_pier, 0.0, -320.0, 56.0, 410.0, 180.0, MAT_CONCRETE)
 
-    # 4. Left & Right Overhead Riveted Steel Pratt Truss Arches (Z = 0.0 to Z = +520.0 cm = +5.20m!)
+    # 4. Left & Right CoH3 Open-Top Riveted Steel Pony-Truss Side Girders (Z = 0.0 to Z = +245.0 cm)
+    # Open sky above road deck ensures 100% unobstructed top-down RTS combat visibility on bridge!
     n_bays = 8
     bay_x = [-800.0 + i * 200.0 for i in range(n_bays + 1)]
     z_bot = 24.0
-    z_top = 498.0  # Inclined end-post corners stay cleanly <= +520.0 cm (+5.20m)!
+    z_top = 232.0
 
     for sy in (-1.0, 1.0):
         ty = sy * 474.0
         # Bottom chord (double flanged box girder, flush within X: -800 .. +800 cm)
         m.add_beam((-800.0, ty, z_bot), (800.0, ty, z_bot), 26.0, 28.0, MAT_STEEL)
         m.add_beam((-800.0, ty, z_bot + 16.0), (800.0, ty, z_bot + 16.0), 34.0, 6.0, MAT_STEEL)
-        # Top chord (spanning inner 6 bays: -600 .. +600) with top cover flange
-        m.add_beam((-600.0, ty, z_top), (600.0, ty, z_top), 28.0, 28.0, MAT_STEEL)
-        m.add_beam((-600.0, ty, z_top + 12.0), (600.0, ty, z_top + 12.0), 36.0, 4.0, MAT_STEEL)
-        # Inclined end-posts (-790 -> -600 and +790 -> +600 so rotated corners stay inside +-800 cm!)
-        m.add_beam((-788.0, ty, z_bot), (-600.0, ty, z_top), 26.0, 26.0, MAT_STEEL)
-        m.add_beam((788.0, ty, z_bot),  (600.0, ty, z_top),  26.0, 26.0, MAT_STEEL)
+        # Top chord (spanning inner 6 bays: -600 .. +600) with top cover flange & pedestrian handrail
+        m.add_beam((-600.0, ty, z_top), (600.0, ty, z_top), 28.0, 26.0, MAT_STEEL)
+        m.add_beam((-600.0, ty, z_top + 12.0), (600.0, ty, z_top + 12.0), 36.0, 5.0, MAT_STEEL)
+        m.add_beam((-788.0, ty, 128.0), (788.0, ty, 128.0), 10.0, 10.0, MAT_STEEL)
+        # Inclined pony-truss end-posts (-788 -> -600 and +788 -> +600)
+        m.add_beam((-788.0, ty, z_bot), (-600.0, ty, z_top), 26.0, 24.0, MAT_STEEL)
+        m.add_beam((788.0, ty, z_bot),  (600.0, ty, z_top),  26.0, 24.0, MAT_STEEL)
 
         # Vertical posts at inner stations (-600 .. +600) + riveted gusset plates + rivet stud clusters!
         for xi in range(1, n_bays):
             vx = bay_x[xi]
             m.add_beam((vx, ty, z_bot), (vx, ty, z_top), 20.0, 22.0, MAT_STEEL)
             m.add_beam((vx, ty + sy * 12.0, z_bot), (vx, ty + sy * 12.0, z_top), 28.0, 6.0, MAT_STEEL)
+            # Outer stiffener knee-brace to deck outrigger
+            m.add_beam((vx, ty, z_bot + 18.0), (vx, ty + sy * 22.0, z_bot + 96.0), 10.0, 10.0, MAT_STEEL)
             for gz_n in (z_bot, z_top):
-                m.add_box(vx, ty, gz_n, 52.0, 34.0, 44.0, MAT_STEEL)
-                # Rivet bolt heads on outer & inner faces of gusset plate
-                for rx_off in (-16.0, 0.0, 16.0):
-                    for rz_off in (-12.0, 12.0):
+                m.add_box(vx, ty, gz_n, 48.0, 34.0, 38.0, MAT_STEEL)
+                for rx_off in (-14.0, 0.0, 14.0):
+                    for rz_off in (-10.0, 10.0):
                         m.add_cyl(vx + rx_off, ty + sy * 19.0, gz_n + rz_off, 2.2, 2.2, 3.0, 6, MAT_STEEL, rx=90.0)
         # End gusset plates + rivets (kept strictly inside [-800, +800] cm for clean 16.0m span tiling)
         for ex in (-780.0, 780.0):
-            m.add_box(ex, ty, z_bot, 40.0, 34.0, 44.0, MAT_STEEL)
+            m.add_box(ex, ty, z_bot, 40.0, 34.0, 42.0, MAT_STEEL)
             for rx_off in (-10.0, 10.0):
                 for rz_off in (-10.0, 10.0):
                     m.add_cyl(ex + rx_off, ty + sy * 19.0, z_bot + rz_off, 2.2, 2.2, 3.0, 6, MAT_STEEL, rx=90.0)
@@ -1110,20 +1113,6 @@ def build_bridge_truss_span_hd(bpy, bmesh, Euler, Matrix, Vector):
         for x0, x1 in ((-200.0, 0.0), (0.0, 200.0)):
             m.add_beam((x0, ty, z_bot), (x1, ty, z_top), 11.0, 11.0, MAT_STEEL)
             m.add_beam((x0, ty, z_top), (x1, ty, z_bot), 11.0, 11.0, MAT_STEEL)
-
-    # Top overhead portal struts & X-bracing across Y (Z = +492..+520 cm -> >4.9m vehicle clearance!)
-    for xi in range(1, n_bays):
-        px_t = bay_x[xi]
-        m.add_beam((px_t, -474.0, z_top), (px_t, 474.0, z_top), 22.0, 26.0, MAT_STEEL)
-        m.add_beam((px_t, -474.0, z_top - 28.0), (px_t, 474.0, z_top - 28.0), 14.0, 12.0, MAT_STEEL)
-        # Portal knee braces at each overhead cross-strut
-        for sy in (-1.0, 1.0):
-            m.add_beam((px_t, sy * 474.0, z_top - 82.0), (px_t, sy * 392.0, z_top), 12.0, 12.0, MAT_STEEL)
-    # Overhead diagonal wind X-bracing between adjacent top struts
-    for xi in range(1, n_bays - 1):
-        x0, x1 = bay_x[xi], bay_x[xi + 1]
-        m.add_beam((x0, -474.0, z_top), (x1, 474.0, z_top), 10.0, 10.0, MAT_STEEL)
-        m.add_beam((x0, 474.0, z_top),  (x1, -474.0, z_top), 10.0, 10.0, MAT_STEEL)
 
     return m.finalize(bpy, "SM_WW3_Bridge_TrussSpan_HD", mats, ground_to_zero=False, center_xy=True)
 

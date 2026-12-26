@@ -73,4 +73,21 @@ public:
                                    const FString& LockTierTag = FString());
 
     static void DrawRadialCooldown(UCanvas* Canvas, float CenterX, float CenterY, float Radius, float CooldownRatio01);
+
+    /** Zero Hour compact chamfered clickable Control Group pill ([1] icon count) with brass active highlight. */
+    static bool DrawControlGroupPill(UCanvas* Canvas, int32 GroupNumber, int32 LiveCount,
+                                     float X, float Y, float W, float H,
+                                     const FVector2D& MousePos, bool bSelected,
+                                     UTexture2D* ClassIconTex = nullptr, const FString& FallbackGlyph = FString());
+
+    /** CoD Modern Warfare translucent gunmetal Tactical Killfeed row with left/right faction color ticks. */
+    static bool DrawKillfeedRow(UCanvas* Canvas, float X, float Y, float W, float H,
+                                const FString& TagText, const FString& HeadlineText,
+                                const FLinearColor& LeftTickColor, const FLinearColor& RightTickColor,
+                                float Alpha01, const FVector2D& MousePos, bool bUrgent = false);
+
+    /** Pulsing crimson-amber Modern Warfare Incoming Missile Strike warning banner below Top Warbar. */
+    static bool DrawIncomingMissileBanner(UCanvas* Canvas, float X, float Y, float W, float H,
+                                          const FString& BannerText, float Pulse01, int32 ThreatCount,
+                                          const FVector2D& MousePos);
 };

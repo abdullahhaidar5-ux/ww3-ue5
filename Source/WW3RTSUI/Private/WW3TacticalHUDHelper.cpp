@@ -897,3 +897,215 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     }
     return bHover;
 }
+
+bool FWW3TacticalHUDHelper::DrawControlGroupPill(UCanvas* Canvas, int32 GroupNumber, int32 LiveCount,
+                                                 float X, float Y, float W, float H,
+                                                 const FVector2D& MousePos, bool bSelected,
+                                                 UTexture2D* ClassIconTex, const FString& FallbackGlyph)
+{
+    if (!Canvas || W <= 12.f || H <= 10.f) return false;
+    const bool bHover = (MousePos.X >= X && MousePos.X <= X + W && MousePos.Y >= Y && MousePos.Y <= Y + H);
+    const bool bLit = bSelected || bHover;
+    const float Chamfer = FMath::Clamp(H * 0.22f, 3.f, 6.f);
+
+    // Chamfered dark gunmetal plate with warm brass lift when group is active
+    const FLinearColor Bg = bSelected
+        ? FLinearColor(0.18f, 0.145f, 0.055f, 0.96f)
+        : (bHover ? FLinearColor(0.105f, 0.135f, 0.175f, 0.95f) : FLinearColor(0.036f, 0.050f, 0.068f, 0.92f));
+    const FLinearColor RimCol = bSelected
+        ? FLinearColor(0.98f, 0.84f, 0.30f, 0.98f)
+        : (bHover ? FLinearColor(0.94f, 0.80f, 0.36f, 0.94f) : FLinearColor(0.32f, 0.39f, 0.46f, 0.86f));
+    const FLinearColor BrassCol(0.98f, 0.84f, 0.32f, 1.f);
+
+    DrawRectFill(Canvas, X + 1.f, Y + 2.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.36f));
+    DrawRectFill(Canvas, X, Y, W, H, Bg);
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, FMath::Max(2.f, H * 0.28f), FLinearColor(1.f, 1.f, 1.f, bLit ? 0.09f : 0.035f));
+
+    // Chamfered Zero Hour border (top-right and bottom-left angled corners)
+    const float BorderT = bSelected ? 1.5f : 1.0f;
+    DrawLine2D(Canvas, X, Y, X + W - Chamfer, Y, RimCol, BorderT);
+    DrawLine2D(Canvas, X + W - Chamfer, Y, X + W, Y + Chamfer, bLit ? BrassCol : RimCol, BorderT + 0.2f);
+    DrawLine2D(Canvas, X + W, Y + Chamfer, X + W, Y + H, RimCol, BorderT);
+    DrawLine2D(Canvas, X + W, Y + H, X + Chamfer, Y + H, RimCol, BorderT);
+    DrawLine2D(Canvas, X + Chamfer, Y + H, X, Y + H - Chamfer, RimCol, BorderT);
+    DrawLine2D(Canvas, X, Y + H - Chamfer, X, Y, RimCol, BorderT);
+
+    // Left brass rail & top highlight bar when selected
+    DrawRectFill(Canvas, X, Y, bSelected ? 3.f : 2.f, FMath::Max(4.f, H - Chamfer * 0.6f), bLit ? BrassCol : FLinearColor(0.68f, 0.58f, 0.28f, 0.88f));
+    if (bSelected)
+    {
+        DrawRectFill(Canvas, X, Y, W - Chamfer, 2.f, BrassCol);
+    }
+
+    // Inner layout: [KeyBadge] + [Optional Small Icon] + [Squad Count]
+    const float TextScale = FMath::Clamp(H / 34.f, 0.48f, 0.72f);
+    const FString KeyStr = FString::Printf(TEXT("%d"), GroupNumber);
+    const FVector2D KeySz = MeasureText(Canvas, KeyStr, TextScale);
+    const float KeyBoxW = FMath::Clamp(KeySz.X + 6.f, 12.f, 22.f);
+    const float KeyBoxH = FMath::Max(10.f, H - 6.f);
+    const float KeyBoxX = X + 4.f;
+    const float KeyBoxY = Y + (H - KeyBoxH) * 0.5f;
+
+    DrawRectFill(Canvas, KeyBoxX, KeyBoxY, KeyBoxW, KeyBoxH,
+        bSelected ? FLinearColor(0.96f, 0.80f, 0.24f, 0.96f) : FLinearColor(0.02f, 0.028f, 0.04f, 0.95f));
+    DrawLine2D(Canvas, KeyBoxX, KeyBoxY, KeyBoxX + KeyBoxW, KeyBoxY, BrassCol, 1.f);
+    DrawTextStyled(Canvas, KeyStr, KeyBoxX + KeyBoxW * 0.5f, KeyBoxY + FMath::Max(0.f, (KeyBoxH - KeySz.Y) * 0.40f),
+        bSelected ? FLinearColor(0.04f, 0.04f, 0.03f, 1.f) : BrassCol, TextScale, false, true);
+
+    float CurX = KeyBoxX + KeyBoxW + 3.f;
+    const FString CountStr = FString::Printf(TEXT("%d"), FMath::Max(0, LiveCount));
+    const FVector2D CntSz = MeasureText(Canvas, CountStr, TextScale);
+    const float RightLimit = X + W - 4.f;
+    const float AvailForIcon = RightLimit - CurX - CntSz.X - 3.f;
+    const float IconDim = FMath::Clamp(H - 8.f, 10.f, 18.f);
+
+    if (AvailForIcon >= IconDim)
+    {
+        const float IconY = Y + (H - IconDim) * 0.5f;
+        if (IsValid(ClassIconTex) && ClassIconTex->GetResource())
+        {
+            FCanvasTileItem IcTile(FVector2D(CurX, IconY), ClassIconTex->GetResource(), FVector2D(IconDim, IconDim),
+                bSelected ? FLinearColor(1.f, 0.98f, 0.90f, 1.f) : FLinearColor(0.86f, 0.92f, 0.94f, 0.96f));
+            IcTile.BlendMode = SE_BLEND_Translucent;
+            Canvas->DrawItem(IcTile);
+        }
+        else if (!FallbackGlyph.IsEmpty())
+        {
+            DrawTextStyled(Canvas, FallbackGlyph.Left(1).ToUpper(), CurX + IconDim * 0.5f, IconY - 0.5f,
+                FLinearColor(0.68f, 0.86f, 0.94f, 0.95f), FMath::Clamp(TextScale * 0.92f, 0.44f, 0.68f), false, true);
+        }
+        CurX += IconDim + 2.5f;
+    }
+
+    const float CntX = FMath::Max(CurX, RightLimit - CntSz.X);
+    const FLinearColor CntCol = bSelected ? FLinearColor(1.0f, 0.95f, 0.70f, 1.f) : FLinearColor(0.94f, 0.96f, 0.94f, 0.98f);
+    DrawTextStyled(Canvas, CountStr, CntX, Y + FMath::Max(0.5f, (H - CntSz.Y) * 0.44f), CntCol, TextScale, false, false);
+    return bHover;
+}
+
+bool FWW3TacticalHUDHelper::DrawKillfeedRow(UCanvas* Canvas, float X, float Y, float W, float H,
+                                            const FString& TagText, const FString& HeadlineText,
+                                            const FLinearColor& LeftTickColor, const FLinearColor& RightTickColor,
+                                            float Alpha01, const FVector2D& MousePos, bool bUrgent)
+{
+    if (!Canvas || W <= 30.f || H <= 10.f || Alpha01 <= 0.01f) return false;
+    const float A = FMath::Clamp(Alpha01, 0.f, 1.f);
+    const bool bHover = (MousePos.X >= X && MousePos.X <= X + W && MousePos.Y >= Y && MousePos.Y <= Y + H);
+
+    // Sleek CoD Modern Warfare translucent gunmetal plate
+    const FLinearColor Bg = bUrgent
+        ? FLinearColor(0.16f, 0.04f, 0.035f, (bHover ? 0.94f : 0.86f) * A)
+        : FLinearColor(0.028f, 0.040f, 0.056f, (bHover ? 0.92f : 0.82f) * A);
+    DrawRectFill(Canvas, X + 1.f, Y + 1.5f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.30f * A));
+    DrawRectFill(Canvas, X, Y, W, H, Bg);
+    DrawRectFill(Canvas, X + 3.f, Y + 1.f, W - 6.f, FMath::Max(1.5f, H * 0.25f), FLinearColor(1.f, 1.f, 1.f, 0.035f * A));
+
+    // Left & right faction color ticks + subtle steel top/bottom hairlines
+    const FLinearColor LTick(LeftTickColor.R, LeftTickColor.G, LeftTickColor.B, 0.96f * A);
+    const FLinearColor RTick(RightTickColor.R, RightTickColor.G, RightTickColor.B, 0.92f * A);
+    DrawRectFill(Canvas, X, Y, 3.f, H, LTick);
+    DrawRectFill(Canvas, X + W - 2.5f, Y, 2.5f, H, RTick);
+
+    const FLinearColor BorderCol = bHover
+        ? FLinearColor(0.95f, 0.82f, 0.38f, 0.85f * A)
+        : (bUrgent ? FLinearColor(0.98f, 0.34f, 0.20f, 0.72f * A) : FLinearColor(0.24f, 0.31f, 0.38f, 0.62f * A));
+    DrawLine2D(Canvas, X, Y, X + W, Y, BorderCol, 1.f);
+    DrawLine2D(Canvas, X, Y + H, X + W, Y + H, BorderCol, 0.9f);
+
+    const float TextScale = FMath::Clamp(H / 33.f, 0.48f, 0.74f);
+    float CurX = X + 6.5f;
+
+    if (!TagText.IsEmpty())
+    {
+        const FVector2D TagSz = MeasureText(Canvas, TagText, TextScale);
+        const float PillW = FMath::Clamp(TagSz.X + 7.f, 20.f, W * 0.34f);
+        const float PillH = FMath::Max(10.f, H - 6.f);
+        const float PillY = Y + (H - PillH) * 0.5f;
+        DrawRectFill(Canvas, CurX, PillY, PillW, PillH, FLinearColor(LeftTickColor.R * 0.22f, LeftTickColor.G * 0.22f, LeftTickColor.B * 0.22f, 0.92f * A));
+        DrawLine2D(Canvas, CurX, PillY, CurX + PillW, PillY, LTick, 1.f);
+        DrawTextStyled(Canvas, TagText, CurX + PillW * 0.5f, PillY + FMath::Max(0.f, (PillH - TagSz.Y) * 0.40f),
+            FLinearColor(FMath::Clamp(LeftTickColor.R * 0.45f + 0.55f, 0.f, 1.f),
+                         FMath::Clamp(LeftTickColor.G * 0.45f + 0.55f, 0.f, 1.f),
+                         FMath::Clamp(LeftTickColor.B * 0.45f + 0.55f, 0.f, 1.f), A),
+            TextScale, false, true);
+        CurX += PillW + 6.f;
+    }
+
+    const float AvailW = FMath::Max(24.f, (X + W - 7.f) - CurX);
+    const FString CleanHead = TruncateToWidth(Canvas, HeadlineText, AvailW, TextScale);
+    const float HeadH = MeasureText(Canvas, CleanHead, TextScale).Y;
+    const FLinearColor HeadCol = bUrgent
+        ? FLinearColor(1.0f, 0.88f, 0.54f, A)
+        : FLinearColor(0.93f, 0.95f, 0.92f, 0.96f * A);
+    DrawTextStyled(Canvas, CleanHead, CurX, Y + FMath::Max(0.5f, (H - HeadH) * 0.45f), HeadCol, TextScale, false, false);
+    return bHover;
+}
+
+bool FWW3TacticalHUDHelper::DrawIncomingMissileBanner(UCanvas* Canvas, float X, float Y, float W, float H,
+                                                      const FString& BannerText, float Pulse01, int32 ThreatCount,
+                                                      const FVector2D& MousePos)
+{
+    if (!Canvas || W <= 60.f || H <= 14.f) return false;
+    const float P = FMath::Clamp(Pulse01, 0.f, 1.f);
+    const bool bHover = (MousePos.X >= X && MousePos.X <= X + W && MousePos.Y >= Y && MousePos.Y <= Y + H);
+
+    // Pulsing crimson-amber MW tactical warning plate
+    const FLinearColor Bg(
+        FMath::Lerp(0.18f, 0.34f, P),
+        FMath::Lerp(0.03f, 0.07f, P),
+        0.025f,
+        bHover ? 0.98f : 0.94f);
+    const FLinearColor BorderCol(
+        1.0f,
+        FMath::Lerp(0.20f, 0.66f, P),
+        FMath::Lerp(0.14f, 0.16f, P),
+        1.0f);
+    const FLinearColor AmberCol(1.0f, 0.80f, 0.24f, 1.0f);
+
+    DrawRectFill(Canvas, X + 2.f, Y + 3.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.52f));
+    DrawRectFill(Canvas, X, Y, W, H, Bg);
+    // Subtle hazard sheen + dual crimson-amber side rails
+    DrawRectFill(Canvas, X + 2.f, Y + 1.f, W - 4.f, FMath::Max(2.f, H * 0.30f), FLinearColor(1.f, 0.68f, 0.24f, 0.08f + 0.08f * P));
+    DrawRectFill(Canvas, X, Y, 4.5f, H, BorderCol);
+    DrawRectFill(Canvas, X + W - 4.5f, Y, 4.5f, H, BorderCol);
+    DrawRectFill(Canvas, X, Y, W, 2.f, BorderCol);
+    DrawRectFill(Canvas, X, Y + H - 2.f, W, 2.f, BorderCol);
+
+    // Hazard corner brackets
+    const float Brk = FMath::Clamp(H * 0.32f, 6.f, 11.f);
+    DrawLine2D(Canvas, X, Y, X + Brk, Y, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X, Y, X, Y + Brk, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X + W, Y, X + W - Brk, Y, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X + W, Y, X + W, Y + Brk, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X, Y + H, X + Brk, Y + H, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X, Y + H, X, Y + H - Brk, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X + W, Y + H, X + W - Brk, Y + H, AmberCol, 2.2f);
+    DrawLine2D(Canvas, X + W, Y + H, X + W, Y + H - Brk, AmberCol, 2.2f);
+
+    // Optional compact threat count badge on right edge when multiple missiles are inbound
+    float RightReserve = 12.f;
+    const float FontScale = FMath::Clamp(H / 34.f, 0.54f, 0.94f);
+    if (ThreatCount > 1)
+    {
+        const FString CntTxt = FString::Printf(TEXT("x%d"), ThreatCount);
+        const float BadgeScale = FMath::Clamp(FontScale * 0.88f, 0.48f, 0.84f);
+        const FVector2D CntSz = MeasureText(Canvas, CntTxt, BadgeScale);
+        const float BW = CntSz.X + 8.f;
+        const float BH = FMath::Max(12.f, H - 8.f);
+        const float BX = X + W - BW - 8.f;
+        const float BY = Y + (H - BH) * 0.5f;
+        DrawRectFill(Canvas, BX, BY, BW, BH, FLinearColor(0.06f, 0.02f, 0.02f, 0.95f));
+        DrawLine2D(Canvas, BX, BY, BX + BW, BY, AmberCol, 1.2f);
+        DrawLine2D(Canvas, BX, BY + BH, BX + BW, BY + BH, AmberCol, 1.2f);
+        DrawTextStyled(Canvas, CntTxt, BX + BW * 0.5f, BY + FMath::Max(0.f, (BH - CntSz.Y) * 0.40f), AmberCol, BadgeScale, false, true);
+        RightReserve = BW + 14.f;
+    }
+
+    const float AvailW = FMath::Max(60.f, W - RightReserve - 12.f);
+    const FString CleanText = TruncateToWidth(Canvas, BannerText, AvailW, FontScale);
+    const float TxtH = MeasureText(Canvas, CleanText, FontScale).Y;
+    const FLinearColor TxtCol = FLinearColor(1.0f, FMath::Lerp(0.84f, 0.98f, P), FMath::Lerp(0.36f, 0.72f, P), 1.0f);
+    const float CenterX = X + (W - (RightReserve - 12.f)) * 0.5f;
+    DrawTextStyled(Canvas, CleanText, CenterX, Y + FMath::Max(1.f, (H - TxtH) * 0.45f), TxtCol, FontScale, false, true);
+    return bHover;
+}

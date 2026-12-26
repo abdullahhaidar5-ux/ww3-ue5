@@ -42,7 +42,7 @@ FVector2D FWW3MinimapRenderer::WorldToMinimap(const FVector& WorldLoc) const
 void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector& CameraFocusWorld, float CameraArmLength,
                                const UWW3TerritorySubsystem* Territory, const UWW3FogOfWarSubsystem* FoW,
                                const TArray<FWW3MinimapBlip>& Blips, const TArray<FWW3MinimapPing>& Pings,
-                               UTexture2D* TerrainMapTex, float CameraYawDeg) const
+                               UTexture2D* TerrainMapTex, float CameraYawDeg, float TimeSec) const
 {
     if (!Canvas) return;
 
@@ -59,7 +59,7 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         if (const FTextureResource* TerrainRes = TerrainMapTex->GetResource())
         {
             bHasRealTopoMap = true;
-            const FLinearColor MapTint(1.0f, 1.0f, 1.0f, 1.f);
+            const FLinearColor MapTint(1.08f, 1.08f, 1.08f, 1.0f);
             const FVector2D TL(RectPos.X, RectPos.Y);
             const FVector2D TR(RectPos.X + RectSize.X, RectPos.Y);
             const FVector2D BR(RectPos.X + RectSize.X, RectPos.Y + RectSize.Y);
@@ -182,13 +182,97 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         }
     }
 
-    // 5. Unit & building blips
+    // 5. Unit & building blips (ground/structures first, then airborne aircraft/drones/missiles cleanly on top)
     for (const FWW3MinimapBlip& B : Blips)
     {
+        if (B.BlipKind == EWW3MinimapBlipKind::AirFriendly || B.BlipKind == EWW3MinimapBlipKind::AirHostile ||
+            B.BlipKind == EWW3MinimapBlipKind::MissileFriendly || B.BlipKind == EWW3MinimapBlipKind::MissileHostile)
+        {
+            continue;
+        }
         const FVector2D P = WorldToMinimap(B.WorldLoc);
         const float S = B.bHero ? 6.5f : (B.bBuilding ? 5.5f : FMath::Max(2.8f, B.SizePx));
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - S * 0.5f - 0.6f, P.Y - S * 0.5f - 0.6f, S + 1.2f, S + 1.2f, FLinearColor(0.f, 0.f, 0.f, 0.85f));
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - S * 0.5f, P.Y - S * 0.5f, S, S, B.Color);
+    }
+
+    // 5b. Airborne Aircraft, Drones & Incoming Missiles: directional chevron & diamond radar threat markers
+    const float ThreatPulse = 0.5f + 0.5f * FMath::Sin(TimeSec * 9.5f);
+    auto ClampInRadar = [&](const FVector2D& Pt) -> FVector2D
+    {
+        return FVector2D(
+            FMath::Clamp(Pt.X, RectPos.X + 2.f, RectPos.X + RectSize.X - 2.f),
+            FMath::Clamp(Pt.Y, RectPos.Y + 2.f, RectPos.Y + RectSize.Y - 2.f));
+    };
+
+    for (const FWW3MinimapBlip& B : Blips)
+    {
+        const bool bIsAir = (B.BlipKind == EWW3MinimapBlipKind::AirFriendly || B.BlipKind == EWW3MinimapBlipKind::AirHostile);
+        const bool bIsMissile = (B.BlipKind == EWW3MinimapBlipKind::MissileFriendly || B.BlipKind == EWW3MinimapBlipKind::MissileHostile);
+        if (!bIsAir && !bIsMissile) continue;
+
+        const FVector2D P = ClampInRadar(WorldToMinimap(B.WorldLoc));
+        const float Rad = FMath::DegreesToRadians(B.HeadingYawDeg);
+        const FVector2D Fwd(FMath::Sin(Rad), -FMath::Cos(Rad));
+        const FVector2D Rgt(FMath::Cos(Rad),  FMath::Sin(Rad));
+        const FLinearColor DarkShadow(0.02f, 0.025f, 0.035f, 0.92f);
+
+        if (bIsAir)
+        {
+            const bool bHostile = (B.BlipKind == EWW3MinimapBlipKind::AirHostile);
+            const FLinearColor AirCol = bHostile
+                ? FLinearColor(1.0f, FMath::Lerp(0.20f, 0.68f, ThreatPulse), FMath::Lerp(0.14f, 0.18f, ThreatPulse), 1.0f)
+                : FLinearColor(0.22f, 0.94f, 1.0f, 0.98f);
+            const float NoseLen = bHostile ? 5.8f : 5.0f;
+            const float WingBack = bHostile ? 3.8f : 3.2f;
+            const float WingSpan = bHostile ? 4.6f : 4.0f;
+            const FVector2D Nose  = ClampInRadar(P + Fwd * NoseLen);
+            const FVector2D WingL = ClampInRadar(P - Fwd * WingBack - Rgt * WingSpan);
+            const FVector2D WingR = ClampInRadar(P - Fwd * WingBack + Rgt * WingSpan);
+            const FVector2D Tail  = ClampInRadar(P - Fwd * (WingBack * 0.42f));
+
+            // High-contrast backing chevron + crisp bright directional chevron
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, WingL.X, WingL.Y, Nose.X, Nose.Y, DarkShadow, 3.0f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Nose.X, Nose.Y, WingR.X, WingR.Y, DarkShadow, 3.0f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, WingL.X, WingL.Y, Nose.X, Nose.Y, AirCol, 1.7f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Nose.X, Nose.Y, WingR.X, WingR.Y, AirCol, 1.7f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, WingL.X, WingL.Y, Tail.X, Tail.Y, AirCol, 1.1f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Tail.X, Tail.Y, WingR.X, WingR.Y, AirCol, 1.1f);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - 1.2f, P.Y - 1.2f, 2.4f, 2.4f, bHostile ? FLinearColor(1.f, 0.92f, 0.55f, 1.f) : FLinearColor(0.85f, 0.98f, 1.f, 1.f));
+        }
+        else // MissileFriendly or MissileHostile
+        {
+            const bool bHostile = (B.BlipKind == EWW3MinimapBlipKind::MissileHostile);
+            const FLinearColor MslCol = bHostile
+                ? FLinearColor(1.0f, FMath::Lerp(0.18f, 0.66f, ThreatPulse), 0.14f, 1.0f)
+                : FLinearColor(0.28f, 0.94f, 1.0f, 0.98f);
+            const float DiamondR = bHostile ? (4.6f + ThreatPulse * 2.0f) : 3.8f;
+
+            // Short contrail vector tail behind the warhead
+            const FVector2D TrailEnd = ClampInRadar(P - Fwd * (bHostile ? 8.0f : 6.0f));
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X, P.Y, TrailEnd.X, TrailEnd.Y,
+                FLinearColor(MslCol.R, MslCol.G, MslCol.B, 0.55f), 1.4f);
+
+            // Outer pulsing diamond threat frame
+            const FVector2D Top = ClampInRadar(P + FVector2D(0.f, -DiamondR));
+            const FVector2D RgtPt = ClampInRadar(P + FVector2D(DiamondR, 0.f));
+            const FVector2D Bot = ClampInRadar(P + FVector2D(0.f, DiamondR));
+            const FVector2D LftPt = ClampInRadar(P + FVector2D(-DiamondR, 0.f));
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Top.X, Top.Y, RgtPt.X, RgtPt.Y, DarkShadow, 2.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, RgtPt.X, RgtPt.Y, Bot.X, Bot.Y, DarkShadow, 2.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Bot.X, Bot.Y, LftPt.X, LftPt.Y, DarkShadow, 2.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, LftPt.X, LftPt.Y, Top.X, Top.Y, DarkShadow, 2.8f);
+
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Top.X, Top.Y, RgtPt.X, RgtPt.Y, MslCol, 1.7f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, RgtPt.X, RgtPt.Y, Bot.X, Bot.Y, MslCol, 1.7f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, Bot.X, Bot.Y, LftPt.X, LftPt.Y, MslCol, 1.7f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, LftPt.X, LftPt.Y, Top.X, Top.Y, MslCol, 1.7f);
+
+            // Directional warhead nose tick + bright core
+            const FVector2D NoseTip = ClampInRadar(P + Fwd * (DiamondR + 2.4f));
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X, P.Y, NoseTip.X, NoseTip.Y, FLinearColor(1.f, 0.94f, 0.62f, 1.f), 1.6f);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - 1.5f, P.Y - 1.5f, 3.0f, 3.0f, FLinearColor(1.f, 0.96f, 0.72f, 1.f));
+        }
     }
 
     // 6. Animated Tactical Alert Pings on Radar
@@ -230,7 +314,7 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearR.X, NearR.Y, NearL.X, NearL.Y, CamCol, 1.6f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, NearL.X, NearL.Y, FarL.X,  FarL.Y,  CamCol, 1.6f);
 
-    // Inner radar outline + crisp N / S / W / E compass indicators
+    // Inner radar outline + crisp brass cardinal compass ticks (N / E / S / W) & bezel graduations
     const FLinearColor InnerCol(0.45f, 0.50f, 0.52f, 0.72f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, RectPos.Y, RectPos.X + RectSize.X, RectPos.Y, InnerCol, 1.f);
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X, RectPos.Y, RectPos.X + RectSize.X, RectPos.Y + RectSize.Y, InnerCol, 1.f);
@@ -239,10 +323,45 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
 
     const float MidX = RectPos.X + RectSize.X * 0.5f;
     const float MidY = RectPos.Y + RectSize.Y * 0.5f;
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 9.f, RectPos.Y + 2.f, 18.f, 13.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.78f));
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("N"), MidX, RectPos.Y + 1.f, FLinearColor(1.0f, 0.86f, 0.32f, 0.98f), 0.72f, false, true);
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 8.f, RectPos.Y + RectSize.Y - 15.f, 16.f, 13.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.72f));
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("S"), MidX, RectPos.Y + RectSize.Y - 16.f, FLinearColor(0.82f, 0.80f, 0.72f, 0.90f), 0.68f, false, true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("W"), RectPos.X + 8.f, MidY - 6.f, FLinearColor(0.76f, 0.76f, 0.70f, 0.78f), 0.62f, false, true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("E"), RectPos.X + RectSize.X - 8.f, MidY - 6.f, FLinearColor(0.76f, 0.76f, 0.70f, 0.78f), 0.62f, false, true);
+    const FLinearColor BrassBright(0.96f, 0.82f, 0.34f, 0.96f);
+    const FLinearColor BrassMuted(0.78f, 0.68f, 0.38f, 0.82f);
+    const FLinearColor BrassMinor(0.72f, 0.62f, 0.34f, 0.52f);
+
+    // Subtle brass minor graduation ticks at 25% and 75% along all 4 inner bezel edges
+    const float MinorLen = 3.5f;
+    for (const float Frac : { 0.25f, 0.75f })
+    {
+        const float TX = RectPos.X + RectSize.X * Frac;
+        const float TY = RectPos.Y + RectSize.Y * Frac;
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, TX, RectPos.Y, TX, RectPos.Y + MinorLen, BrassMinor, 1.1f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, TX, RectPos.Y + RectSize.Y, TX, RectPos.Y + RectSize.Y - MinorLen, BrassMinor, 1.1f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, TY, RectPos.X + MinorLen, TY, BrassMinor, 1.1f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X, TY, RectPos.X + RectSize.X - MinorLen, TY, BrassMinor, 1.1f);
+    }
+
+    // Crisp brass cardinal notch ticks + compact dark-backed N / E / S / W badges strictly inside inner radar border
+    const float CardTick = 4.5f;
+    // NORTH (top inner edge)
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, MidX, RectPos.Y, MidX, RectPos.Y + CardTick, BrassBright, 1.8f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 8.f, RectPos.Y + 4.f, 16.f, 12.f, FLinearColor(0.03f, 0.04f, 0.055f, 0.80f));
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, MidX - 8.f, RectPos.Y + 4.f, MidX + 8.f, RectPos.Y + 4.f, BrassBright, 1.1f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("N"), MidX, RectPos.Y + 2.5f, BrassBright, 0.68f, false, true);
+
+    // SOUTH (bottom inner edge)
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, MidX, RectPos.Y + RectSize.Y, MidX, RectPos.Y + RectSize.Y - CardTick, BrassMuted, 1.5f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MidX - 7.5f, RectPos.Y + RectSize.Y - 16.f, 15.f, 12.f, FLinearColor(0.03f, 0.04f, 0.055f, 0.74f));
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, MidX - 7.5f, RectPos.Y + RectSize.Y - 4.f, MidX + 7.5f, RectPos.Y + RectSize.Y - 4.f, BrassMuted, 1.0f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("S"), MidX, RectPos.Y + RectSize.Y - 17.f, BrassMuted, 0.64f, false, true);
+
+    // WEST (left inner edge)
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, MidY, RectPos.X + CardTick, MidY, BrassMuted, 1.5f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X + 4.f, MidY - 6.f, 13.f, 12.f, FLinearColor(0.03f, 0.04f, 0.055f, 0.74f));
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + 4.f, MidY - 6.f, RectPos.X + 4.f, MidY + 6.f, BrassMuted, 1.0f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("W"), RectPos.X + 10.5f, MidY - 7.f, BrassMuted, 0.60f, false, true);
+
+    // EAST (right inner edge)
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X, MidY, RectPos.X + RectSize.X - CardTick, MidY, BrassMuted, 1.5f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X + RectSize.X - 17.f, MidY - 6.f, 13.f, 12.f, FLinearColor(0.03f, 0.04f, 0.055f, 0.74f));
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X - 4.f, MidY - 6.f, RectPos.X + RectSize.X - 4.f, MidY + 6.f, BrassMuted, 1.0f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("E"), RectPos.X + RectSize.X - 10.5f, MidY - 7.f, BrassMuted, 0.60f, false, true);
 }

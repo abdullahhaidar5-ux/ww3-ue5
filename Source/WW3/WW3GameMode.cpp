@@ -5032,9 +5032,9 @@ void AWW3GameMode::RunWave5SelfTest()
         EWW3InfantryRole::Commander
     };
     int32 InfantryRolesLoaded = 0;
-    for (EWW3InfantryRole Role : InfRoles)
+    for (EWW3InfantryRole InfRole : InfRoles)
     {
-        if (ResolveMesh(FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(Role), NAME_None) != nullptr)
+        if (ResolveMesh(FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(InfRole), NAME_None) != nullptr)
         {
             ++InfantryRolesLoaded;
         }

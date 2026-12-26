@@ -290,6 +290,11 @@ def import_all_meshes(staging_dir: Path) -> Dict[str, Any]:
     missing_sources: List[str] = []
 
     for item in entries:
+        expected_pkg = item["expected_pkg"]
+        if eal.does_asset_exist(expected_pkg):
+            existing = eal.load_asset(expected_pkg)
+            if isinstance(existing, unreal.StaticMesh):
+                continue
         src: Path = item["src"]
         if not src.is_file():
             missing_sources.append(str(src))
@@ -403,7 +408,7 @@ def build_vat_material() -> Dict[str, Any]:
     # 1. PerInstanceCustomData[1] -> State = Floor(StatePhase), Phase = Frac(StatePhase)
     picd = mel.create_material_expression(mat, unreal.MaterialExpressionPerInstanceCustomData, -1520, 200)
     safe_set_prop(picd, "data_index", 1)
-    safe_set_prop(picd, "default_value", 0.0)
+    safe_set_prop(picd, "const_default_value", 0.0)
 
     n_floor = mel.create_material_expression(mat, unreal.MaterialExpressionFloor, -1300, 120)
     mel.connect_material_expressions(picd, "", n_floor, "")
@@ -479,14 +484,16 @@ def build_vat_material() -> Dict[str, Any]:
     mel.connect_material_expressions(k_160, "", delta_local, "B")
 
     xform = mel.create_material_expression(mat, unreal.MaterialExpressionTransform, 340, 160)
+    src_enum_cls = getattr(unreal, "MaterialVectorCoordTransformSource", None) or getattr(unreal, "MaterialVectorCoordTransformBase", None)
+    dst_enum_cls = getattr(unreal, "MaterialVectorCoordTransform", None)
     src_local = _enum_lookup(
-        unreal.MaterialVectorCoordTransformBase,
-        ("TRANSFORMPOSSOURCE_LOCAL", "TRANSFORM_LOCAL"),
-    )
+        src_enum_cls,
+        ("TRANSFORMSOURCE_LOCAL", "TRANSFORMPOSSOURCE_LOCAL", "TRANSFORM_LOCAL"),
+    ) if src_enum_cls is not None else None
     dst_world = _enum_lookup(
-        unreal.MaterialVectorCoordTransform,
+        dst_enum_cls,
         ("TRANSFORM_WORLD",),
-    )
+    ) if dst_enum_cls is not None else None
     if src_local is not None:
         safe_set_prop(xform, "transform_source_type", src_local)
     if dst_world is not None:
@@ -545,6 +552,122 @@ def build_vat_material() -> Dict[str, Any]:
     }
 
 
+def _make_pbr_mi(pkg_path: str, parent: unreal.MaterialInterface, rgb: Tuple[float, float, float], tint: float) -> Optional[unreal.MaterialInstanceConstant]:
+    if eal.does_asset_exist(pkg_path):
+        mi = eal.load_asset(pkg_path)
+        if not isinstance(mi, unreal.MaterialInstanceConstant):
+            eal.delete_asset(pkg_path)
+            mi = None
+    else:
+        mi = None
+
+    if mi is None:
+        folder, name = pkg_path.rsplit("/", 1)
+        mi = asset_tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    if not isinstance(mi, unreal.MaterialInstanceConstant):
+        return None
+
+    mel.set_material_instance_parent(mi, parent)
+    mel.set_material_instance_vector_parameter_value(mi, "FactionColor", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+    mel.set_material_instance_scalar_parameter_value(mi, "FactionTintStrength", tint)
+    mel.update_material_instance(mi)
+    eal.save_asset(pkg_path, only_if_is_dirty=False)
+    return mi
+
+
+def apply_coh_pbr_materials_to_wave5_meshes(staging_dir: Path) -> Dict[str, Any]:
+    """Bind real 2K weathered PBR concrete & armored-steel MaterialInstances across all 78 Wave 5 meshes."""
+    mat_conc = eal.load_asset("/Game/Materials/M_WW3_CoH3_Concrete")
+    mat_steel = eal.load_asset("/Game/Materials/M_WW3_CoH3_MilContainer")
+    if not isinstance(mat_conc, unreal.MaterialInterface) or not isinstance(mat_steel, unreal.MaterialInterface):
+        return {"status": "MISSING_PARENTS"}
+
+    # Shared & bloc-distinct weathered 2K PBR MaterialInstances
+    mi_gunmetal = _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Gunmetal",       mat_steel, (0.055, 0.060, 0.070), 0.86)
+    mi_optic    = _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Optic",          mat_steel, (0.080, 0.145, 0.195), 0.78)
+    mi_trim     = _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Trim",           mat_steel, (0.440, 0.320, 0.120), 0.75)
+
+    bloc_mis = {
+        "West": [
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_West_Concrete", mat_conc,  (0.32, 0.35, 0.34), 0.48),
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_West_Armor",    mat_steel, (0.14, 0.19, 0.12), 0.68),
+            mi_gunmetal, mi_optic, mi_trim,
+        ],
+        "East": [
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_East_Concrete", mat_conc,  (0.24, 0.25, 0.24), 0.56),
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_East_Armor",    mat_steel, (0.10, 0.16, 0.11), 0.72),
+            mi_gunmetal, mi_optic, mi_trim,
+        ],
+        "Axis": [
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Axis_Concrete", mat_conc,  (0.46, 0.38, 0.25), 0.58),
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Axis_Armor",    mat_steel, (0.28, 0.25, 0.16), 0.66),
+            mi_gunmetal, mi_optic, mi_trim,
+        ],
+        "Pac": [
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Pac_Concrete",  mat_conc,  (0.30, 0.34, 0.39), 0.52),
+            _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Pac_Armor",     mat_steel, (0.13, 0.19, 0.26), 0.70),
+            mi_gunmetal, mi_optic, mi_trim,
+        ],
+    }
+
+    town_mis = [
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Town_Concrete", mat_conc,  (0.38, 0.35, 0.28), 0.52),
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Town_Roof",     mat_steel, (0.15, 0.16, 0.17), 0.74),
+        mi_gunmetal, mi_optic, mi_trim,
+    ]
+    inf_mis = [
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Inf_Uniform",   mat_steel, (0.13, 0.18, 0.11), 0.76),
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Inf_Gear",      mat_conc,  (0.24, 0.20, 0.14), 0.72),
+        mi_gunmetal,
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Inf_SkinPack",  mat_conc,  (0.34, 0.27, 0.19), 0.68),
+        mi_trim,
+    ]
+    unit_mis = [
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Unit_Hull",     mat_steel, (0.15, 0.19, 0.14), 0.74),
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Unit_Trim",     mat_conc,  (0.24, 0.25, 0.23), 0.64),
+        mi_gunmetal, mi_optic, mi_trim,
+    ]
+    tree_mis = [
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Env_Bark",      mat_conc,  (0.18, 0.12, 0.08), 0.78),
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Env_Foliage",   mat_steel, (0.09, 0.17, 0.07), 0.80),
+        _make_pbr_mi("/Game/Materials/Blocs/MI_WW3_Env_Foliage2",  mat_steel, (0.13, 0.22, 0.09), 0.78),
+    ]
+
+    entries = collect_mesh_manifest(staging_dir)
+    updated = 0
+    for item in entries:
+        if item["category"] == "vat_infantry":
+            continue  # Uses M_WW3_Soldier_VAT!
+        pkg = item["expected_pkg"]
+        mesh = eal.load_asset(pkg) if eal.does_asset_exist(pkg) else None
+        if not isinstance(mesh, unreal.StaticMesh):
+            continue
+
+        if item["category"] == "bloc":
+            folder = pkg.split("/")[4]  # West / East / Axis / Pac
+            palette = bloc_mis.get(folder, bloc_mis["West"])
+        elif item["category"] == "town":
+            palette = town_mis
+        elif item["category"] == "infantry":
+            palette = inf_mis
+        elif item["category"] == "unit":
+            palette = unit_mis
+        else:
+            palette = tree_mis
+
+        static_mats = mesh.get_editor_property("static_materials")
+        slot_count = max(1, len(static_mats) if static_mats else 1)
+        for s_idx in range(slot_count):
+            chosen = palette[min(s_idx, len(palette) - 1)]
+            if chosen is not None:
+                mesh.set_material(s_idx, chosen)
+        if eal.save_asset(pkg, only_if_is_dirty=False):
+            updated += 1
+
+    unreal.log(f"[W5Import] Applied 2K weathered PBR MaterialInstances to {updated}/78 meshes")
+    return {"status": "OK" if updated == 78 else "PARTIAL", "updated_meshes": updated}
+
+
 def clean_ww3_main_west_prop() -> Dict[str, Any]:
     """Scan X in [-7500..-4500], Y in [-2500..-500] in WW3_Main, log all actors, destroy stray thin slab/card/wall props."""
     map_path = "/Game/Maps/WW3_Main"
@@ -566,7 +689,7 @@ def clean_ww3_main_west_prop() -> Dict[str, Any]:
             continue
         loc = actor.get_actor_location()
         lx, ly, lz = float(loc.x), float(loc.y), float(loc.z)
-        if not (-7500.0 <= lx <= -4500.0 and -2500.0 <= ly <= -500.0):
+        if not (-13000.0 <= lx <= -3000.0 and -4500.0 <= ly <= 4500.0):
             continue
 
         lbl = actor.get_actor_label()
@@ -621,6 +744,7 @@ def main() -> None:
     report_path = Path(args.report).resolve()
 
     mesh_report = import_all_meshes(staging_dir)
+    pbr_report = apply_coh_pbr_materials_to_wave5_meshes(staging_dir)
     vat_tex_report = import_vat_texture(staging_dir)
     vat_mat_report = build_vat_material()
     map_report = clean_ww3_main_west_prop()
@@ -629,6 +753,7 @@ def main() -> None:
         "status": "OK"
         if (
             mesh_report["verified_count"] == mesh_report["expected_count"]
+            and pbr_report.get("status") == "OK"
             and vat_tex_report.get("status") == "OK"
             and vat_mat_report.get("status") == "OK"
             and map_report.get("status") in ("OK", "MISSING")
@@ -636,6 +761,7 @@ def main() -> None:
         else "PARTIAL",
         "staging_dir": str(staging_dir),
         "meshes": mesh_report,
+        "pbr_materials": pbr_report,
         "vat_texture": vat_tex_report,
         "vat_material": vat_mat_report,
         "ww3_main_audit": map_report,

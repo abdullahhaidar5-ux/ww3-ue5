@@ -9,7 +9,7 @@
  * Guarantees 0% cross-bloc building mesh reuse and unmistakable at-a-glance silhouettes.
  */
 UENUM(BlueprintType)
-enum class EWW3FactionBloc : uint8
+enum class EWW3VisualBloc : uint8
 {
     WesternNATO     = 0 UMETA(DisplayName = "Western NATO"),
     EasternEurasian = 1 UMETA(DisplayName = "Eastern Eurasian"),
@@ -36,45 +36,45 @@ enum class EWW3InfantryRole : uint8
  */
 struct WW3RTSCORE_API FWW3FactionVisualRegistry
 {
-    static FORCEINLINE EWW3FactionBloc ResolveBloc(FName FactionKey)
+    static FORCEINLINE EWW3VisualBloc ResolveBloc(FName FactionKey)
     {
         const FString FK = FactionKey.ToString().ToUpper();
         if (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("PK"))
         {
-            return EWW3FactionBloc::EasternEurasian;
+            return EWW3VisualBloc::EasternEurasian;
         }
         if (FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB"))
         {
-            return EWW3FactionBloc::AxisResistance;
+            return EWW3VisualBloc::AxisResistance;
         }
         if (FK == TEXT("IN") || FK == TEXT("JP") || FK == TEXT("KR"))
         {
-            return EWW3FactionBloc::IndoPacific;
+            return EWW3VisualBloc::IndoPacific;
         }
         // US, GB, FR, DE, IL, UA, TR, SA, AE, EG
-        return EWW3FactionBloc::WesternNATO;
+        return EWW3VisualBloc::WesternNATO;
     }
 
-    static FORCEINLINE const TCHAR* GetBlocFolder(EWW3FactionBloc Bloc)
+    static FORCEINLINE const TCHAR* GetBlocFolder(EWW3VisualBloc Bloc)
     {
         switch (Bloc)
         {
-        case EWW3FactionBloc::WesternNATO:     return TEXT("West");
-        case EWW3FactionBloc::EasternEurasian: return TEXT("East");
-        case EWW3FactionBloc::AxisResistance:  return TEXT("Axis");
-        case EWW3FactionBloc::IndoPacific:     return TEXT("Pac");
+        case EWW3VisualBloc::WesternNATO:     return TEXT("West");
+        case EWW3VisualBloc::EasternEurasian: return TEXT("East");
+        case EWW3VisualBloc::AxisResistance:  return TEXT("Axis");
+        case EWW3VisualBloc::IndoPacific:     return TEXT("Pac");
         default:                               return TEXT("West");
         }
     }
 
-    static FORCEINLINE const TCHAR* GetBlocPrefix(EWW3FactionBloc Bloc)
+    static FORCEINLINE const TCHAR* GetBlocPrefix(EWW3VisualBloc Bloc)
     {
         switch (Bloc)
         {
-        case EWW3FactionBloc::WesternNATO:     return TEXT("W");
-        case EWW3FactionBloc::EasternEurasian: return TEXT("E");
-        case EWW3FactionBloc::AxisResistance:  return TEXT("M");
-        case EWW3FactionBloc::IndoPacific:     return TEXT("P");
+        case EWW3VisualBloc::WesternNATO:     return TEXT("W");
+        case EWW3VisualBloc::EasternEurasian: return TEXT("E");
+        case EWW3VisualBloc::AxisResistance:  return TEXT("M");
+        case EWW3VisualBloc::IndoPacific:     return TEXT("P");
         default:                               return TEXT("W");
         }
     }
@@ -112,7 +112,7 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
      */
     static FORCEINLINE FString ResolveBuildingMeshPath(FName FactionKey, FName BuildingKey)
     {
-        const EWW3FactionBloc Bloc = ResolveBloc(FactionKey);
+        const EWW3VisualBloc Bloc = ResolveBloc(FactionKey);
         const FString NormKey = NormalizeBuildingKey(BuildingKey);
         return FString::Printf(TEXT("/Game/Assets/Blocs/%s/SM_WW3_%s_%s"), GetBlocFolder(Bloc), GetBlocPrefix(Bloc), *NormKey);
     }
@@ -204,8 +204,8 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         }
         if (Low.Contains(TEXT("m_subm")) || Low.Contains(TEXT("m_sube")) || Low.Contains(TEXT("m_subw")) || UK == TEXT("sub"))
         {
-            const EWW3FactionBloc Bloc = ResolveBloc(FactionKey);
-            return (Bloc == EWW3FactionBloc::EasternEurasian || Bloc == EWW3FactionBloc::AxisResistance)
+            const EWW3VisualBloc Bloc = ResolveBloc(FactionKey);
+            return (Bloc == EWW3VisualBloc::EasternEurasian || Bloc == EWW3VisualBloc::AxisResistance)
                 ? TEXT("/Game/Assets/Units/SM_WW3_Unit_Submarine_E")
                 : TEXT("/Game/Assets/Units/SM_WW3_Unit_Submarine_W");
         }
@@ -234,14 +234,14 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
     }
 
     /** Bloc-specific subtle architectural trim tint (low saturation so realistic PBR materials lead). */
-    static FORCEINLINE FLinearColor GetBlocAccentColor(EWW3FactionBloc Bloc)
+    static FORCEINLINE FLinearColor GetBlocAccentColor(EWW3VisualBloc Bloc)
     {
         switch (Bloc)
         {
-        case EWW3FactionBloc::WesternNATO:     return FLinearColor(0.26f, 0.31f, 0.24f, 1.f); // Olive-drab NATO
-        case EWW3FactionBloc::EasternEurasian: return FLinearColor(0.22f, 0.27f, 0.22f, 1.f); // Soviet dark forest-grey
-        case EWW3FactionBloc::AxisResistance:  return FLinearColor(0.42f, 0.36f, 0.26f, 1.f); // Desert sandstone-khaki
-        case EWW3FactionBloc::IndoPacific:     return FLinearColor(0.25f, 0.30f, 0.35f, 1.f); // Naval slate-steel
+        case EWW3VisualBloc::WesternNATO:     return FLinearColor(0.26f, 0.31f, 0.24f, 1.f); // Olive-drab NATO
+        case EWW3VisualBloc::EasternEurasian: return FLinearColor(0.22f, 0.27f, 0.22f, 1.f); // Soviet dark forest-grey
+        case EWW3VisualBloc::AxisResistance:  return FLinearColor(0.42f, 0.36f, 0.26f, 1.f); // Desert sandstone-khaki
+        case EWW3VisualBloc::IndoPacific:     return FLinearColor(0.25f, 0.30f, 0.35f, 1.f); // Naval slate-steel
         default:                               return FLinearColor(0.28f, 0.30f, 0.27f, 1.f);
         }
     }

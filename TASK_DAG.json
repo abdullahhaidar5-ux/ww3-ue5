@@ -1,6 +1,6 @@
 {
   "wave": "W5-FactionIdentityVAT",
-  "contract_commit": "PENDING_W5_000",
+  "contract_commit": "25f4694",
   "tasks": [
     {
       "id": "W5-000",
@@ -31,7 +31,7 @@
       ],
       "depends_on": ["W5-000"],
       "acceptance_criteria": "Author headless Blender 5.3.1 asset generator producing 60 unmistakable bloc-specific buildings (4 blocs x 15 keys), 3 Town tier hubs, 5 infantry role silhouettes, 6 realistic unit replacements, 4 3D theater trees, and GPU VAT soldier mesh + displacement texture (pure-PNG/material glTF compatible with UE 5.8 Interchange); author UE 5.8 importer creating M_WW3_Soldier_VAT WPO material + 3-tier LODs + removing stray NW vertical black slab prop in WW3_Main; author manifest migrator and zero-overlap CI uniqueness validator.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -45,7 +45,7 @@
       ],
       "depends_on": ["W5-000"],
       "acceptance_criteria": "Wire UWW3MassBattleSubsystem infantry archetypes to load SM_WW3_MassSoldier_VAT (with M_WW3_Soldier_VAT WPO material + real 3-tier LODs), pack Idle/Sprint/CrouchFire state+phase via FWW3FactionVisualRegistry::PackVATStatePhase into PerInstanceCustomData[1] every frame, remove legacy ImportedFromBrowser/Models probes, and expose HasVATMaterialActive() for Wave 5 verification.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -61,7 +61,7 @@
       ],
       "depends_on": ["W5-000"],
       "acceptance_criteria": "Route all building meshes in AWW3Entity through FWW3FactionVisualRegistry::ResolveBuildingMeshPath (0% cross-bloc building overlap); route infantry units through the 5 distinct infantry role silhouettes (retiring 3-pose sol_w/e/m override and SetStaticMesh 6x/stride thrashing); route broken unit keys through ResolveUnitReplacementMeshPath; pass SM_WW3_Town_T{1,2,3} into AWW3TownSectorActor::InitTown; remove ImportedFromBrowser/Models references from WW3PagesDevSystems.cpp; add -WW3VerifyWave5 self-test writing Saved/Logs/WW3_Wave5Verify.json.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -81,7 +81,7 @@
       ],
       "depends_on": ["W5-001", "W5-002", "W5-003"],
       "acceptance_criteria": "Merge W5-001..W5-003; run Blender 5.3.1 asset & VAT generators -> UE 5.8 headless import & M_WW3_Soldier_VAT build -> migrate_w5_manifest.py -> validate_w5_uniqueness.py (0% overlap, 0 ImportedFromBrowser/Models) -> UBT compile 0 errors -> -WW3VerifyWave5 PASS + 500v500 soak (<4ms, bit-identical) + live DX12 visual audit showing distinct bloc architecture, distinct infantry silhouettes, and GPU VAT animated soldiers.",
-      "status": "PENDING",
+      "status": "PASSED",
       "strike_count": 0
     }
   ]

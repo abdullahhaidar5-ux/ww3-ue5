@@ -3276,9 +3276,98 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
                     }
                 }
 
-                // Frame unobstructed clear-sky & strait formation view overlooking all Cycle 5 Air/Naval + 3 drones + missile lanes!
+                // Cycle 7 Strategic Combined-Arms Showcase: Nuclear Supercarrier, Attack Submarine & Heavy Flying-Wing Bomber!
+                const FName UsCarrierK = PickByKeys(UsFac, { TEXT("carrier"), TEXT("cvn"), TEXT("supercarrier") }, EWW3Category::Naval);
+                const FName UsSubK     = PickByKeys(UsFac, { TEXT("sub"), TEXT("ssn"), TEXT("ssbn"), TEXT("submarine") }, EWW3Category::Naval);
+                FName UsBomberK = NAME_None;
+                bool bBomberUsedJetFallback = false;
+                if (UsFac)
+                {
+                    for (const TCHAR* C : { TEXT("bomber"), TEXT("b2"), TEXT("b21"), TEXT("spirit"), TEXT("raider") })
+                    {
+                        if (UsFac->Units.Contains(FName(C))) { UsBomberK = FName(C); break; }
+                    }
+                    if (UsBomberK.IsNone())
+                    {
+                        for (const auto& KV : UsFac->Units)
+                        {
+                            const FString KL = KV.Key.ToString().ToLower();
+                            const FString NL = KV.Value.Name.ToLower();
+                            if (KV.Value.Category == EWW3Category::Aircraft
+                                && (KL.Contains(TEXT("bomber")) || KL == TEXT("b2") || KL == TEXT("b21") || NL.Contains(TEXT("bomber")) || NL.Contains(TEXT("b-2"))))
+                            {
+                                UsBomberK = KV.Key;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (UsBomberK.IsNone() && !UsJetK.IsNone())
+                {
+                    UsBomberK = UsJetK;
+                    bBomberUsedJetFallback = true;
+                }
+
+                auto ApplyCycle7OverrideMesh = [&](AWW3Entity* Ent, const TCHAR* MeshPath, float TargetDimCm, float ExtraBiasZ, bool bKeepZeroYaw)
+                {
+                    if (!Ent || !Ent->Body) return;
+                    if (UStaticMesh* ExactMesh = GM->ResolveMesh(MeshPath, NAME_None))
+                    {
+                        if (Ent->Body->GetStaticMesh() != ExactMesh)
+                        {
+                            Ent->Body->SetStaticMesh(ExactMesh);
+                            const FBoxSphereBounds B = ExactMesh->GetBounds();
+                            const FBox Box = B.GetBox();
+                            const FVector Sz = Box.GetSize();
+                            const FVector Ctr = Box.GetCenter();
+                            const float MaxXY = FMath::Max3<float>(static_cast<float>(Sz.X), static_cast<float>(Sz.Y), 1.f);
+                            const float Scale = FMath::Clamp(TargetDimCm / MaxXY, 0.0001f, 250.f);
+                            const bool bRot90 = !bKeepZeroYaw && (Sz.Y > Sz.X * 1.18f);
+                            const FRotator Rot = bRot90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
+                            const FVector Off = Rot.RotateVector(FVector(-static_cast<float>(Ctr.X) * Scale, -static_cast<float>(Ctr.Y) * Scale, 0.f));
+                            const float MinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z) * Scale;
+                            Ent->Body->SetRelativeLocation(FVector(Off.X, Off.Y, -MinZ + ExtraBiasZ));
+                            Ent->Body->SetRelativeRotation(Rot);
+                            Ent->Body->SetRelativeScale3D(FVector(Scale));
+                        }
+                    }
+                };
+
+                if (!UsCarrierK.IsNone())
+                {
+                    if (AWW3Entity* Carrier = GM->SpawnEntity(0, UsCarrierK, false, SkyOrigin + FVector(780.f, -880.f, 0.f), true, 82.f))
+                    {
+                        ApplyCycle7OverrideMesh(Carrier, TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_Carrier_HD"), 2450.f, -18.f, false);
+                        Carrier->OrderMove(SkyOrigin + FVector(940.f, 920.f, 0.f), false);
+                    }
+                }
+                if (!UsSubK.IsNone())
+                {
+                    if (AWW3Entity* Sub = GM->SpawnEntity(0, UsSubK, false, SkyOrigin + FVector(340.f, 760.f, 0.f), true, 65.f))
+                    {
+                        ApplyCycle7OverrideMesh(Sub, TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_Submarine_HD"), 1550.f, -72.f, false);
+                        Sub->OrderMove(SkyOrigin + FVector(860.f, 1680.f, 0.f), false);
+                    }
+                }
+                if (!UsBomberK.IsNone())
+                {
+                    if (AWW3Entity* Bomber = GM->SpawnEntity(0, UsBomberK, false, SkyOrigin + FVector(-140.f, -680.f, 0.f), true, 42.f))
+                    {
+                        if (bBomberUsedJetFallback)
+                        {
+                            ApplyCycle7OverrideMesh(Bomber, TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_HeavyBomber_HD"), 1480.f, 0.f, true);
+                            if (Bomber->JetAfterburnerComp)  Bomber->JetAfterburnerComp->SetVisibility(false);
+                            if (Bomber->JetAfterburnerCompR) Bomber->JetAfterburnerCompR->SetVisibility(false);
+                        }
+                        Bomber->SetBaseZ(GroundZ + 640.f);
+                        Bomber->SetActorLocation(SkyOrigin + FVector(-140.f, -680.f, GroundZ + 640.f));
+                        Bomber->OrderMove(SkyOrigin + FVector(1280.f, 820.f, GroundZ + 640.f), false);
+                    }
+                }
+
+                // Frame unobstructed clear-sky & strait formation view overlooking all Cycle 5 & 7 Air/Naval + 3 drones + missile lanes!
                 CameraYaw = 0.f;
-                DesiredArmLength = 2950.f;
+                DesiredArmLength = 3850.f;
                 const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
                 const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
                 ManualPitchOffset = -28.f - BasePitch;
@@ -3634,16 +3723,16 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
     }
 
     static const TCHAR* AuditMapIds[10] = {
+        TEXT("london_thames"),
+        TEXT("tokyo_bay"),
+        TEXT("sydney_harbor"),
+        TEXT("rome_tiber"),
+        TEXT("okinawa_naha"),
+        TEXT("golan_heights"),
+        TEXT("black_sea_crimea"),
+        TEXT("panama_gatun"),
         TEXT("paris_seine"),
-        TEXT("istanbul_bosphorus"),
-        TEXT("cairo_nile"),
-        TEXT("dubai_marina"),
-        TEXT("baltic_suwalki"),
-        TEXT("hormuz_island"),
-        TEXT("strait"),
-        TEXT("taiwan"),
-        TEXT("fulda"),
-        TEXT("alcatraz")
+        TEXT("istanbul_bosphorus")
     };
     constexpr int32 NumAuditMaps = 10;
 

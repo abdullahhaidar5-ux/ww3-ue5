@@ -1,98 +1,100 @@
 {
-  "wave": "W3-ZeroHourMicro",
-  "contract_commit": "PENDING_W3_000",
+  "wave": "W4-RealismVFXTerrain",
+  "contract_commit": "PENDING_W4_000",
   "tasks": [
     {
-      "id": "W3-000",
+      "id": "W4-000",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-GPY-01, P1-GPY-01",
+      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-VIS-03",
       "owned_paths": [
-        "Source/WW3RTSCore/Public/WW3CommandRouterSubsystem.h"
+        "Source/WW3RTSCore/Public/WW3ScaleTable.h",
+        "Source/WW3RTSCore/Public/WW3TheaterConfig.h",
+        "Source/WW3RTSUnits/Public/WW3VFXSubsystem.h"
       ],
       "depends_on": [],
-      "acceptance_criteria": "Freeze Wave 3 UWW3CommandRouterSubsystem header on master before worktree fan-out.",
+      "acceptance_criteria": "Freeze Wave 4 CoH ScaleTable, Lighting/Theater config, and Niagara VFXSubsystem contracts on master.",
       "status": "PASSED",
       "strike_count": 0
     },
     {
-      "id": "W3-001",
+      "id": "W4-001",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-GPY-01, P1-GPY-02, P2-GPY-02",
+      "audit_ref": "P0-VIS-02, P0-VIS-03, P1-SIM-02",
       "owned_paths": [
-        "Source/WW3RTSCore/Private/WW3CommandRouterSubsystem.cpp",
-        "Source/WW3RTSCore/Public/WW3MassBattleSubsystem.h",
-        "Source/WW3RTSCore/Private/WW3MassBattleSubsystem.cpp",
-        "Source/WW3RTSCore/Private/WW3MassProcessors.cpp",
-        "Source/WW3RTSCore/Public/WW3PathfindingSubsystem.h",
-        "Source/WW3RTSCore/Private/WW3PathfindingSubsystem.cpp"
+        "Source/WW3RTSUnits/Private/WW3VFXSubsystem.cpp",
+        "Source/WW3RTSUnits/Public/WW3ProjectileActor.h",
+        "Source/WW3RTSUnits/Private/WW3ProjectileActor.cpp",
+        "Source/WW3RTSUnits/Private/WW3CapturableActor.cpp",
+        "Source/WW3RTSUnits/Private/WW3TownSectorActor.cpp",
+        "Source/WW3RTSCore/Private/WW3MassBattleSubsystem.cpp"
       ],
-      "depends_on": ["W3-000"],
-      "acceptance_criteria": "Implement UWW3CommandRouterSubsystem (unified 0..9 groups, Tab subgroups, Mass order dispatch); add single-click & double-click Mass selection, Mass waypoint queue execution (FWW3OrderQueueFragment), ForceFireGround/AttackTarget/Guard/Retreat for Mass units, paired turret ISM rendering using TurretYawDeg, external target proxy injection for Mass<->Entity cross-combat, dynamic world-actor bridge detection (removing hardcoded Straits sine curve), and congestion-inflated stuck replanning.",
+      "depends_on": ["W4-000"],
+      "acceptance_criteria": "Implement UWW3VFXSubsystem using UNiagaraFunctionLibrary::SpawnSystemAtLocation/Attached with frame-budget throttling and Mass event batching; attach real NS_WW3_RocketTrailRibbon to flying missiles/artillery and refine non-cartoony ballistic tracers; align Capturable, Town, and Mass unit dimensions to FWW3ScaleTable.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W3-002",
+      "id": "W4-002",
       "lane": "lane-gameplay",
       "type": "code",
-      "audit_ref": "P0-GPY-01, P1-GPY-02, P1-GPY-04, P1-GPY-05",
+      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-SIM-02, P1-VIS-03",
       "owned_paths": [
-        "Source/WW3/WW3Entity.h",
         "Source/WW3/WW3Entity.cpp",
         "Source/WW3/WW3GameMode.h",
         "Source/WW3/WW3GameMode.cpp",
-        "Source/WW3/WW3PagesDevSystems.cpp",
-        "Source/WW3RTSUnits/Public/WW3ProjectileActor.h",
-        "Source/WW3RTSUnits/Private/WW3ProjectileActor.cpp"
+        "Source/WW3/WW3FX.cpp"
       ],
-      "depends_on": ["W3-000"],
-      "acceptance_criteria": "Add multi-waypoint TArray<FWW3UnifiedWaypoint> queue + ForceFireGround + independent TurretPivot/TurretMesh rotation on AWW3Entity; bridge AWW3Entity<->Mass combat so both universes target/damage each other; convert ALL off-map strikes & superweapons to deferred ballistic impact callbacks (zero Frame-0 instant damage); implement unified ValidateBuildingPlacement() checking traversability, slope<15deg, water/bridge/town/building clearance, grid snap, and rotation; add headless -WW3VerifyWave3 self-test.",
+      "depends_on": ["W4-000"],
+      "acceptance_criteria": "Enforce FWW3ScaleTable CoH unit-to-building proportions across all entities & proportional concrete pads; route explosions, muzzle flashes, dust, wreck fire, and Mass combat events through UWW3VFXSubsystem (zero 18 Actors/frame churn); load real per-theater terrain meshes via FWW3TheaterTerrainProfile (zero dry-map sea trench); unify Day/Dusk/Night lighting via FWW3LightingPreset with SkyLight bRealTimeCapture=true and bounded Histogram EV100; add -WW3VerifyWave4 headless verification gate.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W3-003",
+      "id": "W4-003",
       "lane": "lane-ui",
       "type": "code",
-      "audit_ref": "P1-GPY-01, P1-GPY-05, P2-UI-01",
+      "audit_ref": "P0-VIS-01, P0-VIS-02",
       "owned_paths": [
-        "Source/WW3/WW3PlayerController.h",
         "Source/WW3/WW3PlayerController.cpp",
-        "Source/WW3/WW3HUD.h",
-        "Source/WW3/WW3HUD.cpp",
-        "Source/WW3/WW3HUDPagesDev.cpp"
+        "Source/WW3/WW3HUD.cpp"
       ],
-      "depends_on": ["W3-000"],
-      "acceptance_criteria": "Wire UWW3CommandRouterSubsystem into WW3PlayerController: A/F Attack-Move cursor mode, S/X Stop, Ctrl+Click Force-Fire, Shift/Alt multi-waypoint queue (rendered as 3D dotted ground paths & pips), Tab subgroup cycling, dedicated 0..9 + Shift+0..9 control groups never colliding with building production, wired MouseScheme & ControlProfile toggle, R/wheel building ghost rotation via ValidateBuildingPlacement, clean LMB deselect on buildings (RMB sets rally), and filter Barracks Produces buttons by F->Units.Contains(Key).",
+      "depends_on": ["W4-000"],
+      "acceptance_criteria": "Align Build Ghost footprint scaling in WW3PlayerController::UpdateGhost to FWW3ScaleTable::ResolveBuildingSizeCm; load active map's real per-theater orthographic minimap texture from FWW3TheaterTerrainProfile in WW3HUD.cpp instead of hardcoding Straits of Thunder.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W3-004",
+      "id": "W4-004",
       "lane": "lane-tools",
       "type": "code",
-      "audit_ref": "P1-GPY-02",
+      "audit_ref": "P0-VIS-01, P0-VIS-03, P1-VIS-03, P1-VIS-04",
       "owned_paths": [
-        "Tools/ww3_asset_pipeline/blender_split_turrets.py",
-        "Tools/ww3_asset_pipeline/ue5_import_turrets.py"
+        "Tools/ww3_asset_pipeline/build_dem_osm_theaters.py",
+        "Tools/ww3_asset_pipeline/ue5_w4_realism_vfx_terrain.py"
       ],
-      "depends_on": ["W3-000"],
-      "acceptance_criteria": "Author Blender 5.3.1 headless bpy script blender_split_turrets.py to split vehicle GLBs (m_abrams, m_t90, m_t72, m_leo2, m_kf51, m_merkava, m_oplot, m_t62, m_msta) cleanly at turret-ring Z height into separate *_hull.glb and *_turret.glb meshes (turret pivot centered at turret ring, +X barrel forward) + ue5_import_turrets.py to batch-import them into /Game/Assets/Turrets/.",
+      "depends_on": ["W4-000"],
+      "acceptance_criteria": "Author build_dem_osm_theaters.py generating high-res multi-theater FuldaGap and SalangPass DEM/OSM-grounded terrain GLBs (zero sea trench), 2K PBR road/water textures, and 1024x1024 shaded orthographic minimap PNGs; author ue5_w4_realism_vfx_terrain.py creating 7 real UNiagaraSystem assets under /Game/VFX/NS_WW3_* using blackbody T_SmokeSubUV_8X8, importing theaters/textures/minimaps, upgrading water & bridge materials, cleaning stray vertical spike prop & setting SkyLight real-time capture + bounded Histogram PPV on WW3_Main.umap, and normalizing m_t72 raw bounds.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W3-005",
+      "id": "W4-005",
       "lane": "lane-content",
       "type": "content",
-      "audit_ref": "P0-GPY-01, P1-GPY-01, P1-GPY-02, P1-GPY-04, P1-GPY-05",
+      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-VIS-03, P1-VIS-04",
       "owned_paths": [
-        "Content/Assets/Turrets/*"
+        "Content/VFX/*",
+        "Content/Maps/Terrain/*",
+        "Content/Maps/WW3_Main.umap",
+        "Content/Materials/*",
+        "Content/Textures/CoH3/*",
+        "Content/UI/Minimap/*",
+        "Content/Assets/BakedModels/m_t72/*"
       ],
-      "depends_on": ["W3-001", "W3-002", "W3-003", "W3-004"],
-      "acceptance_criteria": "Merge W3-001..W3-004; run Blender 5.3.1 turret-split + UE 5.8 headless turret import into /Game/Assets/Turrets/; compile UBT WW3Editor 0 errors; run -WW3VerifyWave3 + 500v500 soak + live DX12 playtest verifying independent turret rotation, deferred missile impacts, unified Mass<->Entity combat, waypoint queues, control groups, and clean Barracks buttons.",
+      "depends_on": ["W4-001", "W4-002", "W4-003", "W4-004"],
+      "acceptance_criteria": "Merge W4-001..W4-004; run build_dem_osm_theaters.py -> UBT compile 0 errors -> serialized ue5_w4_realism_vfx_terrain.py -> -WW3VerifyWave4 + 500v500 soak (<4ms, bit-identical) + live DX12 visual verification confirming CoH proportions, real Niagara explosions/smoke/missile trails, zero dry-map sea trench, crisp roads/water, and balanced lighting.",
       "status": "PENDING",
       "strike_count": 0
     }

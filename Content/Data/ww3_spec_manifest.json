@@ -58859,6 +58859,60 @@
       "desc": "Arid Strait of Hormuz island fortress lined with coastal anti-ship missile ridges, oil loading terminals, and narrow tanker channels.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "sydney_harbor",
+      "name": "Sydney: Harbor Approaches",
+      "theme": "coastal",
+      "tag": "sydney · harbor · opera",
+      "desc": "Iconic Bennelong Point white sail shells overlooking Sydney Cove, Circular Quay ferry piers, and the steel arch harbor approaches.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "rome_tiber",
+      "name": "Rome: Tiber Bridges",
+      "theme": "urban",
+      "tag": "rome · tiber · colosseum",
+      "desc": "Historic Tiber river crossings, Via dei Fori Imperiali boulevards, and dense travertine city blocks anchored by the Colosseum arena.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "okinawa_naha",
+      "name": "Okinawa: Naha Beachhead",
+      "theme": "coastal",
+      "tag": "okinawa · naha · beachhead",
+      "desc": "Subtropical Ryukyu amphibious landing corridor linking Naha container quays, Route 58 coastal highway, and fortified Shuri limestone ridges.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "golan_heights",
+      "name": "Golan Heights Ridge",
+      "theme": "desert",
+      "tag": "golan · basalt · highland",
+      "desc": "Elevated basalt volcanic ridge, anti-tank ditch lines, and fortified hilltop observation posts overlooking the Galilee-Damascus plateau.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "black_sea_crimea",
+      "name": "Crimea: Sevastopol Bay",
+      "theme": "coastal",
+      "tag": "crimea · sevastopol · naval",
+      "desc": "Deep-water Black Sea naval stronghold ringed by limestone coastal batteries, Inkerman rail viaducts, and drydock submarine pens.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "panama_gatun",
+      "name": "Panama: Gatun Locks",
+      "theme": "coastal",
+      "tag": "panama · gatun · locks",
+      "desc": "Strategic Atlantic-side Panama Canal triple lock chambers, tropical jungle embankments, and Cristobal container port causeways.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

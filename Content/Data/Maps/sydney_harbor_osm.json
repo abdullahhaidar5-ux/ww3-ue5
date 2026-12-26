@@ -1,0 +1,1376 @@
+{
+  "map_id": "sydney_harbor",
+  "display_name": "Sydney: Harbor Approaches",
+  "lat": -33.8568,
+  "lon": 151.2153,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "coastal_bay",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_sydney_harbor",
+  "town_names": [
+    "Circular Quay",
+    "The Rocks",
+    "Barangaroo",
+    "Bennelong Point",
+    "Woolloomooloo",
+    "Kirribilli"
+  ],
+  "districts": [
+    {
+      "name": "Circular Quay",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6602.8,
+          "y": 2372.2,
+          "yaw": 0.0,
+          "scale_cm": 861.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5139.9,
+          "y": 2374.5,
+          "yaw": 270.0,
+          "scale_cm": 938.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3838.7,
+          "y": 2391.7,
+          "yaw": 270.0,
+          "scale_cm": 901.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6515.7,
+          "y": 3813.2,
+          "yaw": 180.0,
+          "scale_cm": 849.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5218.2,
+          "y": 3788.1,
+          "yaw": 0.0,
+          "scale_cm": 937.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3814.1,
+          "y": 3835.2,
+          "yaw": 270.0,
+          "scale_cm": 979.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5667.2,
+          "y": 1803.4,
+          "yaw": 90.0,
+          "scale_cm": 895.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4669.5,
+          "y": 4397.2,
+          "yaw": 270.0,
+          "scale_cm": 832.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "The Rocks",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3764.8,
+          "y": 2462.5,
+          "yaw": 270.0,
+          "scale_cm": 882.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5254.0,
+          "y": 2430.2,
+          "yaw": 180.0,
+          "scale_cm": 899.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6649.0,
+          "y": 2450.8,
+          "yaw": 0.0,
+          "scale_cm": 887.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3798.6,
+          "y": 3805.4,
+          "yaw": 90.0,
+          "scale_cm": 951.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5230.3,
+          "y": 3836.5,
+          "yaw": 0.0,
+          "scale_cm": 912.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6608.3,
+          "y": 3768.7,
+          "yaw": 0.0,
+          "scale_cm": 840.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5698.0,
+          "y": 1768.3,
+          "yaw": 90.0,
+          "scale_cm": 848.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4724.4,
+          "y": 1778.3,
+          "yaw": 90.0,
+          "scale_cm": 930.5
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Barangaroo",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6534.6,
+          "y": -3775.5,
+          "yaw": 90.0,
+          "scale_cm": 917.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5135.6,
+          "y": -3764.1,
+          "yaw": 90.0,
+          "scale_cm": 885.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3774.3,
+          "y": -3742.2,
+          "yaw": 270.0,
+          "scale_cm": 975.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6512.2,
+          "y": -2363.5,
+          "yaw": 270.0,
+          "scale_cm": 1037.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5170.6,
+          "y": -2473.8,
+          "yaw": 0.0,
+          "scale_cm": 898.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3868.5,
+          "y": -2452.0,
+          "yaw": 0.0,
+          "scale_cm": 1035.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4703.9,
+          "y": -1726.8,
+          "yaw": 270.0,
+          "scale_cm": 884.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5701.3,
+          "y": -1730.9,
+          "yaw": 270.0,
+          "scale_cm": 933.1
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Bennelong Point",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3791.3,
+          "y": -3730.2,
+          "yaw": 90.0,
+          "scale_cm": 1153.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5269.7,
+          "y": -3727.8,
+          "yaw": 180.0,
+          "scale_cm": 1075.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3842.1,
+          "y": -2466.3,
+          "yaw": 180.0,
+          "scale_cm": 953.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5131.1,
+          "y": -2353.4,
+          "yaw": 0.0,
+          "scale_cm": 1230.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6573.1,
+          "y": -2363.4,
+          "yaw": 0.0,
+          "scale_cm": 1006.3
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Woolloomooloo",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15941.7,
+          "y": 3934.1,
+          "yaw": 90.0,
+          "scale_cm": 931.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14659.5,
+          "y": 3884.1,
+          "yaw": 90.0,
+          "scale_cm": 967.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13260.5,
+          "y": 3873.1,
+          "yaw": 90.0,
+          "scale_cm": 875.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16020.5,
+          "y": 5314.2,
+          "yaw": 180.0,
+          "scale_cm": 891.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14589.9,
+          "y": 5331.1,
+          "yaw": 270.0,
+          "scale_cm": 862.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13213.4,
+          "y": 5294.1,
+          "yaw": 0.0,
+          "scale_cm": 914.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15143.8,
+          "y": 3252.6,
+          "yaw": 90.0,
+          "scale_cm": 868.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14113.2,
+          "y": 3285.1,
+          "yaw": 90.0,
+          "scale_cm": 835.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15120.8,
+          "y": 5944.5,
+          "yaw": 270.0,
+          "scale_cm": 956.1
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Kirribilli",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13189.5,
+          "y": -5265.5,
+          "yaw": 270.0,
+          "scale_cm": 964.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14608.6,
+          "y": -5312.1,
+          "yaw": 90.0,
+          "scale_cm": 992.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15978.4,
+          "y": -5283.8,
+          "yaw": 0.0,
+          "scale_cm": 998.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13278.2,
+          "y": -3959.2,
+          "yaw": 0.0,
+          "scale_cm": 933.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14627.1,
+          "y": -3956.8,
+          "yaw": 90.0,
+          "scale_cm": 1028.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16014.9,
+          "y": -3989.6,
+          "yaw": 270.0,
+          "scale_cm": 1026.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14123.4,
+          "y": -5959.3,
+          "yaw": 90.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15064.2,
+          "y": -3285.5,
+          "yaw": 270.0,
+          "scale_cm": 864.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Sydney Opera House",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Circular Quay Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Cahill Harbor Expressway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Macquarie Street",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Hickson Waterfront Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "George Street North",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Bradfield Highway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "sydney_opera",
+  "hero_landmark_pos": [
+    -4643.1,
+    8369.7,
+    307.6
+  ],
+  "road_polylines": [
+    {
+      "name": "Cahill Harbor Expressway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1228.3
+        ],
+        [
+          -15675.0,
+          1957.9
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2407.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2407.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1957.9
+        ],
+        [
+          16200.0,
+          -1228.3
+        ]
+      ]
+    },
+    {
+      "name": "Macquarie Street Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5794.2,
+          4140.6
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5083.6,
+          6940.5
+        ],
+        [
+          -4893.1,
+          7849.7
+        ],
+        [
+          -3946.1,
+          7515.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1381.7,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5851.7
+        ],
+        [
+          5200.0,
+          4614.2
+        ],
+        [
+          6656.2,
+          3714.2
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Hickson Waterfront Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3658.0
+        ],
+        [
+          -5200.0,
+          -4514.2
+        ],
+        [
+          -3956.2,
+          -5795.5
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "George Street North Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Bradfield Highway Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15570.0,
+      "y": 2515.7,
+      "yaw": 210.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12973.1,
+      "y": 2020.4,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8095.7,
+      "y": 872.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -5993.1,
+      "y": 7919.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3410.7,
+      "y": -6288.8,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5282.8,
+      "y": -5614.7,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9547.6,
+      "y": -2514.7,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5418.8,
+      "y": 991.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3108.8,
+      "y": -374.7,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4686.0,
+      "y": 69.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6923.4,
+      "y": -1409.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11888.7,
+      "y": -2699.6,
+      "yaw": 347.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14546.4,
+      "y": -2168.1,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4796.6,
+      "y": 6025.9,
+      "yaw": 85.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2919.6,
+      "y": 6241.3,
+      "yaw": 320.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5280.2,
+      "y": 5049.3,
+      "yaw": 135.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7001.6,
+      "y": 3114.4,
+      "yaw": 331.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4860.7,
+      "y": -5387.7,
+      "yaw": 314.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11856.7,
+      "y": -3807.4,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7821.7,
+      "y": -4038.6,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4063.4,
+      "y": 1363.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6237.0,
+      "y": 4871.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6361.4,
+      "y": 4812.6,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6338.5,
+      "y": -4732.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3209.4,
+      "y": -1667.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -13572.1,
+      "y": 6252.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4603.3,
+      "y": -781.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13030.1,
+      "y": -2030.8,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 3482.0,
+      "y": 6716.3,
+      "yaw": 320.2,
+      "scale": 1.0
+    }
+  ]
+}

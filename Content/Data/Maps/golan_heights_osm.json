@@ -1,0 +1,1363 @@
+{
+  "map_id": "golan_heights",
+  "display_name": "Golan Heights Ridge",
+  "lat": 33.1306,
+  "lon": 35.7864,
+  "terrain_archetype": "SalangPass",
+  "biome": "levant_mountain",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_golan_heights",
+  "town_names": [
+    "Katzrin",
+    "Majdal Shams",
+    "Quneitra",
+    "Merom Golan",
+    "Ein Zivan",
+    "Mas'ade"
+  ],
+  "districts": [
+    {
+      "name": "Katzrin",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6564.5,
+          "y": 2455.9,
+          "yaw": 90.0,
+          "scale_cm": 961.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5226.0,
+          "y": 2435.3,
+          "yaw": 0.0,
+          "scale_cm": 916.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3795.4,
+          "y": 2470.2,
+          "yaw": 180.0,
+          "scale_cm": 920.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6536.3,
+          "y": 3790.9,
+          "yaw": 0.0,
+          "scale_cm": 930.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5206.1,
+          "y": 3747.1,
+          "yaw": 0.0,
+          "scale_cm": 862.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3824.6,
+          "y": 3749.7,
+          "yaw": 270.0,
+          "scale_cm": 902.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4722.8,
+          "y": 4432.4,
+          "yaw": 270.0,
+          "scale_cm": 923.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5709.0,
+          "y": 1770.8,
+          "yaw": 90.0,
+          "scale_cm": 875.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4721.7,
+          "y": 1717.7,
+          "yaw": 90.0,
+          "scale_cm": 938.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Majdal Shams",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3885.8,
+          "y": 2449.6,
+          "yaw": 270.0,
+          "scale_cm": 937.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5141.1,
+          "y": 2419.9,
+          "yaw": 270.0,
+          "scale_cm": 842.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6585.8,
+          "y": 2363.0,
+          "yaw": 0.0,
+          "scale_cm": 844.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3793.9,
+          "y": 3713.8,
+          "yaw": 90.0,
+          "scale_cm": 893.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5173.7,
+          "y": 3801.4,
+          "yaw": 90.0,
+          "scale_cm": 919.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6542.5,
+          "y": 3830.6,
+          "yaw": 0.0,
+          "scale_cm": 870.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4716.5,
+          "y": 1761.0,
+          "yaw": 90.0,
+          "scale_cm": 888.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5719.0,
+          "y": 1776.4,
+          "yaw": 90.0,
+          "scale_cm": 847.9
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Quneitra",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6589.4,
+          "y": -3821.9,
+          "yaw": 90.0,
+          "scale_cm": 967.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5198.4,
+          "y": -3733.7,
+          "yaw": 0.0,
+          "scale_cm": 937.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3835.8,
+          "y": -3827.1,
+          "yaw": 270.0,
+          "scale_cm": 987.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6619.2,
+          "y": -2447.5,
+          "yaw": 0.0,
+          "scale_cm": 930.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5235.0,
+          "y": -2430.3,
+          "yaw": 270.0,
+          "scale_cm": 977.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3785.6,
+          "y": -2479.0,
+          "yaw": 180.0,
+          "scale_cm": 1003.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5734.0,
+          "y": -1717.3,
+          "yaw": 270.0,
+          "scale_cm": 976.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4726.8,
+          "y": -1779.2,
+          "yaw": 270.0,
+          "scale_cm": 911.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Merom Golan",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3872.4,
+          "y": -3726.6,
+          "yaw": 270.0,
+          "scale_cm": 1237.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5257.1,
+          "y": -3729.5,
+          "yaw": 90.0,
+          "scale_cm": 1012.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6554.7,
+          "y": -3783.3,
+          "yaw": 90.0,
+          "scale_cm": 1135.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3859.3,
+          "y": -2385.1,
+          "yaw": 0.0,
+          "scale_cm": 974.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5229.2,
+          "y": -2434.6,
+          "yaw": 90.0,
+          "scale_cm": 1138.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6576.7,
+          "y": -2382.0,
+          "yaw": 90.0,
+          "scale_cm": 938.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Ein Zivan",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16017.5,
+          "y": 3926.7,
+          "yaw": 90.0,
+          "scale_cm": 910.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14586.6,
+          "y": 3958.2,
+          "yaw": 270.0,
+          "scale_cm": 861.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13170.7,
+          "y": 3875.4,
+          "yaw": 90.0,
+          "scale_cm": 933.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15948.7,
+          "y": 5285.8,
+          "yaw": 270.0,
+          "scale_cm": 892.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14653.5,
+          "y": 5302.7,
+          "yaw": 180.0,
+          "scale_cm": 969.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13163.3,
+          "y": 5330.4,
+          "yaw": 270.0,
+          "scale_cm": 841.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14138.2,
+          "y": 5915.4,
+          "yaw": 270.0,
+          "scale_cm": 931.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15123.7,
+          "y": 3231.1,
+          "yaw": 90.0,
+          "scale_cm": 897.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Mas'ade",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13208.2,
+          "y": -5313.8,
+          "yaw": 180.0,
+          "scale_cm": 936.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14593.3,
+          "y": -5293.0,
+          "yaw": 180.0,
+          "scale_cm": 904.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16045.6,
+          "y": -5285.3,
+          "yaw": 180.0,
+          "scale_cm": 953.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13154.0,
+          "y": -3867.9,
+          "yaw": 90.0,
+          "scale_cm": 916.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14636.1,
+          "y": -3979.1,
+          "yaw": 270.0,
+          "scale_cm": 1010.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15989.3,
+          "y": -3936.9,
+          "yaw": 180.0,
+          "scale_cm": 933.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14072.5,
+          "y": -5973.0,
+          "yaw": 90.0,
+          "scale_cm": 899.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15069.0,
+          "y": -3271.3,
+          "yaw": 270.0,
+          "scale_cm": 944.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Quneitra Grand Mosque",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Nimrod Citadel",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Route 98 Hermon Ridge",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 91 Basalt Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Quneitra Crossing Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Mount Bental Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Tapline Petroleum Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "minaret_dome",
+  "hero_landmark_pos": [
+    -4918.1,
+    8366.3,
+    294.3
+  ],
+  "road_polylines": [
+    {
+      "name": "Route 98 Hermon Ridge Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1029.4
+        ],
+        [
+          -15675.0,
+          1858.4
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2420.0
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          -46.9
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          46.9
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2420.0
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1858.4
+        ],
+        [
+          16200.0,
+          -1029.4
+        ]
+      ]
+    },
+    {
+      "name": "Route 91 Basalt Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5777.0,
+          4140.9
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5238.3,
+          6938.5
+        ],
+        [
+          -5168.1,
+          7846.3
+        ],
+        [
+          -4100.8,
+          7513.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1364.5,
+          6840.9
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          7049.1
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5795.8
+        ],
+        [
+          5200.0,
+          4514.7
+        ],
+        [
+          6656.2,
+          3658.3
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Quneitra Crossing Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3602.0
+        ],
+        [
+          -5200.0,
+          -4414.7
+        ],
+        [
+          -3956.2,
+          -5739.5
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -7055.3
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6818.8
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Mount Bental Track Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Tapline Petroleum Rd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Theater Avenue",
+      "class": "residential",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4525.9,
+          -2809.9
+        ],
+        [
+          -3563.0,
+          -2384.9
+        ],
+        [
+          -2600.0,
+          -1885.3
+        ],
+        [
+          -1733.3,
+          -1306.6
+        ],
+        [
+          -866.7,
+          -653.3
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          866.7,
+          653.3
+        ],
+        [
+          1733.3,
+          1306.6
+        ],
+        [
+          2600.0,
+          1885.3
+        ],
+        [
+          3563.0,
+          2384.9
+        ],
+        [
+          4525.9,
+          2809.9
+        ],
+        [
+          5200.0,
+          3100.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15674.5,
+      "y": 2375.0,
+      "yaw": 214.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13105.3,
+      "y": 2042.1,
+      "yaw": 355.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8227.7,
+      "y": 911.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2344.9,
+      "y": -1360.2,
+      "yaw": 33.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 7049.6,
+      "y": 4494.2,
+      "yaw": 329.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5259.9,
+      "y": -5655.2,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9502.5,
+      "y": -2525.8,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5552.4,
+      "y": 1025.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3244.2,
+      "y": -349.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -638.4,
+      "y": 403.3,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 1910.8,
+      "y": -396.2,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4549.3,
+      "y": 103.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6788.4,
+      "y": -1369.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14401.9,
+      "y": -2156.0,
+      "yaw": 175.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4848.1,
+      "y": 6063.9,
+      "yaw": 91.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -2060.0,
+      "y": 6506.3,
+      "yaw": 357.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 461.5,
+      "y": 7317.7,
+      "yaw": 186.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2712.8,
+      "y": 6402.8,
+      "yaw": 318.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 1607.7,
+      "y": 842.5,
+      "yaw": 217.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6843.3,
+      "y": 1354.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6284.9,
+      "y": 4880.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4059.1,
+      "y": 4787.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6275.7,
+      "y": 4892.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6348.1,
+      "y": -4795.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -15640.2,
+      "y": 6390.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 15651.8,
+      "y": -6295.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3848.7,
+      "y": 622.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -1081.6,
+      "y": -457.5,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4466.7,
+      "y": -746.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15736.8,
+      "y": -2326.0,
+      "yaw": 214.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -12138.5,
+      "y": 4401.0,
+      "yaw": 353.4,
+      "scale": 1.0
+    }
+  ]
+}

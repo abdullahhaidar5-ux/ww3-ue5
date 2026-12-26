@@ -288,9 +288,11 @@ void AWW3HUD::DrawFloatingTacticalBar()
     float CurY = BarY;
     FloatingBarTopY = BarY;
 
-    auto AddPill = [&](const TCHAR* Lbl, float BW, bool bOn, const FLinearColor& Acc, FName Act, int32 Param, const TCHAR* TipT, const TCHAR* Tip1)
+    auto AddPill = [&](const TCHAR* Lbl, float BW, bool bOn, const FLinearColor& Acc, FName Act, int32 Param, const TCHAR* TipT, const TCHAR* Tip1, FName IconKey = NAME_None)
     {
-        const float ClampedW = FMath::Min(BW, FMath::Max(44.f, MaxBarX - BarX));
+        UTexture2D* PillIcon = IconKey.IsNone() ? nullptr : GetRootedCommandIcon(GM, IconKey, EWW3Category::Infantry);
+        const float IconExtraW = PillIcon ? 14.f : 0.f;
+        const float ClampedW = FMath::Min(BW + IconExtraW, FMath::Max(44.f, MaxBarX - BarX));
         // Cleanly wrap pills to a second row upward instead of overflowing off the right edge!
         if (X + ClampedW > MaxBarX && X > BarX)
         {
@@ -299,7 +301,7 @@ void AWW3HUD::DrawFloatingTacticalBar()
             CurY -= (BH + 4.f);
             FloatingBarTopY = FMath::Min(FloatingBarTopY, CurY);
         }
-        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, TEXT(""), X, CurY, ClampedW, BH, MousePos, bOn, true, Acc))
+        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, TEXT(""), X, CurY, ClampedW, BH, MousePos, bOn, true, Acc, TEXT(""), 0.f, PillIcon))
         {
             HoverTooltipTitle = TipT; HoverTooltipLine1 = Tip1; HoverTooltipAccent = Acc;
         }
@@ -309,71 +311,71 @@ void AWW3HUD::DrawFloatingTacticalBar()
 
     if (Primary->IsBuilding())
     {
-        AddPill(Primary->bIsRepairing ? TEXT("REPAIR:ON") : TEXT("REPAIR [O]"), 86.f, Primary->bIsRepairing, FLinearColor(0.28f, 0.92f, 0.48f), TEXT("RepairBld"), 0, TEXT("REPAIR BUILDING [O]"), TEXT("Gradually restores structure integrity (25% cost)."));
-        AddPill(TEXT("SELL [V]"), 68.f, Primary->bIsSelling, FLinearColor(0.98f, 0.72f, 0.22f), TEXT("SellBld"), 0, TEXT("SELL BUILDING [V x2]"), TEXT("Deconstructs structure over 3s for 50% cash refund."));
-        AddPill(TEXT("DENY POS"), 78.f, false, FLinearColor(0.98f, 0.26f, 0.18f), TEXT("HighStakes"), 2, TEXT("DENY POSITION"), TEXT("Scuttles selected non-HQ structure in a massive blast against nearby enemies."));
+        AddPill(Primary->bIsRepairing ? TEXT("REPAIR:ON") : TEXT("REPAIR [O]"), 86.f, Primary->bIsRepairing, FLinearColor(0.28f, 0.92f, 0.48f), TEXT("RepairBld"), 0, TEXT("REPAIR BUILDING [O]"), TEXT("Gradually restores structure integrity (25% cost)."), TEXT("repair"));
+        AddPill(TEXT("SELL [V]"), 68.f, Primary->bIsSelling, FLinearColor(0.98f, 0.72f, 0.22f), TEXT("SellBld"), 0, TEXT("SELL BUILDING [V x2]"), TEXT("Deconstructs structure over 3s for 50% cash refund."), TEXT("sell"));
+        AddPill(TEXT("DENY POS"), 78.f, false, FLinearColor(0.98f, 0.26f, 0.18f), TEXT("HighStakes"), 2, TEXT("DENY POSITION"), TEXT("Scuttles selected non-HQ structure in a massive blast against nearby enemies."), TEXT("strike"));
         if (Primary->Def.bTunnelNetwork || Primary->Def.bMountainFortress)
         {
             const FWW3TeamState* TS = GM->GetTeamConst(PC->PlayerTeam);
             const int32 Stored = TS ? TS->TunnelStoredUnitKeys.Num() : 0;
-            AddPill(*FString::Printf(TEXT("UNLOAD (%d)"), Stored), 90.f, Stored > 0, FLinearColor(0.36f, 0.88f, 0.98f), TEXT("Unload"), 0, TEXT("EXIT TUNNEL NETWORK"), TEXT("Deploy all units stored in your shared underground tunnel network here."));
+            AddPill(*FString::Printf(TEXT("UNLOAD (%d)"), Stored), 90.f, Stored > 0, FLinearColor(0.36f, 0.88f, 0.98f), TEXT("Unload"), 0, TEXT("EXIT TUNNEL NETWORK"), TEXT("Deploy all units stored in your shared underground tunnel network here."), TEXT("tunnel"));
         }
     }
     else if (Primary->Def.bSpy)
     {
-        AddPill(TEXT("STEAL $"), 68.f, Primary->ActiveSpyJob == EWW3SpyJob::StealFunds, FLinearColor(0.32f, 0.96f, 0.50f), TEXT("SpyJob"), (int32)EWW3SpyJob::StealFunds, TEXT("SPY: STEAL FUNDS"), TEXT("Right-click enemy HQ to steal 15% cash (max $2000)."));
-        AddPill(TEXT("STEAL TECH"), 84.f, Primary->ActiveSpyJob == EWW3SpyJob::StealResearch, FLinearColor(0.36f, 0.86f, 0.98f), TEXT("SpyJob"), (int32)EWW3SpyJob::StealResearch, TEXT("SPY: STEAL RESEARCH"), TEXT("Right-click enemy production/HQ to copy weapon upgrades."));
-        AddPill(TEXT("SABOTAGE"), 78.f, Primary->ActiveSpyJob == EWW3SpyJob::Sabotage, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("SpyJob"), (int32)EWW3SpyJob::Sabotage, TEXT("SPY: SABOTAGE"), TEXT("Right-click enemy Power/Strike Center to disable it for 75s."));
-        AddPill(TEXT("CAP BLD"), 70.f, Primary->ActiveSpyJob == EWW3SpyJob::CaptureBuilding, FLinearColor(0.98f, 0.82f, 0.24f), TEXT("SpyJob"), (int32)EWW3SpyJob::CaptureBuilding, TEXT("SPY: CAPTURE BUILDING"), TEXT("Seize enemy structure and retain its faction production tech."));
-        AddPill(TEXT("HIJACK"), 66.f, Primary->ActiveSpyJob == EWW3SpyJob::HijackUnit, FLinearColor(0.98f, 0.30f, 0.22f), TEXT("SpyJob"), (int32)EWW3SpyJob::HijackUnit, TEXT("SPY: HIJACK VEHICLE/SHIP"), TEXT("Seize enemy tank, warship, or Aircraft Carrier!"));
+        AddPill(TEXT("STEAL $"), 68.f, Primary->ActiveSpyJob == EWW3SpyJob::StealFunds, FLinearColor(0.32f, 0.96f, 0.50f), TEXT("SpyJob"), (int32)EWW3SpyJob::StealFunds, TEXT("SPY: STEAL FUNDS"), TEXT("Right-click enemy HQ to steal 15% cash (max $2000)."), TEXT("econ"));
+        AddPill(TEXT("STEAL TECH"), 84.f, Primary->ActiveSpyJob == EWW3SpyJob::StealResearch, FLinearColor(0.36f, 0.86f, 0.98f), TEXT("SpyJob"), (int32)EWW3SpyJob::StealResearch, TEXT("SPY: STEAL RESEARCH"), TEXT("Right-click enemy production/HQ to copy weapon upgrades."), TEXT("upgrade"));
+        AddPill(TEXT("SABOTAGE"), 78.f, Primary->ActiveSpyJob == EWW3SpyJob::Sabotage, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("SpyJob"), (int32)EWW3SpyJob::Sabotage, TEXT("SPY: SABOTAGE"), TEXT("Right-click enemy Power/Strike Center to disable it for 75s."), TEXT("sapper"));
+        AddPill(TEXT("CAP BLD"), 70.f, Primary->ActiveSpyJob == EWW3SpyJob::CaptureBuilding, FLinearColor(0.98f, 0.82f, 0.24f), TEXT("SpyJob"), (int32)EWW3SpyJob::CaptureBuilding, TEXT("SPY: CAPTURE BUILDING"), TEXT("Seize enemy structure and retain its faction production tech."), TEXT("spy"));
+        AddPill(TEXT("HIJACK"), 66.f, Primary->ActiveSpyJob == EWW3SpyJob::HijackUnit, FLinearColor(0.98f, 0.30f, 0.22f), TEXT("SpyJob"), (int32)EWW3SpyJob::HijackUnit, TEXT("SPY: HIJACK VEHICLE/SHIP"), TEXT("Seize enemy tank, warship, or Aircraft Carrier!"), TEXT("spy"));
     }
     else
     {
         if (Primary->Def.Cls == TEXT("dozer"))
         {
-            AddPill(TEXT("TUNNEL $600"), 88.f, PC->PendingBuildingKey == TEXT("tunnel"), FLinearColor(0.94f, 0.78f, 0.28f), TEXT("BuildTunnel"), 0, TEXT("BUILD TUNNEL NETWORK ($600)"), TEXT("Shared underground transport network between all friendly tunnels."));
-            AddPill(TEXT("FORT $2600"), 84.f, PC->PendingBuildingKey == TEXT("fort"), FLinearColor(0.98f, 0.56f, 0.22f), TEXT("BuildFort"), 0, TEXT("MOUNTAIN FORTRESS ($2600)"), TEXT("5000 HP bunker + tunnel hub. Immune to everything except 2 Bunker Buster hits!"));
+            AddPill(TEXT("TUNNEL $600"), 88.f, PC->PendingBuildingKey == TEXT("tunnel"), FLinearColor(0.94f, 0.78f, 0.28f), TEXT("BuildTunnel"), 0, TEXT("BUILD TUNNEL NETWORK ($600)"), TEXT("Shared underground transport network between all friendly tunnels."), TEXT("tunnel"));
+            AddPill(TEXT("FORT $2600"), 84.f, PC->PendingBuildingKey == TEXT("fort"), FLinearColor(0.98f, 0.56f, 0.22f), TEXT("BuildFort"), 0, TEXT("MOUNTAIN FORTRESS ($2600)"), TEXT("5000 HP bunker + tunnel hub. Immune to everything except 2 Bunker Buster hits!"), TEXT("fort"));
         }
         if (Primary->Def.bDroneCarrier)
         {
-            AddPill(TEXT("5x DRONES [E]"), 98.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.98f, 0.56f, 0.16f), TEXT("UnitSpecial"), 0, TEXT("LAUNCH 5x DRONE WAVE"), TEXT("Right-click target area to launch a 5-drone loitering salvo."));
+            AddPill(TEXT("5x DRONES [E]"), 98.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.98f, 0.56f, 0.16f), TEXT("UnitSpecial"), 0, TEXT("LAUNCH 5x DRONE WAVE"), TEXT("Right-click target area to launch a 5-drone loitering salvo."), TEXT("drone"));
         }
         if (Primary->Def.bAircraftCarrier)
         {
-            AddPill(*FString::Printf(TEXT("AIR WING %d/4"), Primary->AirWingPips), 102.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.36f, 0.88f, 0.98f), TEXT("UnitSpecial"), 0, TEXT("LAUNCH CARRIER AIR WING"), TEXT("Right-click anywhere to launch precision carrier jet strike (regenerates 4 pips)."));
+            AddPill(*FString::Printf(TEXT("AIR WING %d/4"), Primary->AirWingPips), 102.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.36f, 0.88f, 0.98f), TEXT("UnitSpecial"), 0, TEXT("LAUNCH CARRIER AIR WING"), TEXT("Right-click anywhere to launch precision carrier jet strike (regenerates 4 pips)."), TEXT("jet"));
         }
         if (Primary->Def.bSubmarine)
         {
-            AddPill(TEXT("SONAR PING [E]"), 102.f, false, FLinearColor(0.28f, 0.92f, 1.f), TEXT("UnitSpecial"), 0, TEXT("ACTIVE SONAR PING [E]"), TEXT("Reveals submerged submarines & stealth units within 3400 UU."));
+            AddPill(TEXT("SONAR PING [E]"), 102.f, false, FLinearColor(0.28f, 0.92f, 1.f), TEXT("UnitSpecial"), 0, TEXT("ACTIVE SONAR PING [E]"), TEXT("Reveals submerged submarines & stealth units within 3400 UU."), TEXT("sub"));
         }
         if (Primary->Def.bEWJammer)
         {
-            AddPill(TEXT("EW JAM [E]"), 84.f, false, FLinearColor(0.74f, 0.48f, 1.f), TEXT("UnitSpecial"), 0, TEXT("ELECTRONIC WARFARE JAM [E]"), TEXT("Disables enemy vehicles/aircraft/buildings in 2900 UU for 8s."));
+            AddPill(TEXT("EW JAM [E]"), 84.f, false, FLinearColor(0.74f, 0.48f, 1.f), TEXT("UnitSpecial"), 0, TEXT("ELECTRONIC WARFARE JAM [E]"), TEXT("Disables enemy vehicles/aircraft/buildings in 2900 UU for 8s."), TEXT("ew"));
         }
         if (Primary->Def.Category == EWW3Category::Naval && Primary->Def.Key == TEXT("ship"))
         {
-            AddPill(TEXT("NAVAL BARRAGE"), 102.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.98f, 0.52f, 0.18f), TEXT("UnitSpecial"), 0, TEXT("NAVAL SHORE BARRAGE [E]"), TEXT("Fires 6 heavy guided naval shells at target shore position."));
+            AddPill(TEXT("NAVAL BARRAGE"), 102.f, PC->CommandMode == EWW3CommandMode::TargetUnitSpecial, FLinearColor(0.98f, 0.52f, 0.18f), TEXT("UnitSpecial"), 0, TEXT("NAVAL SHORE BARRAGE [E]"), TEXT("Fires 6 heavy guided naval shells at target shore position."), TEXT("ship"));
         }
         if (Primary->Def.TransportCapacity > 0)
         {
-            AddPill(*FString::Printf(TEXT("UNLOAD (%d/%d)"), Primary->CarriedUnitKeys.Num(), Primary->Def.TransportCapacity), 102.f, Primary->CarriedUnitKeys.Num() > 0, FLinearColor(0.32f, 0.92f, 0.56f), TEXT("Unload"), 0, TEXT("UNLOAD TRANSPORT"), TEXT("Deploys all carried troops/vehicles at current position."));
+            AddPill(*FString::Printf(TEXT("UNLOAD (%d/%d)"), Primary->CarriedUnitKeys.Num(), Primary->Def.TransportCapacity), 102.f, Primary->CarriedUnitKeys.Num() > 0, FLinearColor(0.32f, 0.92f, 0.56f), TEXT("Unload"), 0, TEXT("UNLOAD TRANSPORT"), TEXT("Deploys all carried troops/vehicles at current position."), TEXT("airlift"));
         }
 
-        AddPill(TEXT("AMBUSH"), 64.f, Primary->Stance == EWW3TacticalStance::Ambush, FLinearColor(0.96f, 0.80f, 0.22f), TEXT("Stance"), (int32)EWW3TacticalStance::Ambush, TEXT("AMBUSH STANCE"), TEXT("+22% opening shot damage from concealment."));
-        AddPill(TEXT("SHOOT"), 58.f, Primary->Stance == EWW3TacticalStance::ShootAndScoot, FLinearColor(0.36f, 0.86f, 0.98f), TEXT("Stance"), (int32)EWW3TacticalStance::ShootAndScoot, TEXT("SHOOT & SCOOT"), TEXT("Fires salvo, auto-pops defensive smoke & reverses 65m."));
-        AddPill(TEXT("ARMOR"), 58.f, Primary->Stance == EWW3TacticalStance::Armored, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("Stance"), (int32)EWW3TacticalStance::Armored, TEXT("ARMORED STANCE"), TEXT("Faces frontal armor toward threat (-14% front damage)."));
-        AddPill(TEXT("ATK-MOVE [F]"), 86.f, PC->CommandMode == EWW3CommandMode::TargetAttackMove, FLinearColor(0.98f, 0.28f, 0.22f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE [F / A]"), TEXT("Units advance and engage enemies along the route (Shift/Alt queues waypoints)."));
-        AddPill(TEXT("F-FIRE"), 60.f, PC->CommandMode == EWW3CommandMode::TargetForceFire, FLinearColor(1.0f, 0.56f, 0.14f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE GROUND [CTRL+CLICK]"), TEXT("Bombard a ground location or blind-fire through smoke/fog."));
-        AddPill(TEXT("GUARD [G]"), 74.f, Primary->bGuardOrder, FLinearColor(0.36f, 0.90f, 0.56f), TEXT("GuardArea"), 0, TEXT("GUARD SECTOR [G]"), TEXT("Click a spot; unit patrols & holds that area."));
-        AddPill(*FString::Printf(TEXT("SMOKE(%d)"), Primary->SmokeCharges), 74.f, false, FLinearColor(0.74f, 0.86f, 0.96f), TEXT("PopSmoke"), 0, TEXT("DEFENSIVE SMOKE [K]"), TEXT("Deploys smoke cloud (-45% incoming damage for 14s)."));
-        AddPill(TEXT("REV:REP"), 66.f, false, FLinearColor(0.28f, 0.92f, 0.48f), TEXT("Revetment"), (int32)EWW3RevetmentKind::Repair, TEXT("FIELD REPAIR REVETMENT ($320)"), TEXT("+12 HP/s repair & ammo refill for nearby friendly units."));
-        AddPill(TEXT("REV:EW"), 62.f, false, FLinearColor(0.68f, 0.54f, 0.98f), TEXT("Revetment"), (int32)EWW3RevetmentKind::ElectronicWarfare, TEXT("EW JAMMING REVETMENT ($320)"), TEXT("Jams drones & weakens missiles/artillery by -30% in 290m."));
+        AddPill(TEXT("AMBUSH"), 64.f, Primary->Stance == EWW3TacticalStance::Ambush, FLinearColor(0.96f, 0.80f, 0.22f), TEXT("Stance"), (int32)EWW3TacticalStance::Ambush, TEXT("AMBUSH STANCE"), TEXT("+22% opening shot damage from concealment."), TEXT("recon"));
+        AddPill(TEXT("SHOOT"), 58.f, Primary->Stance == EWW3TacticalStance::ShootAndScoot, FLinearColor(0.36f, 0.86f, 0.98f), TEXT("Stance"), (int32)EWW3TacticalStance::ShootAndScoot, TEXT("SHOOT & SCOOT"), TEXT("Fires salvo, auto-pops defensive smoke & reverses 65m."), TEXT("jeep"));
+        AddPill(TEXT("ARMOR"), 58.f, Primary->Stance == EWW3TacticalStance::Armored, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("Stance"), (int32)EWW3TacticalStance::Armored, TEXT("ARMORED STANCE"), TEXT("Faces frontal armor toward threat (-14% front damage)."), TEXT("tank"));
+        AddPill(TEXT("ATK-MOVE [F]"), 86.f, PC->CommandMode == EWW3CommandMode::TargetAttackMove, FLinearColor(0.98f, 0.28f, 0.22f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE [F / A]"), TEXT("Units advance and engage enemies along the route (Shift/Alt queues waypoints)."), TEXT("attack_move"));
+        AddPill(TEXT("F-FIRE"), 60.f, PC->CommandMode == EWW3CommandMode::TargetForceFire, FLinearColor(1.0f, 0.56f, 0.14f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE GROUND [CTRL+CLICK]"), TEXT("Bombard a ground location or blind-fire through smoke/fog."), TEXT("force_fire"));
+        AddPill(TEXT("GUARD [G]"), 74.f, Primary->bGuardOrder, FLinearColor(0.36f, 0.90f, 0.56f), TEXT("GuardArea"), 0, TEXT("GUARD SECTOR [G]"), TEXT("Click a spot; unit patrols & holds that area."), TEXT("guard"));
+        AddPill(*FString::Printf(TEXT("SMOKE(%d)"), Primary->SmokeCharges), 74.f, false, FLinearColor(0.74f, 0.86f, 0.96f), TEXT("PopSmoke"), 0, TEXT("DEFENSIVE SMOKE [K]"), TEXT("Deploys smoke cloud (-45% incoming damage for 14s)."), TEXT("smoke"));
+        AddPill(TEXT("REV:REP"), 66.f, false, FLinearColor(0.28f, 0.92f, 0.48f), TEXT("Revetment"), (int32)EWW3RevetmentKind::Repair, TEXT("FIELD REPAIR REVETMENT ($320)"), TEXT("+12 HP/s repair & ammo refill for nearby friendly units."), TEXT("repair"));
+        AddPill(TEXT("REV:EW"), 62.f, false, FLinearColor(0.68f, 0.54f, 0.98f), TEXT("Revetment"), (int32)EWW3RevetmentKind::ElectronicWarfare, TEXT("EW JAMMING REVETMENT ($320)"), TEXT("Jams drones & weakens missiles/artillery by -30% in 290m."), TEXT("ew"));
 
         if (Primary->Def.Category == EWW3Category::Vehicle)
         {
-            AddPill(TEXT("DOZER $250"), 80.f, Primary->VehicleKit == EWW3VehicleKit::DozerBlade, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::DozerBlade, TEXT("DOZER BLADE KIT ($250)"), TEXT("-15% frontal damage on selected vehicles."));
-            AddPill(TEXT("SLAT $250"), 72.f, Primary->VehicleKit == EWW3VehicleKit::SlatCage, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::SlatCage, TEXT("SLAT CAGE ARMOR ($250)"), TEXT("-25% incoming AT/rocket/drone damage."));
-            AddPill(TEXT("ROOF:SAM"), 78.f, Primary->RoofTurret == EWW3RoofTurret::SAM, FLinearColor(0.32f, 0.88f, 0.98f), TEXT("RoofTurret"), (int32)EWW3RoofTurret::SAM, TEXT("MODULAR ROOF SAM ($650)"), TEXT("Mounts automated anti-air missile pod on heavy armor."));
+            AddPill(TEXT("DOZER $250"), 80.f, Primary->VehicleKit == EWW3VehicleKit::DozerBlade, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::DozerBlade, TEXT("DOZER BLADE KIT ($250)"), TEXT("-15% frontal damage on selected vehicles."), TEXT("dozer"));
+            AddPill(TEXT("SLAT $250"), 72.f, Primary->VehicleKit == EWW3VehicleKit::SlatCage, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::SlatCage, TEXT("SLAT CAGE ARMOR ($250)"), TEXT("-25% incoming AT/rocket/drone damage."), TEXT("upgrade"));
+            AddPill(TEXT("ROOF:SAM"), 78.f, Primary->RoofTurret == EWW3RoofTurret::SAM, FLinearColor(0.32f, 0.88f, 0.98f), TEXT("RoofTurret"), (int32)EWW3RoofTurret::SAM, TEXT("MODULAR ROOF SAM ($650)"), TEXT("Mounts automated anti-air missile pod on heavy armor."), TEXT("sam"));
         }
     }
 
@@ -440,11 +442,11 @@ void AWW3HUD::DrawDoctrinePanel()
     const int32 T3Towns = TownSys ? TownSys->GetTeamTownCountAtOrAboveTier(PC->PlayerTeam, EWW3TownTier::RegionalHub) : 0;
     const bool bT3Prereq = bHasAirfield || T3Towns > 0;
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 1: FIELD OPS"), TEXT("ACTIVE"), PX + 16.f, Y, TW, 36.f, MousePos, CurTechTier >= 1, false, FLinearColor(0.45f, 0.85f, 0.55f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 1: FIELD OPS"), TEXT("ACTIVE"), PX + 16.f, Y, TW, 36.f, MousePos, CurTechTier >= 1, false, FLinearColor(0.45f, 0.85f, 0.55f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("hq")));
 
     const bool bT2Done = (CurTechTier >= 2);
     const bool bT2Can = (CurTechTier == 1) && bT2Prereq && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier2Cost);
-    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 2: COMBINED ARMS"), bT2Done ? TEXT("UNLOCKED") : TEXT("$1100 · Factory or T2 Town"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bT2Done, bT2Can, FLinearColor(0.94f, 0.74f, 0.26f)))
+    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 2: COMBINED ARMS"), bT2Done ? TEXT("UNLOCKED") : TEXT("$1100 · Factory/T2"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bT2Done, bT2Can, FLinearColor(0.94f, 0.74f, 0.26f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("factory"))))
     {
         HoverTooltipTitle = TEXT("TECH TIER 2  ($1100)");
         HoverTooltipLine1 = TEXT("Prerequisite: Tier 1 + (Factory or >=1 Tier 2 Logistics Town).");
@@ -455,7 +457,7 @@ void AWW3HUD::DrawDoctrinePanel()
 
     const bool bT3Done = (CurTechTier >= 3);
     const bool bT3Can = (CurTechTier == 2) && bT3Prereq && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier3Cost);
-    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 3: TOTAL WAR"), bT3Done ? TEXT("ACTIVE") : TEXT("$2000 · Airfield or T3 Hub"), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, bT3Done, bT3Can, FLinearColor(0.98f, 0.34f, 0.22f)))
+    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 3: TOTAL WAR"), bT3Done ? TEXT("ACTIVE") : TEXT("$2000 · Airfield/T3"), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, bT3Done, bT3Can, FLinearColor(0.98f, 0.34f, 0.22f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("uplink"))))
     {
         HoverTooltipTitle = TEXT("TECH TIER 3: TOTAL WAR  ($2000)");
         HoverTooltipLine1 = TEXT("Prerequisite: Tier 2 + (Airfield or >=1 Tier 3 Regional Hub).");
@@ -470,7 +472,7 @@ void AWW3HUD::DrawDoctrinePanel()
     Y += 15.f;
     const FString NextDoc = (T->BlocDoctrineLevel < 3) ? AWW3GameMode::GetBlocDoctrineStepName(F->Bloc, T->BlocDoctrineLevel + 1) : TEXT("R3 MASTERED");
     const int32 NextBP = (T->BlocDoctrineLevel == 0) ? 30 : (T->BlocDoctrineLevel == 1 ? 65 : 110);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, NextDoc, T->BlocDoctrineLevel < 3 ? FString::Printf(TEXT("%d BP"), NextBP) : TEXT("MAX"), PX + 16.f, Y, TW, 36.f, MousePos, T->BlocDoctrineLevel >= 3, T->BlocDoctrineLevel < 3 && T->BattlePoints >= NextBP, F->Color);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, NextDoc, T->BlocDoctrineLevel < 3 ? FString::Printf(TEXT("%d BP"), NextBP) : TEXT("MAX"), PX + 16.f, Y, TW, 36.f, MousePos, T->BlocDoctrineLevel >= 3, T->BlocDoctrineLevel < 3 && T->BattlePoints >= NextBP, F->Color, TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("perk")));
     RegisterClickRect(PX + 16.f, Y, TW, 36.f, TEXT("BlocDoc"), 0);
 
     int32 LowestTownId = INDEX_NONE;
@@ -495,7 +497,7 @@ void AWW3HUD::DrawDoctrinePanel()
     if (LowestTownId != INDEX_NONE)
     {
         const FString DevSub = FString::Printf(TEXT("T%d->T%d ($%d)"), static_cast<int32>(LowestTier), static_cast<int32>(LowestTier) + 1, LowestUpgradeCost);
-        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), DevSub, PX + 22.f + TW, Y, TW, 36.f, MousePos, false, T->Funds >= LowestUpgradeCost, FLinearColor(0.32f, 0.92f, 0.52f)))
+        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), DevSub, PX + 22.f + TW, Y, TW, 36.f, MousePos, false, T->Funds >= LowestUpgradeCost, FLinearColor(0.32f, 0.92f, 0.52f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("depot"))))
         {
             HoverTooltipTitle = TEXT("DEVELOP TERRITORIAL TOWN");
             HoverTooltipLine1 = FString::Printf(TEXT("Upgrades your lowest-tier owned town to T%d ($%d)."), static_cast<int32>(LowestTier) + 1, LowestUpgradeCost);
@@ -507,11 +509,11 @@ void AWW3HUD::DrawDoctrinePanel()
     else
     {
         const bool bAllMaxed = (TownsOwned > 0);
-        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), bAllMaxed ? TEXT("MAX / BUSY") : TEXT("BLOC FALLBACK"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bAllMaxed, !bAllMaxed && T->BlocEconBuilt < 4 && T->Funds >= 1400.f, FLinearColor(0.32f, 0.92f, 0.52f));
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), bAllMaxed ? TEXT("MAX / BUSY") : TEXT("BLOC FALLBACK"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bAllMaxed, !bAllMaxed && T->BlocEconBuilt < 4 && T->Funds >= 1400.f, FLinearColor(0.32f, 0.92f, 0.52f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("econ")));
         RegisterClickRect(PX + 22.f + TW, Y, TW, 36.f, TEXT("BlocEcon"), 0);
     }
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), FString::Printf(TEXT("$%d"), F->BlocSignatureCost), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, false, T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost, FLinearColor(0.98f, 0.58f, 0.18f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), FString::Printf(TEXT("$%d"), F->BlocSignatureCost), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, false, T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost, FLinearColor(0.98f, 0.58f, 0.18f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("strike")));
     RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 36.f, TEXT("BlocSig"), 0);
 
     // Asymmetric Commander Perks (up to 6 visible compact buttons from UWW3TechAndPerkSubsystem)
@@ -534,31 +536,32 @@ void AWW3HUD::DrawDoctrinePanel()
             bool bEn = false;
             if (!bUnlocked)
             {
-                StateLbl = Perk.bPassive ? FString::Printf(TEXT("[PASSIVE GP:%d]"), Perk.GeneralPointCost) : FString::Printf(TEXT("[ACTIVE GP:%d]"), Perk.GeneralPointCost);
+                StateLbl = FString::Printf(TEXT("GP:%d"), Perk.GeneralPointCost);
                 bEn = (CurGP >= Perk.GeneralPointCost) && (CurTechTier >= Perk.RequiredTechTier);
             }
             else if (Perk.bPassive)
             {
-                StateLbl = TEXT("[PASSIVE]");
+                StateLbl = TEXT("PASSIVE");
                 bHi = true;
                 bEn = false;
             }
             else if (CdRem > 0.1f)
             {
-                StateLbl = FString::Printf(TEXT("[CD %.0fs]"), CdRem);
+                StateLbl = FString::Printf(TEXT("CD %.0fs"), CdRem);
                 bHi = false;
                 bEn = false;
             }
             else
             {
-                StateLbl = TEXT("[READY]");
+                StateLbl = TEXT("READY");
                 bHi = true;
                 bEn = (T->Funds >= Perk.ActivationFundsCost);
             }
 
             const float BX = PX + 16.f + pi * (PerkW + PerkGap);
             const FLinearColor PerkCol = Perk.bPassive ? FLinearColor(0.36f, 0.90f, 0.56f) : FLinearColor(0.98f, 0.64f, 0.24f);
-            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Perk.DisplayName.Left(14), StateLbl, BX, Y, PerkW, 42.f, MousePos, bHi, bEn, PerkCol))
+            const FString PerkTierTag = (!bUnlocked && CurTechTier < Perk.RequiredTechTier) ? FString::Printf(TEXT("[T%d]"), Perk.RequiredTechTier) : FString();
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Perk.DisplayName.Left(14), StateLbl, BX, Y, PerkW, 42.f, MousePos, bHi, bEn, PerkCol, TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("perk")), FString(), FLinearColor::White, PerkTierTag))
             {
                 HoverTooltipTitle = FString::Printf(TEXT("%s  [T%d · GP:%d]"), *Perk.DisplayName.ToUpper(), Perk.RequiredTechTier, Perk.GeneralPointCost);
                 HoverTooltipLine1 = Perk.Description;
@@ -577,17 +580,18 @@ void AWW3HUD::DrawDoctrinePanel()
     Y += 15.f;
     const float SW = (PW - 56.f) / 5.f;
     const bool bT3Unlocked = (CurTechTier >= 3 || T->bTechTotalWar);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BLITZ"), TEXT("+15% SPD"), PX + 16.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::Blitz, bT3Unlocked, FLinearColor(0.98f, 0.56f, 0.18f));
+    const FString T3Tag = bT3Unlocked ? FString() : TEXT("[T3]");
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BLITZ"), TEXT("+15% SPD"), PX + 16.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::Blitz, bT3Unlocked, FLinearColor(0.98f, 0.56f, 0.18f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("tank")), FString(), FLinearColor::White, T3Tag);
     RegisterClickRect(PX + 16.f, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::Blitz));
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HOLD LINE"), TEXT("-18% DMG"), PX + 22.f + SW, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::HoldTheLine, bT3Unlocked, FLinearColor(0.34f, 0.82f, 0.98f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HOLD LINE"), TEXT("-18% DMG"), PX + 22.f + SW, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::HoldTheLine, bT3Unlocked, FLinearColor(0.34f, 0.82f, 0.98f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("hold")), FString(), FLinearColor::White, T3Tag);
     RegisterClickRect(PX + 22.f + SW, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::HoldTheLine));
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP STRIKE"), TEXT("+25% CD"), PX + 28.f + SW * 2.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::DeepStrike, bT3Unlocked, FLinearColor(0.96f, 0.30f, 0.24f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP STRIKE"), TEXT("+25% CD"), PX + 28.f + SW * 2.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::DeepStrike, bT3Unlocked, FLinearColor(0.96f, 0.30f, 0.24f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("barrage")), FString(), FLinearColor::White, T3Tag);
     RegisterClickRect(PX + 28.f + SW * 2.f, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::DeepStrike));
 
     const bool bPlanOpen = bT3Unlocked && (T->PermanentPlan == EWW3BattlePlan::None);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP-STRIKE PLAN"), T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine ? TEXT("COMMITTED") : TEXT("+18% Air/Arty"), PX + 34.f + SW * 3.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine, bPlanOpen, FLinearColor(0.98f, 0.48f, 0.22f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP-STRIKE"), T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine ? TEXT("COMMITTED") : TEXT("+18% Air/Arty"), PX + 34.f + SW * 3.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine, bPlanOpen, FLinearColor(0.98f, 0.48f, 0.22f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("strike")), FString(), FLinearColor::White, T3Tag);
     RegisterClickRect(PX + 34.f + SW * 3.f, Y, SW, 34.f, TEXT("BattlePlan"), static_cast<int32>(EWW3BattlePlan::DeepStrikeDoctrine));
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TOTAL MOBILIZE"), T->PermanentPlan == EWW3BattlePlan::TotalMobilization ? TEXT("COMMITTED") : TEXT("+25% Prod Spd"), PX + 40.f + SW * 4.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::TotalMobilization, bPlanOpen, FLinearColor(0.32f, 0.94f, 0.56f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TOTAL MOBIL"), T->PermanentPlan == EWW3BattlePlan::TotalMobilization ? TEXT("COMMITTED") : TEXT("+25% Prod"), PX + 40.f + SW * 4.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::TotalMobilization, bPlanOpen, FLinearColor(0.32f, 0.94f, 0.56f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("barracks")), FString(), FLinearColor::White, T3Tag);
     RegisterClickRect(PX + 40.f + SW * 4.f, Y, SW, 34.f, TEXT("BattlePlan"), static_cast<int32>(EWW3BattlePlan::TotalMobilization));
 
     // High-Stakes Orders + All 5 General's Powers Quick-Arm Row
@@ -596,19 +600,19 @@ void AWW3HUD::DrawDoctrinePanel()
     Y += 15.f;
     const float RowGap = 4.f;
     const float GW = (PW - 32.f - RowGap * 6.f) / 7.f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SURGE PROD"), TEXT("2x 30s"), PX + 16.f, Y, GW, 34.f, MousePos, T->SurgeProdTimer > 0.f, T->SurgeProdTimer <= 0.f && T->SurgeRetoolTimer <= 0.f, FLinearColor(0.98f, 0.80f, 0.24f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SURGE"), TEXT("2x 30s"), PX + 16.f, Y, GW, 34.f, MousePos, T->SurgeProdTimer > 0.f, T->SurgeProdTimer <= 0.f && T->SurgeRetoolTimer <= 0.f, FLinearColor(0.98f, 0.80f, 0.24f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("factory")));
     RegisterClickRect(PX + 16.f, Y, GW, 34.f, TEXT("HighStakes"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("+$2000 FUND"), TEXT("-50% 60s"), PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, MousePos, T->EmergencyFundPenaltyTimer > 0.f, T->EmergencyFundPenaltyTimer <= 0.f, FLinearColor(0.32f, 0.94f, 0.48f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("+$2000"), TEXT("-50% 60s"), PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, MousePos, T->EmergencyFundPenaltyTimer > 0.f, T->EmergencyFundPenaltyTimer <= 0.f, FLinearColor(0.32f, 0.94f, 0.48f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("econ")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, TEXT("HighStakes"), 1);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE [C]"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f), TEXT("C"), 0.f, GetRootedCommandIcon(GM, TEXT("airlift")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, TEXT("Airborne"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE [B]"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f), TEXT("B"), 0.f, GetRootedCommandIcon(GM, TEXT("barrage")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, TEXT("GenPower"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR [Y]"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f), TEXT("Y"), 0.f, GetRootedCommandIcon(GM, TEXT("repair")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, TEXT("AreaRepair"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER [N]"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f), TEXT("N"), 0.f, GetRootedCommandIcon(GM, TEXT("strike")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, TEXT("BunkerBuster"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION [J]"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color, TEXT("J"), 0.f, GetRootedCommandIcon(GM, TEXT("hero")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, TEXT("NationPower"), 0);
 }
 

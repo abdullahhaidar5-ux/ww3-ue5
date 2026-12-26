@@ -54,9 +54,11 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTexture2D> WorldMapTex = nullptr;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedCommandIcons;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedPortraits;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlags;
     FString CachedMinimapTerrainKey;
     TSet<FName> MissingCommandIconKeys;
     TSet<FName> MissingPortraitKeys;
+    TSet<FName> MissingFlagKeys;
     bool bMinimapTerrainChecked = false;
     bool bWorldMapTexChecked = false;
 
@@ -68,6 +70,7 @@ private:
     UTexture2D* GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath);
     UTexture2D* GetRootedWorldMapTexture(AWW3GameMode* GM);
     UTexture2D* GetRootedPortraitTexture(AWW3GameMode* GM, FName FactionKey, const FString& PortraitPath);
+    UTexture2D* GetRootedFlagTexture(AWW3GameMode* GM, FName FactionKey);
     UTexture2D* GetRootedCommandIcon(AWW3GameMode* GM, FName Key, EWW3Category Cat = EWW3Category::Building);
 
     struct FClickableRect

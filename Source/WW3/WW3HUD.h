@@ -9,6 +9,7 @@
 #include "WW3HUD.generated.h"
 
 class AWW3GameMode;
+class AWW3PlayerController;
 class UTexture2D;
 class UWW3CommonMenuWidget;
 
@@ -123,6 +124,29 @@ private:
         bool bWasAlive = true;
     };
 
+    struct FWW3TacticalRadarPing
+    {
+        FVector WorldLoc = FVector::ZeroVector;
+        FLinearColor Color = FLinearColor(0.98f, 0.24f, 0.18f, 1.f);
+        float SpawnTimeSec = -99.f;
+        float LifetimeSec = 2.4f;
+        float MaxRadiusPx = 22.f;
+        bool bUrgent = false;
+        bool bActive = false;
+    };
+
+    static constexpr int32 MaxTacticalMinimapPings = 8;
+    static constexpr float TacticalMinimapPingLifetimeSec = 2.4f;
+    FWW3TacticalRadarPing TacticalRadarPings[MaxTacticalMinimapPings];
+    int32 TacticalRadarPingWriteIdx = 0;
+    float LastTrackedPingMatchTime = -1.f;
+    float PrevOrderMarkerTimer = 0.f;
+    FVector PrevOrderWorldLoc = FVector::ZeroVector;
+    FVector LastPowerPreviewPingLoc = FVector::ZeroVector;
+    float LastPowerPreviewPingTime = -99.f;
+    float PrevPowerCooldownSum = 0.f;
+    int32 LastTrackedTeamPingCount = 0;
+
     // Reusable per-frame HUD buffers (zero per-frame heap allocations)
     TArray<FWW3MinimapBlip> CachedMinimapBlips;
     TArray<UWW3MassBattleSubsystem::FUnitSummary> CachedMassSnap;
@@ -155,6 +179,8 @@ private:
     FLinearColor HoveredCmdAccent = FLinearColor(0.86f, 0.70f, 0.28f, 1.f);
     UPROPERTY(Transient) TObjectPtr<UTexture2D> HoveredCmdIcon = nullptr;
 
+    void PushTacticalRadarPing(const FVector& WorldLoc, const FLinearColor& Color, float NowSec, float MaxRadiusPx = 22.f, bool bUrgent = false);
+    void UpdateTacticalRadarPings(AWW3GameMode* GM, AWW3PlayerController* PC, float NowSec);
     void PushKillfeedEntry(const FString& Tag, const FString& Headline, const FLinearColor& LeftTick, const FLinearColor& RightTick, const FVector& WorldLoc, float MatchTime, bool bUrgent = false);
     void ScanAirborneMissilesAndUpdateKillfeed();
     void DrawIncomingMissileBanner();

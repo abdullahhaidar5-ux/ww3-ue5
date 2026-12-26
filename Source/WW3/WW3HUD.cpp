@@ -1578,6 +1578,191 @@ void AWW3HUD::DrawStatusToast()
     TopCenterBannerY += ToastH + 6.f;
 }
 
+void AWW3HUD::PushTacticalRadarPing(const FVector& WorldLoc, const FLinearColor& Color, float NowSec, float MaxRadiusPx, bool bUrgent)
+{
+    if (WorldLoc.IsNearlyZero(1.f)) return;
+
+    // Deduplicate bursts at the same radar sector (zero-GC scan over fixed 8-slot ring buffer)
+    const float MinRepeatSec = bUrgent ? 0.90f : 0.65f;
+    constexpr float DedupeRadiusSq = 700.f * 700.f;
+    for (int32 i = 0; i < MaxTacticalMinimapPings; ++i)
+    {
+        const FWW3TacticalRadarPing& Existing = TacticalRadarPings[i];
+        if (!Existing.bActive) continue;
+        const float Age = NowSec - Existing.SpawnTimeSec;
+        if (Age >= 0.f && Age < MinRepeatSec && Existing.bUrgent == bUrgent &&
+            FVector::DistSquared2D(Existing.WorldLoc, WorldLoc) <= DedupeRadiusSq)
+        {
+            return;
+        }
+    }
+
+    int32 SlotIdx = INDEX_NONE;
+    for (int32 i = 0; i < MaxTacticalMinimapPings; ++i)
+    {
+        if (!TacticalRadarPings[i].bActive)
+        {
+            SlotIdx = i;
+            break;
+        }
+    }
+    if (SlotIdx == INDEX_NONE)
+    {
+        SlotIdx = TacticalRadarPingWriteIdx;
+        TacticalRadarPingWriteIdx = (TacticalRadarPingWriteIdx + 1) % MaxTacticalMinimapPings;
+    }
+
+    FWW3TacticalRadarPing& Dst = TacticalRadarPings[SlotIdx];
+    Dst.WorldLoc = WorldLoc;
+    Dst.Color = Color;
+    Dst.SpawnTimeSec = NowSec;
+    Dst.LifetimeSec = TacticalMinimapPingLifetimeSec;
+    Dst.MaxRadiusPx = MaxRadiusPx;
+    Dst.bUrgent = bUrgent;
+    Dst.bActive = true;
+}
+
+void AWW3HUD::UpdateTacticalRadarPings(AWW3GameMode* GM, AWW3PlayerController* PC, float NowSec)
+{
+    if (!GM || !PC) return;
+
+    // Clean reset on match restart or clock rewind
+    if (LastTrackedPingMatchTime < 0.f || NowSec + 0.5f < LastTrackedPingMatchTime)
+    {
+        for (int32 i = 0; i < MaxTacticalMinimapPings; ++i)
+        {
+            TacticalRadarPings[i].bActive = false;
+        }
+        TacticalRadarPingWriteIdx = 0;
+        PrevOrderMarkerTimer = 0.f;
+        PrevOrderWorldLoc = FVector::ZeroVector;
+        LastPowerPreviewPingLoc = FVector::ZeroVector;
+        LastPowerPreviewPingTime = -99.f;
+        PrevPowerCooldownSum = 0.f;
+        LastTrackedTeamPingCount = GM->TeamPings.Num();
+    }
+    LastTrackedPingMatchTime = NowSec;
+
+    // 1. Expire completed pings
+    for (int32 i = 0; i < MaxTacticalMinimapPings; ++i)
+    {
+        FWW3TacticalRadarPing& Pg = TacticalRadarPings[i];
+        if (Pg.bActive && (NowSec < Pg.SpawnTimeSec || (NowSec - Pg.SpawnTimeSec) >= Pg.LifetimeSec))
+        {
+            Pg.bActive = false;
+        }
+    }
+
+    // 2. Active GM->TacticalAlerts: crimson expanding warning pulse rings for incoming strikes & under-attack sectors
+    for (const FWW3TacticalAlert& A : GM->TacticalAlerts)
+    {
+        if (A.WorldLoc.IsNearlyZero(1.f)) continue;
+        const float AlertAge = FMath::Max(0.f, A.TotalTime - A.TimeRemaining);
+        if (AlertAge > 4.5f) continue;
+
+        const bool bUrgentThreat =
+            A.Title.Contains(TEXT("ATTACK"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("MISSILE"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("STRIKE"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("SUPERWEAPON"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("INCOMING"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("LOST"), ESearchCase::IgnoreCase) ||
+            A.Title.Contains(TEXT("KILLED"), ESearchCase::IgnoreCase);
+
+        const FLinearColor PingCol = bUrgentThreat
+            ? FLinearColor(1.0f, 0.22f, 0.18f, 1.f)
+            : A.Accent;
+        PushTacticalRadarPing(A.WorldLoc, PingCol, NowSec, bUrgentThreat ? 24.f : 19.f, bUrgentThreat);
+    }
+
+    // 3. Airborne hostile missiles: crimson early-warning radar lock pulse rings
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        if (!M.bHostile || M.WorldLoc.IsNearlyZero(1.f)) continue;
+        PushTacticalRadarPing(M.WorldLoc, FLinearColor(1.0f, 0.20f, 0.16f, 1.f), NowSec, 23.f, true);
+    }
+
+    // 4. Newly issued move / attack order destinations (read-only PC->OrderMarkerTimer & LastOrderWorld)
+    if (PC->OrderMarkerTimer > 0.f && !PC->LastOrderWorld.IsNearlyZero(1.f))
+    {
+        const bool bFreshOrder =
+            (PrevOrderMarkerTimer <= 0.f) ||
+            (PC->OrderMarkerTimer > PrevOrderMarkerTimer + 0.05f) ||
+            (FVector::DistSquared2D(PC->LastOrderWorld, PrevOrderWorldLoc) > 2500.f);
+        if (bFreshOrder)
+        {
+            const FLinearColor OrderCol = PC->bLastOrderAttack
+                ? FLinearColor(1.0f, 0.72f, 0.22f, 1.f)
+                : FLinearColor(0.24f, 0.92f, 1.0f, 1.f);
+            PushTacticalRadarPing(PC->LastOrderWorld, OrderCol, NowSec, PC->bLastOrderAttack ? 21.f : 18.f, false);
+        }
+    }
+    PrevOrderMarkerTimer = PC->OrderMarkerTimer;
+    PrevOrderWorldLoc = PC->LastOrderWorld;
+
+    // 5. Active General's Power / Superweapon / Special targeting preview & launch confirmation sonar ring
+    auto IsPowerTargetMode = [](EWW3CommandMode Mode) -> bool
+    {
+        return Mode == EWW3CommandMode::TargetGeneralPower ||
+               Mode == EWW3CommandMode::TargetSuperweapon ||
+               Mode == EWW3CommandMode::TargetAirborneDrop ||
+               Mode == EWW3CommandMode::TargetAreaRepair ||
+               Mode == EWW3CommandMode::TargetBunkerBuster ||
+               Mode == EWW3CommandMode::TargetNationPower ||
+               Mode == EWW3CommandMode::TargetBlocSignature ||
+               Mode == EWW3CommandMode::TargetUnitSpecial;
+    };
+
+    const bool bCurPowerTarget = IsPowerTargetMode(PC->CommandMode);
+    if (bCurPowerTarget && !PC->CursorWorld.IsNearlyZero(1.f))
+    {
+        const bool bMovedFar = FVector::DistSquared2D(PC->CursorWorld, LastPowerPreviewPingLoc) > (900.f * 900.f);
+        if (bMovedFar || (NowSec - LastPowerPreviewPingTime) >= 0.90f)
+        {
+            const bool bSuper = (PC->CommandMode == EWW3CommandMode::TargetSuperweapon);
+            const FLinearColor PowerCol = bSuper
+                ? FLinearColor(1.0f, 0.42f, 0.16f, 1.f)
+                : FLinearColor(1.0f, 0.84f, 0.26f, 1.f);
+            PushTacticalRadarPing(PC->CursorWorld, PowerCol, NowSec, bSuper ? 24.f : 21.f, bSuper);
+            LastPowerPreviewPingLoc = PC->CursorWorld;
+            LastPowerPreviewPingTime = NowSec;
+        }
+    }
+
+    if (const FWW3TeamState* TeamSt = GM->GetTeamConst(PC->PlayerTeam))
+    {
+        const float CurPowerCdSum =
+            FMath::Max(0.f, TeamSt->GeneralPowerCooldown) +
+            FMath::Max(0.f, TeamSt->AirborneCooldown) +
+            FMath::Max(0.f, TeamSt->RepairPowerCooldown) +
+            FMath::Max(0.f, TeamSt->BunkerBusterCooldown) +
+            FMath::Max(0.f, TeamSt->NationPowerCooldown) +
+            FMath::Max(0.f, TeamSt->BlocSignatureCooldown);
+
+        if (CurPowerCdSum > PrevPowerCooldownSum + 1.5f)
+        {
+            const FVector StrikeLoc = !PC->CursorWorld.IsNearlyZero(1.f) ? PC->CursorWorld : LastPowerPreviewPingLoc;
+            if (!StrikeLoc.IsNearlyZero(1.f))
+            {
+                PushTacticalRadarPing(StrikeLoc, FLinearColor(1.0f, 0.86f, 0.28f, 1.f), NowSec, 25.f, true);
+            }
+        }
+        PrevPowerCooldownSum = CurPowerCdSum;
+    }
+
+    // 6. Newly issued Team Comms Pings (Attack/Defend/Move pings)
+    const int32 CurTeamPingCount = GM->TeamPings.Num();
+    if (CurTeamPingCount > LastTrackedTeamPingCount)
+    {
+        for (int32 pi = FMath::Max(0, LastTrackedTeamPingCount); pi < CurTeamPingCount; ++pi)
+        {
+            const FWW3TeamPing& TP = GM->TeamPings[pi];
+            PushTacticalRadarPing(TP.WorldLoc, TP.Color, NowSec, 21.f, TP.Kind == 0);
+        }
+    }
+    LastTrackedTeamPingCount = CurTeamPingCount;
+}
+
 void AWW3HUD::DrawTacticalMinimap()
 {
     UWorld* W = GetWorld();
@@ -1677,18 +1862,9 @@ void AWW3HUD::DrawTacticalMinimap()
         CachedMinimapBlips.Add(B);
     }
 
-    CachedMinimapPings.Reset();
-    for (const FWW3TacticalAlert& A : GM->TacticalAlerts)
-    {
-        if (A.TimeRemaining > A.TotalTime - 4.5f)
-        {
-            FWW3MinimapPing Pg;
-            Pg.WorldLoc = A.WorldLoc;
-            Pg.Color = A.Accent;
-            Pg.Phase01 = FMath::Fmod(GM->MatchTime * 1.35f, 1.f);
-            CachedMinimapPings.Add(Pg);
-        }
-    }
+    // Update zero-GC fixed 8-slot tactical minimap ping ring buffer (alerts, missiles, orders, General's Powers)
+    UpdateTacticalRadarPings(GM, PC, GM->MatchTime);
+    CachedMinimapPings.Reset(); // Smooth multi-segment clipped rings render directly below after Minimap.Draw
 
     const FWW3MapDef* CurMap = GM->GetCurrentMap();
     const FWW3TheaterTerrainProfile TheaterProfile = CurMap
@@ -1729,6 +1905,22 @@ void AWW3HUD::DrawTacticalMinimap()
             FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X + R, P.Y, P.X, P.Y + R, OuterCol, 1.8f);
             FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X, P.Y + R, P.X - R, P.Y, OuterCol, 1.8f);
             FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X - R, P.Y, P.X, P.Y - R, OuterCol, 1.8f);
+        }
+    }
+
+    // Live expanding multi-segment anti-aliased tactical ping rings + crisp center crosshairs strictly clipped inside radar bounds
+    {
+        const FVector4 RadarClipRect(Minimap.RectPos.X, Minimap.RectPos.Y, Minimap.RectSize.X, Minimap.RectSize.Y);
+        const float RadarScale = FMath::Clamp(Minimap.RectSize.X / 210.f, 0.72f, 1.45f);
+        for (int32 i = 0; i < MaxTacticalMinimapPings; ++i)
+        {
+            const FWW3TacticalRadarPing& Pg = TacticalRadarPings[i];
+            if (!Pg.bActive) continue;
+            const float Phase01 = FMath::Clamp((GM->MatchTime - Pg.SpawnTimeSec) / FMath::Max(0.1f, Pg.LifetimeSec), 0.f, 1.f);
+            if (Phase01 >= 1.f) continue;
+            const FVector2D PingPt = Minimap.WorldToMinimap(Pg.WorldLoc);
+            FWW3TacticalHUDHelper::DrawMinimapPingRing(
+                Canvas, PingPt, RadarClipRect, Pg.Color, Phase01, Pg.MaxRadiusPx * RadarScale, Pg.bUrgent);
         }
     }
 
@@ -2593,6 +2785,12 @@ void AWW3HUD::DrawBottomConsole()
     const FWW3TownRecord* SelTown = (TownSys && SelectedTownId != INDEX_NONE) ? TownSys->GetTown(SelectedTownId) : nullptr;
     if (SelectedTownId != INDEX_NONE && !SelTown) SelectedTownId = INDEX_NONE;
 
+    // Slim 2px CoH3/MW top-edge faction + tactical steel-gold trim bar when 1+ units/structures are selected
+    if (Primary != nullptr || (Router && Router->GetSelectedCount() > 0))
+    {
+        FWW3TacticalHUDHelper::DrawFactionTopTrim(Canvas, LeftEdge, Y0, InspW, F->Color);
+    }
+
     UTexture2D* PortTex = GetRootedPortraitTexture(GM, F->Key, F->PortraitTextureKey);
     UTexture2D* ReadyPortTex = IsTextureReadyForCanvas(PortTex) ? PortTex : nullptr;
     UTexture2D* ReadyFlagTex = GetRootedFlagTexture(GM, F->Key);
@@ -2645,25 +2843,130 @@ void AWW3HUD::DrawBottomConsole()
         FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, TX, HpBarY, RightW, HpBarH, HpRatio,
             HpCol, FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 4);
 
+        // Compact Armor Class Pill + Kill Counter / Combat Record Pill right beside HP telemetry (zero overlap 720p..4K)
+        const float MetaRowY = HpBarY + HpBarH + FMath::RoundToFloat(2.5f * CS);
+        const float BadgePillH = FMath::Clamp(FMath::RoundToFloat(13.5f * CS), 11.f, 20.f);
+        const float PillGap = FMath::Max(3.f, FMath::RoundToFloat(4.f * CS));
+
+        // 1. Resolve Armor Class Pill (dark slate badge + muted color-coded border)
+        FString ArmorPillText = TEXT("INFANTRY");
+        FLinearColor ArmorPillFill(0.036f, 0.056f, 0.068f, 0.96f);
+        FLinearColor ArmorPillBorder(0.42f, 0.64f, 0.48f, 0.86f);
+        FLinearColor ArmorPillTxtCol(0.76f, 0.90f, 0.80f, 0.98f);
+        const FString ArmorLow = Primary->Def.Armor.ToString().ToLower();
+        if (Primary->IsBuilding())
+        {
+            ArmorPillText = TEXT("STRUCTURE");
+            ArmorPillFill = FLinearColor(0.058f, 0.062f, 0.044f, 0.96f);
+            ArmorPillBorder = FLinearColor(0.66f, 0.68f, 0.38f, 0.86f);
+            ArmorPillTxtCol = FLinearColor(0.88f, 0.90f, 0.68f, 0.98f);
+        }
+        else if (Primary->Def.Category == EWW3Category::Aircraft)
+        {
+            ArmorPillText = TEXT("AIR");
+            ArmorPillFill = FLinearColor(0.032f, 0.062f, 0.088f, 0.96f);
+            ArmorPillBorder = FLinearColor(0.36f, 0.72f, 0.88f, 0.88f);
+            ArmorPillTxtCol = FLinearColor(0.72f, 0.93f, 1.0f, 0.98f);
+        }
+        else if (Primary->Def.Category == EWW3Category::Naval)
+        {
+            ArmorPillText = TEXT("NAVAL");
+            ArmorPillFill = FLinearColor(0.028f, 0.054f, 0.082f, 0.96f);
+            ArmorPillBorder = FLinearColor(0.32f, 0.64f, 0.86f, 0.88f);
+            ArmorPillTxtCol = FLinearColor(0.66f, 0.88f, 0.98f, 0.98f);
+        }
+        else if (Primary->Def.Category == EWW3Category::Vehicle)
+        {
+            if (ArmorLow.Contains(TEXT("heavy")) || ArmorLow.Contains(TEXT("super")) || ArmorLow.Contains(TEXT("tank")))
+            {
+                ArmorPillText = TEXT("HVY ARMOR");
+                ArmorPillFill = FLinearColor(0.062f, 0.056f, 0.042f, 0.96f);
+                ArmorPillBorder = FLinearColor(0.72f, 0.62f, 0.36f, 0.88f);
+                ArmorPillTxtCol = FLinearColor(0.92f, 0.86f, 0.66f, 0.98f);
+            }
+            else if (ArmorLow.Contains(TEXT("med")) || ArmorLow.Contains(TEXT("armor")) || ArmorLow.Contains(TEXT("veh")))
+            {
+                ArmorPillText = TEXT("MED ARMOR");
+                ArmorPillFill = FLinearColor(0.036f, 0.056f, 0.072f, 0.96f);
+                ArmorPillBorder = FLinearColor(0.42f, 0.66f, 0.76f, 0.86f);
+                ArmorPillTxtCol = FLinearColor(0.76f, 0.90f, 0.95f, 0.98f);
+            }
+            else
+            {
+                ArmorPillText = TEXT("LT ARMOR");
+                ArmorPillFill = FLinearColor(0.038f, 0.052f, 0.068f, 0.96f);
+                ArmorPillBorder = FLinearColor(0.46f, 0.58f, 0.68f, 0.84f);
+                ArmorPillTxtCol = FLinearColor(0.78f, 0.86f, 0.92f, 0.98f);
+            }
+        }
+
+        // 2. Resolve Kill Counter / Live Combat Record Pill (brass-gold KILLS: N, or READY / ENGAGED / BUILD)
+        FString RecordPillText;
+        FLinearColor RecordPillFill(0.042f, 0.082f, 0.064f, 0.96f);
+        FLinearColor RecordPillBorder(0.32f, 0.70f, 0.48f, 0.86f);
+        FLinearColor RecordPillTxtCol(0.58f, 0.94f, 0.70f, 0.98f);
+        if (Primary->KillCount > 0)
+        {
+            RecordPillText = FString::Printf(TEXT("KILLS: %d"), Primary->KillCount);
+            RecordPillFill = FLinearColor(0.165f, 0.118f, 0.028f, 0.96f);
+            RecordPillBorder = FLinearColor(0.92f, 0.76f, 0.28f, 0.95f);
+            RecordPillTxtCol = FLinearColor(1.0f, 0.90f, 0.44f, 1.0f);
+        }
+        else if (Primary->IsBuilding() && !Primary->bConstructed)
+        {
+            RecordPillText = TEXT("BUILD");
+            RecordPillFill = FLinearColor(0.15f, 0.105f, 0.032f, 0.96f);
+            RecordPillBorder = FLinearColor(0.88f, 0.68f, 0.24f, 0.88f);
+            RecordPillTxtCol = FLinearColor(0.98f, 0.86f, 0.46f, 0.98f);
+        }
+        else
+        {
+            const bool bUnitEngaged =
+                (Primary->GetAttackTarget() != nullptr) ||
+                Primary->bForceFireGround ||
+                ((GM->MatchTime - Primary->LastFireTime) <= 4.0f) ||
+                ((GM->MatchTime - Primary->LastHitTime) <= 4.0f);
+            if (bUnitEngaged)
+            {
+                RecordPillText = TEXT("ENGAGED");
+                RecordPillFill = FLinearColor(0.175f, 0.058f, 0.042f, 0.96f);
+                RecordPillBorder = FLinearColor(0.92f, 0.44f, 0.24f, 0.92f);
+                RecordPillTxtCol = FLinearColor(1.0f, 0.72f, 0.44f, 1.0f);
+            }
+            else
+            {
+                RecordPillText = TEXT("READY");
+            }
+        }
+
+        const float PillRightX = LeftEdge + InspW - IPad;
+        const float RecordPillW = FWW3TacticalHUDHelper::DrawTacticalBadgePill(
+            Canvas, PillRightX, MetaRowY, RecordPillText, RecordPillFill, RecordPillBorder, RecordPillTxtCol, CS, true);
+        const float ArmorPillW = FWW3TacticalHUDHelper::DrawTacticalBadgePill(
+            Canvas, PillRightX - RecordPillW - PillGap, MetaRowY, ArmorPillText, ArmorPillFill, ArmorPillBorder, ArmorPillTxtCol, CS, true);
+        const float PillsReserveW = RecordPillW + ArmorPillW + PillGap + FMath::Max(4.f, FMath::RoundToFloat(6.f * CS));
+
         FString HpMetaStr = FString::Printf(TEXT("HP %.0f/%.0f"), Primary->Health, Primary->MaxHealth);
         if (!Primary->IsBuilding())
         {
-            HpMetaStr += FString::Printf(TEXT("  |  KILLS %d"), Primary->KillCount);
             if (!Primary->bInSupplyArea)
             {
-                HpMetaStr += TEXT("  |  NO SUP");
+                HpMetaStr += TEXT(" | NO SUP");
             }
             else if (Primary->CurrentCover != EWW3CoverLevel::None)
             {
-                HpMetaStr += TEXT("  |  COVER");
+                HpMetaStr += TEXT(" | COVER");
             }
         }
         else if (Primary->Def.PowerDelta != 0)
         {
-            HpMetaStr += FString::Printf(TEXT("  |  PWR %+d"), Primary->Def.PowerDelta);
+            HpMetaStr += FString::Printf(TEXT(" | PWR %+d"), Primary->Def.PowerDelta);
         }
-        const FString CleanHpMeta = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HpMetaStr, RightW, FontSub);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CleanHpMeta, TX, HpBarY + HpBarH + FMath::RoundToFloat(3.f * CS),
+        const float HpMetaMaxW = FMath::Max(32.f, RightW - PillsReserveW);
+        const FString CleanHpMeta = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HpMetaStr, HpMetaMaxW, FontSub);
+        const float HpMetaH = FWW3TacticalHUDHelper::MeasureText(Canvas, CleanHpMeta, FontSub).Y;
+        const float HpMetaTextY = MetaRowY + FMath::Max(0.f, (BadgePillH - HpMetaH) * 0.42f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CleanHpMeta, TX, HpMetaTextY,
             (!Primary->IsBuilding() && !Primary->bInSupplyArea) ? FLinearColor(0.98f, 0.56f, 0.24f, 0.98f) : FLinearColor(0.76f, 0.84f, 0.82f, 0.95f), FontSub);
 
         if (Primary->IsBuilding())
@@ -2871,7 +3174,23 @@ void AWW3HUD::DrawBottomConsole()
             FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, ReadyPortTex, CardX, CardY, CardDim, CardDim, F->Color);
         }
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("TACTICAL BATTLEGROUP"), TX, CardY, FLinearColor(0.96f, 0.95f, 0.88f, 1.f), FontTitle);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("SELECTED UNITS: %d"), Router->GetSelectedCount()), TX, CardY + 20.f * CS, FLinearColor(0.34f, 0.92f, 0.54f, 0.98f), FontBody);
+        const float BgPillGap = FMath::Max(3.f, FMath::RoundToFloat(4.f * CS));
+        const float BgPillRightX = LeftEdge + InspW - IPad;
+        const float BgPillY = CardY + FMath::RoundToFloat(19.f * CS);
+        const float BgStatusW = FWW3TacticalHUDHelper::DrawTacticalBadgePill(
+            Canvas, BgPillRightX, BgPillY, TEXT("READY"),
+            FLinearColor(0.042f, 0.082f, 0.064f, 0.96f),
+            FLinearColor(0.32f, 0.70f, 0.48f, 0.86f),
+            FLinearColor(0.58f, 0.94f, 0.70f, 0.98f), CS, true);
+        const float BgClassW = FWW3TacticalHUDHelper::DrawTacticalBadgePill(
+            Canvas, BgPillRightX - BgStatusW - BgPillGap, BgPillY, TEXT("COMBINED"),
+            FLinearColor(0.036f, 0.056f, 0.072f, 0.96f),
+            FLinearColor(0.46f, 0.66f, 0.78f, 0.86f),
+            FLinearColor(0.76f, 0.90f, 0.96f, 0.98f), CS, true);
+        const FString SelCountStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
+            FString::Printf(TEXT("SELECTED: %d"), Router->GetSelectedCount()),
+            FMath::Max(32.f, RightW - (BgStatusW + BgClassW + BgPillGap + FMath::RoundToFloat(6.f * CS))), FontBody);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SelCountStr, TX, BgPillY, FLinearColor(0.34f, 0.92f, 0.54f, 0.98f), FontBody);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, CardX, LowerY0, CardX + InnerW, LowerY0, FLinearColor(0.28f, 0.34f, 0.40f, 0.65f), 1.f);
         if (Router->GetDistinctSubgroupCount() > 1)
         {

@@ -112,6 +112,233 @@ void FWW3TacticalHUDHelper::DrawBevelPanel(UCanvas* Canvas, float X, float Y, fl
     }
 }
 
+void FWW3TacticalHUDHelper::DrawFactionTopTrim(UCanvas* Canvas, float X, float Y, float W, const FLinearColor& FactionColor)
+{
+    if (!Canvas || W <= 8.f) return;
+
+    // Slim 2px CoH3 / MW top-edge trim: crisp faction color lead rail + brushed steel-gold right segment + metallic sheen
+    const FLinearColor SteelGold(0.86f, 0.74f, 0.36f, 0.96f);
+    const FLinearColor FactionBright(
+        FMath::Clamp(FactionColor.R * 0.85f + 0.15f, 0.f, 1.f),
+        FMath::Clamp(FactionColor.G * 0.85f + 0.15f, 0.f, 1.f),
+        FMath::Clamp(FactionColor.B * 0.85f + 0.15f, 0.f, 1.f),
+        0.98f);
+
+    const float PrimaryW = FMath::RoundToFloat(W * 0.68f);
+    const float GoldW = FMath::Max(0.f, W - PrimaryW - 2.f);
+
+    // Subtle dark 1px seam directly below the 2px trim so it pops cleanly on dark gunmetal slate
+    DrawRectFill(Canvas, X, Y + 2.f, W, 1.f, FLinearColor(0.01f, 0.015f, 0.022f, 0.82f));
+    // Primary faction color trim (left 68%)
+    DrawRectFill(Canvas, X, Y, PrimaryW, 2.f, FactionBright);
+    // Crisp specular top hairline on faction bar
+    DrawRectFill(Canvas, X, Y, PrimaryW, 0.8f, FLinearColor(1.f, 1.f, 1.f, 0.24f));
+    // Brushed steel-gold tactical accent tail (right ~32%) separated by a crisp 2px dark notch
+    if (GoldW > 2.f)
+    {
+        DrawRectFill(Canvas, X + PrimaryW + 2.f, Y, GoldW, 2.f, SteelGold);
+        DrawRectFill(Canvas, X + PrimaryW + 2.f, Y, GoldW, 0.8f, FLinearColor(1.f, 0.96f, 0.72f, 0.28f));
+    }
+    // Crisp 4px bright end-cap pips at left/right bezel edges
+    DrawRectFill(Canvas, X, Y, FMath::Min(4.f, W * 0.1f), 2.f, FLinearColor(1.f, 0.94f, 0.68f, 0.92f));
+    DrawRectFill(Canvas, X + W - FMath::Min(4.f, W * 0.1f), Y, FMath::Min(4.f, W * 0.1f), 2.f, FLinearColor(1.f, 0.94f, 0.68f, 0.92f));
+}
+
+float FWW3TacticalHUDHelper::MeasureTacticalBadgePillWidth(UCanvas* Canvas, const FString& Text, float Scale)
+{
+    if (!Canvas || Text.IsEmpty()) return 0.f;
+    const float S = FMath::Clamp(Scale, 0.70f, 1.48f);
+    const float TextScale = FMath::Clamp(0.50f * S, 0.42f, 0.74f);
+    const float TxtW = MeasureText(Canvas, Text, TextScale).X;
+    const float PadL = FMath::RoundToFloat(5.5f * S);
+    const float PadR = FMath::RoundToFloat(4.5f * S);
+    return FMath::CeilToFloat(PadL + TxtW + PadR);
+}
+
+float FWW3TacticalHUDHelper::DrawTacticalBadgePill(UCanvas* Canvas, float RightX, float TopY, const FString& Text,
+                                                   const FLinearColor& FillColor, const FLinearColor& BorderColor,
+                                                   const FLinearColor& TextColor, float Scale, bool bLeftAccentBar)
+{
+    if (!Canvas || Text.IsEmpty()) return 0.f;
+
+    const float S = FMath::Clamp(Scale, 0.70f, 1.48f);
+    const float PillH = FMath::Clamp(FMath::RoundToFloat(13.5f * S), 11.f, 20.f);
+    const float TextScale = FMath::Clamp(0.50f * S, 0.42f, 0.74f);
+    const FVector2D TxtSz = MeasureText(Canvas, Text, TextScale);
+    const float PadL = FMath::RoundToFloat(5.5f * S);
+    const float PadR = FMath::RoundToFloat(4.5f * S);
+    const float PillW = FMath::CeilToFloat(PadL + TxtSz.X + PadR);
+    const float X = RightX - PillW;
+    const float Y = TopY;
+
+    // Subtle 1px drop shadow + dark recessed slate body + subtle top sheen
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, PillW, PillH, FLinearColor(0.f, 0.f, 0.f, 0.42f));
+    DrawRectFill(Canvas, X, Y, PillW, PillH, FillColor);
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, FMath::Max(1.f, PillW - 2.f), FMath::Max(1.5f, PillH * 0.34f), FLinearColor(1.f, 1.f, 1.f, 0.065f));
+
+    // Crisp muted color-coded 4-sided border + optional 2px left rail
+    if (bLeftAccentBar)
+    {
+        DrawRectFill(Canvas, X, Y, 2.f, PillH, BorderColor);
+    }
+    const FLinearColor BottomRim(BorderColor.R * 0.72f, BorderColor.G * 0.72f, BorderColor.B * 0.72f, BorderColor.A * 0.85f);
+    DrawLine2D(Canvas, X, Y, X + PillW, Y, BorderColor, 1.0f);
+    DrawLine2D(Canvas, X + PillW, Y, X + PillW, Y + PillH, BorderColor, 0.9f);
+    DrawLine2D(Canvas, X + PillW, Y + PillH, X, Y + PillH, BottomRim, 0.9f);
+    DrawLine2D(Canvas, X, Y + PillH, X, Y, BorderColor, 0.9f);
+
+    const float TxtX = X + PadL + (bLeftAccentBar ? 0.5f : 0.f);
+    const float TxtY = Y + FMath::Max(0.f, (PillH - TxtSz.Y) * 0.42f);
+    DrawTextStyled(Canvas, Text, TxtX, TxtY, TextColor, TextScale, false, false);
+    return PillW;
+}
+
+void FWW3TacticalHUDHelper::DrawMinimapPingRing(UCanvas* Canvas, const FVector2D& CenterPx, const FVector4& RadarRect,
+                                                const FLinearColor& Color, float Phase01, float MaxRadiusPx,
+                                                bool bUrgentDoubleRing)
+{
+    if (!Canvas || RadarRect.Z <= 8.f || RadarRect.W <= 8.f) return;
+
+    const float P = FMath::Clamp(Phase01, 0.f, 1.f);
+    if (P >= 0.995f) return;
+
+    const float MinX = RadarRect.X + 1.5f;
+    const float MinY = RadarRect.Y + 1.5f;
+    const float MaxX = RadarRect.X + RadarRect.Z - 1.5f;
+    const float MaxY = RadarRect.Y + RadarRect.W - 1.5f;
+    if (MinX >= MaxX || MinY >= MaxY) return;
+
+    // Liang-Barsky exact 2D line segment clipping strictly inside the inner radar frame (ZERO spillover!)
+    auto DrawClippedLine = [&](float X0, float Y0, float X1, float Y1, const FLinearColor& Col, float Thickness)
+    {
+        if (Col.A <= 0.01f) return;
+        const float DX = X1 - X0;
+        const float DY = Y1 - Y0;
+        float T0 = 0.f;
+        float T1 = 1.f;
+
+        auto ClipEdge = [&](float PEdge, float QEdge) -> bool
+        {
+            if (FMath::Abs(PEdge) < KINDA_SMALL_NUMBER)
+            {
+                return QEdge >= 0.f;
+            }
+            const float R = QEdge / PEdge;
+            if (PEdge < 0.f)
+            {
+                if (R > T1) return false;
+                if (R > T0) T0 = R;
+            }
+            else
+            {
+                if (R < T0) return false;
+                if (R < T1) T1 = R;
+            }
+            return true;
+        };
+
+        if (!ClipEdge(-DX, X0 - MinX)) return;
+        if (!ClipEdge( DX, MaxX - X0)) return;
+        if (!ClipEdge(-DY, Y0 - MinY)) return;
+        if (!ClipEdge( DY, MaxY - Y0)) return;
+        if (T1 < T0) return;
+
+        DrawLine2D(Canvas, X0 + T0 * DX, Y0 + T0 * DY, X0 + T1 * DX, Y0 + T1 * DY, Col, Thickness);
+    };
+
+    auto DrawRingPoly = [&](float Radius, const FLinearColor& RingCol, float CoreThickness, bool bWithHalo)
+    {
+        if (Radius <= 1.2f || RingCol.A <= 0.015f) return;
+        constexpr int32 NumSegs = 24;
+        const FLinearColor HaloCol(RingCol.R, RingCol.G, RingCol.B, RingCol.A * 0.30f);
+        const float StepAng = (2.f * PI) / static_cast<float>(NumSegs);
+
+        float PrevX = CenterPx.X + Radius;
+        float PrevY = CenterPx.Y;
+        for (int32 i = 1; i <= NumSegs; ++i)
+        {
+            const float Ang = StepAng * static_cast<float>(i);
+            const float CurX = CenterPx.X + FMath::Cos(Ang) * Radius;
+            const float CurY = CenterPx.Y + FMath::Sin(Ang) * Radius;
+            if (bWithHalo)
+            {
+                DrawClippedLine(PrevX, PrevY, CurX, CurY, HaloCol, CoreThickness + 1.5f);
+            }
+            DrawClippedLine(PrevX, PrevY, CurX, CurY, RingCol, CoreThickness);
+            PrevX = CurX;
+            PrevY = CurY;
+        }
+    };
+
+    const float ClampedMaxR = FMath::Clamp(MaxRadiusPx, 10.f, FMath::Min(RadarRect.Z, RadarRect.W) * 0.32f);
+
+    // 1. Primary smooth ease-out expanding sonar ring
+    const float Ease1 = 1.f - FMath::Pow(1.f - P, 2.2f);
+    const float Alpha1 = FMath::Pow(1.f - P, 1.35f) * 0.96f;
+    const float R1 = FMath::Lerp(3.2f, ClampedMaxR, Ease1);
+    DrawRingPoly(R1, FLinearColor(Color.R, Color.G, Color.B, Alpha1), bUrgentDoubleRing ? 1.65f : 1.40f, true);
+
+    // 2. Trailing concentric echo ring for authentic Zero Hour / MW radar sonar depth
+    if (P > 0.14f)
+    {
+        const float P2 = FMath::Clamp((P - 0.14f) / 0.86f, 0.f, 1.f);
+        const float Ease2 = 1.f - FMath::Pow(1.f - P2, 2.0f);
+        const float Alpha2 = FMath::Pow(1.f - P2, 1.45f) * (bUrgentDoubleRing ? 0.84f : 0.58f);
+        const float R2 = FMath::Lerp(2.4f, ClampedMaxR * 0.72f, Ease2);
+        const FLinearColor EchoCol(
+            FMath::Clamp(Color.R * 0.75f + 0.25f, 0.f, 1.f),
+            FMath::Clamp(Color.G * 0.75f + 0.25f, 0.f, 1.f),
+            FMath::Clamp(Color.B * 0.75f + 0.25f, 0.f, 1.f),
+            Alpha2);
+        DrawRingPoly(R2, EchoCol, bUrgentDoubleRing ? 1.35f : 1.10f, bUrgentDoubleRing);
+    }
+
+    // 3. Urgent incoming-threat third inner warning pulse ring
+    if (bUrgentDoubleRing && P > 0.32f)
+    {
+        const float P3 = FMath::Clamp((P - 0.32f) / 0.68f, 0.f, 1.f);
+        const float Ease3 = 1.f - FMath::Pow(1.f - P3, 1.9f);
+        const float Alpha3 = FMath::Pow(1.f - P3, 1.5f) * 0.72f;
+        const float R3 = FMath::Lerp(2.0f, ClampedMaxR * 0.46f, Ease3);
+        DrawRingPoly(R3, FLinearColor(1.0f, 0.86f, 0.42f, Alpha3), 1.1f, false);
+    }
+
+    // 4. Crisp center crosshair dot + cardinal reticles strictly inside inner radar bounds
+    const float CoreFade = FMath::Clamp((1.f - P) * 2.4f, 0.f, 1.f);
+    if (CoreFade > 0.02f &&
+        CenterPx.X >= MinX + 1.f && CenterPx.X <= MaxX - 1.f &&
+        CenterPx.Y >= MinY + 1.f && CenterPx.Y <= MaxY - 1.f)
+    {
+        const float TickIn = 2.6f;
+        const float TickOut = bUrgentDoubleRing ? 6.2f : 5.2f;
+        const FLinearColor CrossCol(Color.R, Color.G, Color.B, 0.92f * CoreFade);
+        DrawClippedLine(CenterPx.X - TickOut, CenterPx.Y, CenterPx.X - TickIn, CenterPx.Y, CrossCol, 1.25f);
+        DrawClippedLine(CenterPx.X + TickIn,  CenterPx.Y, CenterPx.X + TickOut, CenterPx.Y, CrossCol, 1.25f);
+        DrawClippedLine(CenterPx.X, CenterPx.Y - TickOut, CenterPx.X, CenterPx.Y - TickIn, CrossCol, 1.25f);
+        DrawClippedLine(CenterPx.X, CenterPx.Y + TickIn,  CenterPx.X, CenterPx.Y + TickOut, CrossCol, 1.25f);
+
+        // Dark contrast backing + crisp bright center dot (clamped within RadarRect)
+        const float DotHalf = 1.4f;
+        const float BackHalf = 2.2f;
+        const float BX0 = FMath::Clamp(CenterPx.X - BackHalf, MinX, MaxX);
+        const float BY0 = FMath::Clamp(CenterPx.Y - BackHalf, MinY, MaxY);
+        const float BX1 = FMath::Clamp(CenterPx.X + BackHalf, MinX, MaxX);
+        const float BY1 = FMath::Clamp(CenterPx.Y + BackHalf, MinY, MaxY);
+        DrawRectFill(Canvas, BX0, BY0, BX1 - BX0, BY1 - BY0, FLinearColor(0.015f, 0.020f, 0.028f, 0.86f * CoreFade));
+
+        const float DX0 = FMath::Clamp(CenterPx.X - DotHalf, MinX, MaxX);
+        const float DY0 = FMath::Clamp(CenterPx.Y - DotHalf, MinY, MaxY);
+        const float DX1 = FMath::Clamp(CenterPx.X + DotHalf, MinX, MaxX);
+        const float DY1 = FMath::Clamp(CenterPx.Y + DotHalf, MinY, MaxY);
+        const FLinearColor DotCol(
+            FMath::Clamp(Color.R * 0.45f + 0.55f, 0.f, 1.f),
+            FMath::Clamp(Color.G * 0.45f + 0.55f, 0.f, 1.f),
+            FMath::Clamp(Color.B * 0.45f + 0.55f, 0.f, 1.f),
+            0.98f * CoreFade);
+        DrawRectFill(Canvas, DX0, DY0, DX1 - DX0, DY1 - DY0, DotCol);
+    }
+}
+
 void FWW3TacticalHUDHelper::DrawSegmentedBar(UCanvas* Canvas, float X, float Y, float W, float H, float Ratio01,
                                              const FLinearColor& FillColor, const FLinearColor& BgColor, int32 Segments)
 {

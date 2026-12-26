@@ -11,6 +11,8 @@
 #include "WW3MassBattleSubsystem.h"
 #include "WW3CommandRouterSubsystem.h"
 #include "WW3SpatialHashGrid.h"
+#include "WW3ScaleTable.h"
+#include "WW3VFXSubsystem.h"
 #include "WW3ProjectileActor.h"
 #include "WW3CoverPropActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -499,32 +501,33 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     switch (Def.Category)
     {
         case EWW3Category::Infantry:
-            // Authentic CoH3 scale: soldiers ~150 UU so tanks (650-860 UU) look heavy & commanding!
-            TargetDim = Def.IsForceCommanderUnit() ? 176.f : 148.f;
+            // Authoritative CoH metric scale: 178 cm infantry / 186 cm Force Commander
+            TargetDim = Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm;
             bScaleByHeight = true;
-            VisualRadius = Def.IsSingleModelInfantry() ? 75.f : 122.f;
+            VisualRadius = Def.IsSingleModelInfantry() ? 78.f : 128.f;
             VisualHeight = TargetDim + 28.f;
             break;
         case EWW3Category::Vehicle:
-            TargetDim = FMath::Clamp(Def.Radius * 54.f, 520.f, 920.f);
-            VisualRadius = TargetDim * 0.56f;
-            VisualHeight = FMath::Clamp(TargetDim * 0.44f, 220.f, 390.f);
+            TargetDim = FWW3ScaleTable::ResolveVehicleSizeCm(Def.Key, Def.Cls, Def.Radius);
+            VisualRadius = TargetDim * 0.54f;
+            VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
             break;
         case EWW3Category::Aircraft:
-            TargetDim = FMath::Clamp(Def.Radius * 58.f, 600.f, 1250.f);
+            TargetDim = FWW3ScaleTable::ResolveAircraftSizeCm(Def.Key);
             VisualRadius = TargetDim * 0.50f;
-            VisualHeight = 260.f;
+            VisualHeight = FMath::Clamp(TargetDim * 0.24f, 95.f, 340.f);
             break;
         case EWW3Category::Naval:
-            TargetDim = FMath::Clamp(Def.Radius * 58.f, 700.f, 1550.f);
+            TargetDim = FWW3ScaleTable::ResolveNavalSizeCm(Def.Key);
             VisualRadius = TargetDim * 0.50f;
-            VisualHeight = 320.f;
+            VisualHeight = FMath::Clamp(TargetDim * 0.24f, 260.f, 520.f);
             break;
         case EWW3Category::Building:
         default:
-            TargetDim = FMath::Clamp(Def.Footprint * (GM ? GM->UUPerSimPx : 10.f), 680.f, 1580.f);
-            VisualRadius = TargetDim * 0.56f;
-            VisualHeight = FMath::Clamp(TargetDim * 0.58f, 390.f, 860.f);
+            // True CoH 2.1x-3.2x MBT building proportions (Barracks 1580, WarFactory 2080, HQ 2360, Airfield 3200, Shipyard 2650)
+            TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(Def.Key, Def.Footprint);
+            VisualRadius = TargetDim * 0.54f;
+            VisualHeight = FMath::Clamp(TargetDim * 0.52f, 380.f, 1180.f);
             break;
     }
 
@@ -893,7 +896,15 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             const int32 FallenIdx = FMath::Clamp(LastAliveMembers - 1, 0, NumPiv - 1);
             if (SquadPivots.IsValidIndex(FallenIdx) && SquadPivots[FallenIdx])
             {
-                GM->SpawnDustPuff(SquadPivots[FallenIdx]->GetComponentLocation() + FVector(0.f, 0.f, 18.f), 46.f, 0.75f);
+                const FVector FallenDustPos = SquadPivots[FallenIdx]->GetComponentLocation() + FVector(0.f, 0.f, 18.f);
+                if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                {
+                    VfxSys->SpawnVehicleDust(FallenDustPos, 0.42f);
+                }
+                else
+                {
+                    GM->SpawnDustPuff(FallenDustPos, 46.f, 0.75f);
+                }
             }
             LastAliveMembers = AliveCount;
         }
@@ -1175,7 +1186,9 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
         }
 
-        // Throttled diesel exhaust puffs from rear engine deck (keeps framerate smooth even with 40+ vehicles)
+        // Throttled diesel exhaust puffs from rear engine deck (routed to Niagara VFXSubsystem first)
+        UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr;
+        const bool bUseNiagara = (VfxSys && VfxSys->GetLoadedSystemCount() > 0);
         ExhaustTimer -= Dt;
         if (ExhaustTimer <= 0.f && GM)
         {
@@ -1183,7 +1196,14 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
             const FVector Right = GetActorRightVector().GetSafeNormal2D();
             const FVector ExhaustPos = GetActorLocation() - Fwd * (VisualRadius * 0.74f) + Right * (VisualRadius * 0.24f) + FVector(0.f, 0.f, VisualHeight * 0.42f);
-            GM->SpawnSmokePuff(ExhaustPos, bIsCurrentlyMoving ? VisualRadius * 0.22f : VisualRadius * 0.14f, bIsCurrentlyMoving ? 0.75f : 0.55f);
+            if (bUseNiagara)
+            {
+                VfxSys->SpawnVehicleDust(ExhaustPos, bIsCurrentlyMoving ? 0.55f : 0.35f);
+            }
+            else
+            {
+                GM->SpawnSmokePuff(ExhaustPos, bIsCurrentlyMoving ? VisualRadius * 0.22f : VisualRadius * 0.14f, bIsCurrentlyMoving ? 0.75f : 0.55f);
+            }
         }
 
         if (bIsCurrentlyMoving && GM)
@@ -1196,8 +1216,16 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 const FVector Right = GetActorRightVector().GetSafeNormal2D();
                 const FVector RearL = GetActorLocation() - Fwd * (VisualRadius * 0.82f) - Right * (VisualRadius * 0.36f) + FVector(0.f, 0.f, 16.f);
                 const FVector RearR = GetActorLocation() - Fwd * (VisualRadius * 0.82f) + Right * (VisualRadius * 0.36f) + FVector(0.f, 0.f, 16.f);
-                GM->SpawnDustPuff(RearL, VisualRadius * 0.34f, 1.0f);
-                GM->SpawnDustPuff(RearR, VisualRadius * 0.34f, 1.0f);
+                if (bUseNiagara)
+                {
+                    VfxSys->SpawnVehicleDust(RearL, 0.65f);
+                    VfxSys->SpawnVehicleDust(RearR, 0.65f);
+                }
+                else
+                {
+                    GM->SpawnDustPuff(RearL, VisualRadius * 0.34f, 1.0f);
+                    GM->SpawnDustPuff(RearR, VisualRadius * 0.34f, 1.0f);
+                }
                 if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
                 {
                     Aud->PlayEnginePulse((Def.Cls == TEXT("harv") || Def.Cls == TEXT("dozer")) ? TEXT("truck") : TEXT("tank"), GetActorLocation(), 0.22f);
@@ -1240,8 +1268,16 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     const float RingR = VisualRadius * FMath::FRandRange(0.46f, 0.78f);
                     const FVector OffA(FMath::Cos(RotorWashAngle) * RingR, FMath::Sin(RotorWashAngle) * RingR, 0.f);
                     const FVector BaseG(HLoc.X, HLoc.Y, WashGroundZ + 14.f);
-                    GM->SpawnDustPuff(BaseG + OffA, VisualRadius * 0.36f, 0.85f);
-                    GM->SpawnDustPuff(BaseG - OffA, VisualRadius * 0.36f, 0.85f);
+                    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                    {
+                        VfxSys->SpawnVehicleDust(BaseG + OffA, 0.75f);
+                        VfxSys->SpawnVehicleDust(BaseG - OffA, 0.75f);
+                    }
+                    else
+                    {
+                        GM->SpawnDustPuff(BaseG + OffA, VisualRadius * 0.36f, 0.85f);
+                        GM->SpawnDustPuff(BaseG - OffA, VisualRadius * 0.36f, 0.85f);
+                    }
                 }
             }
         }
@@ -1265,8 +1301,16 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 const FVector Right = GetActorRightVector().GetSafeNormal2D();
                 const FVector SternL = GetActorLocation() - Fwd * (VisualRadius * 0.82f) - Right * (VisualRadius * 0.22f) + FVector(0.f, 0.f, 6.f);
                 const FVector SternR = GetActorLocation() - Fwd * (VisualRadius * 0.82f) + Right * (VisualRadius * 0.22f) + FVector(0.f, 0.f, 6.f);
-                GM->SpawnSmokePuff(SternL, VisualRadius * 0.28f, 1.35f);
-                GM->SpawnSmokePuff(SternR, VisualRadius * 0.28f, 1.35f);
+                if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                {
+                    VfxSys->SpawnVehicleDust(SternL, 0.65f);
+                    VfxSys->SpawnVehicleDust(SternR, 0.65f);
+                }
+                else
+                {
+                    GM->SpawnSmokePuff(SternL, VisualRadius * 0.28f, 1.35f);
+                    GM->SpawnSmokePuff(SternR, VisualRadius * 0.28f, 1.35f);
+                }
             }
         }
     }
@@ -1278,15 +1322,22 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         FlagBannerMesh->SetRelativeRotation(FRotator(FMath::Sin(FlagPhase * 0.7f) * 2.5f, FMath::Sin(FlagPhase) * 16.f, FMath::Cos(FlagPhase * 1.45f) * 4.0f));
     }
 
-    // Damaged vehicles & buildings emit CoH3 dark battle smoke
+    // Damaged vehicles & buildings emit CoH3 dark battle smoke (routed through Niagara VFXSubsystem first)
     if (!bDead && (IsBuilding() || Def.Category == EWW3Category::Vehicle) && GetHealthRatio() < 0.50f)
     {
         SmokeTimer -= Dt;
         if (SmokeTimer <= 0.f && GM)
         {
             SmokeTimer = FMath::FRandRange(0.55f, 1.05f);
-            GM->SpawnSmokePuff(GetActorLocation() + FVector(FMath::FRandRange(-75.f, 75.f), FMath::FRandRange(-75.f, 75.f), VisualHeight * 0.48f),
-                               VisualRadius * 0.60f, 1.65f);
+            const FVector SmokePos = GetActorLocation() + FVector(FMath::FRandRange(-75.f, 75.f), FMath::FRandRange(-75.f, 75.f), VisualHeight * 0.48f);
+            if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            {
+                VfxSys->SpawnWreckFireSmoke(SmokePos, FMath::Clamp(VisualRadius / 520.f, 0.55f, 1.35f));
+            }
+            else
+            {
+                GM->SpawnSmokePuff(SmokePos, VisualRadius * 0.60f, 1.65f);
+            }
         }
     }
 }
@@ -2070,8 +2121,9 @@ void AWW3Entity::BuildCompoundDressing(const FWW3FactionDef& Faction)
         return C;
     };
 
-    // 1. Weathered concrete compound foundation pad
-    const float SlabHalf = FMath::Clamp(R * 1.12f, 440.f, 1080.f);
+    // 1. Weathered concrete compound foundation pad (tightened to CoH TargetDim * 0.56 so buildings fill their pad authentically)
+    const float TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(Def.Key, Def.Footprint);
+    const float SlabHalf = FMath::Clamp(TargetDim * 0.56f, 320.f, 1500.f);
     AddProp(GM->CubeMesh, FVector(0.f, 0.f, -8.f), FRotator::ZeroRotator, FVector(SlabHalf * 2.f / 100.f, SlabHalf * 2.f / 100.f, 0.22f), ConcMat);
 
     // 2. Weathered CoH3 concrete perimeter curbs (using M_WW3_CoH3_Concrete instead of flat BasicShapeMaterial!)
@@ -2330,7 +2382,15 @@ void AWW3Entity::TickConstruction(float Dt)
     if (SmokeTimer <= 0.f)
     {
         SmokeTimer = 0.65f;
-        GM->SpawnDustPuff(GetActorLocation() + FVector(FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(-180.f, 180.f), 35.f), VisualRadius * 0.45f, 1.1f);
+        const FVector DustPos = GetActorLocation() + FVector(FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(-180.f, 180.f), 35.f);
+        if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        {
+            VfxSys->SpawnVehicleDust(DustPos, 0.85f);
+        }
+        else
+        {
+            GM->SpawnDustPuff(DustPos, VisualRadius * 0.45f, 1.1f);
+        }
     }
 
     if (BuildProgress >= 1.f)
@@ -3491,7 +3551,15 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     GM->SpawnMuzzleBlast(Muzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
     if (bHeavy)
     {
-        GM->SpawnDustPuff(GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f), 110.f, 0.85f);
+        const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
+        if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        {
+            VfxSys->SpawnVehicleDust(KickDustPos, 0.82f);
+        }
+        else
+        {
+            GM->SpawnDustPuff(KickDustPos, 110.f, 0.85f);
+        }
     }
     if (W) LastFireTime = W->GetTimeSeconds();
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
@@ -3669,7 +3737,15 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     GM->SpawnMuzzleBlast(Muzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
     if (bHeavy)
     {
-        GM->SpawnDustPuff(GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f), 110.f, 0.85f);
+        const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
+        if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        {
+            VfxSys->SpawnVehicleDust(KickDustPos, 0.82f);
+        }
+        else
+        {
+            GM->SpawnDustPuff(KickDustPos, 110.f, 0.85f);
+        }
     }
     if (W) LastFireTime = W->GetTimeSeconds();
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
@@ -3957,7 +4033,15 @@ void AWW3Entity::Die(AWW3Entity* Killer)
         else
         {
             // Subtle ground dust puff for fallen infantry squad (NO vehicle fireball!)
-            GM->SpawnDustPuff(GetActorLocation() + FVector(0.f, 0.f, 20.f), VisualRadius * 0.9f, 1.1f);
+            const FVector FallPos = GetActorLocation() + FVector(0.f, 0.f, 20.f);
+            if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            {
+                VfxSys->SpawnVehicleDust(FallPos, 0.55f);
+            }
+            else
+            {
+                GM->SpawnDustPuff(FallPos, VisualRadius * 0.9f, 1.1f);
+            }
         }
         if (bRegisteredNavObstacle && GetWorld())
         {

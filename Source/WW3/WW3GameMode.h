@@ -5,6 +5,7 @@
 #include "WW3Types.h"
 #include "WW3SpatialHashGrid.h"
 #include "WW3MassBattleSubsystem.h"
+#include "WW3TheaterConfig.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -20,6 +21,7 @@ class USoundBase;
 class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
+class APostProcessVolume;
 
 /** Compact per-frame spatial entry shared by WW3Entity, WW3GameMode & WW3PagesDevSystems O(k) queries. */
 struct FWW3EntitySpatialEntry
@@ -140,6 +142,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Environment") float WeatherChangeChance = 0.35f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Environment") float TimeOfDayHours = 10.25f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Environment") FWW3WeatherDef CurrentWeather;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Environment") FWW3TheaterTerrainProfile ActiveTheaterProfile;
+    const FWW3TheaterTerrainProfile& GetActiveTheaterProfile() const { return ActiveTheaterProfile; }
 
     // ---- morale / suppression
     float SuppressedAt = 0.40f, PinnedAt = 0.75f, SuppressionRecover = 0.14f;
@@ -339,6 +343,7 @@ private:
     UPROPERTY() TObjectPtr<ADirectionalLight> Sun;
     UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
+    UPROPERTY() TObjectPtr<APostProcessVolume> MasterPPVActor;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<USkeletalMesh>> SkelMeshCache;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> TextureCache;
@@ -386,6 +391,7 @@ private:
     bool ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc, FString* OutMsg = nullptr);
     void RunWave2SelfTest();
     void RunWave3SelfTest();
+    void RunWave4SelfTest();
 
     // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
     uint32 NextEntityUniqueId = 1000000u;

@@ -1833,30 +1833,30 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
     };
 
     SpawnOpening(TEXT("hq"), true, C);
-    SpawnOpening(TEXT("barracks"), true, C + FVector(0.f, 1950.f, 0.f));
-    SpawnOpening(TEXT("gen"), true, C + FVector(-350.f * Fwd, -1850.f, 0.f));
-    SpawnOpening(TEXT("dozer"), false, C + FVector(1250.f * Fwd, -820.f, 0.f));
-    AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, C + FVector(-1350.f * Fwd, 950.f, 0.f));
+    SpawnOpening(TEXT("barracks"), true, C + FVector(0.f, 2550.f, 0.f));
+    SpawnOpening(TEXT("gen"), true, C + FVector(-450.f * Fwd, -2400.f, 0.f));
+    SpawnOpening(TEXT("dozer"), false, C + FVector(1950.f * Fwd, -1250.f, 0.f));
+    AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, C + FVector(-1950.f * Fwd, 1350.f, 0.f));
     if (Truck) Truck->JobPhase = 1;
 
     // Starting CoH3 combat battlegroup: 6 spaced 4-man infantry fireteams + 2 MBTs + AT squad + Faction Hero
-    // MBTs placed cleanly forward & laterally clear of both infantry front row AND the Mass artillery center-lane corridor (Y=-680..+680)!
+    // Placed cleanly forward of the CoH 2360 cm HQ courtyard and clear of the Mass artillery center-lane corridor!
     for (int32 i = 0; i < 6; ++i)
     {
-        SpawnOpening(TEXT("inf"), false, C + FVector((1850.f + (i / 3) * 460.f) * Fwd, -520.f + (i % 3) * 520.f, 0.f));
+        SpawnOpening(TEXT("inf"), false, C + FVector((2550.f + (i / 3) * 480.f) * Fwd, -540.f + (i % 3) * 540.f, 0.f));
     }
-    SpawnOpening(TEXT("tank"), false, C + FVector(3150.f * Fwd, -1280.f, 0.f));
-    SpawnOpening(TEXT("tank"), false, C + FVector(3150.f * Fwd,  1280.f, 0.f));
+    SpawnOpening(TEXT("tank"), false, C + FVector(3850.f * Fwd, -1320.f, 0.f));
+    SpawnOpening(TEXT("tank"), false, C + FVector(3850.f * Fwd,  1320.f, 0.f));
 
     if (Fac)
     {
         if (Fac->Units.Contains(TEXT("at")))
         {
-            SpawnOpening(TEXT("at"), false, C + FVector(2200.f * Fwd, 1080.f, 0.f));
+            SpawnOpening(TEXT("at"), false, C + FVector(2900.f * Fwd, 1180.f, 0.f));
         }
         if (Fac->Units.Contains(Fac->HeroUnitKey))
         {
-            if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, C + FVector(1100.f * Fwd, 650.f, 0.f)))
+            if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, C + FVector(1950.f * Fwd, 950.f, 0.f)))
             {
                 if (!Fac->HeroName.IsEmpty()) Hero->Def.Name = Fac->HeroName;
                 Hero->Def.bLeader = true;

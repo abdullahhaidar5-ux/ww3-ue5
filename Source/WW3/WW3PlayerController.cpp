@@ -90,7 +90,7 @@ void AWW3PlayerController::BeginPlay()
     {
         MinArmLength = 420.f;
         MaxArmLength = 18000.f;
-        DesiredArmLength = 5200.f;
+        DesiredArmLength = 5800.f;
         if (Cam->Arm) Cam->Arm->TargetArmLength = DesiredArmLength;
         SetViewTarget(Cam);
     }
@@ -1700,7 +1700,7 @@ void AWW3PlayerController::JumpCameraToHQ()
     {
         // Frame HQ + starting armor + infantry fireteams in one CoH3 panoramic vista!
         const float Side = (PlayerTeam == 0) ? 1.f : -1.f;
-        JumpCameraToWorld(HQ->GetActorLocation() + FVector(1250.f * Side, 0.f, 0.f));
+        JumpCameraToWorld(HQ->GetActorLocation() + FVector(2100.f * Side, 0.f, 0.f));
     }
 }
 
@@ -2803,7 +2803,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         GM->bInMainMenu = false;
         Hud->MenuSubPage = 0;
         JumpCameraToHQ();
-        DesiredArmLength = 4200.f;
+        DesiredArmLength = 5800.f;
         PlaytestStage = 4;
     }
     // Stage 4: Capture Opening Battle HQ + HUD + Minimap
@@ -2840,9 +2840,9 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         SelectAllCombatUnits();
         if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
         {
-            JumpCameraToWorld(HQ->GetActorLocation() + FVector(2150.f, -120.f, 0.f));
+            JumpCameraToWorld(HQ->GetActorLocation() + FVector(3050.f, -120.f, 0.f));
         }
-        DesiredArmLength = 1950.f;
+        DesiredArmLength = 2500.f;
         PlaytestStage = 6;
     }
     // Stage 6: Close-up unit hyper-realism audit
@@ -2884,7 +2884,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         FString Msg;
         GM->TryUseGeneralPower(PlayerTeam, FVector(1100.f, 50.f, 0.f), &Msg);
         PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower: %s\n"), PlaytestTimer, *Msg);
-        DesiredArmLength = 3400.f;
+        DesiredArmLength = 4200.f;
         JumpCameraToWorld(FVector(420.f, 20.f, 0.f));
         PlaytestStage = 8;
     }

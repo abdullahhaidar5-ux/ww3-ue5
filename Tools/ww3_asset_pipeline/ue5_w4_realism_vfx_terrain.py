@@ -449,6 +449,151 @@ def upgrade_bridge_and_water_materials() -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------
+# 3B. Build Grounded Military Niagara Sprite Materials (Zero White Template Dots!)
+# ------------------------------------------------------------------------------
+def _build_radial_sprite_graph(
+    mat: unreal.Material,
+    blend_mode: unreal.BlendMode,
+    outer_rgb: Tuple[float, float, float],
+    core_rgb: Optional[Tuple[float, float, float]],
+    falloff_exp: float,
+    opacity_scale: float,
+    core_radius_mul: float = 1.85,
+) -> bool:
+    mel.delete_all_material_expressions(mat)
+    safe_set_prop(mat, "blend_mode", blend_mode)
+    safe_set_prop(mat, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    safe_set_prop(mat, "used_with_niagara_sprites", True)
+    safe_set_prop(mat, "two_sided", True)
+
+    # Radial distance from UV center (0.5, 0.5) -> SoftDisc = Clamp(1 - 2*Dist, 0, 1)^falloff_exp
+    uv = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -1200, 0)
+    c_half = mel.create_material_expression(mat, unreal.MaterialExpressionConstant2Vector, -1200, 120)
+    c_half.set_editor_property("r", 0.5)
+    c_half.set_editor_property("g", 0.5)
+
+    sub_uv = mel.create_material_expression(mat, unreal.MaterialExpressionSubtract, -980, 40)
+    mel.connect_material_expressions(uv, "", sub_uv, "A")
+    mel.connect_material_expressions(c_half, "", sub_uv, "B")
+
+    # Dot(d, d) = r^2 in [0 .. 0.5]; scale by 4.0 -> r_norm^2 in [0 .. 1]
+    dot_r2 = mel.create_material_expression(mat, unreal.MaterialExpressionDotProduct, -800, 40)
+    mel.connect_material_expressions(sub_uv, "", dot_r2, "A")
+    mel.connect_material_expressions(sub_uv, "", dot_r2, "B")
+
+    k4 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -800, 160)
+    k4.set_editor_property("r", 4.0)
+    r2_norm = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -620, 60)
+    mel.connect_material_expressions(dot_r2, "", r2_norm, "A")
+    mel.connect_material_expressions(k4, "", r2_norm, "B")
+
+    # SoftDisc = Saturate(1 - r2_norm)^falloff_exp
+    one_m = mel.create_material_expression(mat, unreal.MaterialExpressionOneMinus, -460, 60)
+    mel.connect_material_expressions(r2_norm, "", one_m, "")
+    sat_disc = mel.create_material_expression(mat, unreal.MaterialExpressionSaturate, -320, 60)
+    mel.connect_material_expressions(one_m, "", sat_disc, "")
+    k_exp = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -320, 160)
+    k_exp.set_editor_property("r", falloff_exp)
+    soft_disc = mel.create_material_expression(mat, unreal.MaterialExpressionPower, -160, 60)
+    mel.connect_material_expressions(sat_disc, "", soft_disc, "Base")
+    mel.connect_material_expressions(k_exp, "", soft_disc, "Exp")
+
+    pcol = mel.create_material_expression(mat, unreal.MaterialExpressionParticleColor, -480, -260)
+
+    c_outer = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -480, -420)
+    c_outer.set_editor_property("constant", unreal.LinearColor(outer_rgb[0], outer_rgb[1], outer_rgb[2], 1.0))
+
+    if core_rgb is not None:
+        # CoreHot = Saturate(1 - r2_norm * core_radius_mul)^2.2 * ParticleColor.A
+        k_cm = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -620, -100)
+        k_cm.set_editor_property("r", core_radius_mul)
+        r2_core = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -460, -100)
+        mel.connect_material_expressions(r2_norm, "", r2_core, "A")
+        mel.connect_material_expressions(k_cm, "", r2_core, "B")
+        om_core = mel.create_material_expression(mat, unreal.MaterialExpressionOneMinus, -320, -100)
+        mel.connect_material_expressions(r2_core, "", om_core, "")
+        sat_core = mel.create_material_expression(mat, unreal.MaterialExpressionSaturate, -180, -100)
+        mel.connect_material_expressions(om_core, "", sat_core, "")
+        k_cexp = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -180, -20)
+        k_cexp.set_editor_property("r", 2.2)
+        pow_core = mel.create_material_expression(mat, unreal.MaterialExpressionPower, -40, -100)
+        mel.connect_material_expressions(sat_core, "", pow_core, "Base")
+        mel.connect_material_expressions(k_cexp, "", pow_core, "Exp")
+
+        heat = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 100, -140)
+        mel.connect_material_expressions(pow_core, "", heat, "A")
+        mel.connect_material_expressions(pcol, "A", heat, "B")
+
+        c_core = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -180, -420)
+        c_core.set_editor_property("constant", unreal.LinearColor(core_rgb[0], core_rgb[1], core_rgb[2], 1.0))
+
+        lerp_col = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, 260, -280)
+        mel.connect_material_expressions(c_outer, "", lerp_col, "A")
+        mel.connect_material_expressions(c_core, "", lerp_col, "B")
+        mel.connect_material_expressions(heat, "", lerp_col, "Alpha")
+
+        if blend_mode == unreal.BlendMode.BLEND_ADDITIVE:
+            em_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 420, -200)
+            mel.connect_material_expressions(lerp_col, "", em_mul, "A")
+            mel.connect_material_expressions(soft_disc, "", em_mul, "B")
+            em_alpha = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 560, -200)
+            mel.connect_material_expressions(em_mul, "", em_alpha, "A")
+            mel.connect_material_expressions(pcol, "A", em_alpha, "B")
+            mel.connect_material_property(em_alpha, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        else:
+            mel.connect_material_property(lerp_col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    else:
+        if blend_mode == unreal.BlendMode.BLEND_ADDITIVE:
+            em_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 160, -200)
+            mel.connect_material_expressions(c_outer, "", em_mul, "A")
+            mel.connect_material_expressions(soft_disc, "", em_mul, "B")
+            em_alpha = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 320, -200)
+            mel.connect_material_expressions(em_mul, "", em_alpha, "A")
+            mel.connect_material_expressions(pcol, "A", em_alpha, "B")
+            mel.connect_material_property(em_alpha, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        else:
+            mel.connect_material_property(c_outer, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    if blend_mode == unreal.BlendMode.BLEND_TRANSLUCENT:
+        op_pa = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 80, 120)
+        mel.connect_material_expressions(soft_disc, "", op_pa, "A")
+        mel.connect_material_expressions(pcol, "A", op_pa, "B")
+        k_op = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, 80, 220)
+        k_op.set_editor_property("r", opacity_scale)
+        op_final = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, 240, 140)
+        mel.connect_material_expressions(op_pa, "", op_final, "A")
+        mel.connect_material_expressions(k_op, "", op_final, "B")
+        mel.connect_material_property(op_final, "", unreal.MaterialProperty.MP_OPACITY)
+
+    mel.recompile_material(mat)
+    return True
+
+
+def build_military_niagara_materials() -> Dict[str, Any]:
+    specs = [
+        # Fiery grounded orange-amber core fading into dark charcoal artillery blast smoke
+        ("/Game/Materials/M_WW3_NiagaraFireball", unreal.BlendMode.BLEND_TRANSLUCENT, (0.055, 0.050, 0.048), (4.6, 1.25, 0.16), 1.45, 0.88, 1.55),
+        # Dark diesel/cordite battlefield smoke for wrecks & rocket exhaust plumes
+        ("/Game/Materials/M_WW3_NiagaraSmoke",    unreal.BlendMode.BLEND_TRANSLUCENT, (0.085, 0.080, 0.075), (0.28, 0.24, 0.20), 1.65, 0.62, 2.2),
+        # Warm khaki earth/dust kickup for armored vehicle treads
+        ("/Game/Materials/M_WW3_NiagaraDust",     unreal.BlendMode.BLEND_TRANSLUCENT, (0.32, 0.27, 0.21), None, 1.75, 0.42, 1.8),
+        # Incandescent amber-gold muzzle flash & ballistic tracer glow (additive, zero white snow!)
+        ("/Game/Materials/M_WW3_NiagaraTracer",   unreal.BlendMode.BLEND_ADDITIVE,    (1.8, 0.55, 0.08), (7.5, 3.1, 0.55), 2.1, 1.0, 1.6),
+    ]
+    out: Dict[str, Any] = {}
+    for pkg, bm, outer_rgb, core_rgb, exp, op_s, cmul in specs:
+        mat = load_or_create_material(pkg)
+        if mat is None:
+            out[pkg] = {"status": "ERROR"}
+            continue
+        _build_radial_sprite_graph(mat, bm, outer_rgb, core_rgb, exp, op_s, cmul)
+        saved = bool(eal.save_asset(pkg, only_if_is_dirty=False))
+        out[pkg] = {"status": "OK" if saved else "SAVE_FAILED", "blend_mode": str(bm)}
+    unreal.log(f"[W4Pipeline] Military Niagara sprite materials built: {len(out)}")
+    return out
+
+
+# ------------------------------------------------------------------------------
 # 4. Clean WW3_Main.umap Lighting & Stray NW Spike Prop
 # ------------------------------------------------------------------------------
 def clean_ww3_main_map() -> Dict[str, Any]:
@@ -584,6 +729,7 @@ def normalize_m_t72_scale() -> Dict[str, Any]:
 def main() -> None:
     report = {
         "niagara_vfx": create_niagara_vfx_assets(),
+        "niagara_materials": build_military_niagara_materials(),
         "imports": import_theaters_textures_minimaps(DEFAULT_STAGING_DIR),
         "materials": upgrade_bridge_and_water_materials(),
         "ww3_main_cleanup": clean_ww3_main_map(),

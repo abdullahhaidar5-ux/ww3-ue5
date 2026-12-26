@@ -1,34 +1,32 @@
 # WW3 UE 5.8 Grand Revamp — Orchestrator Session Handoff
 
-**Last Updated:** 2026-12-25 19:52  
-**Active Phase:** **`WAVE 1 (W1-CoreSim) CERTIFIED GREEN -> READY FOR WAVE 2 (W2-TownEconTechPerks)`**  
+**Last Updated:** 2026-12-25 21:33  
+**Active Phase:** **`WAVE 4 (W4-RealismVFXTerrain) CERTIFIED GREEN -> READY FOR WAVE 5 (W5-FactionIdentityVAT)`**  
 **Git Branch:** `master` (bootable, compiled, visually & deterministically verified)  
 
 ---
 
-## 1. Wave 1 (`W1-CoreSim`) Certified Results
-- **Parallel Execution Integrity:** 4 isolated sparse-checkout Git worktrees (`wave1/lane-{sim,gameplay,ui,tools}`, `Content/` excluded), **62 files changed**, **0 overlap conflicts**, **0 content violations**, **0 merge conflicts**.
-- **UBT Build (`WW3Editor Win64 Development`):** **58/58 actions PASS, 0 errors** on first compile across all 5 modules (`WW3RTSCore`, `WW3RTSAudio`, `WW3RTSUnits`, `WW3RTSUI`, `WW3`).
-- **1,000-Unit Live `PathSys=ENABLED` Soak (`Saved/Logs/WW3_StressTest500.json`):**
-  - `total_units=1000`, `ticks=120`, `PathSys=ENABLED`, **`FlowCacheHitRate=98.0%`** (`112,899` hits, `2,240` budgeted deferrals)
-  - **`avg_tick_ms=3.0113 ms`** (`under_4ms_budget=true`), **bit-identical 2-run FNV-1a checksum** (`3537892860717240368 == 3537892860717240368`).
-- **Live DX12 Playtest (`Saved/Logs/W1_LivePlaytest.log` + Screenshots `01..08`):**
-  - **Combat FPS recovered from `0.94 FPS` -> `51–65 FPS`** (mid-battle `FlushAsyncLoading` missile stall eliminated via `PrewarmCoreAssets()`).
-  - **`0` `LogUIActionRouter` errors**, **`0` crashes**, **`0` errors logged**.
-  - **Visual Verification PASS:** GPU Fog of War shroud active, building flags tinted Iran faction green (no longer solid black), opening Karrar MBT + `m_msta` spawn interpenetration eliminated, crisp sharpening (`r.Tonemapper.Sharpen=0.35`). *(Note: 1 static vertical dark prop remains in background of `WW3_Main` north-west of base; flagged for Wave 4 world-dressing).*
+## 1. Certified Waves Summary
+- **Wave 1 (`W1-CoreSim`, `e10ec3b`):** `WW3RTSAudio` extraction, 6-phase chunked Mass ECS, 64-slot FlowCache (`98.0%` hit rate), GPU FoW shader rebuild, GC-rooted HUD/textures, 0 `LogUIActionRouter` errors, 51–65 FPS live combat.
+- **Wave 2 (`W2-TownEconTechPerks`, `f542e54`):** 6 symmetric 3-tier Territorial Towns (`T1 $16/s → T2 $30/s → T3 $48/s`), strict sequential Tech Tier `1→2→3` gating, 12 asymmetric Commander Perks spending `GeneralPoints`, canonical 22-nation `ww3_spec_manifest.json` (`EU` removed, `OB`/`KR` de-cloned, cross-faction leaks purged).
+- **Wave 3 (`W3-ZeroHourMicro`, `5564a5c`):** Unified `UWW3CommandRouterSubsystem` (0..9 Control Groups, `Tab` subgroup cycling, `ZeroHourClassic`/`ModernWASD`, 8-slot waypoints, `A`/`F`-Move, `ForceFireGround`, Mass↔Entity cross-combat), physical ballistic off-map strikes (0 Frame-0 damage), 18/18 Blender-split hull/turret Nanite assets.
+- **Wave 4 (`W4-RealismVFXTerrain`, CERTIFIED GREEN):**
+  - CoH metric proportions enforced (`FWW3ScaleTable`: Barracks `2.14×` MBT, War Factory `2.81×` MBT, HQ `3.19×` MBT, Drone `220 cm`, Oil Derrick `1050 cm`; `m_t72` normalized from `5817 cm` to `760×324 cm`).
+  - **7/7** real `UNiagaraSystem` assets under `/Game/VFX/NS_WW3_*` + **4 custom grounded military sprite materials** (`M_WW3_NiagaraFireball` fiery amber-charcoal, `M_WW3_NiagaraSmoke`, `M_WW3_NiagaraDust`, `M_WW3_NiagaraTracer`) routed via `UWW3VFXSubsystem` (zero sphere-balloon Actor churn, NullRHI gated).
+  - Multi-theater DEM/OSM terrain meshes (`SM_WW3_Theater_FuldaGap`, `SM_WW3_Theater_SalangPass`, 77,440 tris, Nanite + ComplexAsSimple, zero sea trench) + `1024×1024` orthographic minimaps (`T_Minimap_FuldaGap`, `T_Minimap_SalangPass`) + 2K HQ asphalt road & water wave normal maps.
+  - Unified `FWW3LightingPreset` (`SkyLight real_time_capture=true`, `WW3_Master_PostProcessVolume` bounded Histogram `[-0.6..1.4]` day / `[-1.8..0.4]` night).
+  - **Verification:** `WW3_Wave4Verify.json` **`PASS`** (all 5 checks green); 500v500 soak **`3.3036 ms`** avg (`under_4ms_budget: true`, bit-identical `155625934528254662`); live DX12 visual audit verified crisp fiery orange-charcoal explosions, realistic asphalt/ocean waves, and CoH base/unit framing.
 
 ---
 
 ## 2. Locked Policies & Toolchain
-- **Subagent Model Tiering (User-Locked for Wave 2+):**
-  - Complex architectural lanes (`lane-sim`, `lane-gameplay`, ECS/AI/rendering): **`Gemini Neon (High)`**
-  - Mechanical / routine lanes (`lane-tools`, config, JSON, scripts, boilerplate UI): **`flash`**
-- **Approved Asset Pipeline (Path 2 — Hybrid):**
-  - **Blender 5.3.1** verified at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` + scaffolded `Tools/ww3_asset_pipeline/blender_refine_asset.py`.
-  - Free local backbone (Blender `bpy` + Mixamo→VAT + DEM/OSM→`ALandscape`/PCG + Poly Haven/Fab Megascans + GPU Niagara) + Targeted Tripo/Meshy API silhouettes in Wave 5.
+- **Subagent Model Tiering (User-Locked):**
+  - Complex architectural lanes (`lane-sim`, `lane-gameplay`, complex UI/rendering): **`Gemini Neon (High)`**
+  - Mechanical / routine lanes (`lane-tools`, scripts, JSON, boilerplate UI): **`flash`**
+- **Asset Pipeline (Path 2 Hybrid):** Blender 5.3.1 headless `bpy` (pure-PNG glTF export helper for UE 5.8 Interchange) + GPU VAT + native Niagara.
 
 ---
 
-## 3. Next Wave Ready: `W2-TownEconTechPerks`
-1. Freeze Wave 2 contracts in `CONTRACTS.md`: `UWW3TownEconomySubsystem`, `AWW3TownSectorActor` (Tier 1 Outpost → Tier 2 Garrison Town → Tier 3 Regional Hub), `UWW3TechAndPerkSubsystem` (strict sequential 3-step tech tree + `UWW3CommanderPerkEffect` asymmetric perks spending `GeneralPoints`), and canonical 22-nation schema (`PLAYABLE` allow-list dropping leaked `EU`, fixing cloned `OB`/`KR`, stripping cross-faction `Ayatollah`/`Sa'ka`/`commissar` leaks, deleting duplicate `Content/ww3_spec_manifest.json`).
-2. Re-base `C:\WW3_Worktrees\lane-{sim,gameplay,ui,tools}` on the Wave 1 green commit SHA and fan out Wave 2 using `Gemini Neon (High)` for complex lanes and `flash` for mechanical lanes.
+## 3. Next Wave Ready: `W5-FactionIdentityVAT`
+1. Freeze `W5-000` contracts: `Source/WW3RTSCore/Public/WW3FactionVisualRegistry.h` (4 distinct bloc architectural building kits with **0% cross-bloc building reuse**, 3-tier Town Hub distinct silhouettes, 5 distinct infantry role silhouettes, realistic replacements for `hero`/`toontank`/`m_cbat`/`m_spb`/`m_subm`/`m_sube`/`technical`/`tree1..4`, GPU VAT shader & `PerInstanceCustomData` animation contract).
+2. Provision 4 sparse-checkout worktrees (`wave5/lane-{sim,gameplay,ui,tools}`) and execute parallel build + serialized `W5-005` Blender asset/VAT generation, UE 5.8 import, uniqueness CI gate (`0%` cross-bloc overlap), UBT build, `-WW3VerifyWave5`, 500v500 soak, and live DX12 visual verification.

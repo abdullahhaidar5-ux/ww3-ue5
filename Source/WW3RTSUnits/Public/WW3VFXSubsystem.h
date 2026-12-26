@@ -7,6 +7,7 @@
 class UNiagaraSystem;
 class UNiagaraComponent;
 class USceneComponent;
+class UMaterialInterface;
 struct FWW3MassCombatEvent;
 
 /**
@@ -57,6 +58,11 @@ private:
     UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_MuzzleFlash;
     UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WreckFireSmoke;
     UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_VehicleDust;
+
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MatFireball;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MatSmoke;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MatDust;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MatTracer;
 
     int32 LoadedSystemCount = 0;
     uint32 LastFrameCounter = 0;

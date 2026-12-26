@@ -2,8 +2,13 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
+#include "NiagaraEmitterHandle.h"
+#include "NiagaraEmitter.h"
+#include "NiagaraSpriteRendererProperties.h"
 #include "WW3MassBattleSubsystem.h"
 #include "Components/SceneComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
 #include "Engine/World.h"
 #include "Misc/PackageName.h"
 
@@ -32,6 +37,49 @@ namespace
 
         return OutSlot != nullptr;
     }
+
+    UMaterialInterface* LoadVFXMaterialSafe(TObjectPtr<UMaterialInterface>& OutSlot, const TCHAR* PackagePath)
+    {
+        if (OutSlot)
+        {
+            return OutSlot.Get();
+        }
+        const FString PkgStr(PackagePath);
+        const FString ObjPath = PkgStr + TEXT(".") + FPackageName::GetShortName(PkgStr);
+        if (UMaterialInterface* Existing = FindObject<UMaterialInterface>(nullptr, *ObjPath))
+        {
+            OutSlot = Existing;
+            return Existing;
+        }
+        if (FPackageName::IsValidLongPackageName(PkgStr) && FPackageName::DoesPackageExist(PkgStr))
+        {
+            OutSlot = LoadObject<UMaterialInterface>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        return OutSlot.Get();
+    }
+
+    void ApplyMilitarySpriteMaterial(UNiagaraSystem* System, UMaterialInterface* Mat)
+    {
+        if (!System || !Mat)
+        {
+            return;
+        }
+        for (FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+        {
+            if (FVersionedNiagaraEmitterData* EmitterData = Handle.GetEmitterData())
+            {
+                for (UNiagaraRendererProperties* Renderer : EmitterData->GetRenderers())
+                {
+                    if (UNiagaraSpriteRendererProperties* Sprite = Cast<UNiagaraSpriteRendererProperties>(Renderer))
+                    {
+                        Sprite->Material = Mat;
+                        Sprite->MICMaterial = nullptr;
+                        Sprite->SubImageSize = FVector2D(1.0, 1.0);
+                    }
+                }
+            }
+        }
+    }
 }
 
 void UWW3VFXSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -52,6 +100,10 @@ void UWW3VFXSubsystem::Deinitialize()
     NS_MuzzleFlash = nullptr;
     NS_WreckFireSmoke = nullptr;
     NS_VehicleDust = nullptr;
+    MatFireball = nullptr;
+    MatSmoke = nullptr;
+    MatDust = nullptr;
+    MatTracer = nullptr;
     LoadedSystemCount = 0;
     LastFrameCounter = 0;
     SpawnsThisFrame = 0;
@@ -68,6 +120,21 @@ int32 UWW3VFXSubsystem::PreloadNiagaraSystems()
     Count += LoadNiagaraSystemSafe(NS_MuzzleFlash,       TEXT("/Game/VFX/NS_WW3_MuzzleFlash"))       ? 1 : 0;
     Count += LoadNiagaraSystemSafe(NS_WreckFireSmoke,    TEXT("/Game/VFX/NS_WW3_WreckFireSmoke"))    ? 1 : 0;
     Count += LoadNiagaraSystemSafe(NS_VehicleDust,       TEXT("/Game/VFX/NS_WW3_VehicleDust"))       ? 1 : 0;
+
+    // Bind grounded military sprite materials (fiery orange-charcoal, dark cordite smoke, khaki dust, amber tracers)
+    UMaterialInterface* MFire   = LoadVFXMaterialSafe(MatFireball, TEXT("/Game/Materials/M_WW3_NiagaraFireball"));
+    UMaterialInterface* MSmoke  = LoadVFXMaterialSafe(MatSmoke,    TEXT("/Game/Materials/M_WW3_NiagaraSmoke"));
+    UMaterialInterface* MDust   = LoadVFXMaterialSafe(MatDust,     TEXT("/Game/Materials/M_WW3_NiagaraDust"));
+    UMaterialInterface* MTracer = LoadVFXMaterialSafe(MatTracer,   TEXT("/Game/Materials/M_WW3_NiagaraTracer"));
+
+    ApplyMilitarySpriteMaterial(NS_ArtilleryBlast.Get(),    MFire);
+    ApplyMilitarySpriteMaterial(NS_SmallExplosion.Get(),    MFire);
+    ApplyMilitarySpriteMaterial(NS_RocketTrailRibbon.Get(), MSmoke);
+    ApplyMilitarySpriteMaterial(NS_WreckFireSmoke.Get(),    MSmoke);
+    ApplyMilitarySpriteMaterial(NS_VehicleDust.Get(),       MDust);
+    ApplyMilitarySpriteMaterial(NS_MuzzleFlash.Get(),       MTracer);
+    ApplyMilitarySpriteMaterial(NS_BallisticTracer.Get(),   MTracer);
+
     LoadedSystemCount = Count;
     return LoadedSystemCount;
 }
@@ -93,7 +160,7 @@ bool UWW3VFXSubsystem::TryConsumeBudget()
 bool UWW3VFXSubsystem::SpawnExplosion(const FVector& WorldLoc, float Scale, bool bHeavyArtillery)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer())
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender())
     {
         return false;
     }
@@ -106,7 +173,7 @@ bool UWW3VFXSubsystem::SpawnExplosion(const FVector& WorldLoc, float Scale, bool
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale, 0.25f, 5.0f);
+    const float ClampedScale = FMath::Clamp(Scale * (bHeavyArtillery ? 0.65f : 0.48f), 0.25f, 1.45f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
@@ -124,7 +191,7 @@ bool UWW3VFXSubsystem::SpawnExplosion(const FVector& WorldLoc, float Scale, bool
 bool UWW3VFXSubsystem::SpawnMuzzleFlash(const FVector& WorldLoc, const FVector& ForwardDir, float Scale)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !NS_MuzzleFlash)
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender() || !NS_MuzzleFlash)
     {
         return false;
     }
@@ -135,7 +202,7 @@ bool UWW3VFXSubsystem::SpawnMuzzleFlash(const FVector& WorldLoc, const FVector& 
     }
 
     const FVector SafeDir = ForwardDir.IsNearlyZero() ? FVector::ForwardVector : ForwardDir.GetSafeNormal();
-    const float ClampedScale = FMath::Clamp(Scale, 0.20f, 4.0f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.35f, 0.16f, 0.72f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
         NS_MuzzleFlash.Get(),
@@ -152,7 +219,7 @@ bool UWW3VFXSubsystem::SpawnMuzzleFlash(const FVector& WorldLoc, const FVector& 
 bool UWW3VFXSubsystem::SpawnTracer(const FVector& StartLoc, const FVector& EndLoc, float Scale)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !NS_BallisticTracer)
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender() || !NS_BallisticTracer)
     {
         return false;
     }
@@ -164,7 +231,7 @@ bool UWW3VFXSubsystem::SpawnTracer(const FVector& StartLoc, const FVector& EndLo
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale, 0.25f, 3.0f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.35f, 0.18f, 0.68f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
         NS_BallisticTracer.Get(),
@@ -187,7 +254,7 @@ bool UWW3VFXSubsystem::SpawnTracer(const FVector& StartLoc, const FVector& EndLo
 UNiagaraComponent* UWW3VFXSubsystem::AttachRocketTrail(USceneComponent* AttachParent, float Scale)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !AttachParent || !NS_RocketTrailRibbon)
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender() || !AttachParent || !NS_RocketTrailRibbon)
     {
         return nullptr;
     }
@@ -207,7 +274,7 @@ UNiagaraComponent* UWW3VFXSubsystem::AttachRocketTrail(USceneComponent* AttachPa
         /*bAutoDestroy=*/true);
     if (Comp)
     {
-        Comp->SetRelativeScale3D(FVector(FMath::Clamp(Scale, 0.25f, 4.0f)));
+        Comp->SetRelativeScale3D(FVector(FMath::Clamp(Scale * 0.45f, 0.20f, 0.95f)));
     }
     return Comp;
 }
@@ -215,7 +282,7 @@ UNiagaraComponent* UWW3VFXSubsystem::AttachRocketTrail(USceneComponent* AttachPa
 bool UWW3VFXSubsystem::SpawnWreckFireSmoke(const FVector& WorldLoc, float Scale)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !NS_WreckFireSmoke)
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender() || !NS_WreckFireSmoke)
     {
         return false;
     }
@@ -225,7 +292,7 @@ bool UWW3VFXSubsystem::SpawnWreckFireSmoke(const FVector& WorldLoc, float Scale)
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale, 0.30f, 4.0f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.55f, 0.25f, 1.15f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
@@ -243,7 +310,7 @@ bool UWW3VFXSubsystem::SpawnWreckFireSmoke(const FVector& WorldLoc, float Scale)
 bool UWW3VFXSubsystem::SpawnVehicleDust(const FVector& WorldLoc, float Scale)
 {
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !NS_VehicleDust)
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender() || !NS_VehicleDust)
     {
         return false;
     }
@@ -253,7 +320,7 @@ bool UWW3VFXSubsystem::SpawnVehicleDust(const FVector& WorldLoc, float Scale)
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale, 0.30f, 3.5f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.45f, 0.20f, 0.90f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
@@ -276,7 +343,7 @@ void UWW3VFXSubsystem::ConsumeMassCombatEvents(const TArray<FWW3MassCombatEvent>
     }
 
     UWorld* World = GetWorld();
-    if (!World || World->bIsTearingDown || IsRunningDedicatedServer())
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender())
     {
         return;
     }

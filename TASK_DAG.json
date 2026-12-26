@@ -1,6 +1,6 @@
 {
   "wave": "W4-RealismVFXTerrain",
-  "contract_commit": "PENDING_W4_000",
+  "contract_commit": "f6d971a",
   "tasks": [
     {
       "id": "W4-000",
@@ -32,7 +32,7 @@
       ],
       "depends_on": ["W4-000"],
       "acceptance_criteria": "Implement UWW3VFXSubsystem using UNiagaraFunctionLibrary::SpawnSystemAtLocation/Attached with frame-budget throttling and Mass event batching; attach real NS_WW3_RocketTrailRibbon to flying missiles/artillery and refine non-cartoony ballistic tracers; align Capturable, Town, and Mass unit dimensions to FWW3ScaleTable.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -48,7 +48,7 @@
       ],
       "depends_on": ["W4-000"],
       "acceptance_criteria": "Enforce FWW3ScaleTable CoH unit-to-building proportions across all entities & proportional concrete pads; route explosions, muzzle flashes, dust, wreck fire, and Mass combat events through UWW3VFXSubsystem (zero 18 Actors/frame churn); load real per-theater terrain meshes via FWW3TheaterTerrainProfile (zero dry-map sea trench); unify Day/Dusk/Night lighting via FWW3LightingPreset with SkyLight bRealTimeCapture=true and bounded Histogram EV100; add -WW3VerifyWave4 headless verification gate.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -62,7 +62,7 @@
       ],
       "depends_on": ["W4-000"],
       "acceptance_criteria": "Align Build Ghost footprint scaling in WW3PlayerController::UpdateGhost to FWW3ScaleTable::ResolveBuildingSizeCm; load active map's real per-theater orthographic minimap texture from FWW3TheaterTerrainProfile in WW3HUD.cpp instead of hardcoding Straits of Thunder.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -76,7 +76,7 @@
       ],
       "depends_on": ["W4-000"],
       "acceptance_criteria": "Author build_dem_osm_theaters.py generating high-res multi-theater FuldaGap and SalangPass DEM/OSM-grounded terrain GLBs (zero sea trench), 2K PBR road/water textures, and 1024x1024 shaded orthographic minimap PNGs; author ue5_w4_realism_vfx_terrain.py creating 7 real UNiagaraSystem assets under /Game/VFX/NS_WW3_* using blackbody T_SmokeSubUV_8X8, importing theaters/textures/minimaps, upgrading water & bridge materials, cleaning stray vertical spike prop & setting SkyLight real-time capture + bounded Histogram PPV on WW3_Main.umap, and normalizing m_t72 raw bounds.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -95,7 +95,7 @@
       ],
       "depends_on": ["W4-001", "W4-002", "W4-003", "W4-004"],
       "acceptance_criteria": "Merge W4-001..W4-004; run build_dem_osm_theaters.py -> UBT compile 0 errors -> serialized ue5_w4_realism_vfx_terrain.py -> -WW3VerifyWave4 + 500v500 soak (<4ms, bit-identical) + live DX12 visual verification confirming CoH proportions, real Niagara explosions/smoke/missile trails, zero dry-map sea trench, crisp roads/water, and balanced lighting.",
-      "status": "PENDING",
+      "status": "PASSED",
       "strike_count": 0
     }
   ]

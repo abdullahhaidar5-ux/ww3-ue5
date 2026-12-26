@@ -105,7 +105,7 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         if (!bHasWater && (ThL.Contains(TEXT("mount")) || ThL.Contains(TEXT("snow")) || IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("zagros")) || IdL.Contains(TEXT("golan")) || IdL.Contains(TEXT("beqaa"))))
         {
             Out.TheaterArchetype = TEXT("SalangPass");
-            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_SalangPass/SM_WW3_Theater_SalangPass/StaticMeshes/SM_WW3_Theater_SalangPass");
+            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_SalangPass");
             Out.MinimapTexturePath = TEXT("/Game/UI/Minimap/T_Minimap_SalangPass");
             Out.bHasSeaChannel = false;
             Out.WaterSurfaceZ = -9000.f;
@@ -114,7 +114,7 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         if (!bHasWater)
         {
             Out.TheaterArchetype = TEXT("FuldaGap");
-            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_FuldaGap/SM_WW3_Theater_FuldaGap/StaticMeshes/SM_WW3_Theater_FuldaGap");
+            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_FuldaGap");
             Out.MinimapTexturePath = TEXT("/Game/UI/Minimap/T_Minimap_FuldaGap");
             Out.bHasSeaChannel = false;
             Out.WaterSurfaceZ = -9000.f;

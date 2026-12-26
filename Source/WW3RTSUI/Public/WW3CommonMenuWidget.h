@@ -7,6 +7,7 @@
 #include "WW3RootMenuLayout.h"
 #include "WW3CommonMenuWidget.generated.h"
 
+class SScrollBox;
 class SVerticalBox;
 class UTexture2D;
 
@@ -23,7 +24,10 @@ enum class EWW3MenuScreen : uint8
     LoadGame,
     Settings,
     Extras,
-    Credits
+    Credits,
+    ExtrasEncyclopedia,
+    ExtrasMedals,
+    ExtrasMapInfo
 };
 
 /** Callback payload when the player launches a match from the CommonUI menu. */
@@ -162,9 +166,62 @@ private:
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlagTextures;
     TMap<FName, TSharedPtr<FSlateBrush>> CachedFlagBrushes;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> CachedMinimapTextures;
+    TSet<FString> MissingMinimapAssets;
     FSlateBrush ActiveMinimapBrush;
     FSlateBrush FallbackFlagBrush;
     FSlateBrush FallbackMinimapBrush;
+
+    // Rich manifest metadata for per-map minimaps, OSM/biome/region tags & interactive Extras sub-panels
+    struct FWW3MenuMapMeta
+    {
+        FString Id;
+        FString Name;
+        FString Theme;
+        FString Tag;
+        FString Desc;
+        FString Region;
+        bool bHasWater = false;
+    };
+    struct FWW3MenuFactionMeta
+    {
+        FName Key;
+        FString Name;
+        FString HeroName;
+        FString HeroTitle;
+        FString Doctrine;
+        FString MoraleName;
+        FString MoraleDesc;
+        FString SuperweaponName;
+        FString EconBuilding;
+        int32 UnitCount = 0;
+        int32 BuildingCount = 0;
+        TArray<FString> KeyUnits;
+        TArray<FString> KeyBuildings;
+    };
+    struct FWW3MenuMedalMeta
+    {
+        FName Id;
+        FString Name;
+        FString Description;
+        bool bChallenge = false;
+        bool bUnlocked = false;
+    };
+
+    TArray<FWW3MenuMapMeta> MapCatalog;
+    TMap<FString, int32> MapCatalogIndexByName;
+    TArray<FWW3MenuFactionMeta> FactionCatalog;
+    TArray<FWW3MenuMedalMeta> MedalCatalog;
+    bool bManifestMetadataLoaded = false;
+
+    // Interactive Extras sub-panel state
+    int32 ExtrasEncyFacIdx = 0;
+    int32 ExtrasMedalFilterIdx = 0; // 0=All, 1=Unlocked, 2=Challenges
+    int32 ExtrasMapBrowseIdx = 0;
+    int32 ExtrasMapBiomeFilter = 0; // 0=All, 1=Coastal, 2=Desert, 3=Mountain, 4=Snow, 5=Temperate
+    FString ProfileCallsign = TEXT("COMMANDER");
+    int32 ProfileMatchesPlayed = 0;
+    int32 ProfileMatchesWon = 0;
+    TSet<FName> ProfileUnlockedMedals;
 
     // Loaded schema data from Content/Data/ww3_menu_schema.json
     TArray<FString> MissionTitles;
@@ -179,11 +236,17 @@ private:
     FButtonStyle StepBtnStyle;
     bool bStylesInitialized = false;
 
-    // Slate root container rebuilt cleanly on screen transitions inside InvalidationPanel
+    // Slate root container rebuilt cleanly on screen transitions inside SScrollBox
+    TSharedPtr<SScrollBox> PanelScrollBox;
     TSharedPtr<SVerticalBox> DynamicPanelBox;
 
     void InitButtonStyles();
     void LoadMenuSchemaJson();
+    void LoadSpecManifestMetadata();
+    void LoadPlayerProfileMedals();
+    const FWW3MenuMapMeta* FindMapMeta(int32 MapIdx, const FString& MapName) const;
+    static FString CleanTagString(const FString& InTag);
+    static FString DeriveRegionForMap(const FString& MapId, const FString& MapName, const FString& Theme);
     void RebuildCurrentScreenSlate();
     void PlayClickAudio() const;
     void EnsureRootMenuLayout();

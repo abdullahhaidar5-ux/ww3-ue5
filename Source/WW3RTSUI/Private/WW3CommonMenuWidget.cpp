@@ -1,7 +1,9 @@
 #include "WW3CommonMenuWidget.h"
 #include "WW3AudioSubsystem.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -9,6 +11,7 @@
 #include "Styling/SlateBrush.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -16,6 +19,8 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/SInvalidationPanel.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
@@ -23,11 +28,11 @@
 
 namespace WW3MenuStyle
 {
-    static const FLinearColor BackdropDim(0.012f, 0.018f, 0.026f, 0.16f);
-    static const FLinearColor GlassBg(0.032f, 0.045f, 0.062f, 0.93f);
+    static const FLinearColor BackdropDim(0.012f, 0.018f, 0.026f, 0.18f);
+    static const FLinearColor GlassBg(0.055f, 0.075f, 0.098f, 0.94f); // #0E1319 gunmetal-slate
     static const FLinearColor CardNormal(0.072f, 0.098f, 0.130f, 0.94f);
-    static const FLinearColor CardHover(0.145f, 0.195f, 0.235f, 0.98f);
-    static const FLinearColor CardPress(0.050f, 0.072f, 0.098f, 0.98f);
+    static const FLinearColor CardHover(0.145f, 0.195f, 0.245f, 0.98f);
+    static const FLinearColor CardPress(0.048f, 0.068f, 0.094f, 0.98f);
 
     static const FLinearColor PrimaryNormal(0.13f, 0.25f, 0.17f, 0.96f);
     static const FLinearColor PrimaryHover(0.20f, 0.38f, 0.25f, 1.00f);
@@ -195,6 +200,277 @@ void UWW3CommonMenuWidget::LoadMenuSchemaJson()
             TEXT("Audio & Voices: CC0 / CC-BY Military SFX & Native Radio VO (No National Anthems)")
         };
     }
+
+    LoadSpecManifestMetadata();
+    LoadPlayerProfileMedals();
+}
+
+FString UWW3CommonMenuWidget::CleanTagString(const FString& InTag)
+{
+    FString Out = InTag;
+    // Normalize any double-encoded UTF-8 middot or Unicode middot to crisp ASCII tactical separator
+    const FString MojibakeDot = FString::Printf(TEXT("%c%c"), static_cast<TCHAR>(0x00C2), static_cast<TCHAR>(0x00B7));
+    const FString UnicodeDot = FString::Chr(static_cast<TCHAR>(0x00B7));
+    Out.ReplaceInline(*MojibakeDot, TEXT(" | "));
+    Out.ReplaceInline(*UnicodeDot, TEXT(" | "));
+    Out.ReplaceInline(TEXT("  |  "), TEXT(" | "));
+    return Out.TrimStartAndEnd();
+}
+
+FString UWW3CommonMenuWidget::DeriveRegionForMap(const FString& MapId, const FString& MapName, const FString& Theme)
+{
+    const FString L = (MapId + TEXT(" ") + MapName).ToLower();
+    if (L.Contains(TEXT("hormuz")) || L.Contains(TEXT("gulf")) || L.Contains(TEXT("strait")) || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali")) || L.Contains(TEXT("hajar")))
+        return TEXT("Persian Gulf / Arabian Peninsula");
+    if (L.Contains(TEXT("euphrates")) || L.Contains(TEXT("mesopotamia")) || L.Contains(TEXT("marshes")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("zagros")) || L.Contains(TEXT("persia")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("beqaa")))
+        return TEXT("Levant / Mesopotamia / Zagros");
+    if (L.Contains(TEXT("yemen")) || L.Contains(TEXT("tihama")) || L.Contains(TEXT("aden")) || L.Contains(TEXT("redsea")))
+        return TEXT("Red Sea / Southern Arabia");
+    if (L.Contains(TEXT("fulda")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin")) || L.Contains(TEXT("alps")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("baltic")))
+        return TEXT("Central & Northern Europe");
+    if (L.Contains(TEXT("donbas")) || L.Contains(TEXT("blacksea")) || L.Contains(TEXT("crimea")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("ural")) || L.Contains(TEXT("taiga")))
+        return TEXT("Eastern Europe / Eurasia");
+    if (L.Contains(TEXT("aegean")) || L.Contains(TEXT("mediterranean")) || L.Contains(TEXT("cyprus")))
+        return TEXT("Eastern Mediterranean");
+    if (L.Contains(TEXT("salang")) || L.Contains(TEXT("khyber")) || L.Contains(TEXT("hindukush")) || L.Contains(TEXT("kabul")) || L.Contains(TEXT("afghan")))
+        return TEXT("Central Asia / Hindu Kush");
+    if (L.Contains(TEXT("taiwan")) || L.Contains(TEXT("yangtze")) || L.Contains(TEXT("dmz")) || L.Contains(TEXT("korea")) || L.Contains(TEXT("pacific")) || L.Contains(TEXT("atoll")) || L.Contains(TEXT("islands")))
+        return TEXT("Indo-Pacific Theater");
+    if (L.Contains(TEXT("arctic")) || L.Contains(TEXT("polar")) || L.Contains(TEXT("fjord")))
+        return TEXT("High Arctic Circle");
+    if (L.Contains(TEXT("caribbean")))
+        return TEXT("Caribbean Maritime Basin");
+    if (L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("sinai")) || L.Contains(TEXT("desert")))
+        return TEXT("North Africa / Desert Frontier");
+    if (Theme.Equals(TEXT("snow"), ESearchCase::IgnoreCase)) return TEXT("Sub-Arctic Front");
+    if (Theme.Equals(TEXT("coastal"), ESearchCase::IgnoreCase)) return TEXT("Maritime Littoral Zone");
+    if (Theme.Equals(TEXT("mountain"), ESearchCase::IgnoreCase)) return TEXT("Highland Pass Theater");
+    if (Theme.Equals(TEXT("desert"), ESearchCase::IgnoreCase)) return TEXT("Arid Operational Zone");
+    return TEXT("Combined-Arms Theater");
+}
+
+void UWW3CommonMenuWidget::LoadSpecManifestMetadata()
+{
+    if (bManifestMetadataLoaded) return;
+    bManifestMetadataLoaded = true;
+
+    MapCatalog.Reset();
+    MapCatalogIndexByName.Reset();
+    FactionCatalog.Reset();
+
+    const TArray<FString> Candidates = {
+        FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/ww3_spec_manifest.json")),
+        FPaths::Combine(FPaths::ProjectContentDir(), TEXT("ww3_spec_manifest.json"))
+    };
+    FString JsonText;
+    for (const FString& Path : Candidates)
+    {
+        if (FFileHelper::LoadFileToString(JsonText, *Path))
+        {
+            break;
+        }
+    }
+    if (JsonText.IsEmpty()) return;
+
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    const TArray<TSharedPtr<FJsonValue>>* MapArr = nullptr;
+    if (Root->TryGetArrayField(TEXT("maps"), MapArr) && MapArr)
+    {
+        for (const TSharedPtr<FJsonValue>& V : *MapArr)
+        {
+            if (const TSharedPtr<FJsonObject> MO = V->AsObject())
+            {
+                FWW3MenuMapMeta M;
+                MO->TryGetStringField(TEXT("id"), M.Id);
+                MO->TryGetStringField(TEXT("name"), M.Name);
+                MO->TryGetStringField(TEXT("theme"), M.Theme);
+                FString RawTag;
+                MO->TryGetStringField(TEXT("tag"), RawTag);
+                M.Tag = CleanTagString(RawTag);
+                MO->TryGetStringField(TEXT("desc"), M.Desc);
+                MO->TryGetBoolField(TEXT("has_water"), M.bHasWater);
+                if (M.Name.IsEmpty()) M.Name = M.Id;
+                if (M.Theme.IsEmpty()) M.Theme = M.bHasWater ? TEXT("coastal") : TEXT("temperate");
+                M.Region = DeriveRegionForMap(M.Id, M.Name, M.Theme);
+                const int32 NewIdx = MapCatalog.Add(M);
+                MapCatalogIndexByName.Add(M.Name.ToLower(), NewIdx);
+                if (!M.Id.IsEmpty())
+                {
+                    MapCatalogIndexByName.Add(M.Id.ToLower(), NewIdx);
+                }
+            }
+        }
+    }
+
+    const TArray<TSharedPtr<FJsonValue>>* FacArr = nullptr;
+    if (Root->TryGetArrayField(TEXT("factions"), FacArr) && FacArr)
+    {
+        for (const TSharedPtr<FJsonValue>& V : *FacArr)
+        {
+            if (const TSharedPtr<FJsonObject> FO = V->AsObject())
+            {
+                FWW3MenuFactionMeta FM;
+                FString KeyStr;
+                FO->TryGetStringField(TEXT("key"), KeyStr);
+                if (KeyStr.IsEmpty()) continue;
+                FM.Key = FName(*KeyStr);
+                FO->TryGetStringField(TEXT("name"), FM.Name);
+                FO->TryGetStringField(TEXT("economy_building"), FM.EconBuilding);
+
+                const TSharedPtr<FJsonObject>* HeroObj = nullptr;
+                if (FO->TryGetObjectField(TEXT("hero"), HeroObj) && HeroObj && HeroObj->IsValid())
+                {
+                    (*HeroObj)->TryGetStringField(TEXT("name"), FM.HeroName);
+                    (*HeroObj)->TryGetStringField(TEXT("title"), FM.HeroTitle);
+                }
+                const TSharedPtr<FJsonObject>* PassObj = nullptr;
+                if (FO->TryGetObjectField(TEXT("passive_bonus"), PassObj) && PassObj && PassObj->IsValid())
+                {
+                    (*PassObj)->TryGetStringField(TEXT("doctrine"), FM.Doctrine);
+                }
+                const TSharedPtr<FJsonObject>* MorObj = nullptr;
+                if (FO->TryGetObjectField(TEXT("morale_style"), MorObj) && MorObj && MorObj->IsValid())
+                {
+                    (*MorObj)->TryGetStringField(TEXT("n"), FM.MoraleName);
+                    (*MorObj)->TryGetStringField(TEXT("desc"), FM.MoraleDesc);
+                }
+                const TSharedPtr<FJsonObject>* SwObj = nullptr;
+                if (FO->TryGetObjectField(TEXT("superweapon"), SwObj) && SwObj && SwObj->IsValid())
+                {
+                    (*SwObj)->TryGetStringField(TEXT("name"), FM.SuperweaponName);
+                }
+                const TArray<TSharedPtr<FJsonValue>>* UnitsArr = nullptr;
+                if (FO->TryGetArrayField(TEXT("units"), UnitsArr) && UnitsArr)
+                {
+                    FM.UnitCount = UnitsArr->Num();
+                    for (int32 ui = 0; ui < FMath::Min(UnitsArr->Num(), 6); ++ui)
+                    {
+                        if (const TSharedPtr<FJsonObject> UO = (*UnitsArr)[ui]->AsObject())
+                        {
+                            FString UName;
+                            double UCost = 0.0;
+                            UO->TryGetStringField(TEXT("name"), UName);
+                            UO->TryGetNumberField(TEXT("cost_funds"), UCost);
+                            if (!UName.IsEmpty())
+                            {
+                                FM.KeyUnits.Add(FString::Printf(TEXT("%s ($%d)"), *UName, FMath::RoundToInt(UCost)));
+                            }
+                        }
+                    }
+                }
+                const TArray<TSharedPtr<FJsonValue>>* BldsArr = nullptr;
+                if (FO->TryGetArrayField(TEXT("buildings"), BldsArr) && BldsArr)
+                {
+                    FM.BuildingCount = BldsArr->Num();
+                    for (int32 bi = 0; bi < FMath::Min(BldsArr->Num(), 5); ++bi)
+                    {
+                        if (const TSharedPtr<FJsonObject> BO = (*BldsArr)[bi]->AsObject())
+                        {
+                            FString BName;
+                            double BCost = 0.0;
+                            BO->TryGetStringField(TEXT("name"), BName);
+                            BO->TryGetNumberField(TEXT("cost_funds"), BCost);
+                            if (!BName.IsEmpty())
+                            {
+                                FM.KeyBuildings.Add(FString::Printf(TEXT("%s ($%d)"), *BName, FMath::RoundToInt(BCost)));
+                            }
+                        }
+                    }
+                }
+                FactionCatalog.Add(FM);
+            }
+        }
+    }
+}
+
+void UWW3CommonMenuWidget::LoadPlayerProfileMedals()
+{
+    ProfileUnlockedMedals.Reset();
+    ProfileCallsign = TEXT("COMMANDER");
+    ProfileMatchesPlayed = 0;
+    ProfileMatchesWon = 0;
+
+    const FString ProfilePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("WW3_Profile.json"));
+    FString JsonStr;
+    if (FFileHelper::LoadFileToString(JsonStr, *ProfilePath))
+    {
+        TSharedPtr<FJsonObject> Root;
+        if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonStr), Root) && Root.IsValid())
+        {
+            Root->TryGetStringField(TEXT("callsign"), ProfileCallsign);
+            Root->TryGetNumberField(TEXT("matches_played"), ProfileMatchesPlayed);
+            Root->TryGetNumberField(TEXT("matches_won"), ProfileMatchesWon);
+            const TArray<TSharedPtr<FJsonValue>>* MArr = nullptr;
+            if (Root->TryGetArrayField(TEXT("medals"), MArr) && MArr)
+            {
+                for (const TSharedPtr<FJsonValue>& V : *MArr)
+                {
+                    ProfileUnlockedMedals.Add(FName(*V->AsString()));
+                }
+            }
+        }
+    }
+
+    MedalCatalog.Reset();
+    // 22 Nation Victory Commendations
+    for (int32 fi = 0; fi < FactionKeys.Num(); ++fi)
+    {
+        const FName FK = FactionKeys[fi];
+        const FString FDisp = FactionNames.IsValidIndex(fi) ? FactionNames[fi] : FK.ToString();
+        FWW3MenuMedalMeta M;
+        M.Id = FName(*FString::Printf(TEXT("win_%s"), *FK.ToString()));
+        M.Name = FString::Printf(TEXT("%s Victory"), *FDisp);
+        M.Description = FString::Printf(TEXT("Achieve operational victory commanding %s."), *FDisp);
+        M.bChallenge = false;
+        M.bUnlocked = ProfileUnlockedMedals.Contains(M.Id);
+        MedalCatalog.Add(M);
+    }
+    // 10 Tactical Challenges (exact parity with AWW3GameMode::AllMedals)
+    struct FChal { const TCHAR* Id; const TCHAR* Name; const TCHAR* Desc; };
+    static const FChal Challenges[] = {
+        { TEXT("ir_labbaik"),    TEXT("Iran: Labbaik ya Hussein"),    TEXT("Activate Supreme Leader Last Stand and achieve victory.") },
+        { TEXT("rs_radwan"),     TEXT("Hezbollah: Radwan's Sons"),    TEXT("Win using Hezbollah ambush & tunnel tactics.") },
+        { TEXT("rs_rock"),       TEXT("Hezbollah: Rock Stands"),      TEXT("Defend a Mountain Fortress through heavy bombardment.") },
+        { TEXT("dw_raiders"),    TEXT("Ansarallah: Desert Raiders"),  TEXT("Win commanding Ansarallah rapid raiders.") },
+        { TEXT("dw_steel"),      TEXT("Ansarallah: Steel Untouched"), TEXT("Destroy enemy armor with anti-tank fireteams.") },
+        { TEXT("hold_mountain"), TEXT("Hold the Mountain"),           TEXT("Achieve victory on a mountain battlefield.") },
+        { TEXT("fire_and_fury"), TEXT("Fire and Fury"),               TEXT("Launch a theater Superweapon or Bunker Buster.") },
+        { TEXT("outnumbered"),   TEXT("Outnumbered"),                 TEXT("Win a battle on Hard or Brutal difficulty.") },
+        { TEXT("iron_wall"),     TEXT("Iron Wall"),                   TEXT("Intercept incoming ordnance with Iron Dome or EW.") },
+        { TEXT("vet_commander"), TEXT("Veteran Commander"),           TEXT("Reach General Rank 3 or achieve 10+ kills in battle.") }
+    };
+    for (const FChal& C : Challenges)
+    {
+        FWW3MenuMedalMeta M;
+        M.Id = FName(C.Id);
+        M.Name = C.Name;
+        M.Description = C.Desc;
+        M.bChallenge = true;
+        M.bUnlocked = ProfileUnlockedMedals.Contains(M.Id);
+        MedalCatalog.Add(M);
+    }
+}
+
+const UWW3CommonMenuWidget::FWW3MenuMapMeta* UWW3CommonMenuWidget::FindMapMeta(int32 MapIdx, const FString& MapName) const
+{
+    if (!MapName.IsEmpty())
+    {
+        if (const int32* FoundIdx = MapCatalogIndexByName.Find(MapName.ToLower()))
+        {
+            if (MapCatalog.IsValidIndex(*FoundIdx))
+            {
+                return &MapCatalog[*FoundIdx];
+            }
+        }
+    }
+    if (MapCatalog.IsValidIndex(MapIdx))
+    {
+        return &MapCatalog[MapIdx];
+    }
+    return nullptr;
 }
 
 void UWW3CommonMenuWidget::ConfigureMenuData(
@@ -273,9 +549,12 @@ FName UWW3CommonMenuWidget::MenuScreenToTag(EWW3MenuScreen Screen)
     case EWW3MenuScreen::Missions:    return TEXT("Missions");
     case EWW3MenuScreen::LoadGame:    return TEXT("LoadGame");
     case EWW3MenuScreen::Settings:    return TEXT("Settings");
-    case EWW3MenuScreen::Extras:      return TEXT("Extras");
-    case EWW3MenuScreen::Credits:     return TEXT("Credits");
-    default:                          return TEXT("TopLevel");
+    case EWW3MenuScreen::Extras:             return TEXT("Extras");
+    case EWW3MenuScreen::Credits:            return TEXT("Credits");
+    case EWW3MenuScreen::ExtrasEncyclopedia: return TEXT("ExtrasEncyclopedia");
+    case EWW3MenuScreen::ExtrasMedals:       return TEXT("ExtrasMedals");
+    case EWW3MenuScreen::ExtrasMapInfo:      return TEXT("ExtrasMapInfo");
+    default:                                 return TEXT("TopLevel");
     }
 }
 
@@ -312,63 +591,116 @@ const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadFlagBrush(FName FactionKey)
 const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadMinimapBrush(int32 MapIdx, const FString& MapName)
 {
     InitButtonStyles();
+    LoadSpecManifestMetadata();
 
-    FString AssetName;
-    if (MapName.Contains(TEXT("Fulda"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Europe"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Berlin"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Rhine"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Baltic"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Danube"), ESearchCase::IgnoreCase) ||
-        MapName.Contains(TEXT("Alps"), ESearchCase::IgnoreCase))
+    auto TryLoadMinimapByAssetName = [&](const FString& AssetName) -> UTexture2D*
     {
-        AssetName = TEXT("T_Minimap_FuldaGap");
-    }
-    else if (MapName.Contains(TEXT("Salang"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Afghan"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Kabul"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Pass"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Mountain"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Desert"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Caucasus"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Zagros"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Valley"), ESearchCase::IgnoreCase))
-    {
-        AssetName = TEXT("T_Minimap_SalangPass");
-    }
-    else if (MapName.Contains(TEXT("Straits"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Thunder"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Hormuz"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Island"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Sea"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Gulf"), ESearchCase::IgnoreCase) ||
-             MapName.Contains(TEXT("Coast"), ESearchCase::IgnoreCase))
-    {
-        AssetName = TEXT("T_Minimap_StraitsOfThunder");
-    }
-    else
-    {
-        static const TCHAR* TheaterAssets[3] = {
-            TEXT("T_Minimap_StraitsOfThunder"),
-            TEXT("T_Minimap_FuldaGap"),
-            TEXT("T_Minimap_SalangPass")
-        };
-        AssetName = TheaterAssets[FMath::Abs(MapIdx) % 3];
-    }
-
-    UTexture2D* Tex = nullptr;
-    if (TObjectPtr<UTexture2D>* Found = CachedMinimapTextures.Find(AssetName))
-    {
-        Tex = Found->Get();
-    }
-    else
-    {
-        const FString AssetPath = FString::Printf(TEXT("/Game/UI/Minimap/%s.%s"), *AssetName, *AssetName);
-        Tex = LoadObject<UTexture2D>(nullptr, *AssetPath);
-        if (Tex)
+        if (AssetName.IsEmpty()) return nullptr;
+        if (TObjectPtr<UTexture2D>* Found = CachedMinimapTextures.Find(AssetName))
         {
-            CachedMinimapTextures.Add(AssetName, Tex);
+            if (IsValid(Found->Get())) return Found->Get();
+            CachedMinimapTextures.Remove(AssetName);
         }
+        if (MissingMinimapAssets.Contains(AssetName))
+        {
+            return nullptr;
+        }
+        const FString PkgPath = FString::Printf(TEXT("/Game/UI/Minimap/%s"), *AssetName);
+        if (!FPackageName::DoesPackageExist(PkgPath))
+        {
+            MissingMinimapAssets.Add(AssetName);
+            return nullptr;
+        }
+        const FString ObjPath = FString::Printf(TEXT("%s.%s"), *PkgPath, *AssetName);
+        if (UTexture2D* Loaded = LoadObject<UTexture2D>(nullptr, *ObjPath))
+        {
+            CachedMinimapTextures.Add(AssetName, Loaded);
+            return Loaded;
+        }
+        MissingMinimapAssets.Add(AssetName);
+        return nullptr;
+    };
+
+    // 1. Resolve per-map real topographic minimap FIRST (/Game/UI/Minimap/T_Minimap_<map_id>)
+    const FWW3MenuMapMeta* Meta = FindMapMeta(MapIdx, MapName);
+    UTexture2D* Tex = nullptr;
+    if (Meta && !Meta->Id.IsEmpty())
+    {
+        Tex = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *Meta->Id.ToLower()));
+    }
+    if (!Tex && !MapName.IsEmpty())
+    {
+        FString Slug = MapName.ToLower();
+        Slug.ReplaceInline(TEXT(" "), TEXT("_"));
+        Slug.ReplaceInline(TEXT(":"), TEXT(""));
+        Slug.ReplaceInline(TEXT("-"), TEXT("_"));
+        Tex = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *Slug));
+    }
+
+    // 2. Fall back to the 3 theater archetype minimaps using real Theme + bHasWater metadata (or keyword fallback)
+    if (!Tex)
+    {
+        FString FallbackAsset;
+        if (Meta)
+        {
+            const FString ThL = Meta->Theme.ToLower();
+            const FString IdL = Meta->Id.ToLower();
+            if (!Meta->bHasWater && (ThL.Contains(TEXT("mount")) || ThL.Contains(TEXT("snow")) || ThL.Contains(TEXT("desert")) ||
+                IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("zagros")) || IdL.Contains(TEXT("khyber")) || IdL.Contains(TEXT("hindukush"))))
+            {
+                FallbackAsset = TEXT("T_Minimap_SalangPass");
+            }
+            else if (!Meta->bHasWater)
+            {
+                FallbackAsset = TEXT("T_Minimap_FuldaGap");
+            }
+            else
+            {
+                FallbackAsset = TEXT("T_Minimap_StraitsOfThunder");
+            }
+        }
+        else if (MapName.Contains(TEXT("Fulda"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Europe"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Berlin"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Rhine"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Baltic"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Danube"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Alps"), ESearchCase::IgnoreCase))
+        {
+            FallbackAsset = TEXT("T_Minimap_FuldaGap");
+        }
+        else if (MapName.Contains(TEXT("Salang"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Afghan"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Kabul"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Pass"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Mountain"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Desert"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Caucasus"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Zagros"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Valley"), ESearchCase::IgnoreCase))
+        {
+            FallbackAsset = TEXT("T_Minimap_SalangPass");
+        }
+        else if (MapName.Contains(TEXT("Straits"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Thunder"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Hormuz"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Island"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Sea"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Gulf"), ESearchCase::IgnoreCase) ||
+                 MapName.Contains(TEXT("Coast"), ESearchCase::IgnoreCase))
+        {
+            FallbackAsset = TEXT("T_Minimap_StraitsOfThunder");
+        }
+        else
+        {
+            static const TCHAR* TheaterAssets[3] = {
+                TEXT("T_Minimap_StraitsOfThunder"),
+                TEXT("T_Minimap_FuldaGap"),
+                TEXT("T_Minimap_SalangPass")
+            };
+            FallbackAsset = TheaterAssets[FMath::Abs(MapIdx) % 3];
+        }
+        Tex = TryLoadMinimapByAssetName(FallbackAsset);
     }
 
     if (Tex)
@@ -394,6 +726,10 @@ void UWW3CommonMenuWidget::ResetToRootScreen()
         RootMenuLayout->PushMenuScreenTag(MenuScreenToTag(EWW3MenuScreen::TopLevel));
     }
     RebuildCurrentScreenSlate();
+    if (PanelScrollBox.IsValid())
+    {
+        PanelScrollBox->ScrollToStart();
+    }
 }
 
 void UWW3CommonMenuWidget::NavigateToScreen(EWW3MenuScreen NewScreen)
@@ -423,6 +759,10 @@ void UWW3CommonMenuWidget::NavigateToScreen(EWW3MenuScreen NewScreen)
     StatusBannerText.Reset();
     PlayClickAudio();
     RebuildCurrentScreenSlate();
+    if (PanelScrollBox.IsValid())
+    {
+        PanelScrollBox->ScrollToStart();
+    }
 }
 
 bool UWW3CommonMenuWidget::PopScreen()
@@ -438,6 +778,10 @@ bool UWW3CommonMenuWidget::PopScreen()
         StatusBannerText.Reset();
         PlayClickAudio();
         RebuildCurrentScreenSlate();
+        if (PanelScrollBox.IsValid())
+        {
+            PanelScrollBox->ScrollToStart();
+        }
         return true;
     }
     if (CurrentScreen != EWW3MenuScreen::TopLevel)
@@ -451,6 +795,10 @@ bool UWW3CommonMenuWidget::PopScreen()
         StatusBannerText.Reset();
         PlayClickAudio();
         RebuildCurrentScreenSlate();
+        if (PanelScrollBox.IsValid())
+        {
+            PanelScrollBox->ScrollToStart();
+        }
         return true;
     }
     return false;
@@ -518,26 +866,61 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(WW3MenuStyle::BackdropDim)
         ]
-        // Single-root clean vertical hub anchored cleanly on left (fits cleanly at 720p-4K with zero bottom clip!)
+        // Single-root DPI-aware vertical hub wrapped in SScrollBox (ZERO vertical overflow at 720p..4K!)
         + SOverlay::Slot()
         .HAlign(HAlign_Left)
-        .VAlign(VAlign_Center)
-        .Padding(FMargin(44.f, 24.f, 44.f, 24.f))
+        .VAlign(VAlign_Fill)
+        .Padding(FMargin(36.f, 20.f, 36.f, 20.f))
         [
             SNew(SBox)
-            .WidthOverride(480.f)
+            .VAlign(VAlign_Center)
+            .WidthOverride_Lambda([]() -> FOptionalSize
+            {
+                if (GEngine && GEngine->GameViewport)
+                {
+                    FVector2D ViewSize(1920.f, 1080.f);
+                    GEngine->GameViewport->GetViewportSize(ViewSize);
+                    if (ViewSize.X > 100.f)
+                    {
+                        if (ViewSize.X <= 1366.f) return FOptionalSize(456.f);
+                        if (ViewSize.X >= 2560.f) return FOptionalSize(540.f);
+                    }
+                }
+                return FOptionalSize(500.f);
+            })
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
                 .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
-                .Padding(FMargin(2.f))
+                .Padding(FMargin(1.5f))
                 [
-                    SNew(SBorder)
-                    .BorderImage(WhiteBrush)
-                    .BorderBackgroundColor(WW3MenuStyle::GlassBg)
-                    .Padding(FMargin(22.f, 18.f))
+                    SNew(SVerticalBox)
+                    // Signature top gold/amber tactical command bar
+                    + SVerticalBox::Slot().AutoHeight()
                     [
-                        SAssignNew(DynamicPanelBox, SVerticalBox)
+                        SNew(SBox).HeightOverride(3.f)
+                        [
+                            SNew(SBorder)
+                            .BorderImage(WhiteBrush)
+                            .BorderBackgroundColor(WW3MenuStyle::GoldAccent)
+                        ]
+                    ]
+                    + SVerticalBox::Slot().FillHeight(1.f)
+                    [
+                        SNew(SBorder)
+                        .BorderImage(WhiteBrush)
+                        .BorderBackgroundColor(WW3MenuStyle::GlassBg)
+                        .Padding(FMargin(18.f, 14.f))
+                        [
+                            SAssignNew(PanelScrollBox, SScrollBox)
+                            .Orientation(Orient_Vertical)
+                            .ScrollBarAlwaysVisible(false)
+                            .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                            + SScrollBox::Slot()
+                            [
+                                SAssignNew(DynamicPanelBox, SVerticalBox)
+                            ]
+                        ]
                     ]
                 ]
             ]
@@ -1209,7 +1592,14 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + NumMap - 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
-        // Active Theater Minimap Preview (180x135) + Matchup Summary Card
+        // Active Theater Minimap Preview (180x135) + Real Region / Biome / OSM Landmark Intel Card
+        const FWW3MenuMapMeta* MapMeta = FindMapMeta(SelectedMapIdx, MName);
+        const FString BiomeBadge = MapMeta
+            ? FString::Printf(TEXT("%s  |  %s"), *MapMeta->Theme.ToUpper(), MapMeta->bHasWater ? TEXT("NAVAL + LAND") : TEXT("LAND WARFARE"))
+            : TEXT("COMBINED ARMS");
+        const FString RegionStr = MapMeta ? MapMeta->Region : DeriveRegionForMap(FString(), MName, FString());
+        const FString LandmarkTagStr = (MapMeta && !MapMeta->Tag.IsEmpty()) ? MapMeta->Tag : TEXT("strategic roads | supply towns | terrain cover");
+
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f))
         [
             SNew(SBorder)
@@ -1219,7 +1609,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.045f, 0.062f, 0.082f, 0.96f))
+                .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
                 .Padding(FMargin(8.f, 6.f))
                 [
                     SNew(SHorizontalBox)
@@ -1231,8 +1621,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         .Padding(FMargin(1.f))
                         [
                             SNew(SBox)
-                            .WidthOverride(180.f)
-                            .HeightOverride(135.f)
+                            .WidthOverride(168.f)
+                            .HeightOverride(126.f)
                             [
                                 SNew(SImage)
                                 .Image(MinimapBrush ? MinimapBrush : &FallbackMinimapBrush)
@@ -1245,11 +1635,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(STextBlock)
-                            .Text(FText::FromString(TEXT("THEATER INTEL")))
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Text(FText::FromString(FString::Printf(TEXT("THEATER INTEL  //  %s"), *BiomeBadge)))
+                            .Font(WW3MenuStyle::Font(9, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .AutoWrapText(true)
                         ]
-                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 6.f))
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 2.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(MName))
@@ -1257,17 +1648,27 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                             .AutoWrapText(true)
                         ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 3.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("REGION: %s"), *RegionStr)))
+                            .Font(WW3MenuStyle::Font(9, true))
+                            .ColorAndOpacity(FLinearColor(0.45f, 0.86f, 0.98f, 0.96f))
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(LandmarkTagStr.ToUpper()))
+                            .Font(WW3MenuStyle::Font(8, true))
+                            .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 0.96f))
+                            .AutoWrapText(true)
+                        ]
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(STextBlock)
-                            .Text(FText::FromString(FString::Printf(TEXT("%s  VS  %s"), *PKey.ToString(), *EKey.ToString())))
-                            .Font(WW3MenuStyle::Font(11, true))
-                            .ColorAndOpacity(WW3MenuStyle::MutedText)
-                        ]
-                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
-                        [
-                            SNew(STextBlock)
-                            .Text(FText::FromString(FString::Printf(TEXT("%s  |  %s  |  FOW %s"),
+                            .Text(FText::FromString(FString::Printf(TEXT("%s VS %s  |  %s  |  %s  |  FOW %s"),
+                                *PKey.ToString(), *EKey.ToString(),
                                 DiffNames[DifficultyIdx % 4],
                                 PlayerModes[PlayerCountIdx % 3],
                                 bFogOfWar ? TEXT("ON") : TEXT("OFF"))))
@@ -1742,12 +2143,63 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Extras"), TEXT("Replays, Map Editor, Encyclopedia & Medals"))
+            MakeSectionHeader(TEXT("Extras"), TEXT("Encyclopedia, Service Medals, 53-Theater Atlas & Replays"))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Replays"), TEXT("Review deterministic lockstep Battle recordings"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("No lockstep replays recorded yet."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Map Editor"), TEXT("Inspect & customize symmetric Battle theaters"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("53 Battle theaters loaded from manifest."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Encyclopedia"), TEXT("22 Nations, morale doctrines & hardware specs"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("22 Nations | 4 Morale Doctrines | Zealous NEVER routs."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Medals"), TEXT("Service ribbons and combat commendations"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("Complete Battle & Mission objectives to earn commendations."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("Encyclopedia"), TEXT("Browse all 22 Nations, Commanders, Morale Doctrines & Unit Rosters"), true, FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->LoadSpecManifestMetadata();
+                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasEncyclopedia);
+                }
+                return FReply::Handled();
+            }))
+        ];
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("Medals & Service Record"), TEXT("32 Tactical Commendations, Nation Victories & Career Stats"), false, FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->LoadPlayerProfileMedals();
+                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasMedals);
+                }
+                return FReply::Handled();
+            }))
+        ];
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("Map Info & Theater Atlas"), TEXT("Inspect all 53 real-world theaters, minimaps, biomes & OSM landmarks (F4 in-game for Map Editor)"), false, FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->LoadSpecManifestMetadata();
+                    Self->ExtrasMapBrowseIdx = FMath::Clamp(Self->SelectedMapIdx, 0, FMath::Max(0, Self->MapCatalog.Num() - 1));
+                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasMapInfo);
+                }
+                return FReply::Handled();
+            }))
+        ];
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("Replays"), TEXT("Scan deterministic lockstep Battle recordings in Saved/Replays"), false, FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    TArray<FString> ReplayFiles;
+                    const FString ReplayDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Replays"));
+                    IFileManager::Get().FindFiles(ReplayFiles, *FPaths::Combine(ReplayDir, TEXT("*.*")), true, false);
+                    Self->StatusBannerText = (ReplayFiles.Num() > 0)
+                        ? FString::Printf(TEXT("Found %d lockstep replay file(s) in Saved/Replays — latest: %s"), ReplayFiles.Num(), *ReplayFiles[0])
+                        : TEXT("No lockstep replays recorded yet — finish a Skirmish Battle to save a deterministic replay.");
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
+                return FReply::Handled();
+            }))
+        ];
         if (!StatusBannerText.IsEmpty())
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f))
@@ -1755,7 +2207,367 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 SNew(STextBlock).Text(FText::FromString(StatusBannerText)).Font(WW3MenuStyle::Font(11)).ColorAndOpacity(WW3MenuStyle::GoldAccent).AutoWrapText(true)
             ];
         }
-        DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
+        AddBackButton();
+    }
+    else if (CurrentScreen == EWW3MenuScreen::ExtrasEncyclopedia)
+    {
+        LoadSpecManifestMetadata();
+        const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+        const int32 NumFac = FMath::Max(1, FactionCatalog.Num());
+        ExtrasEncyFacIdx = FMath::Clamp(ExtrasEncyFacIdx, 0, NumFac - 1);
+
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeSectionHeader(TEXT("Encyclopedia"), TEXT("22 Nations  |  Commanders, Doctrines, Morale Styles & Combat Rosters"))
+        ];
+
+        if (FactionCatalog.IsValidIndex(ExtrasEncyFacIdx))
+        {
+            const FWW3MenuFactionMeta& FM = FactionCatalog[ExtrasEncyFacIdx];
+            const FSlateBrush* FlagBrush = GetOrLoadFlagBrush(FM.Key);
+
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeFactionOptionRow(TEXT("Nation"), FString::Printf(TEXT("[%s] %s (%d/%d)"), *FM.Key.ToString(), *FM.Name, ExtrasEncyFacIdx + 1, NumFac), FlagBrush,
+                    FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasEncyFacIdx = (Self->ExtrasEncyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                    FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasEncyFacIdx = (Self->ExtrasEncyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }))
+            ];
+
+            // Commander & Doctrine Dossier Card
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f))
+            [
+                SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
+                .Padding(FMargin(1.f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
+                    .Padding(FMargin(10.f, 8.f))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("COMMANDER: %s  (%s)"), *FM.HeroName.ToUpper(), *FM.HeroTitle)))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("DOCTRINE: %s  |  MORALE: %s"), *FM.Doctrine, *FM.MoraleName)))
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(FLinearColor(0.42f, 0.88f, 0.98f, 1.f))
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 0.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FM.MoraleDesc.IsEmpty() ? TEXT("Combined-arms discipline and sector morale control.") : FM.MoraleDesc))
+                            .Font(WW3MenuStyle::Font(9, false))
+                            .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 5.f, 0.f, 0.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("SUPERWEAPON: %s  |  ECONOMY: %s"), *FM.SuperweaponName, *FM.EconBuilding)))
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(FLinearColor(0.98f, 0.62f, 0.24f, 1.f))
+                            .AutoWrapText(true)
+                        ]
+                    ]
+                ]
+            ];
+
+            // Roster Preview Card (Units & Structures)
+            const FString UnitsList = FM.KeyUnits.Num() > 0 ? FString::Join(FM.KeyUnits, TEXT("  |  ")) : TEXT("Combined-arms infantry, armor, air & naval roster");
+            const FString BldsList = FM.KeyBuildings.Num() > 0 ? FString::Join(FM.KeyBuildings, TEXT("  |  ")) : TEXT("HQ, Power, Barracks, War Factory, Airfield, Strike Center");
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
+            [
+                SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(FLinearColor(0.26f, 0.34f, 0.40f, 0.9f))
+                .Padding(FMargin(1.f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(WW3MenuStyle::CardNormal)
+                    .Padding(FMargin(10.f, 7.f))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("COMBAT UNITS (%d total)"), FM.UnitCount)))
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 1.f))
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 6.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(UnitsList))
+                            .Font(WW3MenuStyle::Font(9, false))
+                            .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("BASE STRUCTURES (%d total)"), FM.BuildingCount)))
+                            .Font(WW3MenuStyle::Font(10, true))
+                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(BldsList))
+                            .Font(WW3MenuStyle::Font(9, false))
+                            .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .AutoWrapText(true)
+                        ]
+                    ]
+                ]
+            ];
+        }
+        AddBackButton();
+    }
+    else if (CurrentScreen == EWW3MenuScreen::ExtrasMedals)
+    {
+        const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+        int32 UnlockedCount = 0;
+        for (const FWW3MenuMedalMeta& M : MedalCatalog)
+        {
+            if (M.bUnlocked) ++UnlockedCount;
+        }
+
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeSectionHeader(TEXT("Service Medals"), FString::Printf(TEXT("CALLSIGN: %s  |  WINS: %d/%d  |  MEDALS: %d/%d"),
+                *ProfileCallsign.ToUpper(), ProfileMatchesWon, ProfileMatchesPlayed, UnlockedCount, MedalCatalog.Num()))
+        ];
+
+        // Filter row: All / Unlocked / Tactical Challenges
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            [ MakeMenuButton(TEXT("All"), TEXT(""), ExtrasMedalFilterIdx == 0, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            [ MakeMenuButton(TEXT("Unlocked"), TEXT(""), ExtrasMedalFilterIdx == 1, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            [ MakeMenuButton(TEXT("Challenges"), TEXT(""), ExtrasMedalFilterIdx == 2, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+        ];
+
+        int32 ShownMedals = 0;
+        for (const FWW3MenuMedalMeta& M : MedalCatalog)
+        {
+            if (ExtrasMedalFilterIdx == 1 && !M.bUnlocked) continue;
+            if (ExtrasMedalFilterIdx == 2 && !M.bChallenge) continue;
+            ++ShownMedals;
+
+            const FLinearColor RibbonCol = M.bUnlocked
+                ? WW3MenuStyle::GoldAccent
+                : (M.bChallenge ? FLinearColor(0.34f, 0.62f, 0.80f, 0.75f) : FLinearColor(0.30f, 0.36f, 0.42f, 0.75f));
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 2.5f))
+            [
+                SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(RibbonCol)
+                .Padding(FMargin(2.f, 0.5f, 0.5f, 0.5f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(M.bUnlocked ? FLinearColor(0.14f, 0.12f, 0.05f, 0.96f) : WW3MenuStyle::CardNormal)
+                    .Padding(FMargin(8.f, 5.f))
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                        [
+                            SNew(SVerticalBox)
+                            + SVerticalBox::Slot().AutoHeight()
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString((M.bUnlocked ? TEXT("[UNLOCKED] ") : TEXT("")) + M.Name))
+                                .Font(WW3MenuStyle::Font(11, true))
+                                .ColorAndOpacity(M.bUnlocked ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
+                                .AutoWrapText(true)
+                            ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString(M.Description))
+                                .Font(WW3MenuStyle::Font(9, false))
+                                .ColorAndOpacity(WW3MenuStyle::MutedText)
+                                .AutoWrapText(true)
+                            ]
+                        ]
+                    ]
+                ]
+            ];
+        }
+        if (ShownMedals == 0)
+        {
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 10.f))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("No commendations earned yet — win Skirmish Battles & Missions to unlock service ribbons.")))
+                .Font(WW3MenuStyle::Font(11, false))
+                .ColorAndOpacity(WW3MenuStyle::MutedText)
+                .AutoWrapText(true)
+            ];
+        }
+        AddBackButton();
+    }
+    else if (CurrentScreen == EWW3MenuScreen::ExtrasMapInfo)
+    {
+        LoadSpecManifestMetadata();
+        const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+        static const TCHAR* BiomeFilters[6] = { TEXT("All"), TEXT("Coastal"), TEXT("Desert"), TEXT("Mountain"), TEXT("Snow"), TEXT("Temperate") };
+
+        // Build filtered list of map indices
+        TArray<int32> FilteredIndices;
+        for (int32 mi = 0; mi < MapCatalog.Num(); ++mi)
+        {
+            const FString ThL = MapCatalog[mi].Theme.ToLower();
+            bool bMatch = (ExtrasMapBiomeFilter == 0);
+            if (ExtrasMapBiomeFilter == 1) bMatch = ThL.Contains(TEXT("coast")) || MapCatalog[mi].bHasWater;
+            else if (ExtrasMapBiomeFilter == 2) bMatch = ThL.Contains(TEXT("desert"));
+            else if (ExtrasMapBiomeFilter == 3) bMatch = ThL.Contains(TEXT("mount"));
+            else if (ExtrasMapBiomeFilter == 4) bMatch = ThL.Contains(TEXT("snow"));
+            else if (ExtrasMapBiomeFilter == 5) bMatch = ThL.Contains(TEXT("temp")) || ThL.Contains(TEXT("green")) || ThL.Contains(TEXT("urban"));
+            if (bMatch) FilteredIndices.Add(mi);
+        }
+        if (FilteredIndices.IsEmpty() && MapCatalog.Num() > 0)
+        {
+            for (int32 mi = 0; mi < MapCatalog.Num(); ++mi) FilteredIndices.Add(mi);
+        }
+
+        const int32 FiltCount = FMath::Max(1, FilteredIndices.Num());
+        ExtrasMapBrowseIdx = FMath::Clamp(ExtrasMapBrowseIdx, 0, FiltCount - 1);
+        const int32 CatIdx = FilteredIndices.IsValidIndex(ExtrasMapBrowseIdx) ? FilteredIndices[ExtrasMapBrowseIdx] : 0;
+
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeSectionHeader(TEXT("Theater Atlas"), FString::Printf(TEXT("%d Battle Theaters  |  Real Topographic Minimaps & OSM Landmarks"), MapCatalog.Num()))
+        ];
+
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeOptionRow(TEXT("Biome Filter"), FString::Printf(TEXT("%s (%d)"), BiomeFilters[ExtrasMapBiomeFilter % 6], FilteredIndices.Num()),
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMapBiomeFilter = (Self->ExtrasMapBiomeFilter + 5) % 6; Self->ExtrasMapBrowseIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMapBiomeFilter = (Self->ExtrasMapBiomeFilter + 1) % 6; Self->ExtrasMapBrowseIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }))
+        ];
+
+        if (MapCatalog.IsValidIndex(CatIdx))
+        {
+            const FWW3MenuMapMeta& MM = MapCatalog[CatIdx];
+            const FSlateBrush* PreviewBrush = GetOrLoadMinimapBrush(CatIdx, MM.Name);
+
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeOptionRow(TEXT("Theater"), FString::Printf(TEXT("%s (%d/%d)"), *MM.Name, ExtrasMapBrowseIdx + 1, FiltCount),
+                    FOnClicked::CreateLambda([WeakThis, FiltCount]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMapBrowseIdx = (Self->ExtrasMapBrowseIdx + FiltCount - 1) % FiltCount; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                    FOnClicked::CreateLambda([WeakThis, FiltCount]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMapBrowseIdx = (Self->ExtrasMapBrowseIdx + 1) % FiltCount; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }))
+            ];
+
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f))
+            [
+                SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
+                .Padding(FMargin(1.5f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
+                    .Padding(FMargin(10.f, 8.f))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+                        [
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
+                            [
+                                SNew(SBorder)
+                                .BorderImage(WhiteBrush)
+                                .BorderBackgroundColor(WW3MenuStyle::GoldAccent)
+                                .Padding(FMargin(1.f))
+                                [
+                                    SNew(SBox)
+                                    .WidthOverride(176.f)
+                                    .HeightOverride(132.f)
+                                    [
+                                        SNew(SImage)
+                                        .Image(PreviewBrush ? PreviewBrush : &FallbackMinimapBrush)
+                                    ]
+                                ]
+                            ]
+                            + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                            [
+                                SNew(SVerticalBox)
+                                + SVerticalBox::Slot().AutoHeight()
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(FString::Printf(TEXT("ID: %s  |  %s"), *MM.Id.ToUpper(), *MM.Theme.ToUpper())))
+                                    .Font(WW3MenuStyle::Font(9, true))
+                                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                                    .AutoWrapText(true)
+                                ]
+                                + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 3.f))
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(MM.Region))
+                                    .Font(WW3MenuStyle::Font(11, true))
+                                    .ColorAndOpacity(FLinearColor(0.45f, 0.88f, 0.98f, 1.f))
+                                    .AutoWrapText(true)
+                                ]
+                                + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(MM.bHasWater ? TEXT("DOMAINS: LAND + AIR + NAVAL") : TEXT("DOMAINS: LAND + AIR")))
+                                    .Font(WW3MenuStyle::Font(9, true))
+                                    .ColorAndOpacity(MM.bHasWater ? FLinearColor(0.32f, 0.88f, 0.98f, 1.f) : FLinearColor(0.92f, 0.78f, 0.36f, 1.f))
+                                ]
+                                + SVerticalBox::Slot().AutoHeight()
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(MM.Tag.IsEmpty() ? TEXT("Strategic supply corridors & key towns") : MM.Tag.ToUpper()))
+                                    .Font(WW3MenuStyle::Font(8, true))
+                                    .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 1.f))
+                                    .AutoWrapText(true)
+                                ]
+                            ]
+                        ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(MM.Desc.IsEmpty() ? TEXT("Full combined-arms operational theater.") : MM.Desc))
+                            .Font(WW3MenuStyle::Font(10, false))
+                            .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .AutoWrapText(true)
+                        ]
+                    ]
+                ]
+            ];
+
+            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 0.f))
+            [
+                MakeMenuButton(TEXT("Deploy to This Theater"), FString::Printf(TEXT("Select %s in Battle Setup"), *MM.Name), true, FOnClicked::CreateLambda([WeakThis, CatIdx, MapTitle = MM.Name]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        int32 MatchedIdx = Self->MapNames.IndexOfByPredicate([&](const FString& N) { return N.Equals(MapTitle, ESearchCase::IgnoreCase); });
+                        Self->SelectedMapIdx = (MatchedIdx != INDEX_NONE) ? MatchedIdx : FMath::Clamp(CatIdx, 0, FMath::Max(0, Self->MapNames.Num() - 1));
+                        Self->NavigateToScreen(EWW3MenuScreen::BattleSetup);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
         AddBackButton();
     }
     else if (CurrentScreen == EWW3MenuScreen::Credits)

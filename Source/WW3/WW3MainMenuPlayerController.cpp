@@ -37,8 +37,11 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
     ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
 
-    // Allow automated 500v500 stress test / playtest CLI flags to transition cleanly into WW3_Main
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")) || FParse::Param(FCommandLine::Get(), TEXT("WW3Playtest")))
+    // Allow automated 500v500 stress test / playtest / Wave verification CLI flags to transition cleanly into WW3_Main
+    const TCHAR* CmdLine = FCommandLine::Get();
+    if (FParse::Param(CmdLine, TEXT("WW3StressTest500")) ||
+        FParse::Param(CmdLine, TEXT("WW3Playtest")) ||
+        FCString::Stristr(CmdLine, TEXT("WW3VerifyWave")) != nullptr)
     {
         UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
         return;
@@ -95,6 +98,8 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 GI->MasterVolume, GI->MusicVolume, GI->SFXVolume, GI->VoiceVolume,
                 GI->QualityPreset, GI->bShadowsEnabled, GI->bWeatherFxEnabled, GI->bVSyncEnabled,
                 GI->bEdgeScrollEnabled, GI->bConfineMouseToWindow, GI->bDeselectAfterOrder);
+            MainMenuWidget->SetControlProfileIdx(GI->ControlProfileIdx);
+            MainMenuWidget->SetSavedMatches(GI->ListSavedMatches());
         }
 
         TWeakObjectPtr<AWW3MainMenuPlayerController> WeakPC(this);
@@ -133,6 +138,33 @@ void AWW3MainMenuPlayerController::BeginPlay()
             }
         });
 
+        MainMenuWidget->OnLoadMatchRequested.BindLambda([WeakPC, WeakGI, WeakW](const FWW3SaveSlotSummary& Slot)
+        {
+            if (UWW3GameInstance* Inst = WeakGI.Get())
+            {
+                Inst->PendingMatch.bConfigured = true;
+                Inst->PendingMatch.PlayerFaction = Slot.PlayerFaction;
+                Inst->PendingMatch.EnemyFaction = Slot.EnemyFaction;
+                Inst->PendingMatch.MapIndex = Slot.MapIndex;
+                Inst->PendingMatch.Difficulty = Slot.Difficulty;
+                Inst->PendingMatch.ModeIndex = Slot.ModeIndex;
+                Inst->PendingMatch.MissionIndex = Slot.MissionIndex;
+            }
+            if (UWorld* World = WeakW.Get())
+            {
+                if (UWW3AudioSubsystem* Aud = World->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    Aud->PlayUISFX(TEXT("confirm"), 0.75f);
+                }
+            }
+            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LOAD_MATCH: Slot=%s Player=%s Enemy=%s Map=%d Mode=%d Diff=%d"),
+                *Slot.SlotName, *Slot.PlayerFaction.ToString(), *Slot.EnemyFaction.ToString(), Slot.MapIndex, Slot.ModeIndex, Slot.Difficulty);
+            if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
+            {
+                UGameplayStatics::OpenLevel(Self, TEXT("/Game/Maps/WW3_Main"));
+            }
+        });
+
         MainMenuWidget->OnAudioChanged.BindLambda([WeakGI, WeakW](float Master, float Music, float Sfx, float Voice)
         {
             if (UWW3GameInstance* Inst = WeakGI.Get())
@@ -141,6 +173,7 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 Inst->MusicVolume = Music;
                 Inst->SFXVolume = Sfx;
                 Inst->VoiceVolume = Voice;
+                Inst->SaveUserSettingsToDisk();
             }
             if (UWorld* World = WeakW.Get())
             {
@@ -160,6 +193,7 @@ void AWW3MainMenuPlayerController::BeginPlay()
             if (UWW3GameInstance* Inst = WeakGI.Get())
             {
                 Inst->ApplyGraphicsSettings(Quality, bShadows, bWeather, bVSync);
+                Inst->SaveUserSettingsToDisk();
             }
         });
 
@@ -170,6 +204,7 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 Inst->bEdgeScrollEnabled = bEdgeScroll;
                 Inst->bConfineMouseToWindow = bConfineMouse;
                 Inst->bDeselectAfterOrder = bDeselectAfterOrder;
+                Inst->SaveUserSettingsToDisk();
             }
             if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
             {
@@ -177,6 +212,15 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 Mode.SetLockMouseToViewportBehavior(bConfineMouse ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
                 Mode.SetHideCursorDuringCapture(false);
                 Self->SetInputMode(Mode);
+            }
+        });
+
+        MainMenuWidget->OnControlProfileChanged.BindLambda([WeakGI](int32 ProfileIdx)
+        {
+            if (UWW3GameInstance* Inst = WeakGI.Get())
+            {
+                Inst->ControlProfileIdx = FMath::Clamp(ProfileIdx, 0, 1);
+                Inst->SaveUserSettingsToDisk();
             }
         });
 
@@ -194,17 +238,21 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
         FString ParityReport;
         const bool bParity = MainMenuWidget->VerifyBrowserMenuParity(ParityReport);
+        const int32 StackDepth = MainMenuWidget->GetCommonUIStackDepth();
+        const int32 SaveCount = GI ? GI->ListSavedMatches().Num() : 0;
         const FString BootReport = FString::Printf(
-            TEXT("WW3_BOOT_TO_MAIN_MENU=PASS\nMap=%s\nGameMode=AWW3MainMenuGameMode\nPlayerController=AWW3MainMenuPlayerController\nCommonUI=UWW3CommonMenuWidget\nScreen=TopLevel\nCursorVisible=%d\nFactions=%d\nMaps=%d\nMenuParity=%s (%s)\n"),
+            TEXT("WW3_BOOT_TO_MAIN_MENU=PASS\nMap=%s\nGameMode=AWW3MainMenuGameMode\nPlayerController=AWW3MainMenuPlayerController\nCommonUI=UWW3CommonMenuWidget\nCommonUIStackDepth=%d\nScreen=TopLevel\nCursorVisible=%d\nFactions=%d\nMaps=%d\nSavedMatches=%d\nMenuParity=%s (%s)\n"),
             *W->GetMapName(),
+            StackDepth,
             bShowMouseCursor ? 1 : 0,
             Keys.Num(),
             Maps.Num(),
+            SaveCount,
             bParity ? TEXT("PASS") : TEXT("WARN"),
             *ParityReport);
         FFileHelper::SaveStringToFile(BootReport, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_BootVerify.txt")));
-        UE_LOG(LogTemp, Display, TEXT("WW3_MAIN_MENU_ACTIVE: CommonUI=UWW3CommonMenuWidget Screen=TopLevel Cursor=Visible Parity=%s (%s)"),
-            bParity ? TEXT("PASS") : TEXT("WARN"), *ParityReport);
+        UE_LOG(LogTemp, Display, TEXT("WW3_MAIN_MENU_ACTIVE: CommonUI=UWW3CommonMenuWidget StackDepth=%d Screen=TopLevel Cursor=Visible Saves=%d Parity=%s (%s)"),
+            StackDepth, SaveCount, bParity ? TEXT("PASS") : TEXT("WARN"), *ParityReport);
     }
 }
 

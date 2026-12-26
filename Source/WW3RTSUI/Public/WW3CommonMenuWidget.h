@@ -3,9 +3,12 @@
 #include "CoreMinimal.h"
 #include "CommonActivatableWidget.h"
 #include "Styling/SlateTypes.h"
+#include "WW3HUDViewModel.h"
+#include "WW3RootMenuLayout.h"
 #include "WW3CommonMenuWidget.generated.h"
 
 class SVerticalBox;
+class UTexture2D;
 
 /** Browser 1:1 Menu Screen IDs mirroring _BrowserSource/CLAUDE.md & Content/Data/ww3_menu_schema.json. */
 UENUM(BlueprintType)
@@ -46,6 +49,9 @@ DECLARE_DELEGATE(FOnWW3MenuReturnToMain);
 DECLARE_DELEGATE_FourParams(FOnWW3AudioSettingsChanged, float /*Master*/, float /*Music*/, float /*SFX*/, float /*Voice*/);
 DECLARE_DELEGATE_FourParams(FOnWW3GraphicsSettingsChanged, int32 /*Quality*/, bool /*Shadows*/, bool /*Weather*/, bool /*VSync*/);
 DECLARE_DELEGATE_ThreeParams(FOnWW3ControlsSettingsChanged, bool /*EdgeScroll*/, bool /*ConfineMouse*/, bool /*DeselectAfterOrder*/);
+DECLARE_DELEGATE_OneParam(FOnWW3SaveMatchRequested, const FString& /*SlotName*/);
+DECLARE_DELEGATE_OneParam(FOnWW3LoadMatchRequested, const FWW3SaveSlotSummary& /*Slot*/);
+DECLARE_DELEGATE_OneParam(FOnWW3ControlProfileChanged, int32 /*0=ZeroHourClassic,1=ModernWASD*/);
 
 /** AAA Modern Military CommonUI Single-Root Activatable Menu Stack:
  *  - Supports dedicated Main Menu mode (L_MainMenu) and In-Game Pause Menu mode (WW3_Main)
@@ -67,6 +73,9 @@ public:
     FOnWW3AudioSettingsChanged OnAudioChanged;
     FOnWW3GraphicsSettingsChanged OnGraphicsChanged;
     FOnWW3ControlsSettingsChanged OnControlsChanged;
+    FOnWW3SaveMatchRequested OnSaveMatchRequested;
+    FOnWW3LoadMatchRequested OnLoadMatchRequested;
+    FOnWW3ControlProfileChanged OnControlProfileChanged;
 
     /** Switch between Main Menu hub (false, on L_MainMenu) and In-Game Pause Menu (true, on WW3_Main). */
     void SetPauseMenuMode(bool bPauseMode);
@@ -88,11 +97,19 @@ public:
         FName CurrentEnemyFac,
         int32 CurrentMapIdx);
 
+    /** Sync persisted saved match slots from GameInstance / disk. */
+    void SetSavedMatches(const TArray<FWW3SaveSlotSummary>& InSaves);
+
+    /** Sync active control profile (0=ZeroHourClassic, 1=ModernWASD). */
+    void SetControlProfileIdx(int32 InProfileIdx);
+
     void NavigateToScreen(EWW3MenuScreen NewScreen);
     bool PopScreen();
     bool HandleBackOrEscape();
     void ResetToRootScreen();
     EWW3MenuScreen GetCurrentScreen() const { return CurrentScreen; }
+    int32 GetCommonUIStackDepth() const;
+    UWW3RootMenuLayout* GetRootMenuLayout() const { return RootMenuLayout; }
 
     /** Validates every required browser menu label from ww3_menu_schema.json is present (1:1 parity gate). */
     bool VerifyBrowserMenuParity(FString& OutReport) const;
@@ -135,6 +152,19 @@ private:
     bool bEdgeScrollOn = true;
     bool bPointerLockOn = false;
     bool bDeselectAfterOrder = false;
+    int32 ControlProfileIdx = 0; // 0=ZeroHourClassic, 1=ModernWASD
+
+    // Shallow CommonUI Root Layout & disk save slots (Wave 6)
+    UPROPERTY(Transient) TObjectPtr<UWW3RootMenuLayout> RootMenuLayout;
+    TArray<FWW3SaveSlotSummary> SavedMatches;
+
+    // GC-rooted 22 nation flag & per-theater minimap preview textures (Wave 6)
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlagTextures;
+    TMap<FName, TSharedPtr<FSlateBrush>> CachedFlagBrushes;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> CachedMinimapTextures;
+    FSlateBrush ActiveMinimapBrush;
+    FSlateBrush FallbackFlagBrush;
+    FSlateBrush FallbackMinimapBrush;
 
     // Loaded schema data from Content/Data/ww3_menu_schema.json
     TArray<FString> MissionTitles;
@@ -156,8 +186,13 @@ private:
     void LoadMenuSchemaJson();
     void RebuildCurrentScreenSlate();
     void PlayClickAudio() const;
+    void EnsureRootMenuLayout();
+    static FName MenuScreenToTag(EWW3MenuScreen Screen);
+    const FSlateBrush* GetOrLoadFlagBrush(FName FactionKey);
+    const FSlateBrush* GetOrLoadMinimapBrush(int32 MapIdx, const FString& MapName);
 
     TSharedRef<SWidget> MakeMenuButton(const FString& Label, const FString& SubLabel, bool bPrimary, FOnClicked OnClick, bool bDanger = false);
     TSharedRef<SWidget> MakeOptionRow(const FString& Label, const FString& ValueText, FOnClicked OnPrev, FOnClicked OnNext);
+    TSharedRef<SWidget> MakeFactionOptionRow(const FString& Label, const FString& ValueText, const FSlateBrush* FlagBrush, FOnClicked OnPrev, FOnClicked OnNext);
     TSharedRef<SWidget> MakeSectionHeader(const FString& Title, const FString& Subtitle);
 };

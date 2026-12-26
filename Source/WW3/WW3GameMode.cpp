@@ -1344,8 +1344,10 @@ void AWW3GameMode::SetupMatch()
     }
 
     PrewarmCoreAssets();
+    const FWW3MapDef* MatchCurMap = GetCurrentMap();
+    LoadOsmMapData(MatchCurMap ? MatchCurMap->Id : NAME_None);
     BuildBattlefieldTerrainAndCover(Base0, Base1);
-    BuildDistinctMapFeatures(GetCurrentMap(), Base0, Base1);
+    BuildDistinctMapFeatures(MatchCurMap, Base0, Base1);
     ApplyMapThemeTint();
 
     // Build 256x200 terrain/water/bridge/slope/road Navigation Grid BEFORE spawning bases & armies!
@@ -1420,13 +1422,193 @@ void AWW3GameMode::SetupMatch()
     PushTacticalAlert(TEXT("OPERATIONS COMMENCED"), GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish"), Base0, FLinearColor(0.86f, 0.72f, 0.28f, 1.f), 7.f);
 }
 
+bool AWW3GameMode::LoadOsmMapData(FName MapId)
+{
+    ActiveOsmMapData.Reset();
+    ActiveOsmMapData.MapId = MapId;
+    if (MapId.IsNone()) return false;
+
+    const FString IdLower = MapId.ToString().ToLower();
+    const FString FilePath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Maps"), IdLower + TEXT("_osm.json"));
+    FString JsonStr;
+    if (!FFileHelper::LoadFileToString(JsonStr, *FilePath))
+    {
+        return false;
+    }
+
+    TSharedPtr<FJsonObject> Root;
+    if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonStr), Root) || !Root.IsValid())
+    {
+        return false;
+    }
+
+    ActiveOsmMapData.bLoadedFromJson = true;
+    Root->TryGetStringField(TEXT("biome"), ActiveOsmMapData.Biome);
+    if (!Root->TryGetStringField(TEXT("archetype"), ActiveOsmMapData.Archetype))
+    {
+        Root->TryGetStringField(TEXT("dem_archetype"), ActiveOsmMapData.Archetype);
+    }
+
+    // Parse authentic real-world town_names for the 6 Territorial Town Sectors
+    const TArray<TSharedPtr<FJsonValue>>* TownArr = nullptr;
+    if (Root->TryGetArrayField(TEXT("town_names"), TownArr) && TownArr)
+    {
+        for (const TSharedPtr<FJsonValue>& V : *TownArr)
+        {
+            if (!V.IsValid()) continue;
+            FString TName;
+            if (V->TryGetString(TName) && !TName.IsEmpty())
+            {
+                ActiveOsmMapData.TownNames.Add(TName);
+            }
+            else if (const TSharedPtr<FJsonObject>* ObjPtr = nullptr; V->TryGetObject(ObjPtr) && ObjPtr && (*ObjPtr).IsValid())
+            {
+                if ((*ObjPtr)->TryGetStringField(TEXT("name"), TName) && !TName.IsEmpty())
+                {
+                    ActiveOsmMapData.TownNames.Add(TName);
+                }
+            }
+        }
+    }
+
+    auto ParseXY = [](const TSharedPtr<FJsonObject>& Obj, FVector2D& OutPos) -> bool
+    {
+        if (!Obj.IsValid()) return false;
+        double X = 0.0, Y = 0.0;
+        bool bHasXY = false;
+        if (Obj->TryGetNumberField(TEXT("x"), X) && Obj->TryGetNumberField(TEXT("y"), Y))
+        {
+            bHasXY = true;
+        }
+        else
+        {
+            const TArray<TSharedPtr<FJsonValue>>* CenterArr = nullptr;
+            if (Obj->TryGetArrayField(TEXT("center"), CenterArr) && CenterArr && CenterArr->Num() >= 2)
+            {
+                X = (*CenterArr)[0]->AsNumber();
+                Y = (*CenterArr)[1]->AsNumber();
+                bHasXY = true;
+            }
+            else
+            {
+                const TSharedPtr<FJsonObject>* PosObj = nullptr;
+                if (Obj->TryGetObjectField(TEXT("pos"), PosObj) && PosObj && (*PosObj).IsValid())
+                {
+                    if ((*PosObj)->TryGetNumberField(TEXT("x"), X) && (*PosObj)->TryGetNumberField(TEXT("y"), Y))
+                    {
+                        bHasXY = true;
+                    }
+                }
+            }
+        }
+        if (!bHasXY) return false;
+        // Support both normalized [-1..1] coordinates and direct Unreal world cm coordinates
+        if (FMath::Abs(X) <= 1.05 && FMath::Abs(Y) <= 1.05)
+        {
+            OutPos = FVector2D(static_cast<float>(X * 13500.0), static_cast<float>(Y * 7800.0));
+        }
+        else
+        {
+            OutPos = FVector2D(static_cast<float>(X), static_cast<float>(Y));
+        }
+        return true;
+    };
+
+    auto ParseDistrictList = [&](const TCHAR* FieldName, bool bDefaultLandmark, const TCHAR* DefaultKind)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+        if (!Root->TryGetArrayField(FieldName, Arr) || !Arr) return;
+        for (const TSharedPtr<FJsonValue>& V : *Arr)
+        {
+            if (!V.IsValid()) continue;
+            const TSharedPtr<FJsonObject> O = V->AsObject();
+            if (!O.IsValid()) continue;
+
+            FWW3OsmDistrict D;
+            O->TryGetStringField(TEXT("name"), D.Name);
+            if (!O->TryGetStringField(TEXT("kind"), D.Kind))
+            {
+                if (!O->TryGetStringField(TEXT("type"), D.Kind))
+                {
+                    if (!O->TryGetStringField(TEXT("arch"), D.Kind))
+                    {
+                        O->TryGetStringField(TEXT("mesh"), D.Kind);
+                    }
+                }
+            }
+            if (D.Kind.IsEmpty()) D.Kind = DefaultKind;
+            D.bIsLandmark = bDefaultLandmark || D.Kind.ToLower().Contains(TEXT("landmark"));
+            ParseXY(O, D.Center);
+
+            double Rad = 1550.0;
+            if (O->TryGetNumberField(TEXT("radius_uu"), Rad) || O->TryGetNumberField(TEXT("radius"), Rad))
+            {
+                D.RadiusUU = (Rad <= 1.0) ? static_cast<float>(Rad * 13500.0) : FMath::Clamp(static_cast<float>(Rad), 350.f, 4200.f);
+            }
+            double Yaw = 0.0, Sc = 1.0;
+            if (O->TryGetNumberField(TEXT("yaw"), Yaw) || O->TryGetNumberField(TEXT("rotation"), Yaw)) D.YawDeg = static_cast<float>(Yaw);
+            if (O->TryGetNumberField(TEXT("scale"), Sc)) D.ScaleMul = FMath::Clamp(static_cast<float>(Sc), 0.5f, 2.5f);
+
+            int32 Cnt = D.bIsLandmark ? 1 : 6;
+            if (O->TryGetNumberField(TEXT("count"), Cnt) || O->TryGetNumberField(TEXT("density"), Cnt))
+            {
+                D.BuildingCount = FMath::Clamp(Cnt, 1, 18);
+            }
+            else
+            {
+                D.BuildingCount = D.bIsLandmark ? 1 : 6;
+            }
+
+            // Optional explicit per-building footprint list inside district
+            const TArray<TSharedPtr<FJsonValue>>* BldArr = nullptr;
+            if (O->TryGetArrayField(TEXT("buildings"), BldArr) && BldArr)
+            {
+                for (const TSharedPtr<FJsonValue>& BV : *BldArr)
+                {
+                    const TSharedPtr<FJsonObject> BO = BV.IsValid() ? BV->AsObject() : nullptr;
+                    if (!BO.IsValid()) continue;
+                    FWW3OsmBuildingPlacement BP;
+                    if (!ParseXY(BO, BP.Pos)) continue;
+                    if (!BO->TryGetStringField(TEXT("kind"), BP.Kind) && !BO->TryGetStringField(TEXT("type"), BP.Kind))
+                    {
+                        BP.Kind = D.Kind;
+                    }
+                    double BYaw = D.YawDeg, BSc = D.ScaleMul;
+                    BO->TryGetNumberField(TEXT("yaw"), BYaw);
+                    BO->TryGetNumberField(TEXT("scale"), BSc);
+                    BP.YawDeg = static_cast<float>(BYaw);
+                    BP.ScaleMul = FMath::Clamp(static_cast<float>(BSc), 0.5f, 2.5f);
+                    D.ExplicitBuildings.Add(BP);
+                }
+                if (D.ExplicitBuildings.Num() > 0)
+                {
+                    D.BuildingCount = D.ExplicitBuildings.Num();
+                }
+            }
+
+            ActiveOsmMapData.Districts.Add(MoveTemp(D));
+        }
+    };
+
+    ParseDistrictList(TEXT("districts"),     false, TEXT("suburb_house"));
+    ParseDistrictList(TEXT("neighborhoods"), false, TEXT("urban_midrise"));
+    ParseDistrictList(TEXT("suburbs"),       false, TEXT("suburb_house"));
+    ParseDistrictList(TEXT("villages"),      false, TEXT("village_villa"));
+    ParseDistrictList(TEXT("landmarks"),     true,  TEXT("landmark_tower"));
+
+    UE_LOG(LogTemp, Display, TEXT("[WW3OSM] Loaded %s: Biome=%s Archetype=%s Towns=%d Districts=%d"),
+        *FilePath, *ActiveOsmMapData.Biome, *ActiveOsmMapData.Archetype,
+        ActiveOsmMapData.TownNames.Num(), ActiveOsmMapData.Districts.Num());
+    return true;
+}
+
 void AWW3GameMode::ApplyMapThemeTint()
 {
     const FWW3MapDef* CurMap = GetCurrentMap();
     UWorld* W = GetWorld();
     if (!CurMap || !W) return;
 
-    // Resolve multi-theater real DEM/OSM terrain profile (coastal Straits, FuldaGap dry temperate, SalangPass mountain)
+    // Resolve multi-theater real DEM/OSM terrain profile across all 12 DEM archetypes & 7 biomes
     ActiveTheaterProfile = FWW3TheaterTerrainProfile::ResolveForMap(CurMap->Id, CurMap->Theme, CurMap->bHasWater);
     const bool bShowWater = ActiveTheaterProfile.bHasSeaChannel && CurMap->bHasWater;
     UStaticMesh* TargetTerrainMesh = !ActiveTheaterProfile.TerrainMeshAssetPath.IsEmpty()
@@ -1434,46 +1616,73 @@ void AWW3GameMode::ApplyMapThemeTint()
         : nullptr;
     bool bSwappedTerrainMesh = false;
 
-    // Hyper-realistic CoH3 biome calibration across all 53 maps (color-preserving multipliers for 2K Poly Haven PBR terrain!)
-    FLinearColor PrimaryTint(1.04f, 0.97f, 0.87f, 1.f);
-    FLinearColor SecondaryTint(0.92f, 0.85f, 0.74f, 1.f);
+    // Authoritative 7-biome calibration (coastal_desert, temperate_europe, urban_metro, alpine_snow, arctic_tundra, tropical_pacific, arid_mountain)
+    const FString BiomeStr = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
+    FLinearColor PrimaryTint(1.06f, 0.96f, 0.84f, 1.f);
+    FLinearColor SecondaryTint(0.92f, 0.84f, 0.72f, 1.f);
     float SnowBlend = 0.0f;
     float SunTempK = 5150.f;
-    FLinearColor WaterShallow(0.028f, 0.056f, 0.072f, 1.f);
-    FLinearColor WaterDeep(0.012f, 0.026f, 0.044f, 1.f);
+    FLinearColor WaterShallow(0.032f, 0.072f, 0.092f, 1.f);
+    FLinearColor WaterDeep(0.012f, 0.028f, 0.048f, 1.f);
 
     const bool bForceWinter = (SelectedSeasonIndex == 3);
     const bool bForceAutumn = (SelectedSeasonIndex == 2);
 
-    if (bForceWinter || CurMap->Theme == TEXT("snow") || CurMap->Theme == TEXT("arctic"))
+    if (bForceWinter || BiomeStr.Contains(TEXT("arctic")) || CurMap->Theme == TEXT("arctic"))
     {
-        PrimaryTint = FLinearColor(1.08f, 1.12f, 1.18f, 1.f);
-        SecondaryTint = FLinearColor(0.84f, 0.88f, 0.94f, 1.f);
-        SnowBlend = 0.72f;
-        SunTempK = 6800.f;
-        WaterShallow = FLinearColor(0.05f, 0.12f, 0.18f, 1.f);
-        WaterDeep = FLinearColor(0.015f, 0.035f, 0.065f, 1.f);
+        // Arctic Tundra: deep frost snowpack & frigid dark navy sea
+        PrimaryTint = FLinearColor(1.10f, 1.15f, 1.22f, 1.f);
+        SecondaryTint = FLinearColor(0.86f, 0.91f, 0.98f, 1.f);
+        SnowBlend = 0.82f;
+        SunTempK = 7000.f;
+        WaterShallow = FLinearColor(0.035f, 0.088f, 0.140f, 1.f);
+        WaterDeep = FLinearColor(0.010f, 0.024f, 0.052f, 1.f);
     }
-    else if (CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro") || CurMap->Theme == TEXT("green"))
+    else if (BiomeStr.Contains(TEXT("alpine")) || CurMap->Theme == TEXT("snow"))
     {
-        PrimaryTint = bForceAutumn ? FLinearColor(1.02f, 0.88f, 0.68f, 1.f) : FLinearColor(0.82f, 0.96f, 0.72f, 1.f);
-        SecondaryTint = FLinearColor(0.76f, 0.72f, 0.60f, 1.f);
-        SunTempK = 5600.f;
-        WaterShallow = FLinearColor(0.04f, 0.14f, 0.17f, 1.f);
-        WaterDeep = FLinearColor(0.012f, 0.045f, 0.07f, 1.f);
+        // Alpine Snow: rugged granite shale with crisp snow-capped ridges
+        PrimaryTint = FLinearColor(0.98f, 1.02f, 1.08f, 1.f);
+        SecondaryTint = FLinearColor(0.80f, 0.83f, 0.88f, 1.f);
+        SnowBlend = 0.48f;
+        SunTempK = 6500.f;
+        WaterShallow = FLinearColor(0.045f, 0.115f, 0.165f, 1.f);
+        WaterDeep = FLinearColor(0.014f, 0.035f, 0.068f, 1.f);
     }
-    else if (CurMap->Theme == TEXT("mountain") || CurMap->Theme == TEXT("alpine"))
+    else if (BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")))
     {
-        PrimaryTint = FLinearColor(0.95f, 0.90f, 0.82f, 1.f);
-        SecondaryTint = FLinearColor(0.80f, 0.77f, 0.72f, 1.f);
-        SnowBlend = 0.16f;
-        SunTempK = 5700.f;
-    }
-    else if (CurMap->Theme == TEXT("urban") || CurMap->Theme == TEXT("city"))
-    {
-        PrimaryTint = FLinearColor(0.92f, 0.89f, 0.84f, 1.f);
-        SecondaryTint = FLinearColor(0.78f, 0.76f, 0.72f, 1.f);
+        // Tropical Pacific: lush emerald jungle terrain & bright turquoise coral lagoon!
+        PrimaryTint = FLinearColor(0.72f, 1.02f, 0.64f, 1.f);
+        SecondaryTint = FLinearColor(0.88f, 0.84f, 0.66f, 1.f);
+        SnowBlend = 0.0f;
         SunTempK = 5400.f;
+        WaterShallow = FLinearColor(0.048f, 0.215f, 0.225f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.058f, 0.098f, 1.f);
+    }
+    else if (BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe")) || CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro") || CurMap->Theme == TEXT("green"))
+    {
+        // Temperate Europe: lush verdant fields & dark loam (or golden russet in Autumn)
+        PrimaryTint = bForceAutumn ? FLinearColor(1.04f, 0.86f, 0.64f, 1.f) : FLinearColor(0.76f, 0.98f, 0.66f, 1.f);
+        SecondaryTint = FLinearColor(0.72f, 0.68f, 0.56f, 1.f);
+        SunTempK = 5650.f;
+        WaterShallow = FLinearColor(0.038f, 0.125f, 0.155f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.040f, 0.068f, 1.f);
+    }
+    else if (BiomeStr.Contains(TEXT("urban")) || CurMap->Theme == TEXT("urban") || CurMap->Theme == TEXT("city"))
+    {
+        // Urban Metro: weathered concrete-asphalt grey & urban dust
+        PrimaryTint = FLinearColor(0.84f, 0.84f, 0.82f, 1.f);
+        SecondaryTint = FLinearColor(0.70f, 0.70f, 0.68f, 1.f);
+        SunTempK = 5500.f;
+        WaterShallow = FLinearColor(0.032f, 0.095f, 0.118f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.032f, 0.052f, 1.f);
+    }
+    else if (BiomeStr.Contains(TEXT("arid_mountain")) || CurMap->Theme == TEXT("mountain"))
+    {
+        // Arid Mountain: sun-baked terracotta shale & highland ochre
+        PrimaryTint = FLinearColor(1.02f, 0.88f, 0.74f, 1.f);
+        SecondaryTint = FLinearColor(0.84f, 0.75f, 0.64f, 1.f);
+        SnowBlend = 0.08f;
+        SunTempK = 5450.f;
     }
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
@@ -1490,6 +1699,7 @@ void AWW3GameMode::ApplyMapThemeTint()
         const bool bIsGround = Name.Contains(TEXT("Battlefield_Ground"))
             || CurMeshName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain"))
             || CurMeshName.Contains(TEXT("SM_WW3_Theater_"))
+            || CurMeshName.Contains(TEXT("SM_WW3_Terrain_"))
             || MatName.Contains(TEXT("M_WW3_CoH3_Terrain"));
         const bool bIsWater  = Name.Contains(TEXT("WaterPlane")) || Name.Contains(TEXT("WW3_Env_WaterPlane")) || MatName.Contains(TEXT("M_WW3_CoH3_Water"));
         const bool bIsWaterAssocProp =
@@ -1866,9 +2076,15 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
     const FWW3MapDef* CurMap = GetCurrentMap();
     const FName Theme = CurMap ? CurMap->Theme : TEXT("desert");
-    const bool bIsTemperate = (Theme == TEXT("temperate") || Theme == TEXT("forest") || Theme == TEXT("euro") || Theme == TEXT("green") || Theme == TEXT("mountain") || Theme == TEXT("snow") || Theme == TEXT("alpine"));
+    const FString BiomeStr = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
+    const bool bIsColdBiome = BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || Theme == TEXT("snow") || SelectedSeasonIndex == 3;
+    const bool bIsTropicalBiome = BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific"));
+    const bool bIsUrbanBiome = BiomeStr.Contains(TEXT("urban")) || Theme == TEXT("urban");
+    const bool bIsTemperate = bIsColdBiome || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe")) || Theme == TEXT("temperate") || Theme == TEXT("forest") || Theme == TEXT("euro") || Theme == TEXT("green");
     const uint32 MapSeed = CurMap ? GetTypeHash(CurMap->Id) : 20261226u;
     FRandomStream Rng(static_cast<int32>((MapSeed ^ 0x5A17C03Du) & 0x7FFFFFFFu));
+    ActiveOsmMapData.SpawnedDistrictBuildings = 0;
+    ActiveOsmMapData.SpawnedLandmarks = 0;
 
     // Build exact exclusion circles around every spawned building, town center, and capturable site
     struct FExclZone { FVector2D Pos; float LargeR; float SmallR; };
@@ -1938,7 +2154,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 #endif
         const FString MName = SMC->GetStaticMesh()->GetName();
         const FString Mat0Name = SMC->GetMaterial(0) ? SMC->GetMaterial(0)->GetName() : FString();
-        if (Lbl.Contains(TEXT("Battlefield_Ground")) || MName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain")) || MName.Contains(TEXT("SM_WW3_Theater_")) || Mat0Name.Contains(TEXT("M_WW3_CoH3_Terrain")))
+        if (Lbl.Contains(TEXT("Battlefield_Ground")) || MName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain")) || MName.Contains(TEXT("SM_WW3_Theater_")) || MName.Contains(TEXT("SM_WW3_Terrain_")) || Mat0Name.Contains(TEXT("M_WW3_CoH3_Terrain")))
         {
             TerrainSMC = SMC;
             break;
@@ -2079,10 +2295,33 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     TArray<FHismPool*> TreePools;
-    if (bIsTemperate)
+    if (bIsColdBiome)
+    {
+        if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/fir_tree_01"), true, 18000, 25000, true)) TreePools.Add(Pool);
+    }
+    else if (bIsTropicalBiome)
+    {
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/island_tree_01"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_02"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
+        }
+    }
+    else if (bIsTemperate)
     {
         for (const TCHAR* P : {
             TEXT("/Game/Assets/CoH3_Env/fir_tree_01"),
+            TEXT("/Game/Assets/CoH3_Env/jacaranda_tree"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
+        }
+    }
+    else if (bIsUrbanBiome)
+    {
+        for (const TCHAR* P : {
             TEXT("/Game/Assets/CoH3_Env/jacaranda_tree"),
             TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
         {
@@ -2110,18 +2349,93 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     TArray<FHismPool*> ScrubPools;
-    for (const TCHAR* P : {
-        TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
-        TEXT("/Game/Assets/CoH3_Env/othonna_cerarioides"),
-        TEXT("/Game/Assets/CoH3_Env/fern_02"),
-        TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
+    if (bIsTropicalBiome || bIsTemperate)
     {
-        if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/fern_02"),
+            TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
+            TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
+        }
+    }
+    else
+    {
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
+            TEXT("/Game/Assets/CoH3_Env/othonna_cerarioides"),
+            TEXT("/Game/Assets/CoH3_Env/fern_02"),
+            TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
+        }
     }
 
     // Replace broken modular_fort_01 (16m grey silo) & modular_urban_apartments_facade (tiny trim) with authentic weathered Mediterranean compounds!
     FHismPool* FortRuinPool  = GetPool(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), true, 22000, 28000, false);
     FHismPool* VillagePool   = GetPool(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), true, 22000, 28000, false);
+
+    // Cycle-1 Real-World OSM Neighborhood, Suburb, Village & Iconic Landmark Architectural HISM Pools
+    FHismPool* ArchUrbanMidrise   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_urban_midrise"),      true, 24000, 32000, false);
+    FHismPool* ArchSuburbHouse    = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_suburb_house"),       true, 22000, 30000, false);
+    FHismPool* ArchVillageVilla   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_village_villa"),      true, 22000, 30000, false);
+    FHismPool* ArchIndustrial     = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_industrial_depot"),   true, 24000, 32000, false);
+    FHismPool* ArchLandmarkTower  = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_tower"),     true, 28000, 38000, false);
+    FHismPool* ArchLandmarkMosque = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_mosque"),    true, 28000, 38000, false);
+    FHismPool* ArchLandmarkCath   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_cathedral"), true, 28000, 38000, false);
+    FHismPool* ArchLandmarkCrane  = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_port_crane"),true, 28000, 38000, false);
+    FHismPool* ArchLandmarkFort   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_fortress"),  true, 28000, 38000, false);
+    FHismPool* ParkedVehPool      = GetPool(TEXT("/Game/Assets/BakedModels/jeep/jeep/StaticMeshes/jeep"),      true, 16000, 22000, false);
+    if (!ParkedVehPool) ParkedVehPool = GetPool(TEXT("/Game/Assets/BakedModels/humvee/humvee/StaticMeshes/humvee"), true, 16000, 22000, false);
+    FHismPool* SuburbFencePool    = GetPool(TEXT("/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/modular_chainlink_fence"), true, 14000, 19000, false);
+    if (!SuburbFencePool) SuburbFencePool = GetPool(TEXT("/Game/Assets/BakedModels/fence/fence/StaticMeshes/fence"), true, 14000, 19000, false);
+
+    auto ResolveOsmArchPool = [&](const FString& RawKind, float& OutTargetCm) -> FHismPool*
+    {
+        const FString K = RawKind.ToLower();
+        if (K.Contains(TEXT("tower")) || K.Contains(TEXT("skyscraper")))
+        {
+            OutTargetCm = 1850.f;
+            return ArchLandmarkTower ? ArchLandmarkTower : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool);
+        }
+        if (K.Contains(TEXT("mosque")) || K.Contains(TEXT("minaret")))
+        {
+            OutTargetCm = 1650.f;
+            return ArchLandmarkMosque ? ArchLandmarkMosque : (VillagePool ? VillagePool : FortRuinPool);
+        }
+        if (K.Contains(TEXT("cathedral")) || K.Contains(TEXT("church")) || K.Contains(TEXT("citadel")))
+        {
+            OutTargetCm = 1750.f;
+            return ArchLandmarkCath ? ArchLandmarkCath : (ArchLandmarkFort ? ArchLandmarkFort : VillagePool);
+        }
+        if (K.Contains(TEXT("crane")) || K.Contains(TEXT("port")) || K.Contains(TEXT("harbor")) || K.Contains(TEXT("dock")))
+        {
+            OutTargetCm = 1700.f;
+            return ArchLandmarkCrane ? ArchLandmarkCrane : (ArchIndustrial ? ArchIndustrial : FortRuinPool);
+        }
+        if (K.Contains(TEXT("fort")) || K.Contains(TEXT("castle")) || K.Contains(TEXT("bunker")))
+        {
+            OutTargetCm = 1620.f;
+            return ArchLandmarkFort ? ArchLandmarkFort : (FortRuinPool ? FortRuinPool : VillagePool);
+        }
+        if (K.Contains(TEXT("industrial")) || K.Contains(TEXT("depot")) || K.Contains(TEXT("warehouse")) || K.Contains(TEXT("factory")))
+        {
+            OutTargetCm = 1180.f;
+            return ArchIndustrial ? ArchIndustrial : (FortRuinPool ? FortRuinPool : VillagePool);
+        }
+        if (K.Contains(TEXT("urban")) || K.Contains(TEXT("midrise")) || K.Contains(TEXT("metro")) || K.Contains(TEXT("apartment")) || K.Contains(TEXT("downtown")))
+        {
+            OutTargetCm = 1120.f;
+            return ArchUrbanMidrise ? ArchUrbanMidrise : (VillagePool ? VillagePool : FortRuinPool);
+        }
+        if (K.Contains(TEXT("suburb")) || K.Contains(TEXT("house")) || K.Contains(TEXT("residential")))
+        {
+            OutTargetCm = 780.f;
+            return ArchSuburbHouse ? ArchSuburbHouse : (VillagePool ? VillagePool : FortRuinPool);
+        }
+        OutTargetCm = 860.f;
+        return ArchVillageVilla ? ArchVillageVilla : (VillagePool ? VillagePool : FortRuinPool);
+    };
 
     TArray<FHismPool*> ClutterPools;
     for (const TCHAR* P : {
@@ -2249,6 +2563,186 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             if (!TraceGround(RS.X, RS.Y, RZ, RN, false)) continue;
             AddInst(FortRuinPool, RS.X, RS.Y, RZ, RN, Rng.FRandRange(1080.f, 1480.f), Rng.FRandRange(0.f, 360.f), 0.08f, 24.f);
             SpawnClutterCluster(FVector(RS.X, RS.Y, RZ), 5, 420.f);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LAYER 2B: Real-World OSM Neighborhoods, Suburbs, Villages, Industrial Ports & Iconic Landmarks
+    // ------------------------------------------------------------------------
+    {
+        TArray<FWW3OsmDistrict> EffectiveDistricts = ActiveOsmMapData.Districts;
+        if (EffectiveDistricts.IsEmpty())
+        {
+            // Synthesize deterministic biome-authentic districts + iconic regional landmarks when a map has no _osm.json yet
+            const FString DefaultResKind = bIsUrbanBiome
+                ? TEXT("urban_midrise")
+                : (bIsTemperate ? TEXT("suburb_house") : TEXT("village_villa"));
+            const FString DefaultLandmarkKind = bIsUrbanBiome
+                ? TEXT("landmark_tower")
+                : (bMapHasWater ? TEXT("landmark_port_crane") : (bIsTemperate ? TEXT("landmark_cathedral") : (BiomeStr.Contains(TEXT("mountain")) ? TEXT("landmark_fortress") : TEXT("landmark_mosque"))));
+
+            const FVector2D SynthAnchors[4] = {
+                FVector2D(-5600.f,  4600.f),
+                FVector2D( 5600.f, -4600.f),
+                FVector2D(-6200.f, -4400.f),
+                FVector2D( 6200.f,  4400.f)
+            };
+            for (int32 di = 0; di < 4; ++di)
+            {
+                FWW3OsmDistrict D;
+                D.Name = FString::Printf(TEXT("District_%d"), di + 1);
+                D.Kind = (di == 3) ? TEXT("industrial_depot") : DefaultResKind;
+                D.Center = SynthAnchors[di] + FVector2D(Rng.FRandRange(-450.f, 450.f), Rng.FRandRange(-350.f, 350.f));
+                D.RadiusUU = 1450.f;
+                D.BuildingCount = bIsUrbanBiome ? 7 : 5;
+                D.YawDeg = Rng.FRandRange(0.f, 360.f);
+                D.bIsLandmark = false;
+                EffectiveDistricts.Add(MoveTemp(D));
+            }
+
+            // 2 regional landmarks framing North/South ridges
+            for (int32 li = 0; li < 2; ++li)
+            {
+                FWW3OsmDistrict L;
+                L.Name = FString::Printf(TEXT("Landmark_%d"), li + 1);
+                L.Kind = DefaultLandmarkKind;
+                L.Center = FVector2D((li == 0 ? -4200.f : 4200.f), (li == 0 ? 5800.f : -5800.f));
+                L.RadiusUU = 650.f;
+                L.BuildingCount = 1;
+                L.YawDeg = (li == 0) ? 15.f : -165.f;
+                L.bIsLandmark = true;
+                EffectiveDistricts.Add(MoveTemp(L));
+            }
+        }
+
+        auto DressNeighborhoodYard = [&](const FVector& BldPos)
+        {
+            // Surround each suburb/village building with biome-matched trees, wild grass, hedges/scrub, fences, crates & parked vehicles!
+            SpawnClutterCluster(BldPos + FVector(Rng.FRandRange(-320.f, 320.f), Rng.FRandRange(-320.f, 320.f), 0.f), 3, 280.f);
+
+            if (SuburbFencePool)
+            {
+                const float FAng = Rng.FRandRange(0.f, 2.f * PI);
+                const float FX = BldPos.X + FMath::Cos(FAng) * 440.f;
+                const float FY = BldPos.Y + FMath::Sin(FAng) * 440.f;
+                float FZ = 0.f; FVector FN = FVector::UpVector;
+                if (!IsBlocked(FX, FY, true) && TraceGround(FX, FY, FZ, FN, false))
+                {
+                    AddInst(SuburbFencePool, FX, FY, FZ, FN, 340.f, FMath::RadiansToDegrees(FAng) + 90.f, 0.12f, 4.f);
+                }
+            }
+            if (ParkedVehPool && Rng.FRand() < 0.42f)
+            {
+                const float VAng = Rng.FRandRange(0.f, 2.f * PI);
+                const float VX = BldPos.X + FMath::Cos(VAng) * 520.f;
+                const float VY = BldPos.Y + FMath::Sin(VAng) * 520.f;
+                float VZ = 0.f; FVector VN = FVector::UpVector;
+                if (!IsBlocked(VX, VY, false) && TraceGround(VX, VY, VZ, VN, false))
+                {
+                    AddInst(ParkedVehPool, VX, VY, VZ, VN, 460.f, Rng.FRandRange(0.f, 360.f), 0.35f, 4.f);
+                }
+            }
+            if (TreePools.Num() > 0)
+            {
+                for (int32 ti = 0; ti < 2; ++ti)
+                {
+                    const float TAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float TX = BldPos.X + FMath::Cos(TAng) * Rng.FRandRange(480.f, 820.f);
+                    const float TY = BldPos.Y + FMath::Sin(TAng) * Rng.FRandRange(480.f, 820.f);
+                    float TZ = 0.f; FVector TN = FVector::UpVector;
+                    if (!IsBlocked(TX, TY, false) && TraceGround(TX, TY, TZ, TN, false) && TN.Z >= 0.72f)
+                    {
+                        AddInst(TreePools[Rng.RandRange(0, TreePools.Num() - 1)], TX, TY, TZ, TN, Rng.FRandRange(560.f, 940.f), Rng.FRandRange(0.f, 360.f), 0.08f, 16.f);
+                    }
+                }
+            }
+            if (GrassPools.Num() > 0 || ScrubPools.Num() > 0)
+            {
+                for (int32 gi = 0; gi < 4; ++gi)
+                {
+                    const float GX = BldPos.X + Rng.FRandRange(-620.f, 620.f);
+                    const float GY = BldPos.Y + Rng.FRandRange(-620.f, 620.f);
+                    float GZ = 0.f; FVector GN = FVector::UpVector;
+                    if (!IsBlocked(GX, GY, true) && TraceGround(GX, GY, GZ, GN, false))
+                    {
+                        if (gi == 0 && ScrubPools.Num() > 0)
+                        {
+                            AddInst(ScrubPools[Rng.RandRange(0, ScrubPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(130.f, 220.f), Rng.FRandRange(0.f, 360.f), 0.45f, 6.f);
+                        }
+                        else if (GrassPools.Num() > 0)
+                        {
+                            AddInst(GrassPools[Rng.RandRange(0, GrassPools.Num() - 1)], GX, GY, GZ, GN, Rng.FRandRange(115.f, 195.f), Rng.FRandRange(0.f, 360.f), 0.55f, 5.f);
+                        }
+                    }
+                }
+            }
+        };
+
+        auto IsClearOfBasesAndRoads = [&](float X, float Y) -> bool
+        {
+            const FVector2D P(X, Y);
+            if (FVector2D::Distance(P, Base0_2D) < 3400.f || FVector2D::Distance(P, Base1_2D) < 3400.f)
+            {
+                return false;
+            }
+            return !IsBlocked(X, Y, false);
+        };
+
+        for (const FWW3OsmDistrict& Dist : EffectiveDistricts)
+        {
+            if (Dist.ExplicitBuildings.Num() > 0)
+            {
+                for (const FWW3OsmBuildingPlacement& BP : Dist.ExplicitBuildings)
+                {
+                    if (!IsClearOfBasesAndRoads(BP.Pos.X, BP.Pos.Y)) continue;
+                    float BZ = 0.f; FVector BN = FVector::UpVector;
+                    if (!TraceGround(BP.Pos.X, BP.Pos.Y, BZ, BN, false) || BN.Z < 0.70f) continue;
+                    float TargetCm = 900.f;
+                    FHismPool* Pool = ResolveOsmArchPool(BP.Kind.IsEmpty() ? Dist.Kind : BP.Kind, TargetCm);
+                    if (!Pool) continue;
+                    AddInst(Pool, BP.Pos.X, BP.Pos.Y, BZ, BN, TargetCm * BP.ScaleMul, BP.YawDeg, 0.04f, 14.f);
+                    ExclZones.Add({ BP.Pos, TargetCm * 0.58f, TargetCm * 0.36f });
+                    if (Dist.bIsLandmark) ++ActiveOsmMapData.SpawnedLandmarks;
+                    else ++ActiveOsmMapData.SpawnedDistrictBuildings;
+                    DressNeighborhoodYard(FVector(BP.Pos.X, BP.Pos.Y, BZ));
+                }
+            }
+            else if (Dist.bIsLandmark)
+            {
+                if (!IsClearOfBasesAndRoads(Dist.Center.X, Dist.Center.Y)) continue;
+                float LZ = 0.f; FVector LN = FVector::UpVector;
+                if (!TraceGround(Dist.Center.X, Dist.Center.Y, LZ, LN, false)) continue;
+                float TargetCm = 1700.f;
+                FHismPool* Pool = ResolveOsmArchPool(Dist.Kind, TargetCm);
+                if (!Pool) continue;
+                AddInst(Pool, Dist.Center.X, Dist.Center.Y, LZ, LN, TargetCm * Dist.ScaleMul, Dist.YawDeg, 0.03f, 18.f);
+                ExclZones.Add({ Dist.Center, TargetCm * 0.65f, TargetCm * 0.45f });
+                ++ActiveOsmMapData.SpawnedLandmarks;
+                DressNeighborhoodYard(FVector(Dist.Center.X, Dist.Center.Y, LZ));
+            }
+            else
+            {
+                const int32 BldCount = FMath::Clamp(Dist.BuildingCount, 2, 12);
+                for (int32 bi = 0; bi < BldCount; ++bi)
+                {
+                    const float Ang = (2.f * PI * static_cast<float>(bi)) / static_cast<float>(BldCount) + Rng.FRandRange(-0.28f, 0.28f);
+                    const float RingR = (bi == 0) ? Rng.FRandRange(120.f, 360.f) : Rng.FRandRange(Dist.RadiusUU * 0.38f, Dist.RadiusUU * 0.92f);
+                    const float BX = Dist.Center.X + FMath::Cos(Ang) * RingR;
+                    const float BY = Dist.Center.Y + FMath::Sin(Ang) * RingR;
+                    if (!IsClearOfBasesAndRoads(BX, BY)) continue;
+                    float BZ = 0.f; FVector BN = FVector::UpVector;
+                    if (!TraceGround(BX, BY, BZ, BN, false) || BN.Z < 0.72f) continue;
+                    float TargetCm = 860.f;
+                    FHismPool* Pool = ResolveOsmArchPool(Dist.Kind, TargetCm);
+                    if (!Pool) continue;
+                    const float BYaw = Dist.YawDeg + (bi % 2 == 0 ? 0.f : 90.f) + Rng.FRandRange(-12.f, 12.f);
+                    const float BScale = Dist.ScaleMul * Rng.FRandRange(0.88f, 1.15f);
+                    AddInst(Pool, BX, BY, BZ, BN, TargetCm * BScale, BYaw, 0.04f, 14.f);
+                    ExclZones.Add({ FVector2D(BX, BY), TargetCm * 0.56f, TargetCm * 0.34f });
+                    ++ActiveOsmMapData.SpawnedDistrictBuildings;
+                    DressNeighborhoodYard(FVector(BX, BY, BZ));
+                }
+            }
         }
     }
 
@@ -2585,7 +3079,10 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Towns/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Infantry/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Units/")) ||
-                    Key.StartsWith(TEXT("/Game/Assets/Environment/"));
+                    Key.StartsWith(TEXT("/Game/Assets/Environment/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Cycle1/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
+                    Key.StartsWith(TEXT("/Game/Maps/Terrain/"));
                 if (bWave5AssetRoot)
                 {
                     const FString ShortName = FPackageName::GetShortName(Key);
@@ -4114,12 +4611,27 @@ void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
-    if (!PlaneMesh || ActiveFXCount >= 85) return;
+    if (!PlaneMesh || ActiveFXCount >= 95) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
         FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.45f, 0.42f, 0.37f, 0.74f), FMath::Max(SizeUU, 120.f), FMath::Max(Life, 1.85f), true, false, this);
+    }
+}
+
+void AWW3GameMode::SpawnContrailPuff(const FVector& Loc, float SizeUU, float Life)
+{
+    UWorld* W = GetWorld();
+    if (!W || !FApp::CanEverRender()) return;
+    // Cap active contrail + FX billboard clouds cleanly so FPS stays 60+ during heavy missile salvos!
+    if (!PlaneMesh || ActiveFXCount >= 115) return;
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
+    {
+        // Soft sunlit white-grey missile contrail smoke ribbon cloud
+        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), nullptr, FLinearColor(0.86f, 0.87f, 0.89f, 0.72f), FMath::Clamp(SizeUU, 75.f, 190.f), FMath::Clamp(Life, 0.85f, 1.75f), true, false, this);
     }
 }
 
@@ -4359,26 +4871,31 @@ void AWW3GameMode::SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir
 void AWW3GameMode::SpawnRicochetFX(const FVector& ImpactLoc, const FVector& ImpactNormal)
 {
     UWorld* W = GetWorld();
-    if (!W) return;
+    if (!W || !FApp::CanEverRender()) return;
 
     const FVector Norm = ImpactNormal.IsNearlyZero() ? FVector::UpVector : ImpactNormal.GetSafeNormal();
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
-        VfxSys->SpawnMuzzleFlash(ImpactLoc + Norm * 12.f, Norm, 0.45f);
-        return;
+        VfxSys->SpawnMuzzleFlash(ImpactLoc + Norm * 14.f, Norm, 0.75f);
     }
 
-    if (!SphereMesh || ActiveFXCount >= 110) return;
+    if (!SphereMesh || ActiveFXCount >= 120) return;
 
-    const FRotator SparkRot = FQuat::FindBetweenNormals(FVector::UpVector, Norm).Rotator();
-    const float SparkSize = FMath::FRandRange(38.f, 55.f);
-
+    // Shower of 3 crisp white-gold metallic APFSDS ricochet spark flares bouncing visibly off sloped armor!
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), ImpactLoc + Norm * 12.f, SparkRot, P))
+    for (int32 s = 0; s < 3; ++s)
     {
-        // Local +Z aligned with ImpactNormal so the white-gold metallic spark flash bounces visibly off armor
-        FX->Init(SphereMesh, nullptr, GetFXMaterial(), nullptr, FLinearColor(1.0f, 0.92f, 0.62f, 1.0f), SparkSize, 0.18f, false, false, this);
+        const FVector Jitter = (s == 0)
+            ? FVector::ZeroVector
+            : FVector(FMath::FRandRange(-0.35f, 0.35f), FMath::FRandRange(-0.35f, 0.35f), FMath::FRandRange(0.10f, 0.45f));
+        const FVector SparkDir = (Norm + Jitter).GetSafeNormal();
+        const FRotator SparkRot = FQuat::FindBetweenNormals(FVector::UpVector, SparkDir).Rotator();
+        const float SparkSize = (s == 0) ? 72.f : FMath::FRandRange(44.f, 62.f);
+        if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), ImpactLoc + SparkDir * (14.f + s * 18.f), SparkRot, P))
+        {
+            FX->Init(SphereMesh, nullptr, GetFXMaterial(), nullptr, FLinearColor(1.0f, 0.92f, 0.56f, 1.0f), SparkSize, 0.24f + s * 0.05f, false, false, this);
+        }
     }
 }
 
@@ -4400,7 +4917,8 @@ void AWW3GameMode::TriggerCameraShake(const FVector& WorldLoc, float Intensity)
 
 AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
     const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash,
-    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn)
+    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn,
+    AActor* HomingTarget, bool bAntiAir)
 {
     UWorld* W = GetWorld();
     if (!W) return nullptr;
@@ -4419,13 +4937,15 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
             Phys->SolveBallisticVelocity(Start, End, MuzzleSpd, bHighArc, LaunchVel, EstSec);
         }
 
-        const bool bIsOrdnance = bHighArc || (WeaponType == TEXT("arty") || WeaponType == TEXT("mortar") || WeaponType == TEXT("rocket") || WeaponType == TEXT("missile") || WeaponType == TEXT("at") || WeaponType == TEXT("boom") || WeaponType == TEXT("bb"));
-        const bool bIsCannon = !bIsOrdnance && (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || WeaponType == TEXT("shell") || bHeavySplash);
+        const EWW3OrdnanceKind Kind = AWW3ProjectileActor::ClassifyWeaponOrdnance(WeaponType, bHeavySplash, false, bAntiAir);
+        const bool bIsOrdnance = (Kind != EWW3OrdnanceKind::BulletTracer && Kind != EWW3OrdnanceKind::TankAPFSDS);
+        const bool bIsCannon = (Kind == EWW3OrdnanceKind::TankAPFSDS);
         const FLinearColor Col = bIsOrdnance
             ? FLinearColor(1.0f, 0.48f, 0.12f)
-            : (bIsCannon ? FLinearColor(1.0f, 0.85f, 0.42f) : FLinearColor(1.0f, 0.72f, 0.24f));
-        const float ProjScale = bIsOrdnance ? 58.f : (bIsCannon ? 42.f : 26.f);
+            : (bIsCannon ? FLinearColor(1.0f, 0.86f, 0.36f) : FLinearColor(1.0f, 0.72f, 0.24f));
+        const float ProjScale = bIsOrdnance ? 62.f : (bIsCannon ? 42.f : 26.f);
         TWeakObjectPtr<AWW3ProjectileActor> WeakProj(Proj);
+        TWeakObjectPtr<AWW3GameMode> WeakGM(this);
         FWW3OnProjectileImpact Del;
         if (OnImpactFn)
         {
@@ -4434,16 +4954,29 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
                 OnImpactFn(WeakProj.Get(), HitPos, HitDir, bHitTerr);
             });
         }
+        if (bIsOrdnance)
+        {
+            FWW3OnProjectileContrailPuff ContrailDel;
+            ContrailDel.BindLambda([WeakGM](const FVector& Pos, float SizeUU, float LifeSec)
+            {
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->SpawnContrailPuff(Pos, SizeUU, LifeSec);
+                }
+            });
+            Proj->SetContrailCallback(ContrailDel);
+        }
+
         const float HorizDist = FVector::Dist2D(Start, End);
-        if (bHighArc && (Start.Z - End.Z > 1200.f || HorizDist > 4500.f))
+        if (bHighArc && Kind == EWW3OrdnanceKind::BallisticStrike && (Start.Z - End.Z > 1200.f || HorizDist > 4500.f))
         {
             const float StrikeDur = FMath::Clamp(HorizDist / 4200.f, 1.15f, 3.2f);
             const float ApexH = FMath::Clamp(HorizDist * 0.24f, 1200.f, 2800.f);
-            Proj->LaunchOffMapStrike(Start, End, StrikeDur, ApexH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del);
+            Proj->LaunchOffMapStrike(Start, End, StrikeDur, ApexH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del, Kind, HomingTarget);
         }
         else
         {
-            Proj->LaunchBallistic(Start, End, LaunchVel, EstSec, DragC, GravS, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del);
+            Proj->LaunchBallistic(Start, End, LaunchVel, EstSec, DragC, GravS, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del, Kind, true, HomingTarget);
         }
         return Proj;
     }
@@ -4453,7 +4986,8 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
 AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
     const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU,
     bool bCreatesCrater, bool bTrackForRideCam,
-    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn)
+    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn,
+    AActor* HomingTarget)
 {
     UWorld* W = GetWorld();
     if (!W) return nullptr;
@@ -4463,6 +4997,7 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
     {
         const FLinearColor Col(1.0f, 0.46f, 0.12f);
         TWeakObjectPtr<AWW3ProjectileActor> WeakProj(Proj);
+        TWeakObjectPtr<AWW3GameMode> WeakGM(this);
         FWW3OnProjectileImpact Del;
         if (OnImpactFn)
         {
@@ -4471,7 +5006,20 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
                 OnImpactFn(WeakProj.Get(), HitPos, HitDir, bHitTerr);
             });
         }
-        Proj->LaunchOffMapStrike(Start, End, FlightTimeSec, ApexHeightUU, SphereMesh, GetTracerMaterial(), Col, 62.f, bCreatesCrater, Del);
+        FWW3OnProjectileContrailPuff ContrailDel;
+        ContrailDel.BindLambda([WeakGM](const FVector& Pos, float SizeUU, float LifeSec)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                LocalGM->SpawnContrailPuff(Pos, SizeUU, LifeSec);
+            }
+        });
+        Proj->SetContrailCallback(ContrailDel);
+
+        const EWW3OrdnanceKind StrikeKind = (WeaponType == TEXT("cruise") || WeaponType == TEXT("missile"))
+            ? EWW3OrdnanceKind::CruiseMissile
+            : EWW3OrdnanceKind::BallisticStrike;
+        Proj->LaunchOffMapStrike(Start, End, FlightTimeSec, ApexHeightUU, SphereMesh, GetTracerMaterial(), Col, 66.f, bCreatesCrater, Del, StrikeKind, HomingTarget);
         if (bTrackForRideCam)
         {
             ActiveRideMissile = Proj;
@@ -4619,7 +5167,7 @@ void AWW3GameMode::ApplyExplosionShockwaveToNearby(const FVector& Center, float 
     }
 }
 
-AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam)
+AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam, AActor* HomingTarget, bool bAntiAir)
 {
     UWorld* W = GetWorld();
     if (!W) return nullptr;
@@ -4627,16 +5175,30 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3ProjectileActor* Proj = W->SpawnActor<AWW3ProjectileActor>(AWW3ProjectileActor::StaticClass(), Start, FRotator::ZeroRotator, P))
     {
-        const bool bArc = (WeaponType == TEXT("arty") || WeaponType == TEXT("rocket") || WeaponType == TEXT("mortar") || WeaponType == TEXT("missile"));
-        const bool bIsCannon = !bArc && (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || WeaponType == TEXT("shell") || bHeavySplash);
+        const EWW3OrdnanceKind Kind = AWW3ProjectileActor::ClassifyWeaponOrdnance(WeaponType, bHeavySplash, bTrackForRideCam, bAntiAir);
+        const bool bArc = (Kind != EWW3OrdnanceKind::BulletTracer && Kind != EWW3OrdnanceKind::TankAPFSDS);
+        const bool bIsCannon = (Kind == EWW3OrdnanceKind::TankAPFSDS);
         const float Dist = FVector::Dist2D(Start, End);
-        const float FlightSec = bTrackForRideCam ? 3.8f : (bArc ? FMath::Clamp(Dist / 4200.f, 0.35f, 1.35f) : FMath::Clamp(Dist / 10500.f, 0.065f, 0.32f));
+        const float FlightSec = bTrackForRideCam ? 3.8f : (bArc ? FMath::Clamp(Dist / 4200.f, 0.40f, 1.45f) : FMath::Clamp(Dist / 10500.f, 0.065f, 0.32f));
         const float ArcH = bTrackForRideCam ? 3200.f : (bArc ? FMath::Clamp(Dist * 0.28f, 450.f, 2200.f) : 35.f);
         const FLinearColor Col = bArc
             ? FLinearColor(1.0f, 0.48f, 0.12f)
-            : (bIsCannon ? FLinearColor(1.0f, 0.85f, 0.42f) : FLinearColor(1.0f, 0.72f, 0.24f));
+            : (bIsCannon ? FLinearColor(1.0f, 0.86f, 0.36f) : FLinearColor(1.0f, 0.72f, 0.24f));
         const float ProjScale = bArc ? 62.f : (bIsCannon ? 42.f : 26.f);
-        Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash);
+        if (bArc)
+        {
+            TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+            FWW3OnProjectileContrailPuff ContrailDel;
+            ContrailDel.BindLambda([WeakGM](const FVector& Pos, float SizeUU, float LifeSec)
+            {
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->SpawnContrailPuff(Pos, SizeUU, LifeSec);
+                }
+            });
+            Proj->SetContrailCallback(ContrailDel);
+        }
+        Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Kind, true, HomingTarget);
         if (bTrackForRideCam)
         {
             ActiveRideMissile = Proj;
@@ -5064,8 +5626,12 @@ void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base
     FActorSpawnParameters SP;
     SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    for (const FTownSpec& S : Specs)
+    for (int32 SpecIdx = 0; SpecIdx < 6; ++SpecIdx)
     {
+        const FTownSpec& S = Specs[SpecIdx];
+        const FString TownDisplayName = (ActiveOsmMapData.TownNames.IsValidIndex(SpecIdx) && !ActiveOsmMapData.TownNames[SpecIdx].IsEmpty())
+            ? ActiveOsmMapData.TownNames[SpecIdx]
+            : FString(S.Name);
         FVector SafePos = S.Pos;
         if (PathSys && PathSys->IsGridBuilt())
         {
@@ -5086,10 +5652,10 @@ void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base
         }
 
         AWW3TownSectorActor* TownAct = W->SpawnActor<AWW3TownSectorActor>(AWW3TownSectorActor::StaticClass(), SafePos, FRotator::ZeroRotator, SP);
-        const int32 TownId = TownSys->RegisterTown(S.Name, SafePos, S.InitialOwner, EWW3TownTier::Outpost, TownAct);
+        const int32 TownId = TownSys->RegisterTown(TownDisplayName, SafePos, S.InitialOwner, EWW3TownTier::Outpost, TownAct);
         if (TownAct)
         {
-            TownAct->InitTown(TownId, S.Name, OutpostMesh, TownWingMesh, FortMesh, PlaneMesh, BaseMaterial, GetTacticalRingMaterial());
+            TownAct->InitTown(TownId, TownDisplayName, OutpostMesh, TownWingMesh, FortMesh, PlaneMesh, BaseMaterial, GetTacticalRingMaterial());
             const FWW3FactionDef* OwnFac = (S.InitialOwner >= 0) ? GetTeamFaction(S.InitialOwner) : nullptr;
             TownAct->SyncTownVisuals(S.InitialOwner, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f, 1.f),
                 EWW3TownTier::Outpost, (S.InitialOwner >= 0) ? 1.f : 0.f, false, false);

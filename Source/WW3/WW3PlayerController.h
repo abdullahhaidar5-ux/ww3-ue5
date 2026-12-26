@@ -204,6 +204,22 @@ private:
     int32 PlaytestFrames = 0;
     FString PlaytestLog;
     void TickAutoPlaytest(float Dt);
+
+    // Automated live DX12 All-22-Faction & World-Maps Audit Modes (-WW3AuditAllFactions, -WW3AuditWorldMaps, -WW3AuditExit)
+    bool bAuditAllFactions = false;
+    bool bAuditWorldMaps = false;
+    bool bAuditExitOnDone = false;
+    bool bAuditResApplied = false;
+    int32 AuditIndex = 0;
+    int32 AuditSubStage = 0; // 0=Setup, 1=RunCombat/Wait, 2=WaitShotFlush
+    float AuditTimer = 0.f;
+    float AuditFrameSum = 0.f;
+    int32 AuditFrames = 0;
+    TArray<FString> AuditFactionJsonEntries;
+    TArray<FString> AuditMapJsonEntries;
+    void TickAuditAllFactions(float Dt);
+    void TickAuditWorldMaps(float Dt);
+    void FinalizeAuditAndMaybeExit(bool bFinishedFactions);
     FVector2D RotateAnchor = FVector2D::ZeroVector;
     double LastLeftClickTime = 0.0;
     TWeakObjectPtr<AWW3Entity> LastClickedEntity;

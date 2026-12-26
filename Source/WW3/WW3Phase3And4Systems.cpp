@@ -59,7 +59,15 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("kuwait_burgan"),   TEXT("Kuwait: Burgan Oil Fields"),          TEXT("desert"),    6, 8, false },
         { TEXT("rhine_front"),     TEXT("Rhine Front"),                        TEXT("green"),     6, 8, true  },
         { TEXT("yangtze_gorges"),  TEXT("Yangtze Gorges"),                     TEXT("green"),     6, 8, true  },
-        { TEXT("sinai_mesa"),      TEXT("Sinai: Iron Mesa"),                   TEXT("desert"),    6, 8, false }
+        { TEXT("sinai_mesa"),      TEXT("Sinai: Iron Mesa"),                   TEXT("desert"),    6, 8, false },
+        // Cycle-1 New Iconic Conflict & Fun World Maps (7 new maps)
+        { TEXT("suwalki_gap"),     TEXT("Suwalki Gap - Poland/Lithuania"),     TEXT("temperate"), 2, 4, false },
+        { TEXT("south_china_sea"), TEXT("South China Sea - Spratly Reefs"),    TEXT("coastal"),   2, 4, true  },
+        { TEXT("panama_canal"),    TEXT("Panama Canal - Miraflores Locks"),    TEXT("coastal"),   2, 4, true  },
+        { TEXT("gibraltar"),       TEXT("Strait of Gibraltar - The Rock"),     TEXT("coastal"),   2, 4, true  },
+        { TEXT("kashmir_lac"),     TEXT("Kashmir LAC - Siachen Glacier"),      TEXT("mountain"),  2, 4, false },
+        { TEXT("alcatraz_rock"),   TEXT("Alcatraz Rock - San Francisco Bay"),  TEXT("coastal"),   2, 2, true  },
+        { TEXT("downtown_metro"),  TEXT("Downtown Metro - Financial District"),TEXT("urban"),     2, 4, false }
     };
 
     TSet<FName> Existing;
@@ -75,8 +83,9 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         M.MaxPlayers = R.MaxP;
         M.bHasWater = R.bWater;
         if (M.Theme == TEXT("snow"))          { M.GroundTint = FLinearColor(0.48f, 0.51f, 0.55f, 1.f); M.FogTint = FLinearColor(0.58f, 0.65f, 0.72f, 1.f); }
-        else if (M.Theme == TEXT("green"))    { M.GroundTint = FLinearColor(0.30f, 0.39f, 0.22f, 1.f); M.FogTint = FLinearColor(0.58f, 0.65f, 0.68f, 1.f); }
+        else if (M.Theme == TEXT("green") || M.Theme == TEXT("temperate")) { M.GroundTint = FLinearColor(0.30f, 0.39f, 0.22f, 1.f); M.FogTint = FLinearColor(0.58f, 0.65f, 0.68f, 1.f); }
         else if (M.Theme == TEXT("mountain")) { M.GroundTint = FLinearColor(0.45f, 0.42f, 0.36f, 1.f); M.FogTint = FLinearColor(0.58f, 0.60f, 0.64f, 1.f); }
+        else if (M.Theme == TEXT("urban"))    { M.GroundTint = FLinearColor(0.42f, 0.42f, 0.41f, 1.f); M.FogTint = FLinearColor(0.56f, 0.57f, 0.58f, 1.f); }
         else                                  { M.GroundTint = FLinearColor(0.56f, 0.49f, 0.37f, 1.f); M.FogTint = FLinearColor(0.62f, 0.54f, 0.42f, 1.f); }
         Maps.Add(M);
     }

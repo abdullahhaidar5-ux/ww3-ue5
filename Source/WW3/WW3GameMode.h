@@ -43,6 +43,52 @@ struct FWW3EntitySpatialEntry
     bool bIsStealth = false;
 };
 
+/** Single real-world OSM district / suburb / village / landmark entry loaded from Content/Data/Maps/<map_id>_osm.json. */
+struct FWW3OsmBuildingPlacement
+{
+    FString Kind;
+    FVector2D Pos = FVector2D::ZeroVector;
+    float YawDeg = 0.f;
+    float ScaleMul = 1.f;
+};
+
+struct FWW3OsmDistrict
+{
+    FString Name;
+    FString Kind; // urban_midrise, suburb_house, village_villa, industrial_depot, landmark_tower, landmark_mosque, landmark_cathedral, landmark_port_crane, landmark_fortress
+    FVector2D Center = FVector2D::ZeroVector;
+    float RadiusUU = 1600.f;
+    int32 BuildingCount = 6;
+    float YawDeg = 0.f;
+    float ScaleMul = 1.f;
+    bool bIsLandmark = false;
+    TArray<FWW3OsmBuildingPlacement> ExplicitBuildings;
+};
+
+struct FWW3OsmMapData
+{
+    bool bLoadedFromJson = false;
+    FName MapId = NAME_None;
+    FString Biome;
+    FString Archetype;
+    TArray<FString> TownNames;
+    TArray<FWW3OsmDistrict> Districts;
+    int32 SpawnedDistrictBuildings = 0;
+    int32 SpawnedLandmarks = 0;
+
+    void Reset()
+    {
+        bLoadedFromJson = false;
+        MapId = NAME_None;
+        Biome.Reset();
+        Archetype.Reset();
+        TownNames.Reset();
+        Districts.Reset();
+        SpawnedDistrictBuildings = 0;
+        SpawnedLandmarks = 0;
+    }
+};
+
 /** Authoritative WW3 UE 5.8 Battle GameMode (Company of Heroes 3 Realism):
  *  - Loads full 22+ faction & 53-map manifest from Content/Data/ww3_spec_manifest.json
  *  - Orchestrates Territory/Supply Lines, Tactix Cover/Suppression, 4-Doctrine Morale/Leaders,
@@ -147,6 +193,9 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Environment") FWW3WeatherDef CurrentWeather;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Environment") FWW3TheaterTerrainProfile ActiveTheaterProfile;
     const FWW3TheaterTerrainProfile& GetActiveTheaterProfile() const { return ActiveTheaterProfile; }
+    FWW3OsmMapData ActiveOsmMapData;
+    const FWW3OsmMapData& GetActiveOsmMapData() const { return ActiveOsmMapData; }
+    bool LoadOsmMapData(FName MapId);
 
     // ---- morale / suppression
     float SuppressedAt = 0.40f, PinnedAt = 0.75f, SuppressionRecover = 0.14f;
@@ -328,9 +377,9 @@ public:
     bool CanFireSuperweapon(int32 TeamId) const;
     float SuperweaponChargeRatio(int32 TeamId) const;
     bool FireSuperweapon(int32 TeamId, const FVector& Target);
-    AWW3ProjectileActor* SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam = false);
-    AWW3ProjectileActor* SpawnBallisticProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn);
-    AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn);
+    AWW3ProjectileActor* SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam = false, AActor* HomingTarget = nullptr, bool bAntiAir = false);
+    AWW3ProjectileActor* SpawnBallisticProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr, bool bAntiAir = false);
+    AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr);
     void ApplyDeferredBallisticExplosion(int32 AttackerTeam, AWW3Entity* InstigatorEnt, const FVector& ImpactPos, const FVector& ImpactDir, float RadiusUU, float UnitDamage, float BuildingDamage, FName WeaponType, uint8 MassWeaponClass, float CraterRadiusUU, float FXScaleUU, float ShakeIntensity);
     void SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding);
     void ApplyExplosionShockwaveToNearby(const FVector& Center, float RadiusUU, float YieldKg);
@@ -339,6 +388,7 @@ public:
     int32 CountUnits(int32 TeamId, FName Key = NAME_None) const;
     void SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life = 0.6f);
     void SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life = 1.6f);
+    void SpawnContrailPuff(const FVector& Loc, float SizeUU, float Life = 1.25f);
     void SpawnDustPuff(const FVector& Loc, float SizeUU, float Life = 1.0f);
     void SpawnScorchMark(const FVector& Loc, float SizeUU);
     void SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float WidthUU);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/PackageName.h"
 #include "WW3TheaterConfig.generated.h"
 
 /**
@@ -81,9 +82,9 @@ struct WW3RTSCORE_API FWW3LightingPreset
 };
 
 /**
- * Multi-theater real DEM/OSM terrain & minimap resolution profile (Wave 4 — P0-VIS-01).
- * Routes coastal, temperate/European, and mountain/desert theaters to distinct sculpted terrain meshes
- * so landlocked maps NEVER inherit the Straits of Thunder sea trench!
+ * Multi-theater real DEM/OSM terrain & minimap resolution profile (Wave 4 — P0-VIS-01 + Cycle 1 12-Archetype DEM/OSM Upgrade).
+ * Routes ALL 60+ world maps to 12 real-world DEM terrain archetypes and 7 unmistakable biomes,
+ * with safe FPackageName::DoesPackageExist fallback to cooked StraitsOfThunder / FuldaGap / SalangPass terrains & minimaps.
  */
 USTRUCT(BlueprintType)
 struct WW3RTSCORE_API FWW3TheaterTerrainProfile
@@ -91,10 +92,27 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
     GENERATED_BODY()
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FName TheaterArchetype = TEXT("StraitsOfThunder");
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FName DemArchetype = TEXT("strait_channel");
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FName BiomeKey = TEXT("coastal_desert");
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FString TerrainMeshAssetPath;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FString PreferredTerrainMeshPath;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FString MinimapTexturePath;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FString PreferredMinimapTexturePath;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bHasSeaChannel = true;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float WaterSurfaceZ = -120.f;
+
+    static FORCEINLINE FString ResolveExistingPackagePath(const FString& PrimaryPkg, const FString& AltNestedPkg, const FString& FallbackPkg)
+    {
+        if (!PrimaryPkg.IsEmpty() && FPackageName::IsValidLongPackageName(PrimaryPkg) && FPackageName::DoesPackageExist(PrimaryPkg))
+        {
+            return PrimaryPkg;
+        }
+        if (!AltNestedPkg.IsEmpty() && FPackageName::IsValidLongPackageName(AltNestedPkg) && FPackageName::DoesPackageExist(AltNestedPkg))
+        {
+            return AltNestedPkg;
+        }
+        return FallbackPkg;
+    }
 
     static FORCEINLINE FWW3TheaterTerrainProfile ResolveForMap(FName MapId, FName Theme, bool bHasWater)
     {
@@ -102,30 +120,182 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         const FString IdL = MapId.ToString().ToLower();
         const FString ThL = Theme.ToString().ToLower();
 
-        if (!bHasWater && (ThL.Contains(TEXT("mount")) || ThL.Contains(TEXT("snow")) || IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("zagros")) || IdL.Contains(TEXT("golan")) || IdL.Contains(TEXT("beqaa"))))
+        // 1. Classify ALL 60+ maps into 12 real-world DEM terrain archetypes + 7 biomes
+        FName DemArch = TEXT("strait_channel");
+        FName Biome = TEXT("coastal_desert");
+        FName LegacyTheater = TEXT("StraitsOfThunder");
+        bool bSeaChannel = bHasWater;
+
+        // Specific real-world map overrides first
+        if (IdL == TEXT("downtown_metro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))
         {
-            Out.TheaterArchetype = TEXT("SalangPass");
-            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_SalangPass");
-            Out.MinimapTexturePath = TEXT("/Game/UI/Minimap/T_Minimap_SalangPass");
-            Out.bHasSeaChannel = false;
-            Out.WaterSurfaceZ = -9000.f;
-            return Out;
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("FuldaGap");
+            bSeaChannel = false;
         }
-        if (!bHasWater)
+        else if (IdL == TEXT("dnipro"))
         {
-            Out.TheaterArchetype = TEXT("FuldaGap");
-            Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_FuldaGap");
-            Out.MinimapTexturePath = TEXT("/Game/UI/Minimap/T_Minimap_FuldaGap");
-            Out.bHasSeaChannel = false;
-            Out.WaterSurfaceZ = -9000.f;
-            return Out;
+            DemArch = TEXT("canal_river");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = bHasWater ? TEXT("StraitsOfThunder") : TEXT("FuldaGap");
+            bSeaChannel = bHasWater;
+        }
+        else if (IdL == TEXT("suwalki_gap") || IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads"))
+        {
+            DemArch = TEXT("european_plains");
+            Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("FuldaGap");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron"))
+        {
+            DemArch = TEXT("korean_ridge");
+            Biome = ThL.Contains(TEXT("snow")) ? TEXT("alpine_snow") : TEXT("temperate_europe");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("murmansk") || IdL == TEXT("lofoten"))
+        {
+            DemArch = TEXT("nordic_fjord");
+            Biome = TEXT("arctic_tundra");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge"))
+        {
+            DemArch = TEXT("arctic_tundra");
+            Biome = TEXT("arctic_tundra");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("salang_pass") || IdL == TEXT("salang") || IdL == TEXT("khyber") || IdL == TEXT("khyber_pass") || IdL == TEXT("hindukush") || IdL == TEXT("hindu_kush") || IdL == TEXT("kashmir") || IdL == TEXT("kashmir_lac") || IdL == TEXT("caucasus"))
+        {
+            DemArch = TEXT("alpine_pass");
+            Biome = (IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("kashmir")) || ThL.Contains(TEXT("snow"))) ? TEXT("alpine_snow") : TEXT("arid_mountain");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("zagros") || IdL == TEXT("golan") || IdL == TEXT("golanplateau") || IdL == TEXT("beqaa") || IdL == TEXT("south_lebanon") || IdL == TEXT("anatolia") || IdL == TEXT("hajar_mountains") || IdL == TEXT("yemen_highlands") || IdL == TEXT("najd"))
+        {
+            DemArch = TEXT("arid_mountain");
+            Biome = TEXT("arid_mountain");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("oasis") || IdL == TEXT("rubalkhali") || IdL == TEXT("empty_quarter") || IdL == TEXT("sahara") || IdL == TEXT("siwa_oasis") || IdL == TEXT("kuwait") || IdL == TEXT("kuwait_burgan") || IdL == TEXT("persian_plateau") || IdL == TEXT("sinai_mesa") || IdL == TEXT("tarbasin"))
+        {
+            DemArch = TEXT("desert_dunes");
+            Biome = TEXT("coastal_desert");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("panama_canal") || IdL == TEXT("suez_canal") || IdL == TEXT("nile") || IdL == TEXT("euphrates") || IdL == TEXT("rhine") || IdL == TEXT("rhine_front") || IdL == TEXT("koblenz_rhine") || IdL == TEXT("yangtze") || IdL == TEXT("yangtze_gorges") || IdL == TEXT("indus") || IdL == TEXT("punjab") || IdL == TEXT("mesopotamia") || IdL == TEXT("ferryquarter") || IdL == TEXT("hawizeh") || IdL == TEXT("hawizeh_marshes") || IdL == TEXT("southern_marshes") || IdL == TEXT("lake_balaton"))
+        {
+            DemArch = TEXT("canal_river");
+            if (IdL == TEXT("panama_canal")) Biome = TEXT("tropical_pacific");
+            else if (IdL.Contains(TEXT("rhine")) || IdL.Contains(TEXT("balaton")) || IdL.Contains(TEXT("yangtze")) || IdL.Contains(TEXT("ferry"))) Biome = TEXT("temperate_europe");
+            else Biome = TEXT("coastal_desert");
+            LegacyTheater = bHasWater ? TEXT("StraitsOfThunder") : TEXT("FuldaGap");
+            bSeaChannel = bHasWater;
+        }
+        else if (IdL == TEXT("south_china_sea") || IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("okinawa") || IdL == TEXT("coral") || IdL == TEXT("atoll") || IdL == TEXT("mariana_islands") || IdL == TEXT("marshall_islands") || IdL == TEXT("caribbean") || IdL == TEXT("islands"))
+        {
+            DemArch = TEXT("island_archipelago");
+            Biome = TEXT("tropical_pacific");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("alcatraz_rock") || IdL == TEXT("aegean") || IdL == TEXT("aegean_islands") || IdL == TEXT("dodecanese") || IdL == TEXT("farasan_islands") || IdL == TEXT("dahlak_islands"))
+        {
+            DemArch = TEXT("island_archipelago");
+            Biome = (IdL == TEXT("alcatraz_rock")) ? TEXT("temperate_europe") : TEXT("coastal_desert");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("strait") || IdL == TEXT("hormuz") || IdL == TEXT("hormuzgate") || IdL == TEXT("babelmandeb") || IdL == TEXT("bosphorus") || IdL == TEXT("gibraltar"))
+        {
+            DemArch = TEXT("strait_channel");
+            Biome = (IdL == TEXT("bosphorus") || IdL == TEXT("gibraltar")) ? TEXT("temperate_europe") : TEXT("coastal_desert");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("bushehr_port") || IdL == TEXT("bandar_abbas") || IdL == TEXT("emirates") || IdL == TEXT("caspian") || IdL == TEXT("tihama") || IdL == TEXT("yemen_tihama") || IdL == TEXT("harbour") || IdL == TEXT("breakwater") || IdL == TEXT("gulfoil") || IdL == TEXT("honshu") || IdL == TEXT("black_sea_coast") || IdL == TEXT("crimea"))
+        {
+            DemArch = TEXT("coastal_port");
+            Biome = (IdL == TEXT("honshu") || IdL == TEXT("black_sea_coast") || IdL == TEXT("crimea")) ? TEXT("temperate_europe") : TEXT("coastal_desert");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (!bHasWater && (ThL.Contains(TEXT("snow")) || ThL.Contains(TEXT("arctic"))))
+        {
+            DemArch = TEXT("arctic_tundra");
+            Biome = TEXT("arctic_tundra");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (!bHasWater && (ThL.Contains(TEXT("mount")) || ThL.Contains(TEXT("alpine"))))
+        {
+            DemArch = TEXT("arid_mountain");
+            Biome = TEXT("arid_mountain");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (!bHasWater && (ThL.Contains(TEXT("desert")) || ThL.Contains(TEXT("arid"))))
+        {
+            DemArch = TEXT("desert_dunes");
+            Biome = TEXT("coastal_desert");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (!bHasWater)
+        {
+            DemArch = TEXT("european_plains");
+            Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("FuldaGap");
+            bSeaChannel = false;
+        }
+        else
+        {
+            DemArch = TEXT("strait_channel");
+            Biome = (ThL.Contains(TEXT("green")) || ThL.Contains(TEXT("temperate"))) ? TEXT("temperate_europe") : TEXT("coastal_desert");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
         }
 
-        Out.TheaterArchetype = TEXT("StraitsOfThunder");
-        Out.TerrainMeshAssetPath = TEXT("/Game/Maps/Terrain/SM_WW3_StraitsOfThunder_Terrain/StaticMeshes/SM_WW3_StraitsOfThunder_Terrain");
-        Out.MinimapTexturePath = TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder");
-        Out.bHasSeaChannel = true;
-        Out.WaterSurfaceZ = -120.f;
+        // 2. Determine fallback cooked terrain & minimap from LegacyTheater
+        FString FallbackTerrain = TEXT("/Game/Maps/Terrain/SM_WW3_StraitsOfThunder_Terrain/StaticMeshes/SM_WW3_StraitsOfThunder_Terrain");
+        FString FallbackMinimap = TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder");
+        if (LegacyTheater == TEXT("SalangPass"))
+        {
+            FallbackTerrain = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_SalangPass");
+            FallbackMinimap = TEXT("/Game/UI/Minimap/T_Minimap_SalangPass");
+        }
+        else if (LegacyTheater == TEXT("FuldaGap"))
+        {
+            FallbackTerrain = TEXT("/Game/Maps/Terrain/SM_WW3_Theater_FuldaGap");
+            FallbackMinimap = TEXT("/Game/UI/Minimap/T_Minimap_FuldaGap");
+        }
+
+        // 3. Resolve Cycle-1 12-Archetype DEM Terrain & Per-Map Topographic Minimap with safe fallback
+        const FString DemStr = DemArch.ToString();
+        const FString PreferredTerrain = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s"), *DemStr);
+        const FString PreferredTerrainNested = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s/StaticMeshes/SM_WW3_Terrain_%s"), *DemStr, *DemStr);
+
+        const FString PerMapMinimap = !IdL.IsEmpty()
+            ? FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *IdL)
+            : FString();
+        const FString ArchetypeMinimap = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemStr);
+
+        Out.TheaterArchetype = LegacyTheater;
+        Out.DemArchetype = DemArch;
+        Out.BiomeKey = Biome;
+        Out.PreferredTerrainMeshPath = PreferredTerrain;
+        Out.TerrainMeshAssetPath = ResolveExistingPackagePath(PreferredTerrain, PreferredTerrainNested, FallbackTerrain);
+        Out.PreferredMinimapTexturePath = !PerMapMinimap.IsEmpty() ? PerMapMinimap : ArchetypeMinimap;
+        Out.MinimapTexturePath = ResolveExistingPackagePath(PerMapMinimap, ArchetypeMinimap, FallbackMinimap);
+        Out.bHasSeaChannel = bSeaChannel;
+        Out.WaterSurfaceZ = bSeaChannel ? -120.f : -9000.f;
         return Out;
     }
 };

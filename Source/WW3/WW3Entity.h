@@ -246,6 +246,12 @@ private:
     float EngineThrottle = 0.f;
     FVector LastTrackMarkPos = FVector::ZeroVector;
     bool bHasLastTrackMarkPos = false;
+    FVector TurretMeshBaseRelLoc = FVector::ZeroVector;
+    float TurretRecoilAlpha = 0.f;
+    FVector2D DroneOrbitCenter = FVector2D::ZeroVector;
+    bool bHasDroneOrbitCenter = false;
+    bool bIsLoiteringMunition = false;
+    float DroneDiveAltitudeOffset = 0.f;
 
     // --- Zero-alloc per-tick scratch & cached unit subtype
     TArray<FWW3NavAgentState> NeighborsScratch;

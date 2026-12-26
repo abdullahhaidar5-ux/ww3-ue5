@@ -5,6 +5,8 @@
 #include "WW3RTSCoreModule.h"
 #include "Algo/Reverse.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Actor.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -42,6 +44,11 @@ void UWW3PathfindingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
     const int32 TotalCells = GridW * GridH;
     Cells.SetNumZeroed(TotalCells);
+    CongestionPenalty.SetNumZeroed(TotalCells);
+    ActiveCongestionCells.Reset();
+    bCongestionDirty = false;
+    bHadActiveCongestion = false;
+    LastCongestionInvalidateTick = 0;
     ScratchGScore.SetNumUninitialized(TotalCells);
     ScratchCameFrom.SetNumUninitialized(TotalCells);
     ScratchVisitStamp.SetNumZeroed(TotalCells);
@@ -136,6 +143,11 @@ bool UWW3PathfindingSubsystem::LoadBakedNavGrid(const FString& MapId)
 void UWW3PathfindingSubsystem::ResetNavigation()
 {
     Cells.SetNumZeroed(GridW * GridH);
+    CongestionPenalty.SetNumZeroed(GridW * GridH);
+    ActiveCongestionCells.Reset();
+    bCongestionDirty = false;
+    bHadActiveCongestion = false;
+    LastCongestionInvalidateTick = 0;
     Bridges.Reset();
     bGridBuilt = false;
     ++NavGeneration;
@@ -145,6 +157,20 @@ void UWW3PathfindingSubsystem::ResetNavigation()
 void UWW3PathfindingSubsystem::ResetFlowFieldCache()
 {
     FlowCache.Reset();
+    if (!ActiveCongestionCells.IsEmpty())
+    {
+        for (int32 Idx : ActiveCongestionCells)
+        {
+            if (CongestionPenalty.IsValidIndex(Idx))
+            {
+                CongestionPenalty[Idx] = 0.f;
+            }
+        }
+        ActiveCongestionCells.Reset();
+    }
+    bCongestionDirty = false;
+    bHadActiveCongestion = false;
+    LastCongestionInvalidateTick = 0;
     LastBudgetTick = TNumericLimits<uint32>::Max();
     RebuildsUsedThisTick = 0;
     ActiveMaxRebuildsPerTick = MaxFlowFieldRebuildsPerTick;
@@ -217,6 +243,27 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
     FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3NavGridBuild), false);
     const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
 
+    auto IsBridgeActor = [](const AActor* Act) -> bool
+    {
+        if (!Act) return false;
+        const FString Name = Act->GetName();
+        if (Name.Contains(TEXT("WW3_Env_Bridge"), ESearchCase::IgnoreCase) ||
+            Name.Contains(TEXT("Bridge"), ESearchCase::IgnoreCase))
+        {
+            return true;
+        }
+        for (const FName& Tag : Act->Tags)
+        {
+            const FString TagStr = Tag.ToString();
+            if (TagStr.Contains(TEXT("WW3_Env_Bridge"), ESearchCase::IgnoreCase) ||
+                TagStr.Contains(TEXT("Bridge"), ESearchCase::IgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
     for (int32 GY = 0; GY < GridH; ++GY)
     {
         const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
@@ -230,7 +277,7 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
                 C.HeightZ = Hit.ImpactPoint.Z;
                 const float CosA = FMath::Clamp(Hit.ImpactNormal.Z, -1.f, 1.f);
                 C.SlopeDeg = FMath::RadiansToDegrees(FMath::Acos(CosA));
-                if (Hit.GetActor() && Hit.GetActor()->GetName().Contains(TEXT("Bridge")))
+                if (IsBridgeActor(Hit.GetActor()))
                 {
                     C.Flags |= (FLAG_BRIDGE | FLAG_ROAD);
                     C.SlopeDeg = 0.f;
@@ -261,7 +308,100 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
         }
     }
 
-    // 2. Register Straits of Thunder 3 bridge corridors if water exists and none were pre-configured
+    // 2. Dynamic World-Actor Bridge Detection (P2-GPY-02): scan world actors matching WW3_Env_Bridge or Bridge
+    if (Bridges.IsEmpty())
+    {
+        TArray<FWW3BridgeCorridor> DiscoveredBridges;
+        for (TActorIterator<AActor> It(World); It; ++It)
+        {
+            AActor* Actor = *It;
+            if (!IsValid(Actor)) continue;
+
+            const FString ActorName = Actor->GetName();
+            bool bMatchesBridge =
+                ActorName.Contains(TEXT("WW3_Env_Bridge"), ESearchCase::IgnoreCase) ||
+                ActorName.Contains(TEXT("Bridge"), ESearchCase::IgnoreCase);
+            if (!bMatchesBridge)
+            {
+                for (const FName& Tag : Actor->Tags)
+                {
+                    const FString TagStr = Tag.ToString();
+                    if (TagStr.Contains(TEXT("WW3_Env_Bridge"), ESearchCase::IgnoreCase) ||
+                        TagStr.Contains(TEXT("Bridge"), ESearchCase::IgnoreCase))
+                    {
+                        bMatchesBridge = true;
+                        break;
+                    }
+                }
+            }
+            if (!bMatchesBridge) continue;
+
+            const FBox Bounds = Actor->GetComponentsBoundingBox(false);
+            if (!Bounds.IsValid) continue;
+
+            const FVector Size = Bounds.GetSize();
+            const float MaxHoriz = static_cast<float>(FMath::Max(Size.X, Size.Y));
+            const float MinHoriz = static_cast<float>(FMath::Min(Size.X, Size.Y));
+            if (MaxHoriz < 250.f || MinHoriz < 100.f) continue;
+
+            const FVector Center = Bounds.GetCenter();
+            int32 CGX = 0, CGY = 0;
+            WorldToCell(Center, CGX, CGY);
+            const float CellZ = InBounds(CGX, CGY) ? Cells[CellIdx(CGX, CGY)].HeightZ : static_cast<float>(Center.Z);
+            const float DeckZ = FMath::Clamp(CellZ, static_cast<float>(Bounds.Min.Z), static_cast<float>(Bounds.Max.Z));
+
+            FVector2D StartXY, EndXY;
+            float HalfWidthUU = 580.f;
+            if (Size.X >= Size.Y)
+            {
+                StartXY = FVector2D(static_cast<float>(Bounds.Min.X), static_cast<float>(Center.Y));
+                EndXY   = FVector2D(static_cast<float>(Bounds.Max.X), static_cast<float>(Center.Y));
+                HalfWidthUU = FMath::Max(260.f, static_cast<float>(Size.Y) * 0.5f);
+            }
+            else
+            {
+                StartXY = FVector2D(static_cast<float>(Center.X), static_cast<float>(Bounds.Min.Y));
+                EndXY   = FVector2D(static_cast<float>(Center.X), static_cast<float>(Bounds.Max.Y));
+                HalfWidthUU = FMath::Max(260.f, static_cast<float>(Size.X) * 0.5f);
+            }
+
+            // Skip near-duplicate overlapping bridge entries
+            const FVector2D MidXY = (StartXY + EndXY) * 0.5f;
+            bool bDuplicate = false;
+            for (const FWW3BridgeCorridor& Existing : DiscoveredBridges)
+            {
+                const FVector2D ExistingMid = (Existing.StartUU() + Existing.EndUU()) * 0.5f;
+                if (FVector2D::DistSquared(MidXY, ExistingMid) < FMath::Square(300.f))
+                {
+                    bDuplicate = true;
+                    break;
+                }
+            }
+            if (bDuplicate) continue;
+
+            FWW3BridgeCorridor B;
+            B.CorridorId = FName(*ActorName);
+            B.StartMm = FWW3FixedVec2::FromWorld(FVector(StartXY.X, StartXY.Y, 0.f));
+            B.EndMm = FWW3FixedVec2::FromWorld(FVector(EndXY.X, EndXY.Y, 0.f));
+            B.HalfWidthMm = FMath::RoundToInt(HalfWidthUU * static_cast<float>(FWW3FixedVec2::MmPerUU));
+            B.DeckHeightMm = FMath::RoundToInt(DeckZ * static_cast<float>(FWW3FixedVec2::MmPerUU));
+            DiscoveredBridges.Add(B);
+        }
+
+        // Canonical sort for lockstep determinism
+        DiscoveredBridges.Sort([](const FWW3BridgeCorridor& A, const FWW3BridgeCorridor& B)
+        {
+            if (A.StartMm.Xmm != B.StartMm.Xmm) return A.StartMm.Xmm < B.StartMm.Xmm;
+            return A.StartMm.Ymm < B.StartMm.Ymm;
+        });
+
+        for (const FWW3BridgeCorridor& B : DiscoveredBridges)
+        {
+            Bridges.Add(B);
+        }
+    }
+
+    // Fallback to default 3 Straits of Thunder bridges ONLY if zero bridge actors were found on a water map
     if (bMapHasWater && Bridges.IsEmpty())
     {
         const float BridgeYs[3] = { -4800.f, 0.f, 4800.f };
@@ -491,6 +631,90 @@ void UWW3PathfindingSubsystem::ClearCraterPenalty(const FVector& WorldPos, float
     }
 }
 
+void UWW3PathfindingSubsystem::StampTemporaryCongestion(const FVector& WorldPos, float RadiusUU, float PenaltyCost)
+{
+    if (!bGridBuilt || Cells.Num() != GridW * GridH || RadiusUU <= 0.f || PenaltyCost <= 0.f) return;
+
+    const int32 TotalCells = GridW * GridH;
+    if (CongestionPenalty.Num() != TotalCells)
+    {
+        CongestionPenalty.SetNumZeroed(TotalCells);
+    }
+
+    int32 X0, Y0, X1, Y1;
+    WorldToCell(WorldPos - FVector(RadiusUU, RadiusUU, 0.f), X0, Y0);
+    WorldToCell(WorldPos + FVector(RadiusUU, RadiusUU, 0.f), X1, Y1);
+    const float R2 = RadiusUU * RadiusUU;
+    bool bModified = false;
+
+    for (int32 GY = Y0; GY <= Y1; ++GY)
+    {
+        const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
+        for (int32 GX = X0; GX <= X1; ++GX)
+        {
+            const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
+            const float D2 = FMath::Square(X - WorldPos.X) + FMath::Square(Y - WorldPos.Y);
+            if (D2 <= R2)
+            {
+                const float Falloff = 1.0f - 0.5f * FMath::Clamp(FMath::Sqrt(D2) / FMath::Max(1.f, RadiusUU), 0.f, 1.f);
+                const float TargetPenalty = FMath::Clamp(PenaltyCost * Falloff, 0.f, 12.f);
+                const int32 Idx = CellIdx(GX, GY);
+                if (TargetPenalty > CongestionPenalty[Idx])
+                {
+                    if (CongestionPenalty[Idx] <= 0.f)
+                    {
+                        ActiveCongestionCells.Add(Idx);
+                    }
+                    // Order-independent Max update guarantees bit-identical lockstep parity across chunk layouts
+                    CongestionPenalty[Idx] = TargetPenalty;
+                    bModified = true;
+                }
+            }
+        }
+    }
+
+    if (bModified)
+    {
+        bCongestionDirty = true;
+        bHadActiveCongestion = true;
+    }
+}
+
+void UWW3PathfindingSubsystem::DecayTemporaryCongestion(float DeltaSeconds)
+{
+    if (ActiveCongestionCells.IsEmpty() || DeltaSeconds <= 0.f) return;
+
+    constexpr float DecayRatePerSec = 0.75f; // ~4.6s smooth decay for default 3.5 penalty
+    const float DecayDelta = DecayRatePerSec * DeltaSeconds;
+
+    for (int32 i = ActiveCongestionCells.Num() - 1; i >= 0; --i)
+    {
+        const int32 Idx = ActiveCongestionCells[i];
+        if (!CongestionPenalty.IsValidIndex(Idx))
+        {
+            ActiveCongestionCells.RemoveAtSwap(i, EAllowShrinking::No);
+            continue;
+        }
+        const float NewVal = CongestionPenalty[Idx] - DecayDelta;
+        if (NewVal <= 0.01f)
+        {
+            CongestionPenalty[Idx] = 0.f;
+            ActiveCongestionCells.RemoveAtSwap(i, EAllowShrinking::No);
+        }
+        else
+        {
+            CongestionPenalty[Idx] = NewVal;
+        }
+    }
+
+    if (ActiveCongestionCells.IsEmpty() && bHadActiveCongestion)
+    {
+        bHadActiveCongestion = false;
+        bCongestionDirty = false;
+        ++NavGeneration;
+    }
+}
+
 bool UWW3PathfindingSubsystem::IsCellPassable(int32 GX, int32 GY, EWW3NavDomain Domain) const
 {
     if (!InBounds(GX, GY)) return false;
@@ -525,6 +749,11 @@ float UWW3PathfindingSubsystem::GetCellTraversalCost(int32 GX, int32 GY, EWW3Nav
             Cost = 1.0f + FMath::Max(0.f, (C.SlopeDeg - 8.f) * 0.08f);
         }
         if (C.Flags & FLAG_CRATER) Cost += 1.25f;
+        const int32 Idx = CellIdx(GX, GY);
+        if (CongestionPenalty.IsValidIndex(Idx) && CongestionPenalty[Idx] > 0.f)
+        {
+            Cost += CongestionPenalty[Idx];
+        }
     }
     else if (Domain == EWW3NavDomain::Infantry)
     {
@@ -532,6 +761,11 @@ float UWW3PathfindingSubsystem::GetCellTraversalCost(int32 GX, int32 GY, EWW3Nav
         else if (C.Flags & FLAG_ROAD) Cost = 0.85f;
         else Cost = 1.0f + FMath::Max(0.f, (C.SlopeDeg - 16.f) * 0.04f);
         if (C.Flags & FLAG_CRATER) Cost += 0.20f;
+        const int32 Idx = CellIdx(GX, GY);
+        if (CongestionPenalty.IsValidIndex(Idx) && CongestionPenalty[Idx] > 0.f)
+        {
+            Cost += CongestionPenalty[Idx] * 0.65f;
+        }
     }
     else if (Domain == EWW3NavDomain::Naval)
     {
@@ -892,6 +1126,16 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, int32 
 
 void UWW3PathfindingSubsystem::AdvanceFlowFieldBudget(uint32 CurrentSimTick, int32 MaxRebuildsThisTick)
 {
+    if (CurrentSimTick != LastBudgetTick)
+    {
+        DecayTemporaryCongestion(static_cast<float>(UWW3LockstepSubsystem::FixedStepSec));
+        if (bCongestionDirty && (LastCongestionInvalidateTick == 0u || CurrentSimTick >= LastCongestionInvalidateTick + 10u))
+        {
+            ++NavGeneration;
+            LastCongestionInvalidateTick = CurrentSimTick;
+            bCongestionDirty = false;
+        }
+    }
     LastBudgetTick = CurrentSimTick;
     RebuildsUsedThisTick = 0;
     ActiveMaxRebuildsPerTick = FMath::Max(1, MaxRebuildsThisTick);

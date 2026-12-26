@@ -43,6 +43,16 @@ struct WW3RTSCORE_API FWW3MassCombatEvent
     int32 TeamId = 0;
 };
 
+/** External non-Mass structure/building combat target synced from AWW3GameMode for cross-universe fire. */
+struct WW3RTSCORE_API FWW3ExternalCombatTarget
+{
+    uint32 ProxyId = 0;
+    int32 TeamId = 0;
+    FVector WorldPos = FVector::ZeroVector;
+    float RadiusUU = 200.f;
+    float HP = 500.f;
+};
+
 /** Archetype visual descriptor mapping a unit class + faction group to a real 3D mesh & scale. */
 USTRUCT()
 struct FWW3MassArchetypeVisual
@@ -55,18 +65,24 @@ struct FWW3MassArchetypeVisual
     float VisualScale = 1.f;
     float ZOffset = 0.f;
     float MeshYawOffsetDeg = 0.f;
+    float TurretYawOffsetDeg = 0.f;
+    float TurretZOffset = 0.f;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD0 = nullptr;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD1 = nullptr;
     UPROPERTY() TObjectPtr<UStaticMesh> MeshLOD2 = nullptr;
+    UPROPERTY() TObjectPtr<UStaticMesh> TurretMesh = nullptr;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ISM_LOD0 = nullptr;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ISM_LOD1 = nullptr;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ISM_LOD2 = nullptr;
+    UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> TurretISM = nullptr;
     TArray<FTransform> PendingLOD0;
     TArray<FTransform> PendingLOD1;
     TArray<FTransform> PendingLOD2;
+    TArray<FTransform> PendingTurretTransforms;
     TArray<float> PendingCustomDataLOD0; // 4 floats per instance: [0]=TeamId, [1]=AnimPhase, [2]=MuzzleFlash, [3]=HP01
     TArray<float> PendingCustomDataLOD1;
     TArray<float> PendingCustomDataLOD2;
+    TArray<float> PendingTurretCustomData;
 };
 
 /** High-performance 500v500 (1,000+ active units) Mass Entity RTS Simulation & Tiered 3D Renderer:
@@ -169,6 +185,20 @@ public:
     void OrderSelectedVacateDugout();
     void StopSelectedUnits();
 
+    // ---- Wave 3 Frozen Cross-Lane Command & Cross-Universe Combat API
+    uint32 SelectSingleUnitNearWorld(const FVector& WorldPos, int32 TeamId, float MaxDistUU = 350.f, bool bAdditive = false);
+    void SelectHandlesByIds(const TArray<uint32>& DeterministicIds, bool bAdditive = false);
+    void IssueOrderToHandles(const TArray<uint32>& DeterministicIds, EWW3MassOrderType OrderType, const FVector& GoalWorld, uint32 TargetDetId = 0, bool bQueueWaypoint = false, int32 PlayerId = 0);
+    void ApplyExternalDamageInRadius(const FVector& CenterWorld, float RadiusUU, float Damage, int32 AttackerTeam, uint8 WeaponClass = 3);
+    bool FindNearestEnemyMassUnit(const FVector& WorldPos, int32 MyTeam, float MaxRangeUU, uint32& OutDetId, FVector& OutWorldPos) const;
+    void SetExternalStructureTargets(const TArray<FWW3ExternalCombatTarget>& Targets);
+    void DrainExternalStructureDamage(TArray<TPair<uint32, float>>& OutDamage);
+
+    // Internal helpers accessed by FWW3MassProcessorPipeline
+    const TArray<FWW3ExternalCombatTarget>& GetExternalStructureTargets() const { return ExternalStructureTargets; }
+    void AccumulateExternalStructureDamage(uint32 ProxyId, float DamageAmount);
+    void RecordVisualTurretYaw(uint32 DeterministicId, float TurretYawDeg);
+
     // ---- HUD, Minimap, FoW & Niagara VFX consumers
     void ConsumeCombatEvents(TArray<FWW3MassCombatEvent>& OutEvents);
     void DrainCombatEvents(TArray<FWW3MassCombatEvent>& OutEvents) { ConsumeCombatEvents(OutEvents); }
@@ -225,12 +255,16 @@ private:
     FMassArchetypeHandle UnitArchetype;
     bool bArchetypeReady = false;
     FWW3MassProcessorPipeline SimPipeline;
+    FMassEntityQuery ExternalDamageQuery;
 
     FWW3MapBounds MapBounds;
     TArray<FMassEntityHandle> UnitHandles;
     TArray<FWW3MassSpatialProxy> SpatialProxies;
     TMap<uint32, int32> DeterministicIdToIndex; // Used ONLY for O(1) lookup by ID, NEVER iterated!
     FWW3SpatialHashGrid SpatialGrid;
+    TArray<FWW3ExternalCombatTarget> ExternalStructureTargets;
+    TMap<uint32, float> PendingExternalDamage;
+    TMap<uint32, float> ScratchTurretYawByDetId;
 
     // Preallocated zero-churn member scratch buffers (zero per-frame local TArray heap allocs)
     TArray<FWW3LockstepCommand> ScratchCommands;

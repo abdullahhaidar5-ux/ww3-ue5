@@ -1,4 +1,5 @@
 #include "WW3MassBattleSubsystem.h"
+#include "WW3CommandRouterSubsystem.h"
 #include "WW3LockstepSubsystem.h"
 #include "WW3MoraleSubsystem.h"
 #include "WW3TerritorySubsystem.h"
@@ -35,6 +36,31 @@ namespace
             FString::Printf(TEXT("/Game/Assets/Soldiers/%s/%s"), *Name, *BaseAsset),
             FString::Printf(TEXT("/Game/Assets/Soldiers/StaticMeshes/%s"), *BaseAsset),
             FString::Printf(TEXT("/Game/ImportedFromBrowser/Models/%s_pose/%s_pose/StaticMeshes/%s_pose"), *Name, *Name, *Name)
+        };
+        for (const FString& PkgPath : Candidates)
+        {
+            if (FPackageName::IsValidLongPackageName(PkgPath) && FPackageName::DoesPackageExist(PkgPath))
+            {
+                const FString ObjPath = PkgPath + TEXT(".") + FPackageName::GetShortName(PkgPath);
+                if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+                {
+                    return M;
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    static UStaticMesh* ProbeTurretStaticMesh(const UStaticMesh* HullMesh)
+    {
+        if (!HullMesh) return nullptr;
+        const FString MeshName = HullMesh->GetName();
+        if (MeshName.IsEmpty()) return nullptr;
+        const FString TurretBase = MeshName + TEXT("_turret");
+        const FString Candidates[] = {
+            FString::Printf(TEXT("/Game/Assets/Turrets/%s"), *TurretBase),
+            FString::Printf(TEXT("/Game/Assets/Turrets/%s/StaticMeshes/%s"), *TurretBase, *TurretBase),
+            FString::Printf(TEXT("/Game/Assets/Turrets/StaticMeshes/%s"), *TurretBase)
         };
         for (const FString& PkgPath : Candidates)
         {
@@ -99,9 +125,13 @@ void UWW3MassBattleSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UWW3MassBattleSubsystem::Deinitialize()
 {
     SimPipeline.ResetQueries();
+    ExternalDamageQuery.Clear();
     UnitHandles.Reset();
     SpatialProxies.Reset();
     DeterministicIdToIndex.Reset();
+    ExternalStructureTargets.Reset();
+    PendingExternalDamage.Reset();
+    ScratchTurretYawByDetId.Reset();
     ScratchCommands.Reset();
     ScratchCommandLookup.Reset();
     ScratchPendingDamage.Reset();
@@ -165,6 +195,16 @@ void UWW3MassBattleSubsystem::EnsureArchetypeAndRenderHost()
             if (!SimPipeline.IsInitialized())
             {
                 SimPipeline.InitializeQueries(EM);
+                const TSharedRef<FMassEntityManager> SharedEM = EM.AsShared();
+                ExternalDamageQuery.Clear();
+                ExternalDamageQuery.Initialize(SharedEM);
+                ExternalDamageQuery.AddRequirement<FWW3UnitIdentityFragment>(EMassFragmentAccess::ReadOnly);
+                ExternalDamageQuery.AddRequirement<FWW3TransformFragment>(EMassFragmentAccess::ReadOnly);
+                ExternalDamageQuery.AddRequirement<FWW3HealthFragment>(EMassFragmentAccess::ReadWrite);
+                ExternalDamageQuery.AddRequirement<FWW3MoraleFragment>(EMassFragmentAccess::ReadWrite);
+                ExternalDamageQuery.AddRequirement<FWW3FactionFragment>(EMassFragmentAccess::ReadWrite);
+                ExternalDamageQuery.AddTagRequirement<FWW3UnitTag>(EMassFragmentPresence::All);
+                ExternalDamageQuery.AddTagRequirement<FWW3DeadTag>(EMassFragmentPresence::None);
             }
         }
     }
@@ -280,6 +320,8 @@ void UWW3MassBattleSubsystem::ClearAllUnits()
     UnitHandles.Reset();
     SpatialProxies.Reset();
     DeterministicIdToIndex.Reset();
+    PendingExternalDamage.Reset();
+    ScratchTurretYawByDetId.Reset();
     CombatEvents.Reset();
     NextDeterministicId = 1;
     AliveTeam0 = 0;
@@ -296,6 +338,7 @@ void UWW3MassBattleSubsystem::ClearAllUnits()
         if (Vis.ISM_LOD0) Vis.ISM_LOD0->ClearInstances();
         if (Vis.ISM_LOD1) Vis.ISM_LOD1->ClearInstances();
         if (Vis.ISM_LOD2) Vis.ISM_LOD2->ClearInstances();
+        if (Vis.TurretISM) Vis.TurretISM->ClearInstances();
     }
     if (SelectionRingISM) SelectionRingISM->ClearInstances();
     if (DugoutISM) DugoutISM->ClearInstances();
@@ -417,18 +460,18 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
             : FLinearColor(0.46f, 0.14f, 0.12f, 1.f);
 
         // UE 5.8 ForcedLodModel is 1-indexed (0 = auto, 1 = force LOD0, 2 = force LOD1, 3 = force LOD2)
-        auto MakeISM = [&](const FString& CompName, bool bCastShadows, int32 ForcedLodOneBased) -> UInstancedStaticMeshComponent*
+        auto MakeISM = [&](UStaticMesh* MeshAsset, const FString& CompName, bool bCastShadows, int32 ForcedLodOneBased) -> UInstancedStaticMeshComponent*
         {
             UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(RenderHostActor, *CompName);
             ISM->SetupAttachment(RenderHostActor->GetRootComponent());
-            ISM->SetStaticMesh(RealMesh);
+            ISM->SetStaticMesh(MeshAsset);
             ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             ISM->SetCastShadow(bCastShadows);
             ISM->SetCanEverAffectNavigation(false);
             ISM->bDisableCollision = true;
             ISM->NumCustomDataFloats = 4; // [0]=TeamId, [1]=AnimPhase/VAT, [2]=MuzzleFlash, [3]=HP01
             ISM->SetForcedLodModel(ForcedLodOneBased);
-            if (RealMesh)
+            if (MeshAsset)
             {
                 const int32 NumM = ISM->GetNumMaterials();
                 for (int32 mi = 0; mi < NumM; ++mi)
@@ -449,9 +492,23 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
         };
 
         const int32 Idx = VisualArchetypes.Num();
-        Vis.ISM_LOD0 = MakeISM(FString::Printf(TEXT("MassISM_LOD0_%d"), Idx), true, 1);
-        Vis.ISM_LOD1 = MakeISM(FString::Printf(TEXT("MassISM_LOD1_%d"), Idx), true, 2);
-        Vis.ISM_LOD2 = MakeISM(FString::Printf(TEXT("MassISM_LOD2_%d"), Idx), false, 3);
+        Vis.ISM_LOD0 = MakeISM(RealMesh, FString::Printf(TEXT("MassISM_LOD0_%d"), Idx), true, 1);
+        Vis.ISM_LOD1 = MakeISM(RealMesh, FString::Printf(TEXT("MassISM_LOD1_%d"), Idx), true, 2);
+        Vis.ISM_LOD2 = MakeISM(RealMesh, FString::Printf(TEXT("MassISM_LOD2_%d"), Idx), false, 3);
+
+        // Paired Turret ISM (P1-GPY-02) for armored & artillery archetypes (graceful null fallback)
+        if ((UnitClass == EWW3MassUnitClass::HeavyArmor || UnitClass == EWW3MassUnitClass::Artillery) && RealMesh)
+        {
+            Vis.TurretMesh = ProbeTurretStaticMesh(RealMesh);
+            if (Vis.TurretMesh)
+            {
+                const FBox TB = Vis.TurretMesh->GetBounds().GetBox();
+                const FVector TSz = TB.GetSize();
+                Vis.TurretYawOffsetDeg = (TSz.Y > TSz.X * 1.18f) ? -90.f : Vis.MeshYawOffsetDeg;
+                Vis.TurretZOffset = Vis.ZOffset;
+                Vis.TurretISM = MakeISM(Vis.TurretMesh, FString::Printf(TEXT("MassTurretISM_%d"), Idx), true, 0);
+            }
+        }
     }
 
     const int32 NewIdx = VisualArchetypes.Add(MoveTemp(Vis));
@@ -819,11 +876,21 @@ void UWW3MassBattleSubsystem::ExecuteDeterministicTick(float FixedDt)
         }
         UnitHandles.SetNum(WriteIdx, EAllowShrinking::No);
 
-        if (!bHeadlessBenchmarkMode && OnEntityKilled.IsBound())
+        if (!bHeadlessBenchmarkMode)
         {
-            for (const FWW3KillNotification& KN : ScratchKillNotifications)
+            if (UWW3CommandRouterSubsystem* CmdRouter = World->GetSubsystem<UWW3CommandRouterSubsystem>())
             {
-                OnEntityKilled.Broadcast(KN.VictimId, KN.KillerId, KN.VictimTeam);
+                for (uint32 DeadId : ScratchDeadDetIds)
+                {
+                    CmdRouter->PruneDeadHandle(DeadId);
+                }
+            }
+            if (OnEntityKilled.IsBound())
+            {
+                for (const FWW3KillNotification& KN : ScratchKillNotifications)
+                {
+                    OnEntityKilled.Broadcast(KN.VictimId, KN.KillerId, KN.VictimTeam);
+                }
             }
         }
     }
@@ -905,11 +972,14 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
         Vis.PendingLOD0.Reset();
         Vis.PendingLOD1.Reset();
         Vis.PendingLOD2.Reset();
+        Vis.PendingTurretTransforms.Reset();
         Vis.PendingCustomDataLOD0.Reset();
         Vis.PendingCustomDataLOD1.Reset();
         Vis.PendingCustomDataLOD2.Reset();
+        Vis.PendingTurretCustomData.Reset();
     }
 
+    ScratchTurretYawByDetId.Reset();
     ScratchSelectedRings.Reset();
     ScratchSelectedRingCustomData.Reset();
     ScratchDugoutTransforms.Reset();
@@ -963,6 +1033,20 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
             ++LastLOD2Count;
         }
 
+        if (Vis.TurretISM)
+        {
+            const float* FoundTurretYaw = ScratchTurretYawByDetId.Find(Cand.DeterministicId);
+            const float TurretYawDeg = FoundTurretYaw ? *FoundTurretYaw : Cand.YawDeg;
+            const FQuat TurretOrient =
+                FRotator(0.f, TurretYawDeg, 0.f).Quaternion() *
+                FRotator(0.f, Vis.TurretYawOffsetDeg, 0.f).Quaternion();
+            Vis.PendingTurretTransforms.Add(FTransform(
+                TurretOrient,
+                Cand.WorldPos + FVector(0.f, 0.f, Vis.TurretZOffset),
+                Cand.Transform.GetScale3D()));
+            Vis.PendingTurretCustomData.Append(Cand.CustomData, 4);
+        }
+
         if (Cand.bSelected)
         {
             ++SelectedCount;
@@ -981,6 +1065,10 @@ void UWW3MassBattleSubsystem::UpdateTiered3DVisuals(const FVector& CameraWorldPo
         UploadISMPersistent(Vis.ISM_LOD0, Vis.PendingLOD0, &Vis.PendingCustomDataLOD0);
         UploadISMPersistent(Vis.ISM_LOD1, Vis.PendingLOD1, &Vis.PendingCustomDataLOD1);
         UploadISMPersistent(Vis.ISM_LOD2, Vis.PendingLOD2, &Vis.PendingCustomDataLOD2);
+        if (Vis.TurretISM)
+        {
+            UploadISMPersistent(Vis.TurretISM, Vis.PendingTurretTransforms, &Vis.PendingTurretCustomData);
+        }
     }
 
     UploadISMPersistent(SelectionRingISM, ScratchSelectedRings, &ScratchSelectedRingCustomData);
@@ -1324,6 +1412,437 @@ void UWW3MassBattleSubsystem::OrderSelectedVacateDugout()
 void UWW3MassBattleSubsystem::StopSelectedUnits()
 {
     IssueOrderToSelected(EWW3MassOrderType::Idle, FVector::ZeroVector);
+}
+
+// ============================================================================
+// Wave 3 Frozen Cross-Lane Selection, Command & Cross-Universe Combat API
+// ============================================================================
+uint32 UWW3MassBattleSubsystem::SelectSingleUnitNearWorld(const FVector& WorldPos, int32 TeamId, float MaxDistUU, bool bAdditive)
+{
+    if (!GetWorld() || !SimPipeline.IsInitialized() || MaxDistUU <= 0.f) return 0;
+    UMassEntitySubsystem* MassSys = GetWorld()->GetSubsystem<UMassEntitySubsystem>();
+    if (!MassSys) return 0;
+
+    FMassEntityManager& EM = MassSys->GetMutableEntityManager();
+    FMassExecutionContext ExecCtx = EM.CreateExecutionContext(0.f);
+
+    float BestDistSq = MaxDistUU * MaxDistUU;
+    uint32 BestDetId = 0;
+
+    SimPipeline.GetSelectionQuery().ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3TransformFragment>    Xfs     = ChunkCtx.GetFragmentView<FWW3TransformFragment>();
+        TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+        TConstArrayView<FWW3FactionFragment>      Facs    = ChunkCtx.GetFragmentView<FWW3FactionFragment>();
+
+        for (int32 i = 0; i < Num; ++i)
+        {
+            if (!Healths[i].bAlive || Facs[i].TeamId != TeamId) continue;
+            const float D2 = FVector::DistSquared2D(Xfs[i].WorldPos, WorldPos);
+            if (D2 < BestDistSq || (D2 == BestDistSq && (BestDetId == 0 || Ids[i].DeterministicId < BestDetId)))
+            {
+                BestDistSq = D2;
+                BestDetId = Ids[i].DeterministicId;
+            }
+        }
+    });
+
+    if (BestDetId == 0)
+    {
+        return 0;
+    }
+
+    int32 CountSel = 0;
+    SimPipeline.GetSelectionQuery().ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+        TArrayView<FWW3FactionFragment>           Facs    = ChunkCtx.GetMutableFragmentView<FWW3FactionFragment>();
+
+        for (int32 i = 0; i < Num; ++i)
+        {
+            if (!Healths[i].bAlive)
+            {
+                Facs[i].bSelected = 0;
+                continue;
+            }
+            if (Ids[i].DeterministicId == BestDetId)
+            {
+                Facs[i].bSelected = 1;
+            }
+            else if (!bAdditive)
+            {
+                Facs[i].bSelected = 0;
+            }
+            if (Facs[i].bSelected) ++CountSel;
+        }
+    });
+
+    SelectedCount = CountSel;
+    OnSelectionChanged.Broadcast(TeamId, SelectedCount);
+    return BestDetId;
+}
+
+void UWW3MassBattleSubsystem::SelectHandlesByIds(const TArray<uint32>& DeterministicIds, bool bAdditive)
+{
+    if (!GetWorld() || !SimPipeline.IsInitialized()) return;
+    UMassEntitySubsystem* MassSys = GetWorld()->GetSubsystem<UMassEntitySubsystem>();
+    if (!MassSys) return;
+
+    TSet<uint32> WantedIds;
+    WantedIds.Reserve(DeterministicIds.Num());
+    for (uint32 DetId : DeterministicIds)
+    {
+        if (DetId != 0)
+        {
+            WantedIds.Add(DetId);
+        }
+    }
+
+    FMassEntityManager& EM = MassSys->GetMutableEntityManager();
+    FMassExecutionContext ExecCtx = EM.CreateExecutionContext(0.f);
+
+    int32 CountSel = 0;
+    SimPipeline.GetSelectionQuery().ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+        TArrayView<FWW3FactionFragment>           Facs    = ChunkCtx.GetMutableFragmentView<FWW3FactionFragment>();
+
+        for (int32 i = 0; i < Num; ++i)
+        {
+            if (!Healths[i].bAlive)
+            {
+                Facs[i].bSelected = 0;
+                continue;
+            }
+            if (!bAdditive)
+            {
+                Facs[i].bSelected = 0;
+            }
+            if (WantedIds.Contains(Ids[i].DeterministicId))
+            {
+                Facs[i].bSelected = 1;
+            }
+            if (Facs[i].bSelected) ++CountSel;
+        }
+    });
+
+    SelectedCount = CountSel;
+    OnSelectionChanged.Broadcast(LocalPlayerTeam, SelectedCount);
+}
+
+void UWW3MassBattleSubsystem::IssueOrderToHandles(
+    const TArray<uint32>& DeterministicIds,
+    EWW3MassOrderType OrderType,
+    const FVector& GoalWorld,
+    uint32 TargetDetId,
+    bool bQueueWaypoint,
+    int32 PlayerId)
+{
+    UWorld* World = GetWorld();
+    if (!World || DeterministicIds.IsEmpty()) return;
+    UWW3LockstepSubsystem* Lockstep = World->GetSubsystem<UWW3LockstepSubsystem>();
+    if (!Lockstep) return;
+
+    FWW3LockstepCommand Cmd;
+    Cmd.PlayerId = static_cast<uint8>(FMath::Clamp(PlayerId, 0, 255));
+    Cmd.OrderType = OrderType;
+    Cmd.TargetFixedPos = FWW3FixedVec2::FromWorld(GoalWorld);
+    Cmd.TargetUnitId = TargetDetId;
+    Cmd.bAppendToQueue = bQueueWaypoint;
+    Cmd.UnitIds.Reserve(DeterministicIds.Num());
+
+    for (uint32 DetId : DeterministicIds)
+    {
+        if (DetId != 0)
+        {
+            Cmd.UnitIds.AddUnique(DetId);
+        }
+    }
+
+    if (Cmd.UnitIds.IsEmpty()) return;
+    Cmd.UnitIds.Sort();
+    Lockstep->EnqueueCommand(Cmd);
+}
+
+void UWW3MassBattleSubsystem::ApplyExternalDamageInRadius(
+    const FVector& CenterWorld,
+    float RadiusUU,
+    float Damage,
+    int32 AttackerTeam,
+    uint8 WeaponClass)
+{
+    UWorld* World = GetWorld();
+    if (!World || !SimPipeline.IsInitialized() || RadiusUU <= 0.f || Damage <= 0.f) return;
+
+    UMassEntitySubsystem* MassSys = World->GetSubsystem<UMassEntitySubsystem>();
+    if (!MassSys) return;
+
+    UWW3MoraleSubsystem* MoraleSys = World->GetSubsystem<UWW3MoraleSubsystem>();
+    FMassEntityManager& EM = MassSys->GetMutableEntityManager();
+    FMassExecutionContext ExecCtx = EM.CreateExecutionContext(0.f);
+
+    TArray<FMassEntityHandle> LocalDeadHandles;
+    TArray<uint32> LocalDeadDetIds;
+    TArray<FWW3KillNotification> LocalKillNotifs;
+
+    ExternalDamageQuery.ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FMassEntityHandle>        Entities = ChunkCtx.GetEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids      = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3TransformFragment>    Xfs      = ChunkCtx.GetFragmentView<FWW3TransformFragment>();
+        TArrayView<FWW3HealthFragment>            Healths  = ChunkCtx.GetMutableFragmentView<FWW3HealthFragment>();
+        TArrayView<FWW3MoraleFragment>            Morales  = ChunkCtx.GetMutableFragmentView<FWW3MoraleFragment>();
+        TArrayView<FWW3FactionFragment>           Facs     = ChunkCtx.GetMutableFragmentView<FWW3FactionFragment>();
+
+        for (int32 i = 0; i < Num; ++i)
+        {
+            FWW3HealthFragment& Health = Healths[i];
+            if (!Health.bAlive || Facs[i].TeamId == AttackerTeam) continue;
+
+            const float Dist = FVector::Dist2D(Xfs[i].WorldPos, CenterWorld);
+            const float EffDist = FMath::Max(0.f, Dist - Xfs[i].RadiusUU);
+            if (EffDist > RadiusUU) continue;
+
+            const float Falloff = FMath::Clamp(1.0f - (EffDist / FMath::Max(1.f, RadiusUU)) * 0.55f, 0.35f, 1.0f);
+            const EWW3CoverLevel Cover = Facs[i].bInDugout
+                ? EWW3CoverLevel::Dugout
+                : static_cast<EWW3CoverLevel>(FMath::Clamp<uint8>(Facs[i].CoverLevel, 0, static_cast<uint8>(EWW3CoverLevel::Garrison)));
+
+            const float FinalDamage = WW3CombatRules::EvaluateDamage(
+                Damage * Falloff,
+                WeaponClass,
+                Health.ArmorClass,
+                EWW3ArmorArc::Front,
+                Cover,
+                0,
+                0.f,
+                1.0f);
+
+            Health.HP -= FinalDamage;
+            const float SupImp = (WeaponClass == 3) ? 0.25f : 0.14f;
+            Morales[i].Suppression01 = FMath::Clamp(Morales[i].Suppression01 + SupImp, 0.f, 1.f);
+            Morales[i].Morale01 = FMath::Clamp(Morales[i].Morale01 - (FinalDamage / FMath::Max(1.f, Health.MaxHP)) * 0.35f, 0.f, 1.f);
+
+            if (Facs[i].MoraleDoctrine != EWW3MoraleDoctrine::Zealous)
+            {
+                const bool bShouldRout = MoraleSys
+                    ? MoraleSys->ShouldUnitRout(Facs[i].MoraleDoctrine, Morales[i].Morale01, Facs[i].bInSupplyArea != 0, false, false)
+                    : (Morales[i].Morale01 < 0.15f);
+                if (bShouldRout)
+                {
+                    Morales[i].bRouting = 1;
+                }
+            }
+
+            if (Health.HP <= 0.f)
+            {
+                Health.HP = 0.f;
+                Health.bAlive = 0;
+                LocalDeadHandles.Add(Entities[i]);
+                LocalDeadDetIds.Add(Ids[i].DeterministicId);
+
+                FWW3KillNotification KN;
+                KN.VictimId = Ids[i].DeterministicId;
+                KN.KillerId = 0u;
+                KN.VictimTeam = Facs[i].TeamId;
+                LocalKillNotifs.Add(KN);
+
+                if (const int32* ProxyIdx = DeterministicIdToIndex.Find(Ids[i].DeterministicId))
+                {
+                    if (SpatialProxies.IsValidIndex(*ProxyIdx))
+                    {
+                        SpatialProxies[*ProxyIdx].bAlive = 0;
+                    }
+                }
+
+                if (Facs[i].TeamId == 0) AliveTeam0 = FMath::Max(0, AliveTeam0 - 1);
+                else                     AliveTeam1 = FMath::Max(0, AliveTeam1 - 1);
+
+                if (MoraleSys && !bHeadlessBenchmarkMode)
+                {
+                    MoraleSys->RecordFriendlyCasualty(Facs[i].TeamId, Xfs[i].WorldPos);
+                }
+
+                if (!bHeadlessBenchmarkMode && CombatEvents.Num() < 96)
+                {
+                    FWW3MassCombatEvent DieEv;
+                    DieEv.Kind = (WeaponClass == 3) ? FWW3MassCombatEvent::EKind::ArtilleryCrater : FWW3MassCombatEvent::EKind::UnitDestroyed;
+                    DieEv.StartWorld = FVector(Xfs[i].WorldPos.X, Xfs[i].WorldPos.Y, Xfs[i].WorldPos.Z + 40.f);
+                    DieEv.EndWorld = DieEv.StartWorld;
+                    DieEv.Scale = (Health.ArmorClass >= 2) ? 2.0f : 1.0f;
+                    DieEv.TeamId = Facs[i].TeamId;
+                    CombatEvents.Add(DieEv);
+                }
+            }
+        }
+    });
+
+    if (!bHeadlessBenchmarkMode && CombatEvents.Num() < 96)
+    {
+        FWW3MassCombatEvent ImpactEv;
+        ImpactEv.Kind = (WeaponClass == 3) ? FWW3MassCombatEvent::EKind::ArtilleryCrater : FWW3MassCombatEvent::EKind::Explosion;
+        ImpactEv.StartWorld = CenterWorld + FVector(0.f, 0.f, 45.f);
+        ImpactEv.EndWorld = ImpactEv.StartWorld;
+        ImpactEv.WeaponClass = WeaponClass;
+        ImpactEv.TeamId = AttackerTeam;
+        ImpactEv.Scale = FMath::Clamp(RadiusUU / 220.f, 0.9f, 3.0f);
+        CombatEvents.Add(ImpactEv);
+    }
+
+    if (!LocalDeadHandles.IsEmpty())
+    {
+        EM.BatchDestroyEntities(TConstArrayView<FMassEntityHandle>(LocalDeadHandles));
+
+        int32 WriteIdx = 0;
+        for (int32 i = 0; i < UnitHandles.Num(); ++i)
+        {
+            if (EM.IsEntityValid(UnitHandles[i]))
+            {
+                UnitHandles[WriteIdx++] = UnitHandles[i];
+            }
+        }
+        UnitHandles.SetNum(WriteIdx, EAllowShrinking::No);
+
+        if (!bHeadlessBenchmarkMode)
+        {
+            if (UWW3CommandRouterSubsystem* CmdRouter = World->GetSubsystem<UWW3CommandRouterSubsystem>())
+            {
+                for (uint32 DeadId : LocalDeadDetIds)
+                {
+                    CmdRouter->PruneDeadHandle(DeadId);
+                }
+            }
+            if (OnEntityKilled.IsBound())
+            {
+                for (const FWW3KillNotification& KN : LocalKillNotifs)
+                {
+                    OnEntityKilled.Broadcast(KN.VictimId, KN.KillerId, KN.VictimTeam);
+                }
+            }
+        }
+    }
+}
+
+bool UWW3MassBattleSubsystem::FindNearestEnemyMassUnit(
+    const FVector& WorldPos,
+    int32 MyTeam,
+    float MaxRangeUU,
+    uint32& OutDetId,
+    FVector& OutWorldPos) const
+{
+    OutDetId = 0;
+    OutWorldPos = FVector::ZeroVector;
+    if (MaxRangeUU <= 0.f) return false;
+
+    float BestDistSq = MaxRangeUU * MaxRangeUU;
+    uint32 BestId = 0;
+    FVector BestPos = FVector::ZeroVector;
+
+    if (!SpatialProxies.IsEmpty())
+    {
+        SpatialGrid.QueryRadius(WorldPos.X, WorldPos.Y, MaxRangeUU, [&](int32 CandIdx) -> bool
+        {
+            if (!SpatialProxies.IsValidIndex(CandIdx)) return true;
+            const FWW3MassSpatialProxy& P = SpatialProxies[CandIdx];
+            if (!P.bAlive || P.TeamId == MyTeam) return true;
+            const float DX = P.X - WorldPos.X;
+            const float DY = P.Y - WorldPos.Y;
+            const float D2 = DX * DX + DY * DY;
+            if (D2 < BestDistSq || (D2 == BestDistSq && (BestId == 0 || P.DeterministicId < BestId)))
+            {
+                BestDistSq = D2;
+                BestId = P.DeterministicId;
+                BestPos = FVector(P.X, P.Y, P.Z);
+            }
+            return true;
+        });
+    }
+    else if (UWorld* World = GetWorld(); World && SimPipeline.IsInitialized())
+    {
+        if (UMassEntitySubsystem* MassSys = World->GetSubsystem<UMassEntitySubsystem>())
+        {
+            FMassEntityManager& EM = MassSys->GetMutableEntityManager();
+            FMassExecutionContext ExecCtx = EM.CreateExecutionContext(0.f);
+            SimPipeline.GetVisionQuery().ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
+            {
+                const int32 Num = ChunkCtx.GetNumEntities();
+                TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+                TConstArrayView<FWW3TransformFragment>    Xfs     = ChunkCtx.GetFragmentView<FWW3TransformFragment>();
+                TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+                TConstArrayView<FWW3FactionFragment>      Facs    = ChunkCtx.GetFragmentView<FWW3FactionFragment>();
+
+                for (int32 i = 0; i < Num; ++i)
+                {
+                    if (!Healths[i].bAlive || Facs[i].TeamId == MyTeam) continue;
+                    const float D2 = FVector::DistSquared2D(Xfs[i].WorldPos, WorldPos);
+                    if (D2 < BestDistSq || (D2 == BestDistSq && (BestId == 0 || Ids[i].DeterministicId < BestId)))
+                    {
+                        BestDistSq = D2;
+                        BestId = Ids[i].DeterministicId;
+                        BestPos = Xfs[i].WorldPos;
+                    }
+                }
+            });
+        }
+    }
+
+    if (BestId != 0)
+    {
+        OutDetId = BestId;
+        OutWorldPos = BestPos;
+        return true;
+    }
+    return false;
+}
+
+void UWW3MassBattleSubsystem::SetExternalStructureTargets(const TArray<FWW3ExternalCombatTarget>& Targets)
+{
+    ExternalStructureTargets = Targets;
+    ExternalStructureTargets.Sort([](const FWW3ExternalCombatTarget& A, const FWW3ExternalCombatTarget& B)
+    {
+        return A.ProxyId < B.ProxyId;
+    });
+}
+
+void UWW3MassBattleSubsystem::DrainExternalStructureDamage(TArray<TPair<uint32, float>>& OutDamage)
+{
+    OutDamage.Reset();
+    if (PendingExternalDamage.IsEmpty()) return;
+
+    OutDamage.Reserve(PendingExternalDamage.Num());
+    for (const TPair<uint32, float>& Entry : PendingExternalDamage)
+    {
+        if (Entry.Key != 0 && Entry.Value > 0.f)
+        {
+            OutDamage.Add(Entry);
+        }
+    }
+    OutDamage.Sort([](const TPair<uint32, float>& A, const TPair<uint32, float>& B)
+    {
+        return A.Key < B.Key;
+    });
+    PendingExternalDamage.Reset();
+}
+
+void UWW3MassBattleSubsystem::AccumulateExternalStructureDamage(uint32 ProxyId, float DamageAmount)
+{
+    if (ProxyId == 0 || DamageAmount <= 0.f) return;
+    PendingExternalDamage.FindOrAdd(ProxyId) += DamageAmount;
+}
+
+void UWW3MassBattleSubsystem::RecordVisualTurretYaw(uint32 DeterministicId, float TurretYawDeg)
+{
+    if (DeterministicId != 0)
+    {
+        ScratchTurretYawByDetId.Add(DeterministicId, TurretYawDeg);
+    }
 }
 
 void UWW3MassBattleSubsystem::ConsumeCombatEvents(TArray<FWW3MassCombatEvent>& OutEvents)

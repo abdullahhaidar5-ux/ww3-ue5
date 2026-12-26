@@ -80,6 +80,15 @@ public:
     /** Clears crater penalty when repaired by a Construction Vehicle / Dozer. */
     void ClearCraterPenalty(const FVector& WorldPos, float RadiusUU);
 
+    /** Temporarily inflates cell traversal penalty around a congested choke/bridge (decayed smoothly over time). */
+    void StampTemporaryCongestion(const FVector& WorldPos, float RadiusUU, float PenaltyCost = 3.5f);
+
+    /** Smoothly decays temporary congestion cell penalties (invoked automatically per deterministic tick). */
+    void DecayTemporaryCongestion(float DeltaSeconds);
+
+    /** Returns the active bridge corridor descriptors (dynamically scanned from world actors or map config). */
+    const TArray<FWW3BridgeCorridor>& GetBridgeCorridors() const { return Bridges; }
+
     /** Clears all dynamic obstacles & cached flow fields (called on match reset). */
     void ResetNavigation();
 
@@ -180,10 +189,15 @@ private:
     };
 
     TArray<FNavCell> Cells;
+    TArray<float> CongestionPenalty; // Parallel to Cells (preserves FNavCell binary size for baked .ww3nav files)
+    TArray<int32> ActiveCongestionCells;
     TArray<FWW3BridgeCorridor> Bridges;
     TArray<FCachedFlowField> FlowCache;
     bool bGridBuilt = false;
     uint32 NavGeneration = 1;
+    uint32 LastCongestionInvalidateTick = 0;
+    bool bCongestionDirty = false;
+    bool bHadActiveCongestion = false;
 
     // Dynamic world bounds (defaulting to legacy static extents for full backward compatibility)
     float BoundsMinX = MinX;

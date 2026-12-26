@@ -1,87 +1,108 @@
 {
-  "wave": "W5-FactionIdentityVAT",
-  "contract_commit": "25f4694",
+  "wave": "W6-CommonUIParityShip",
+  "contract_commit": "PENDING_W6_000",
   "tasks": [
     {
-      "id": "W5-000",
-      "lane": "lane-sim",
+      "id": "W6-000",
+      "lane": "lane-ui",
       "type": "code",
-      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
+      "audit_ref": "P0-UI-01, P0-UI-02, P0-UI-03, P0-UI-04",
       "owned_paths": [
-        "Source/WW3RTSCore/Public/WW3FactionVisualRegistry.h",
+        "Source/WW3RTSUI/Public/WW3HUDViewModel.h",
+        "Source/WW3RTSUI/Public/WW3RootMenuLayout.h",
         "CONTRACTS.md",
         "TASK_DAG.json"
       ],
       "depends_on": [],
-      "acceptance_criteria": "Freeze Wave 5 FactionVisualRegistry (4 architectural blocs, 60 distinct buildings, 3 Town tiers, 5 infantry role silhouettes, unit replacements, GPU VAT contract) on master.",
+      "acceptance_criteria": "Freeze Wave 6 CommonUI root stack, multi-res DPI HUD layout metrics, and disk save slot contracts on master.",
       "status": "PASSED",
       "strike_count": 0
     },
     {
-      "id": "W5-001",
-      "lane": "lane-tools",
+      "id": "W6-001",
+      "lane": "lane-ui",
       "type": "code",
-      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
+      "audit_ref": "P0-UI-01, P0-UI-02, P1-UI-01, P1-UI-02, P1-UI-03",
       "owned_paths": [
-        "Tools/ww3_asset_pipeline/blender_build_bloc_assets.py",
-        "Tools/ww3_asset_pipeline/blender_bake_soldier_vat.py",
-        "Tools/ww3_asset_pipeline/ue5_w5_import_factions_and_vat.py",
-        "Tools/ww3_asset_pipeline/migrate_w5_manifest.py",
-        "Tools/ww3_asset_pipeline/validate_w5_uniqueness.py"
+        "Source/WW3RTSUI/Private/WW3RootMenuLayout.cpp",
+        "Source/WW3RTSUI/Public/WW3CommonMenuWidget.h",
+        "Source/WW3RTSUI/Private/WW3CommonMenuWidget.cpp",
+        "Source/WW3/WW3MainMenuPlayerController.cpp",
+        "Source/WW3/WW3GameInstance.h",
+        "Source/WW3/WW3GameInstance.cpp"
       ],
-      "depends_on": ["W5-000"],
-      "acceptance_criteria": "Author headless Blender 5.3.1 asset generator producing 60 unmistakable bloc-specific buildings (4 blocs x 15 keys), 3 Town tier hubs, 5 infantry role silhouettes, 6 realistic unit replacements, 4 3D theater trees, and GPU VAT soldier mesh + displacement texture (pure-PNG/material glTF compatible with UE 5.8 Interchange); author UE 5.8 importer creating M_WW3_Soldier_VAT WPO material + 3-tier LODs + removing stray NW vertical black slab prop in WW3_Main; author manifest migrator and zero-overlap CI uniqueness validator.",
-      "status": "PASSED",
+      "depends_on": ["W6-000"],
+      "acceptance_criteria": "Implement UWW3RootMenuLayout (UCommonActivatableWidgetStack) + integrate with UWW3CommonMenuWidget; display all 22 imported Flag textures (/Game/UI/Flags/T_Flag_*) & per-theater minimap previews in BattleSetup; wire Continue/LoadGame/Pause Save Match to real disk JSON saves in UWW3GameInstance; add Control Profile (ZeroHourClassic/ModernWASD) & full settings persistence; support 6 Missions and 1:1 browser menu parity with zero LogUIActionRouter errors.",
+      "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W5-002",
-      "lane": "lane-sim",
-      "type": "code",
-      "audit_ref": "P1-SIM-01, P0-FAC-01",
-      "owned_paths": [
-        "Source/WW3RTSCore/Public/WW3MassBattleSubsystem.h",
-        "Source/WW3RTSCore/Private/WW3MassBattleSubsystem.cpp"
-      ],
-      "depends_on": ["W5-000"],
-      "acceptance_criteria": "Wire UWW3MassBattleSubsystem infantry archetypes to load SM_WW3_MassSoldier_VAT (with M_WW3_Soldier_VAT WPO material + real 3-tier LODs), pack Idle/Sprint/CrouchFire state+phase via FWW3FactionVisualRegistry::PackVATStatePhase into PerInstanceCustomData[1] every frame, remove legacy ImportedFromBrowser/Models probes, and expose HasVATMaterialActive() for Wave 5 verification.",
-      "status": "PASSED",
-      "strike_count": 0
-    },
-    {
-      "id": "W5-003",
+      "id": "W6-002",
       "lane": "lane-gameplay",
       "type": "code",
-      "audit_ref": "P0-FAC-01, P1-VIS-02, P1-SIM-01",
+      "audit_ref": "P0-UI-03, P0-UI-04, P1-UI-04, P2-UI-01, P2-UI-02",
       "owned_paths": [
-        "Source/WW3/WW3Entity.cpp",
+        "Source/WW3/WW3HUD.h",
+        "Source/WW3/WW3HUD.cpp",
+        "Source/WW3/WW3HUDPagesDev.cpp",
+        "Source/WW3/WW3Phase3And4Systems.cpp",
+        "Source/WW3/WW3PlayerController.cpp",
         "Source/WW3/WW3GameMode.h",
         "Source/WW3/WW3GameMode.cpp",
-        "Source/WW3/WW3PagesDevSystems.cpp"
+        "Source/WW3/WW3Entity.cpp"
       ],
-      "depends_on": ["W5-000"],
-      "acceptance_criteria": "Route all building meshes in AWW3Entity through FWW3FactionVisualRegistry::ResolveBuildingMeshPath (0% cross-bloc building overlap); route infantry units through the 5 distinct infantry role silhouettes (retiring 3-pose sol_w/e/m override and SetStaticMesh 6x/stride thrashing); route broken unit keys through ResolveUnitReplacementMeshPath; pass SM_WW3_Town_T{1,2,3} into AWW3TownSectorActor::InitTown; remove ImportedFromBrowser/Models references from WW3PagesDevSystems.cpp; add -WW3VerifyWave5 self-test writing Saved/Logs/WW3_Wave5Verify.json.",
-      "status": "PASSED",
+      "depends_on": ["W6-000"],
+      "acceptance_criteria": "Retire dead DrawMainMenuOverlay() & YouTube YT HUD button; drive HUD panels from FWW3HUDLayoutMetrics DPI-scaled non-overlapping rects; show depot & shipyard build buttons + power delta badges + clickable ProdQueueStrip (RMB cancel/100% refund); upgrade Victory overlay to 4-tab EndScreen (Score/Timeline/Awards/Map); add Tutorial Step 5 (Supply Overlay [L]) for 7-step parity; wire 6 scripted Missions via PendingMatch.MissionIndex; update WorldMapTex to /Game/UI/Backgrounds/T_MenuWorld and purge last ImportedFromBrowser/Models fallback in WW3Entity.cpp; update TickAutoPlaytest to capture distinct CommonUI menu screens; add -WW3VerifyWave6 self-test writing Saved/Logs/WW3_Wave6Verify.json.",
+      "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W5-004",
+      "id": "W6-003",
+      "lane": "lane-sim",
+      "type": "code",
+      "audit_ref": "P1-AUD-01, P2-VIS-02",
+      "owned_paths": [
+        "Source/WW3RTSAudio/WW3RTSAudio.Build.cs",
+        "Source/WW3RTSAudio/Public/WW3SoundtrackBridge.h",
+        "Source/WW3RTSAudio/Private/WW3SoundtrackBridge.cpp",
+        "Source/WW3RTSAudio/Private/WW3AudioSubsystem.cpp",
+        "WW3.uproject",
+        "Config/DefaultGame.ini"
+      ],
+      "depends_on": ["W6-000"],
+      "acceptance_criteria": "Retire overlapping YouTube SWebBrowser overlay: strip WebBrowser & HTTPServer from WW3RTSAudio.Build.cs, disable WebBrowserWidget in WW3.uproject, replace FWW3SoundtrackBridge with clean native-audio-only stub (IsNativeAudioOnly()==true); remove ALL /Game/ImportedFromBrowser/* lines from Config/DefaultGame.ini and ensure /Game/VFX is cooked.",
+      "status": "IN_PROGRESS",
+      "strike_count": 0
+    },
+    {
+      "id": "W6-004",
+      "lane": "lane-tools",
+      "type": "code",
+      "audit_ref": "P1-VIS-02, P2-VIS-01, P2-VIS-02",
+      "owned_paths": [
+        "Tools/ww3_asset_pipeline/ue5_w6_content_hygiene.py",
+        "Tools/ww3_asset_pipeline/migrate_w6_portraits_and_archive.py",
+        "Tools/ww3_asset_pipeline/validate_w6_ship_ready.py"
+      ],
+      "depends_on": ["W6-000"],
+      "acceptance_criteria": "Author ue5_w6_content_hygiene.py relocating all 41 textures from /Game/ImportedFromBrowser/Textures/ to /Game/UI/Portraits/ and /Game/UI/Backgrounds/T_MenuWorld inside UE 5.8 (saving clean packages with zero redirectors left behind); author migrate_w6_portraits_and_archive.py updating ww3_spec_manifest.json portrait/texture keys to /Game/UI/Portraits/*, moving Content/ImportedFromBrowser/ -> _Archive/ImportedFromBrowser/, Content/Maps/L_AuditStage.umap -> _Archive/Maps/, and 14 dead root .py scripts -> _Archive/legacy_scripts/; author validate_w6_ship_ready.py CI gate verifying 0 ImportedFromBrowser refs anywhere in Content/Data, Config, or Source, 0 ImportedFromBrowser dirs in Content/, and 22+ Portraits + 22+ Flags on disk.",
+      "status": "IN_PROGRESS",
+      "strike_count": 0
+    },
+    {
+      "id": "W6-005",
       "lane": "lane-content",
       "type": "content",
-      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
+      "audit_ref": "ALL W6 P0/P1/P2 + Shipping Certification",
       "owned_paths": [
-        "Content/Assets/Blocs/*",
-        "Content/Assets/Towns/*",
-        "Content/Assets/Infantry/*",
-        "Content/Assets/Units/*",
-        "Content/Assets/Environment/*",
-        "Content/Materials/M_WW3_Soldier_VAT.uasset",
-        "Content/Maps/WW3_Main.umap",
-        "Content/Data/ww3_spec_manifest.json"
+        "Content/UI/Portraits/*",
+        "Content/UI/Backgrounds/*",
+        "Content/Data/ww3_spec_manifest.json",
+        "AUDIT_REPORT.md"
       ],
-      "depends_on": ["W5-001", "W5-002", "W5-003"],
-      "acceptance_criteria": "Merge W5-001..W5-003; run Blender 5.3.1 asset & VAT generators -> UE 5.8 headless import & M_WW3_Soldier_VAT build -> migrate_w5_manifest.py -> validate_w5_uniqueness.py (0% overlap, 0 ImportedFromBrowser/Models) -> UBT compile 0 errors -> -WW3VerifyWave5 PASS + 500v500 soak (<4ms, bit-identical) + live DX12 visual audit showing distinct bloc architecture, distinct infantry silhouettes, and GPU VAT animated soldiers.",
-      "status": "PASSED",
+      "depends_on": ["W6-001", "W6-002", "W6-003", "W6-004"],
+      "acceptance_criteria": "Merge W6-001..W6-004; compile WW3Editor 0 errors -> run ue5_w6_content_hygiene.py -> migrate_w6_portraits_and_archive.py -> validate_w6_ship_ready.py PASS -> -WW3VerifyWave6 PASS + 500v500 soak (<4ms, bit-identical) + live DX12 visual audit -> build_ww3.ps1 -Config Shipping -FullCook exit 0 (0 ImportedFromBrowser in cook manifest, Desktop WW3.lnk updated) -> live Win64 Shipping boot-to-L_MainMenu verification -> update final AUDIT_REPORT.md scorecard.",
+      "status": "PENDING",
       "strike_count": 0
     }
   ]

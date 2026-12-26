@@ -318,3 +318,18 @@ struct WW3RTSUI_API FWW3HUDViewModel
 - **CI Gates:**
   - `Tools/ww3_asset_pipeline/validate_w5_uniqueness.py`: Asserts 0% cross-bloc building overlap across all 22 nations AND 0 `/Game/ImportedFromBrowser/Models/` references in `Content/Data/ww3_spec_manifest.json`.
   - `-WW3VerifyWave5 -WW3VerifyExit`: Writes `Saved/Logs/WW3_Wave5Verify.json` asserting `result == "PASS"`, `cross_bloc_building_overlap == 0`, `bloc_buildings_loaded == 60`, `infantry_roles_loaded == 5`, `town_tiers_loaded == 3`, `vat_material_ok == true`, `imported_browser_model_refs == 0`.
+
+
+---
+
+## Wave 6 Frozen Contracts (`W6-CommonUIParityShip`)
+
+### 1. Shallow CommonUI Stack & Multi-Res HUD Layout (`WW3RTSUI`)
+- **`UWW3RootMenuLayout` & `UWW3CommonMenuScreen`** (`Source/WW3RTSUI/Public/WW3RootMenuLayout.h`): Hosts `UCommonActivatableWidgetStack` `MenuStack` + `ModalStack` with `GetDesiredInputConfig()` returning `FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture)` and `bIsBackHandler = false` (zero `LogUIActionRouter` errors).
+- **`FWW3HUDLayoutMetrics`** (`Source/WW3RTSUI/Public/WW3HUDViewModel.h`): Resolution-independent DPI-scaled anchor rects (`TopWarbar`, `TopUtility`, `Minimap`, `AlertFeed`, `UnitInspector`, `CommandCard`, `FloatingTactical`) mathematically verified non-overlapping across `1280x720`, `1920x1080`, `2560x1440`, `3840x2160`, and `3440x1440`.
+- **`FWW3SaveSlotSummary`** (`Source/WW3RTSUI/Public/WW3HUDViewModel.h`): Persisted JSON disk save slots (`Saved/SaveGames/WW3_QuickSave.json` & `Slot1..3`) driving `Continue`, `Load Game`, and Pause Menu `Save Match`.
+
+### 2. Native Audio (Zero WebBrowser / CEF) & Content Hygiene
+- Remove `WebBrowser` & `HTTPServer` from `WW3RTSAudio.Build.cs`, disable `WebBrowserWidget` in `WW3.uproject`, retire `SWebBrowser` YouTube overlay in `WW3SoundtrackBridge`, and play 100% native built-in soundtrack (`Content/Audio/Music/*`).
+- Relocate all 41 textures from `Content/ImportedFromBrowser/Textures/` to `/Game/UI/Portraits/` & `/Game/UI/Backgrounds/T_MenuWorld`; purge ALL `/Game/ImportedFromBrowser/` entries from `Config/DefaultGame.ini`, `Content/Data/ww3_spec_manifest.json`, and C++; move `Content/ImportedFromBrowser/` to `_Archive/ImportedFromBrowser/`, `Content/Maps/L_AuditStage.umap` to `_Archive/Maps/`, and dead root `.py` scripts to `_Archive/legacy_scripts/`.
+- **Verification Gate (`-WW3VerifyWave6 -WW3VerifyExit` -> `Saved/Logs/WW3_Wave6Verify.json`):** Asserts `common_ui_parity_ok`, `hud_layout_no_overlap_multi_res`, `zero_imported_browser_refs`, `portraits_loaded >= 22`, `flags_loaded >= 22`, `tutorial_steps == 7`, `missions_wired == 6`, `save_load_roundtrip_ok`, `native_audio_no_webbrowser`, plus Win64 Shipping `RunUAT BuildCookRun` exit `0` with 0 `ImportedFromBrowser` cooked packages.

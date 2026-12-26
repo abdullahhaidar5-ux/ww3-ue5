@@ -116,6 +116,14 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
 
     static FORCEINLINE FString ResolveDemPascalName(const FString& IdL, const FName& DemArch, const FString& ThL, bool bHasWater)
     {
+        // Cycle 4 Iconic Global Conflict Maps (explicit AWS Terrarium DEM mappings)
+        if (IdL == TEXT("manhattan_bridges"))    return TEXT("DniproUrban");
+        if (IdL == TEXT("arctic_convoy"))        return TEXT("AlpineMountain");
+        if (IdL == TEXT("kaliningrad_pocket"))   return TEXT("SuwalkiGap");
+        if (IdL == TEXT("bab_el_mandeb_strait")) return TEXT("HormuzStrait");
+        if (IdL == TEXT("seoul_han_river"))      return TEXT("KoreanDMZ");
+        if (IdL == TEXT("normandy_hedgerows"))   return TEXT("FuldaGap");
+
         // Exact 12 real AWS Terrarium DEM StaticMeshes at /Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>:
         // HormuzStrait, FuldaGap, SalangPass, TaiwanStrait, DniproUrban, CrimeaIsthmus,
         // KoreanDMZ, SuezCanal, SuwalkiGap, PanamaLocks, GibraltarRock, AlpineMountain
@@ -163,7 +171,50 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         bool bSeaChannel = bHasWater;
 
         // Specific real-world map overrides first
-        if (IdL == TEXT("downtown_metro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))
+        // Cycle 4 Iconic Global Conflict Maps (all feature water / river / strait crossings with bHasSeaChannel = true)
+        if (IdL == TEXT("manhattan_bridges"))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("arctic_convoy"))
+        {
+            DemArch = TEXT("nordic_fjord");
+            Biome = TEXT("arctic_tundra");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("kaliningrad_pocket"))
+        {
+            DemArch = TEXT("european_plains");
+            Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("bab_el_mandeb_strait"))
+        {
+            DemArch = TEXT("strait_channel");
+            Biome = TEXT("coastal_desert");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("seoul_han_river"))
+        {
+            DemArch = TEXT("korean_ridge");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("normandy_hedgerows"))
+        {
+            DemArch = TEXT("european_plains");
+            Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("downtown_metro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))
         {
             DemArch = TEXT("urban_metro");
             Biome = TEXT("urban_metro");

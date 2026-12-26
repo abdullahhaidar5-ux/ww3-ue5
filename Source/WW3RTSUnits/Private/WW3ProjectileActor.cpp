@@ -372,9 +372,14 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
                     ExhaustMID = UMaterialInstanceDynamic::Create(ExhaustBaseMat, this);
                     if (ExhaustMID)
                     {
-                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.78f, 0.34f, 1.0f));
-                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), FLinearColor(1.0f, 0.72f, 0.26f, 1.0f));
-                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 9.8f);
+                        const bool bIsMLRSRocket = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided);
+                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), bIsMLRSRocket
+                            ? FLinearColor(1.0f, 0.86f, 0.46f, 1.0f)
+                            : FLinearColor(1.0f, 0.78f, 0.34f, 1.0f));
+                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), bIsMLRSRocket
+                            ? FLinearColor(1.0f, 0.78f, 0.30f, 1.0f)
+                            : FLinearColor(1.0f, 0.72f, 0.26f, 1.0f));
+                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsMLRSRocket ? 12.6f : 9.8f);
                         RocketExhaustComp->SetMaterial(0, ExhaustMID);
                     }
                 }
@@ -410,10 +415,11 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
         if (bIsMissile)
         {
             const bool bHeavyStrategic = (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile);
-            BaseLightIntensity = bHeavyStrategic ? 16500.f : 9800.f;
-            TracerLight->SetLightColor(FLinearColor(1.0f, 0.52f, 0.12f));
+            const bool bIsMLRSRocket = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided);
+            BaseLightIntensity = bHeavyStrategic ? 16500.f : (bIsMLRSRocket ? 11600.f : 9800.f);
+            TracerLight->SetLightColor(bIsMLRSRocket ? FLinearColor(1.0f, 0.60f, 0.16f) : FLinearColor(1.0f, 0.52f, 0.12f));
             TracerLight->SetIntensity(BaseLightIntensity);
-            TracerLight->SetAttenuationRadius(bHeavyStrategic ? 1050.f : 680.f);
+            TracerLight->SetAttenuationRadius(bHeavyStrategic ? 1050.f : (bIsMLRSRocket ? 760.f : 680.f));
         }
         else if (bIsTankDart)
         {
@@ -442,11 +448,14 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
     }
 
     const float BoostMul = (Elapsed < 0.35f) ? FMath::Lerp(1.45f, 1.0f, Elapsed / 0.35f) : 1.0f;
-    const float Flicker = 0.84f + 0.32f * FMath::Abs(FMath::Sin(Elapsed * 68.f + CorkscrewPhase));
+    const bool bIsMLRSRocket = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided);
+    const float Flicker = bIsMLRSRocket
+        ? (0.78f + 0.38f * FMath::Abs(FMath::Sin(Elapsed * 76.f + CorkscrewPhase)))
+        : (0.84f + 0.32f * FMath::Abs(FMath::Sin(Elapsed * 68.f + CorkscrewPhase)));
     const bool bHeavy = (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile);
 
-    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.74f : 0.60f) * BoostMul * Flicker;
-    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.16f : 0.135f) * (0.90f + 0.16f * Flicker);
+    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.74f : (bIsMLRSRocket ? 0.68f : 0.60f)) * BoostMul * Flicker;
+    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.16f : (bIsMLRSRocket ? 0.15f : 0.135f)) * (0.90f + 0.16f * Flicker);
 
     const FVector TailPos = Pos - DirNorm * (VisualLengthUU * 0.50f + FlameLenUU * 0.38f);
     const FQuat VelQ = DirNorm.ToOrientationQuat();
@@ -879,13 +888,14 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         UpdateExhaustVisuals(NextPos, DirN);
     }
 
-    // Spawn continuous soft CoH3 volumetric contrail smoke puffs every 0.045s in flight!
+    // Spawn continuous soft CoH3 volumetric contrail smoke puffs every 0.045s (0.036s for MLRS corkscrew rockets) in flight!
     if (!bRicocheted && IsPoweredOrdnance())
     {
+        const float ContrailStep = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided) ? 0.036f : 0.045f;
         ContrailTimer += Dt;
-        if (ContrailTimer >= 0.045f)
+        if (ContrailTimer >= ContrailStep)
         {
-            ContrailTimer -= 0.045f;
+            ContrailTimer -= ContrailStep;
             if (TryConsumeContrailFrameBudget())
             {
                 const FVector DirN = Velocity.IsNearlyZero() ? FVector::ForwardVector : Velocity.GetSafeNormal();

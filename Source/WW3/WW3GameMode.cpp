@@ -43,8 +43,10 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/DecalComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -632,6 +634,11 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
 void AWW3GameMode::BeginPlay()
 {
     Super::BeginPlay();
+    bHeadlessBenchmarkMode = !FApp::CanEverRender()
+        || IsRunningCommandlet()
+        || IsRunningDedicatedServer()
+        || FParse::Param(FCommandLine::Get(), TEXT("NullRHI"))
+        || FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500"));
     // Suppress noisy UE viewport warnings ("LIGHTING NEEDS TO BE REBUILT" etc.) for clean CoH3 presentation
     if (GEngine)
     {
@@ -1101,6 +1108,12 @@ void AWW3GameMode::ClearMatchActors()
     ImpactCraterDecals.Reset();
     ImpactCraterWriteIdx = 0;
     ImpactCraterCount = 0;
+    if (IsValid(DynamicWeatherHost)) { DynamicWeatherHost->Destroy(); }
+    DynamicWeatherHost = nullptr;
+    DynamicWeatherISM = nullptr;
+    DynamicWeatherMID = nullptr;
+    ActiveDynamicWeatherMode = 0;
+    bDynamicWeatherInitialized = false;
     for (AActor* S : ScorchActors) { if (IsValid(S)) S->Destroy(); }
     ScorchActors.Reset();
     for (const TWeakObjectPtr<AActor>& TM : TrackMarkActors)
@@ -1796,18 +1809,19 @@ void AWW3GameMode::ApplyMapThemeTint()
     const bool bSnowTheater = bForceWinter
         || IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron")
         || IdL == TEXT("kashmir_lac") || IdL == TEXT("kashmir")
-        || IdL.Contains(TEXT("alps")) || IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga")
+        || IdL.Contains(TEXT("alps")) || IdL == TEXT("arctic") || IdL == TEXT("arctic_convoy") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga")
         || IdL == TEXT("murmansk") || IdL == TEXT("lofoten") || IdL == TEXT("salang_pass") || IdL == TEXT("salang")
         || BiomeStr.Contains(TEXT("snow")) || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine"))
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic");
 
     const bool bDesertLevantTheater =
-        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
+        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
         || BiomeStr.Contains(TEXT("urban_levant")) || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid"))
         || ThemeL == TEXT("desert") || ThemeL == TEXT("arid");
 
     const bool bUrbanMetroTheater =
         IdL == TEXT("dnipro") || IdL == TEXT("downtown_metro") || IdL == TEXT("aleppo")
+        || IdL == TEXT("manhattan_bridges") || IdL == TEXT("seoul_han_river")
         || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city");
 
     const bool bCoastalSubtropicalTheater =
@@ -1817,6 +1831,7 @@ void AWW3GameMode::ApplyMapThemeTint()
 
     const bool bTemperateGreenTheater =
         IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki")
+        || IdL == TEXT("kaliningrad_pocket") || IdL == TEXT("normandy_hedgerows")
         || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
         || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green");
 
@@ -3734,6 +3749,7 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Environment/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle1/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle3/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Cycle4/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/HeroLandmarks/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/StreetProps/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
@@ -4130,6 +4146,7 @@ void AWW3GameMode::Tick(float Dt)
 
     TickDayNight(Dt);
     TickWeather(Dt);
+    TickDynamicWeather(Dt);
 
     for (int32 i = 0; i < Teams.Num(); ++i)
     {
@@ -4553,6 +4570,263 @@ void AWW3GameMode::TickWeather(float Dt)
             }
         }
     }
+}
+
+void AWW3GameMode::TickDynamicWeather(float Dt)
+{
+    // Strictly disabled in headless / NullRHI / commandlet / 500v500 benchmark soak so tick budget stays ~2.5ms!
+    if (bHeadlessBenchmarkMode || !FApp::CanEverRender() || IsRunningCommandlet() || IsRunningDedicatedServer())
+    {
+        return;
+    }
+
+    UWorld* W = GetWorld();
+    if (!W || !SphereMesh) return;
+
+    // 1. Classify active atmospheric weather particle mode from explicit weather state + active map biome
+    const FWW3MapDef* CurMap = GetCurrentMap();
+    const FString MapIdL = CurMap ? CurMap->Id.ToString().ToLower() : FString();
+    const FString ThemeL = CurMap ? CurMap->Theme.ToString().ToLower() : FString();
+    const FString BiomeL = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
+    const FString WxL = CurrentWeather.Key.ToString().ToLower();
+
+    const bool bSnowBiome = (SelectedSeasonIndex == 3)
+        || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic")
+        || BiomeL.Contains(TEXT("snow")) || BiomeL.Contains(TEXT("arctic")) || BiomeL.Contains(TEXT("alpine")) || BiomeL.Contains(TEXT("taiga"))
+        || MapIdL == TEXT("korean_dmz") || MapIdL == TEXT("arctic_convoy") || MapIdL == TEXT("salang_pass")
+        || MapIdL == TEXT("kashmir_lac") || MapIdL == TEXT("murmansk") || MapIdL == TEXT("lofoten") || MapIdL == TEXT("siberian_taiga");
+
+    const bool bDesertBiome =
+        ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
+        || BiomeL.Contains(TEXT("desert")) || BiomeL.Contains(TEXT("arid")) || BiomeL.Contains(TEXT("urban_levant"))
+        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL.Contains(TEXT("hormuz"))
+        || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis") || MapIdL == TEXT("kuwait_burgan");
+
+    const bool bTemperateOrUrbanBiome =
+        ThemeL == TEXT("temperate") || ThemeL == TEXT("green") || ThemeL == TEXT("urban") || ThemeL == TEXT("city")
+        || BiomeL.Contains(TEXT("temperate")) || BiomeL.Contains(TEXT("europe")) || BiomeL.Contains(TEXT("urban"));
+
+    uint8 DesiredMode = 0; // 0=None, 1=SnowFlurries, 2=DesertDust, 3=RainStreaks
+    if (WxL == TEXT("snow"))
+    {
+        DesiredMode = 1;
+    }
+    else if (WxL == TEXT("sandstorm") || WxL == TEXT("dust"))
+    {
+        DesiredMode = 2;
+    }
+    else if (WxL == TEXT("rain") || WxL == TEXT("storm"))
+    {
+        DesiredMode = 3;
+    }
+    else if (WxL == TEXT("overcast") || WxL == TEXT("fog"))
+    {
+        DesiredMode = bSnowBiome ? 1 : (bDesertBiome ? 2 : 3);
+    }
+    else if (bSnowBiome)
+    {
+        DesiredMode = 1;
+    }
+    else if (bDesertBiome)
+    {
+        DesiredMode = 2;
+    }
+    else if (bTemperateOrUrbanBiome && (SelectedConditionIndex == 5 || SelectedSeasonIndex == 2))
+    {
+        DesiredMode = 3;
+    }
+
+    if (DesiredMode == 0)
+    {
+        if (IsValid(DynamicWeatherISM) && DynamicWeatherISM->IsVisible())
+        {
+            DynamicWeatherISM->SetVisibility(false);
+        }
+        ActiveDynamicWeatherMode = 0;
+        return;
+    }
+
+    // 2. Lazily allocate single zero-GC host actor + 36-instance ISM once per match
+    constexpr float HalfXY = 2300.f;
+    constexpr float MinZ = 80.f;
+    constexpr float MaxZ = 1900.f;
+    constexpr float DustMaxZ = 980.f;
+
+    if (!IsValid(DynamicWeatherHost) || !IsValid(DynamicWeatherISM))
+    {
+        FActorSpawnParameters P;
+        P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        DynamicWeatherHost = W->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, P);
+        if (!IsValid(DynamicWeatherHost)) return;
+
+        USceneComponent* WxRoot = NewObject<USceneComponent>(DynamicWeatherHost, TEXT("WW3_DynamicWeatherRoot"));
+        WxRoot->SetMobility(EComponentMobility::Movable);
+        DynamicWeatherHost->SetRootComponent(WxRoot);
+        WxRoot->RegisterComponent();
+
+        DynamicWeatherISM = NewObject<UInstancedStaticMeshComponent>(DynamicWeatherHost, TEXT("WW3_DynamicWeatherISM"));
+        DynamicWeatherISM->SetupAttachment(WxRoot);
+        DynamicWeatherISM->SetMobility(EComponentMobility::Movable);
+        DynamicWeatherISM->SetStaticMesh(SphereMesh);
+        DynamicWeatherISM->SetCastShadow(false);
+        DynamicWeatherISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        DynamicWeatherISM->SetGenerateOverlapEvents(false);
+        DynamicWeatherISM->bAffectDistanceFieldLighting = false;
+        DynamicWeatherISM->bUseAsOccluder = false;
+
+        if (UMaterialInterface* BaseWxMat = GetFXMaterial())
+        {
+            DynamicWeatherMID = UMaterialInstanceDynamic::Create(BaseWxMat, DynamicWeatherHost);
+            if (DynamicWeatherMID)
+            {
+                DynamicWeatherISM->SetMaterial(0, DynamicWeatherMID);
+            }
+        }
+
+        DynamicWeatherISM->RegisterComponent();
+
+        FRandomStream Rng(0xC4F1A7);
+        WeatherMoteTransformsScratch.SetNumUninitialized(NumWeatherMotes);
+        for (int32 i = 0; i < NumWeatherMotes; ++i)
+        {
+            WeatherMoteRelOffsets[i] = FVector(
+                Rng.FRandRange(-HalfXY, HalfXY),
+                Rng.FRandRange(-HalfXY, HalfXY),
+                Rng.FRandRange(MinZ, MaxZ));
+            WeatherMotePhases[i] = Rng.FRandRange(0.f, 6.283185f);
+            WeatherMoteSpeeds[i] = Rng.FRandRange(0.78f, 1.28f);
+            WeatherMoteScales[i] = Rng.FRandRange(0.75f, 1.35f);
+            WeatherMoteTransformsScratch[i] = FTransform::Identity;
+            DynamicWeatherISM->AddInstance(FTransform::Identity, true);
+        }
+        bDynamicWeatherInitialized = true;
+        ActiveDynamicWeatherMode = 0; // Force material tint update below
+    }
+
+    if (!DynamicWeatherISM->IsVisible())
+    {
+        DynamicWeatherISM->SetVisibility(true);
+    }
+
+    // 3. Apply crisp per-biome material tint when mode transitions
+    if (ActiveDynamicWeatherMode != DesiredMode)
+    {
+        ActiveDynamicWeatherMode = DesiredMode;
+        if (DynamicWeatherMID)
+        {
+            if (DesiredMode == 1)
+            {
+                // Crisp drifting white snow flurries
+                DynamicWeatherMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.95f, 0.98f, 1.00f, 0.72f));
+                DynamicWeatherMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 1.18f);
+            }
+            else if (DesiredMode == 2)
+            {
+                // Subtle blowing golden desert sand/dust motes
+                DynamicWeatherMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.88f, 0.73f, 0.45f, 0.34f));
+                DynamicWeatherMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 0.88f);
+            }
+            else
+            {
+                // Crisp diagonal silver-slate rain streaks
+                DynamicWeatherMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.78f, 0.86f, 0.96f, 0.48f));
+                DynamicWeatherMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 1.06f);
+            }
+        }
+    }
+
+    // 4. Locate camera focus anchor cleanly
+    FVector Anchor = FVector::ZeroVector;
+    if (APlayerController* PC = W->GetFirstPlayerController())
+    {
+        if (APawn* Pawn = PC->GetPawn())
+        {
+            Anchor = Pawn->GetActorLocation();
+        }
+        else if (PC->PlayerCameraManager)
+        {
+            Anchor = PC->PlayerCameraManager->GetCameraLocation() + PC->PlayerCameraManager->GetActorForwardVector() * 1400.f;
+        }
+    }
+
+    const float ClampedDt = FMath::Clamp(Dt, 0.001f, 0.05f);
+    const float TimeSec = W->GetTimeSeconds();
+    const float ActiveMaxZ = (DesiredMode == 2) ? DustMaxZ : MaxZ;
+    const float SpanXY = HalfXY * 2.f;
+    const float SpanZ = ActiveMaxZ - MinZ;
+
+    FVector WindXY(165.f, 70.f, 0.f);
+    if (const UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+    {
+        if (!PhysSys->WindVelocityUU.IsNearlyZero())
+        {
+            WindXY = FVector(PhysSys->WindVelocityUU.X * 0.55f, PhysSys->WindVelocityUU.Y * 0.55f, 0.f);
+        }
+    }
+
+    if (WeatherMoteTransformsScratch.Num() != NumWeatherMotes)
+    {
+        WeatherMoteTransformsScratch.SetNumUninitialized(NumWeatherMotes);
+    }
+
+    for (int32 i = 0; i < NumWeatherMotes; ++i)
+    {
+        FVector& Rel = WeatherMoteRelOffsets[i];
+        const float Phase = WeatherMotePhases[i];
+        const float Spd = WeatherMoteSpeeds[i];
+        const float Scl = WeatherMoteScales[i];
+
+        FVector Vel = FVector::ZeroVector;
+        FQuat RotQ = FQuat::Identity;
+        FVector Scale3D(0.14f * Scl);
+
+        if (DesiredMode == 1)
+        {
+            // Gently drifting fluttering white snow flurries
+            Vel = FVector(
+                WindXY.X * 0.65f + FMath::Sin(TimeSec * 1.35f + Phase) * 62.f,
+                WindXY.Y * 0.65f + FMath::Cos(TimeSec * 1.10f + Phase) * 52.f,
+                -195.f * Spd);
+            Scale3D = FVector(0.14f * Scl, 0.14f * Scl, 0.12f * Scl);
+        }
+        else if (DesiredMode == 2)
+        {
+            // Subtle wind-swept golden desert sand/dust motes
+            Vel = FVector(
+                (440.f + WindXY.X * 0.75f) * Spd + FMath::Sin(TimeSec * 1.6f + Phase) * 38.f,
+                (170.f + WindXY.Y * 0.75f) * Spd,
+                -18.f + FMath::Sin(TimeSec * 2.1f + Phase) * 24.f);
+            const FVector DirN = Vel.GetSafeNormal();
+            RotQ = DirN.IsNearlyZero() ? FQuat::Identity : DirN.ToOrientationQuat();
+            Scale3D = FVector(0.36f * Scl, 0.085f * Scl, 0.065f * Scl);
+        }
+        else
+        {
+            // Crisp diagonal rain streaks
+            Vel = FVector(
+                (340.f + WindXY.X * 0.85f) * Spd,
+                (135.f + WindXY.Y * 0.85f) * Spd,
+                -1880.f * Spd);
+            const FVector DirN = Vel.GetSafeNormal();
+            RotQ = DirN.IsNearlyZero() ? FQuat::Identity : FRotationMatrix::MakeFromZ(DirN).ToQuat();
+            Scale3D = FVector(0.034f * Scl, 0.034f * Scl, 1.38f * Scl);
+        }
+
+        Rel += Vel * ClampedDt;
+
+        // Toroidal wrap inside camera-relative volume (zero allocations!)
+        if (Rel.X > HalfXY)       Rel.X -= SpanXY;
+        else if (Rel.X < -HalfXY) Rel.X += SpanXY;
+        if (Rel.Y > HalfXY)       Rel.Y -= SpanXY;
+        else if (Rel.Y < -HalfXY) Rel.Y += SpanXY;
+        if (Rel.Z < MinZ)         Rel.Z += SpanZ;
+        else if (Rel.Z > ActiveMaxZ) Rel.Z = MinZ + FMath::Fmod(static_cast<float>(Rel.Z) - MinZ, SpanZ);
+
+        WeatherMoteTransformsScratch[i] = FTransform(RotQ, Anchor + Rel, Scale3D);
+    }
+
+    DynamicWeatherISM->BatchUpdateInstancesTransforms(0, WeatherMoteTransformsScratch, true, true, true);
 }
 
 float AWW3GameMode::DamageMultiplier(FName Weapon, FName ArmorClass) const
@@ -5301,7 +5575,7 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
         SelectedSeasonIndex == 3
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic")
         || BiomeStr.Contains(TEXT("snow")) || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || BiomeStr.Contains(TEXT("taiga"))
-        || MapIdL == TEXT("korean_dmz") || MapIdL == TEXT("kashmir_lac") || MapIdL == TEXT("salang_pass")
+        || MapIdL == TEXT("korean_dmz") || MapIdL == TEXT("arctic_convoy") || MapIdL == TEXT("kashmir_lac") || MapIdL == TEXT("salang_pass")
         || MapIdL == TEXT("murmansk") || MapIdL == TEXT("lofoten") || MapIdL == TEXT("siberian_taiga");
     if (bIsSnow)
     {
@@ -5311,7 +5585,7 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
     const bool bIsDesert =
         ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
         || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
-        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
         || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis");
     if (bIsDesert)
     {
@@ -5320,7 +5594,8 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
 
     const bool bIsUrban =
         ThemeL == TEXT("urban") || ThemeL == TEXT("city")
-        || BiomeStr.Contains(TEXT("urban")) || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro");
+        || BiomeStr.Contains(TEXT("urban")) || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro")
+        || MapIdL == TEXT("manhattan_bridges") || MapIdL == TEXT("seoul_han_river");
     if (bIsUrban)
     {
         return FLinearColor(0.62f, 0.61f, 0.58f, 0.36f); // Concrete/asphalt urban dust

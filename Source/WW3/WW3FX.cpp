@@ -108,15 +108,18 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
     const bool bIsCookOff = (FXStyle == EWW3FXStyle::AmmoRackCookOff);
     const bool bIsMachRing = (FXStyle == EWW3FXStyle::MachShockwave);
     const bool bIsContrail = (FXStyle == EWW3FXStyle::ContrailPuff);
+    const bool bIsWeatherMote = (FXStyle == EWW3FXStyle::WeatherMote);
 
     // Organic wind drift, brisk thermal rise & asymmetric puff proportions to break up sphere silhouette
-    DriftVel = FVector(
-        bIsContrail ? FMath::FRandRange(-12.f, 18.f) : FMath::FRandRange(-35.f, 78.f),
-        bIsContrail ? FMath::FRandRange(-14.f, 14.f) : FMath::FRandRange(-42.f, 52.f),
-        bIsContrail ? FMath::FRandRange(10.f, 26.f)
-                    : (bDustPuff ? FMath::FRandRange(18.f, 48.f)
-                                 : (bIsCookOff ? FMath::FRandRange(215.f, 295.f)
-                                               : (bIsMachRing ? FMath::FRandRange(240.f, 340.f) : FMath::FRandRange(128.f, 235.f)))));
+    DriftVel = bIsWeatherMote
+        ? FVector(FMath::FRandRange(120.f, 240.f), FMath::FRandRange(-60.f, 90.f), FMath::FRandRange(-260.f, -120.f))
+        : FVector(
+            bIsContrail ? FMath::FRandRange(-12.f, 18.f) : FMath::FRandRange(-35.f, 78.f),
+            bIsContrail ? FMath::FRandRange(-14.f, 14.f) : FMath::FRandRange(-42.f, 52.f),
+            bIsContrail ? FMath::FRandRange(10.f, 26.f)
+                        : (bDustPuff ? FMath::FRandRange(18.f, 48.f)
+                                     : (bIsCookOff ? FMath::FRandRange(215.f, 295.f)
+                                                   : (bIsMachRing ? FMath::FRandRange(240.f, 340.f) : FMath::FRandRange(128.f, 235.f)))));
     SecDriftVel = FVector(
         FMath::FRandRange(-88.f, 88.f),
         FMath::FRandRange(-88.f, 88.f),
@@ -206,7 +209,7 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
     }
 
     FlashCore->SetVisibility(!bSmokeOnly);
-    SecondarySmoke->SetVisibility(!bDustPuff && !bIsContrail && (Size >= 90.f || bIsCookOff || bIsMachRing));
+    SecondarySmoke->SetVisibility(!bDustPuff && !bIsContrail && !bIsWeatherMote && (Size >= 90.f || bIsCookOff || bIsMachRing));
     const float InitS = FMath::Max(0.45f, Size * 0.0085f);
     FlashCore->SetRelativeLocation(FVector(0.f, 0.f, bIsCookOff ? 68.f : 38.f));
     FlashCore->SetRelativeScale3D(bIsCookOff ? FVector(InitS * 0.72f, InitS * 1.65f, 1.f) : FVector(InitS * 0.90f));
@@ -284,6 +287,23 @@ AWW3FXActor* AWW3FXActor::SpawnMachShockwave(UWorld* World, const FVector& Loc, 
     {
         const float SizeUU = FMath::Clamp(RadiusUU * 0.55f, 260.f, 620.f);
         FX->Init(GM->SphereMesh, GM->PlaneMesh, GM->GetFXMaterial(), GM->GetTacticalRingMaterial(), FLinearColor(0.90f, 0.96f, 1.0f, 1.f), SizeUU, 4.6f, false, false, GM, EWW3FXStyle::MachShockwave);
+        return FX;
+    }
+    return nullptr;
+}
+
+AWW3FXActor* AWW3FXActor::SpawnWeatherMote(UWorld* World, const FVector& Loc, const FLinearColor& Tint, const FVector& WindDriftVel, float SizeUU, float Life)
+{
+    if (!World || !FApp::CanEverRender() || IsRunningCommandlet()) return nullptr;
+    AWW3GameMode* GM = World->GetAuthGameMode<AWW3GameMode>();
+    if (!GM || !GM->SphereMesh || GM->ActiveFXCount >= 120) return nullptr;
+
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AWW3FXActor* FX = World->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
+    {
+        FX->Init(GM->SphereMesh, nullptr, GM->GetFXMaterial(), nullptr, Tint, FMath::Clamp(SizeUU, 16.f, 96.f), FMath::Clamp(Life, 0.45f, 3.0f), true, true, GM, EWW3FXStyle::WeatherMote);
+        FX->DriftVel = WindDriftVel;
         return FX;
     }
     return nullptr;

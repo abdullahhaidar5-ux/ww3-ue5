@@ -152,6 +152,18 @@ struct FWW3RevetmentZone
     UPROPERTY(BlueprintReadOnly) FVector Location = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly) float RadiusUU = 1400.f;
     UPROPERTY(BlueprintReadOnly) float TimeRemaining = 180.f;
+    UPROPERTY(BlueprintReadOnly) bool bMissileIntercept = false;
+    UPROPERTY(BlueprintReadOnly) float InterceptCooldown = 0.f;
+};
+
+USTRUCT(BlueprintType)
+struct FWW3ReconScanZone
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly) int32 Team = 0;
+    UPROPERTY(BlueprintReadOnly) FVector Location = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly) float RadiusUU = 3200.f;
+    UPROPERTY(BlueprintReadOnly) float TimeRemaining = 20.f;
 };
 
 USTRUCT(BlueprintType)
@@ -429,6 +441,10 @@ struct FWW3TeamState
     UPROPERTY(BlueprintReadOnly) int32 GeneralXP = 0;
     UPROPERTY(BlueprintReadOnly) int32 GeneralRank = 1;
     UPROPERTY(BlueprintReadOnly) int32 GeneralPoints = 1;
+    UPROPERTY(BlueprintReadOnly) int32 TechTier = 1;
+    UPROPERTY(BlueprintReadOnly) int32 TownsOwned = 0;
+    UPROPERTY(BlueprintReadOnly) int32 HighestTownTier = 0;
+    UPROPERTY(BlueprintReadOnly) FWW3TeamModifiers ActiveMods;
     UPROPERTY(BlueprintReadOnly) bool bTechHeavyGround = false;
     UPROPERTY(BlueprintReadOnly) bool bTechAirFire = false;
     UPROPERTY(BlueprintReadOnly) bool bTechTotalWar = false;

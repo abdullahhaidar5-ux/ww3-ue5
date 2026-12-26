@@ -8,6 +8,7 @@
 
 class AWW3Entity;
 class AWW3CapturableActor;
+class AWW3TownSectorActor;
 class AWW3CoverPropActor;
 class AWW3ProjectileActor;
 class UStaticMesh;
@@ -85,6 +86,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|HUD") TArray<FWW3FloatingCombatText> FloatingTexts;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TArray<FWW3SmokeZone> SmokeZones;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TArray<FWW3RevetmentZone> RevetmentZones;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TArray<FWW3ReconScanZone> ReconScanZones;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Comms") TArray<FWW3TeamPing> TeamPings;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Comms") TArray<FWW3MapStroke> MapStrokes;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Meta") FWW3PlayerProfile PlayerProfile;
@@ -191,6 +193,7 @@ public:
     // ---- registry
     UPROPERTY() TArray<TObjectPtr<AWW3Entity>> Entities;
     UPROPERTY() TArray<TObjectPtr<AWW3CapturableActor>> CapturableActors;
+    UPROPERTY() TArray<TObjectPtr<AWW3TownSectorActor>> TownActors;
     UPROPERTY() TArray<TObjectPtr<AWW3CoverPropActor>> CoverProps;
     UPROPERTY() TArray<TObjectPtr<AActor>> BattlefieldProps;
     UPROPERTY() TArray<TObjectPtr<AActor>> ScorchActors;
@@ -240,6 +243,9 @@ public:
     bool TryBuyVehicleKit(AWW3Entity* Unit, EWW3VehicleKit Kit, FString* OutMsg = nullptr);
     bool TryBuyRoofTurret(AWW3Entity* Unit, EWW3RoofTurret Turret, FString* OutMsg = nullptr);
     bool TryUnlockTechTier(int32 TeamId, int32 TierIdx, FString* OutMsg = nullptr);
+    bool TryUpgradeTown(int32 TeamId, int32 TownId);
+    bool TryUnlockOrActivateCommanderPerk(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc);
+    int32 FindTownAtWorldLocation(const FVector& WorldLoc, float MaxRadiusUU = 1100.f) const;
     bool TryUnlockBlocDoctrine(int32 TeamId, FString* OutMsg = nullptr);
     bool TrySetStrategicPosture(int32 TeamId, EWW3StrategicPosture Posture, FString* OutMsg = nullptr);
     bool TrySelectBattlePlan(int32 TeamId, EWW3BattlePlan Plan, FString* OutMsg = nullptr);
@@ -360,6 +366,19 @@ private:
     mutable bool bEntitySpatialDirty = true;
     mutable FWW3SpatialHashGrid EntitySpatialGrid;
     mutable TArray<FWW3EntitySpatialEntry> EntitySpatialEntries;
+
+    // Wave 2: Territorial Towns, Tech/Perks & Preallocated Capturer Scratch
+    TArray<TPair<int32, FVector>> TownCapturersScratch;
+    FDelegateHandle TownOwnershipHandle;
+    FDelegateHandle TownUpgradeHandle;
+
+    void SpawnSymmetricTowns(const FVector& Base0, const FVector& Base1);
+    void HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, EWW3TownTier Tier);
+    void HandleTownTierUpgraded(int32 TownId, int32 OwnerTeam, EWW3TownTier NewTier);
+    void SyncTeamTechAndTownState(int32 TeamId);
+    bool TryUpgradeTownWithReason(int32 TeamId, int32 TownId, FString* OutReason);
+    bool ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc, FString* OutMsg = nullptr);
+    void RunWave2SelfTest();
 
     bool LoadManifest();
     void LoadBuiltinFallback();

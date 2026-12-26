@@ -61,6 +61,8 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") FVector GuardAnchor = FVector::ZeroVector;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3SpyJob ActiveSpyJob = EWW3SpyJob::StealFunds;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float DisabledTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float EWDisabledTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bPoweredOffline = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float StealthRevealTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SpecialCooldown = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 AirWingPips = 4;
@@ -95,7 +97,7 @@ public:
     void SetDisabled(float Seconds);
     void RevealStealth(float Seconds);
     bool IsCloaked() const { return Def.bStealth && StealthRevealTimer <= 0.f; }
-    bool IsDisabled() const { return DisabledTimer > 0.f; }
+    bool IsDisabled() const { return DisabledTimer > 0.f || EWDisabledTimer > 0.f || bPoweredOffline; }
     void ConvertToTeam(int32 NewTeam);
 
     // --- combat / morale / veterancy / physics

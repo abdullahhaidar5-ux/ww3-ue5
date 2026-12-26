@@ -17,12 +17,9 @@ public class WW3RTSAudio : ModuleRules
             "WW3RTSCore"
         });
 
+        // W6-003: Native audio only — WebBrowser/CEF, HTTPServer, and Slate dependencies retired
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "Slate",
-            "SlateCore",
-            "WebBrowser",
-            "HTTPServer"
         });
     }
 }

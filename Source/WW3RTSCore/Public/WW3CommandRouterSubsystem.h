@@ -35,7 +35,7 @@ struct WW3RTSCORE_API FWW3UnifiedWaypoint
 
     UPROPERTY(BlueprintReadOnly) EWW3MassOrderType OrderType = EWW3MassOrderType::Move;
     UPROPERTY(BlueprintReadOnly) FVector WorldPos = FVector::ZeroVector;
-    UPROPERTY(BlueprintReadOnly) uint32 TargetDeterministicId = 0;
+    UPROPERTY() uint32 TargetDeterministicId = 0;
 };
 
 /** Unified 0..9 control group storing BOTH Mass unit handles and Actor entity IDs. */

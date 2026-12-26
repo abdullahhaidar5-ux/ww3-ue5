@@ -410,6 +410,27 @@ def _export_glb(bpy, obj, out_path: Path) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
+    # Remove UV Mapping nodes & force standard PNG/JPEG encoding so UE 5.8 Interchange never rejects extensionsRequired
+    for mat in getattr(bpy.data, "materials", []):
+        if mat and mat.use_nodes and mat.node_tree:
+            for node in list(mat.node_tree.nodes):
+                if node.type == "MAPPING":
+                    mat.node_tree.nodes.remove(node)
+    # Re-encode any packed WebP images into fresh in-memory PNG datablocks so Blender never emits EXT_texture_webp
+    for img in list(getattr(bpy.data, "images", [])):
+        try:
+            if img.size[0] > 0 and img.size[1] > 0 and (img.file_format == "WEBP" or ".webp" in (img.filepath or "").lower() or img.packed_file is not None):
+                w, h = img.size[0], img.size[1]
+                px = list(img.pixels)
+                img.unpack(method="REMOVE") if img.packed_file else None
+                img.filepath = ""
+                img.file_format = "PNG"
+                if img.size[0] == 0:
+                    img.scale(w, h)
+                img.pixels.foreach_set(px)
+                img.pack()
+        except Exception:
+            pass
     bpy.ops.export_scene.gltf(
         filepath=str(out_path),
         export_format="GLB",
@@ -419,6 +440,7 @@ def _export_glb(bpy, obj, out_path: Path) -> None:
         export_normals=True,
         export_tangents=True,
         export_materials="EXPORT",
+        export_image_format="AUTO",
     )
 
 

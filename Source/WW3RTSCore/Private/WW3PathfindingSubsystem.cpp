@@ -1129,12 +1129,9 @@ void UWW3PathfindingSubsystem::AdvanceFlowFieldBudget(uint32 CurrentSimTick, int
     if (CurrentSimTick != LastBudgetTick)
     {
         DecayTemporaryCongestion(static_cast<float>(UWW3LockstepSubsystem::FixedStepSec));
-        if (bCongestionDirty && (LastCongestionInvalidateTick == 0u || CurrentSimTick >= LastCongestionInvalidateTick + 10u))
-        {
-            ++NavGeneration;
-            LastCongestionInvalidateTick = CurrentSimTick;
-            bCongestionDirty = false;
-        }
+        // CongestionPenalty is applied directly in single-unit A* stuck-replanning (FindPath)
+        // without invalidating global NavGeneration / 64-slot macro FlowCache.
+        bCongestionDirty = false;
     }
     LastBudgetTick = CurrentSimTick;
     RebuildsUsedThisTick = 0;

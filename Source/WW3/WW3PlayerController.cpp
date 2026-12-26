@@ -1676,7 +1676,6 @@ void AWW3PlayerController::TriggerSlot(int32 SlotIndex)
             }
             if (Added > 0)
             {
-                const FWW3FactionDef* F = GM->GetTeamFaction(PlayerTeam);
                 const FWW3EntityDef* U = F ? F->Units.Find(UK) : nullptr;
                 ShowNotice(FString::Printf(TEXT("Queued %dx %s (queue %d)"), Added, U ? *U->Name : *UK.ToString(), Bld->Queue.Num()), 2.f);
             }

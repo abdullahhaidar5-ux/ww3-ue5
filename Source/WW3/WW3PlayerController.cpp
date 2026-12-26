@@ -3245,16 +3245,18 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
         Slots.Add({ ReconK,  FVector( 160.f,   210.f, 0.f), 0.f });
         Slots.Add({ ArtyK,   FVector( 160.f,   630.f, 0.f), 0.f });
         Slots.Add({ SamK,    FVector( 160.f,  1050.f, 0.f), 0.f });
-        // Air / Rear row (Cycle-1 Drone at Z+320, Attack Heli at Z+450, Fighter Jet at Z+550)
-        Slots.Add({ DroneK,  FVector( 780.f,  -560.f, 0.f), 320.f });
-        Slots.Add({ HeliK,   FVector( 780.f,    40.f, 0.f), 450.f });
-        Slots.Add({ JetK,    FVector( 780.f,   640.f, 0.f), 550.f });
+        // Air / Rear row (Cycle-1 Drone, Attack Heli, Fighter Jet positioned behind ground row flying sideways across upper sky — zero camera lens clipping!)
+        Slots.Add({ DroneK,  FVector( 980.f,  -620.f, 0.f), 310.f });
+        Slots.Add({ HeliK,   FVector(1080.f,   -40.f, 0.f), 390.f });
+        Slots.Add({ JetK,    FVector(1260.f,  -420.f, 0.f), 490.f });
 
         for (const FParadeSlot& Sl : Slots)
         {
             if (Sl.Key.IsNone()) continue;
             const FVector SpawnPos = ParadeOrigin + Sl.Offset;
-            if (AWW3Entity* Spawned = GM->SpawnEntity(0, Sl.Key, false, SpawnPos, true, 165.f))
+            // Air units fly sideways across the background sky (Yaw=78 deg) so jets NEVER fly into the camera lens!
+            const float UnitYaw = (Sl.AirLiftZ > 0.f) ? 78.f : 165.f;
+            if (AWW3Entity* Spawned = GM->SpawnEntity(0, Sl.Key, false, SpawnPos, true, UnitYaw))
             {
                 if (Sl.AirLiftZ > 0.f)
                 {
@@ -3483,29 +3485,19 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
                 ClusterDist = &D;
             }
         }
-        if (LandmarkDist && ClusterDist)
+        if (LandmarkDist)
         {
-            // Blend landmark & neighborhood slightly toward central DEM slope/channel so both districts and terrain shine
-            const FVector2D Mid = FMath::Lerp(LandmarkDist->Center, ClusterDist->Center, 0.45f);
-            FocusPt = FVector(Mid.X * 0.85f, Mid.Y * 0.85f, 0.f);
-        }
-        else if (LandmarkDist)
-        {
-            FocusPt = FVector(LandmarkDist->Center.X * 0.85f, LandmarkDist->Center.Y * 0.85f, 0.f);
+            // Center directly on the iconic OSM landmark + surrounding neighborhood buildings!
+            FocusPt = FVector(LandmarkDist->Center.X, LandmarkDist->Center.Y, 0.f);
         }
         else if (ClusterDist)
         {
-            FocusPt = FVector(ClusterDist->Center.X * 0.85f, ClusterDist->Center.Y * 0.85f, 0.f);
-        }
-        if (Prof.bHasSeaChannel)
-        {
-            // Pull slightly toward the strait/canal shoreline so water + DEM banks + OSM buildings all appear in frame
-            FocusPt.X = FMath::Clamp(FocusPt.X, -4200.f, 4200.f);
+            FocusPt = FVector(ClusterDist->Center.X, ClusterDist->Center.Y, 0.f);
         }
 
         CameraYaw = -26.f;
-        DesiredArmLength = 2900.f;
-        ManualPitchOffset = -0.3f; // BasePitch at 2900 UU is -37.7 deg -> FinalPitch = -38.0 deg
+        DesiredArmLength = 3400.f;
+        ManualPitchOffset = -1.5f;
         if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
         {
             Cam->Arm->TargetArmLength = DesiredArmLength;

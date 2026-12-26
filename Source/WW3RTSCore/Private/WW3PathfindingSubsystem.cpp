@@ -1162,9 +1162,11 @@ FWW3FlowFieldQueryResult UWW3PathfindingSubsystem::SampleMacroFlowField(
         RebuildsUsedThisTick = 0;
     }
 
-    const FVector SafeGoal = ClampToNearestTraversable(GoalWorld, Domain, 16);
+    // Fast O(1) macro-sector quantization BEFORE expensive ClampToNearestTraversable spiral search!
+    // On mountainous/coastal real-world AWS DEM terrains, running ClampToNearestTraversable(r=16)
+    // on every cache hit wastes ~1,000 cell checks per unit per tick. Defer clamping strictly to cache misses.
     int32 RawGGX, RawGGY;
-    WorldToCell(SafeGoal, RawGGX, RawGGY);
+    WorldToCell(GoalWorld, RawGGX, RawGGY);
 
     // Coarse 8x8 macro-sector quantization so regiments attacking the same zone share 1 cached field
     const int32 GoalMacroX = RawGGX >> 3;
@@ -1190,10 +1192,15 @@ FWW3FlowFieldQueryResult UWW3PathfindingSubsystem::SampleMacroFlowField(
         {
             // Beyond per-tick rebuild budget: return clean direct normalized direction without stalling Game Thread
             ++FlowCacheBudgetDeferrals;
-            Result.Direction = FVector2D(SafeGoal.X - FromWorld.X, SafeGoal.Y - FromWorld.Y).GetSafeNormal();
+            Result.Direction = FVector2D(GoalWorld.X - FromWorld.X, GoalWorld.Y - FromWorld.Y).GetSafeNormal();
             Result.bFromCachedField = false;
             return Result;
         }
+
+        const FVector SafeGoal = IsCellPassable(RawGGX, RawGGY, Domain)
+            ? GoalWorld
+            : ClampToNearestTraversable(GoalWorld, Domain, 16);
+        WorldToCell(SafeGoal, RawGGX, RawGGY);
 
         ++RebuildsUsedThisTick;
         if (FlowCache.Num() >= MaxFlowCacheEntries)
@@ -1236,7 +1243,7 @@ FWW3FlowFieldQueryResult UWW3PathfindingSubsystem::SampleMacroFlowField(
         return Result;
     }
 
-    Result.Direction = FVector2D(SafeGoal.X - FromWorld.X, SafeGoal.Y - FromWorld.Y).GetSafeNormal();
+    Result.Direction = FVector2D(GoalWorld.X - FromWorld.X, GoalWorld.Y - FromWorld.Y).GetSafeNormal();
     Result.bFromCachedField = false;
     return Result;
 }

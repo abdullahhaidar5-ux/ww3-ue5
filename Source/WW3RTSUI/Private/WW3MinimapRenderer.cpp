@@ -122,7 +122,7 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
                 {
                     const uint8 St = Grid[gy * UWW3FogOfWarSubsystem::GridSize + gx];
                     if (St == static_cast<uint8>(EWW3FoWState::Visible)) continue;
-                    const float Alpha = (St == static_cast<uint8>(EWW3FoWState::Explored)) ? 0.30f : 0.62f;
+                    const float Alpha = (St == static_cast<uint8>(EWW3FoWState::Explored)) ? 0.14f : 0.34f;
                     // North-to-South mapping: gx (+X North) goes bottom->top, gy (+Y East) goes left->right
                     const int32 ScreenCol = gy / Step;
                     const int32 ScreenRow = (UWW3FogOfWarSubsystem::GridSize - Step - gx) / Step;

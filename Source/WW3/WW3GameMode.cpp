@@ -1815,7 +1815,9 @@ void AWW3GameMode::ApplyMapThemeTint()
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic");
 
     const bool bDesertLevantTheater =
-        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("red_sea_convoy") || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
+        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("red_sea_convoy")
+        || IdL == TEXT("cairo_nile") || IdL == TEXT("dubai_marina")
+        || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
         || BiomeStr.Contains(TEXT("urban_levant")) || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid"))
         || ThemeL == TEXT("desert") || ThemeL == TEXT("arid");
 
@@ -1823,17 +1825,18 @@ void AWW3GameMode::ApplyMapThemeTint()
         IdL == TEXT("dnipro") || IdL == TEXT("downtown_metro") || IdL == TEXT("aleppo")
         || IdL == TEXT("manhattan_bridges") || IdL == TEXT("seoul_han_river")
         || IdL == TEXT("london_thames") || IdL == TEXT("donbas_industrial")
+        || IdL == TEXT("paris_seine")
         || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city");
 
     const bool bCoastalSubtropicalTheater =
         IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("panama_canal") || IdL == TEXT("gibraltar")
         || IdL == TEXT("south_china_sea") || IdL == TEXT("okinawa") || IdL == TEXT("caribbean")
-        || IdL == TEXT("tokyo_bay")
+        || IdL == TEXT("tokyo_bay") || IdL == TEXT("istanbul_bosphorus")
         || BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")) || BiomeStr.Contains(TEXT("coastal"));
 
     const bool bTemperateGreenTheater =
         IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki")
-        || IdL == TEXT("kaliningrad_pocket") || IdL == TEXT("normandy_hedgerows")
+        || IdL == TEXT("kaliningrad_pocket") || IdL == TEXT("normandy_hedgerows") || IdL == TEXT("baltic_suwalki")
         || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
         || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green");
 
@@ -2992,6 +2995,10 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             else if (HeroKeyL == TEXT("seoul_namsan_tower"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_SeoulNamsanTower");
             else if (HeroKeyL == TEXT("alpine_bunker_fort"))    HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_AlpineBunkerFort");
             else if (HeroKeyL == TEXT("oil_refinery_rig"))      HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_OilRefineryRig");
+            else if (HeroKeyL == TEXT("eiffel_tower"))          HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_EiffelTower");
+            else if (HeroKeyL == TEXT("bosphorus_bridge"))      HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_BosphorusBridge");
+            else if (HeroKeyL == TEXT("giza_pyramid"))          HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_GizaPyramid");
+            else if (HeroKeyL == TEXT("burj_spire"))            HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_BurjSpire");
 
             UStaticMesh* HeroMesh = HeroAssetPath ? ResolveMesh(HeroAssetPath, NAME_None) : nullptr;
             const float HX = ActiveOsmMapData.HeroLandmarkPos2D.X;
@@ -3044,6 +3051,95 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             {
                 // Keep HeroLandmarkWorldPos recorded even if asset is not yet cooked, or clear bHasHeroLandmark only if invalid
                 UE_LOG(LogTemp, Warning, TEXT("[WW3OSM] Hero landmark mesh missing for key '%s' (%s)"), *ActiveOsmMapData.HeroLandmark, HeroAssetPath ? HeroAssetPath : TEXT("unknown"));
+            }
+        }
+
+        // 1B. Cycle 6 3D Steel-Truss Highway Bridge Spans (/Game/Assets/Cycle6/SM_WW3_Bridge_TrussSpan_HD)
+        // Tiled cleanly along each water-map bridge corridor with roadbed flush to DeckZ; legacy bridge deck collision & nav stay 100% untouched!
+        if (bMapHasWater && PathSys && PathSys->IsGridBuilt())
+        {
+            const TArray<FWW3BridgeCorridor>& BridgeCorridors = PathSys->GetBridgeCorridors();
+            if (BridgeCorridors.Num() > 0)
+            {
+                if (FHismPool* TrussPool = GetPool(TEXT("/Game/Assets/Cycle6/SM_WW3_Bridge_TrussSpan_HD"), true, 0, 0, false); TrussPool && TrussPool->Comp && TrussPool->Mesh)
+                {
+                    TrussPool->Comp->SetCanEverAffectNavigation(false);
+                    const FBoxSphereBounds TB = TrussPool->Mesh->GetBounds();
+                    const float RawX = FMath::Max<float>(static_cast<float>(TB.BoxExtent.X) * 2.f, 1.f);
+                    const float RawY = FMath::Max<float>(static_cast<float>(TB.BoxExtent.Y) * 2.f, 1.f);
+                    const float RawZ = FMath::Max<float>(static_cast<float>(TB.BoxExtent.Z) * 2.f, 1.f);
+                    const bool bLongIsY = (RawY > RawX * 1.15f);
+                    const float MeshLen = bLongIsY ? RawY : RawX;
+                    const float MeshWid = bLongIsY ? RawX : RawY;
+                    const float MinZ = static_cast<float>(TB.Origin.Z) - static_cast<float>(TB.BoxExtent.Z);
+                    const FQuat MeshAxisAlignQ = bLongIsY ? FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.f)) : FQuat::Identity;
+
+                    // Align roadbed top flush with bridge traffic Z so tanks & infantry drive cleanly underneath the Pratt truss arches
+                    float RoadbedLocalZ = 0.f;
+                    if (MinZ >= -0.02f * RawZ)
+                    {
+                        RoadbedLocalZ = MinZ + 0.08f * RawZ;
+                    }
+                    else if (MinZ < -0.25f * RawZ)
+                    {
+                        RoadbedLocalZ = MinZ + 0.10f * RawZ;
+                    }
+
+                    int32 SpawnedTrussSpans = 0;
+                    for (const FWW3BridgeCorridor& B : BridgeCorridors)
+                    {
+                        const FVector2D StartXY = B.StartUU();
+                        const FVector2D EndXY   = B.EndUU();
+                        const FVector2D Delta   = EndXY - StartXY;
+                        const float SpanLen = static_cast<float>(Delta.Size());
+                        if (SpanLen < 250.f) continue;
+
+                        const FVector2D Dir2D = Delta / SpanLen;
+                        const float YawDeg = FMath::RadiansToDegrees(FMath::Atan2(Dir2D.Y, Dir2D.X));
+                        const float TargetWidth = FMath::Clamp(B.HalfWidthUU() * 2.15f, 820.f, 1650.f);
+                        const float WidthScale = FMath::Clamp(TargetWidth / MeshWid, 0.25f, 25.f);
+                        const float IdealTileLen = FMath::Clamp(MeshLen * WidthScale, 900.f, 1950.f);
+                        const int32 NumTiles = FMath::Clamp(FMath::RoundToInt(SpanLen / FMath::Max(IdealTileLen, 1.f)), 1, 8);
+                        const float TileLen = SpanLen / static_cast<float>(NumTiles);
+                        const float LenScale = FMath::Clamp((TileLen * 1.02f) / MeshLen, 0.25f, 25.f);
+                        const float HeightScale = FMath::Clamp(WidthScale, 0.35f, 12.f);
+                        const FVector TrussScale = bLongIsY ? FVector(WidthScale, LenScale, HeightScale) : FVector(LenScale, WidthScale, HeightScale);
+                        const FQuat TrussRot = FQuat(FVector::UpVector, FMath::DegreesToRadians(YawDeg)) * MeshAxisAlignQ;
+                        const float PlaceZ = B.DeckZUU() - (RoadbedLocalZ * HeightScale) + 2.f;
+                        const FVector CenterOffXY = TrussRot.RotateVector(FVector(
+                            static_cast<float>(TB.Origin.X) * static_cast<float>(TrussScale.X),
+                            static_cast<float>(TB.Origin.Y) * static_cast<float>(TrussScale.Y),
+                            0.f));
+
+                        for (int32 ti = 0; ti < NumTiles; ++ti)
+                        {
+                            const float Frac = (static_cast<float>(ti) + 0.5f) / static_cast<float>(NumTiles);
+                            const FVector2D TileCenter = StartXY + Delta * Frac;
+                            const FVector TileWorldPos(TileCenter.X - CenterOffXY.X, TileCenter.Y - CenterOffXY.Y, PlaceZ);
+                            TrussPool->Comp->AddInstance(FTransform(TrussRot, TileWorldPos, TrussScale), true);
+                            ++SpawnedTrussSpans;
+                            ++TotalInstances;
+                        }
+                    }
+
+                    // Hide ONLY legacy bridge visual railings/posts/lamp-globes so they don't clip through the 3D steel truss walls,
+                    // keeping WW3_Env_BridgeDeck collision/nav traversability 100% identical!
+                    if (SpawnedTrussSpans > 0)
+                    {
+                        for (TActorIterator<AStaticMeshActor> BIt(W); BIt; ++BIt)
+                        {
+                            FString BName = BIt->GetName();
+#if WITH_EDITOR
+                            BName += TEXT(" ") + BIt->GetActorLabel();
+#endif
+                            if (BName.Contains(TEXT("WW3_Env_BridgeRail")) || BName.Contains(TEXT("WW3_Env_BridgeCap"))
+                                || BName.Contains(TEXT("WW3_Env_BridgePost")) || BName.Contains(TEXT("WW3_Env_BridgeGlobe")))
+                            {
+                                BIt->SetActorHiddenInGame(true);
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -3763,6 +3859,7 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Cycle3/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle4/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle5/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Cycle6/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/HeroLandmarks/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/StreetProps/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
@@ -4614,11 +4711,13 @@ void AWW3GameMode::TickDynamicWeather(float Dt)
         || BiomeL.Contains(TEXT("desert")) || BiomeL.Contains(TEXT("arid")) || BiomeL.Contains(TEXT("urban_levant"))
         || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL.Contains(TEXT("hormuz"))
         || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("red_sea_convoy") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("cairo_nile") || MapIdL == TEXT("dubai_marina")
         || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis") || MapIdL == TEXT("kuwait_burgan");
 
     const bool bTemperateOrUrbanBiome =
         ThemeL == TEXT("temperate") || ThemeL == TEXT("green") || ThemeL == TEXT("urban") || ThemeL == TEXT("city")
         || MapIdL == TEXT("london_thames") || MapIdL == TEXT("donbas_industrial")
+        || MapIdL == TEXT("paris_seine") || MapIdL == TEXT("baltic_suwalki") || MapIdL == TEXT("istanbul_bosphorus")
         || BiomeL.Contains(TEXT("temperate")) || BiomeL.Contains(TEXT("europe")) || BiomeL.Contains(TEXT("urban"));
 
     uint8 DesiredMode = 0; // 0=None, 1=SnowFlurries, 2=DesertDust, 3=RainStreaks
@@ -5600,6 +5699,7 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
         ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
         || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
         || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("red_sea_convoy") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("cairo_nile") || MapIdL == TEXT("dubai_marina")
         || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis");
     if (bIsDesert)
     {
@@ -5610,7 +5710,7 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
         ThemeL == TEXT("urban") || ThemeL == TEXT("city")
         || BiomeStr.Contains(TEXT("urban")) || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro")
         || MapIdL == TEXT("manhattan_bridges") || MapIdL == TEXT("seoul_han_river")
-        || MapIdL == TEXT("london_thames") || MapIdL == TEXT("donbas_industrial");
+        || MapIdL == TEXT("london_thames") || MapIdL == TEXT("donbas_industrial") || MapIdL == TEXT("paris_seine");
     if (bIsUrban)
     {
         return FLinearColor(0.62f, 0.61f, 0.58f, 0.36f); // Concrete/asphalt urban dust
@@ -5627,6 +5727,10 @@ void AWW3GameMode::SpawnTankCookOffFX(const FVector& Loc, float VisualRadiusUU)
     AWW3FXActor::SpawnAmmoRackCookOff(W, Loc, CookScale);
     // Secondary staggered black oil column rising above the turret ring for unmistakable battlefield wreck silhouette
     AWW3FXActor::SpawnAmmoRackCookOff(W, Loc + FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f), CookScale * 0.82f);
+    if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
+    {
+        PC->TriggerTacticalCameraShake(Loc, 0.85f);
+    }
 }
 
 void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kind)
@@ -5639,6 +5743,10 @@ void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kin
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
+    }
+    if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
+    {
+        PC->TriggerTacticalCameraShake(Loc, bBallistic ? 1.20f : 0.95f);
     }
 }
 
@@ -6062,6 +6170,10 @@ void AWW3GameMode::TriggerCameraShake(const FVector& WorldLoc, float Intensity)
             if (Falloff > 0.05f)
             {
                 PC->AddCameraShake(Intensity * Falloff);
+            }
+            if (Intensity >= 0.55f)
+            {
+                PC->TriggerTacticalCameraShake(WorldLoc, Intensity);
             }
         }
     }

@@ -262,6 +262,7 @@ private:
     bool bHasLastTrackMarkPos = false;
     FVector TurretMeshBaseRelLoc = FVector::ZeroVector;
     float TurretRecoilAlpha = 0.f;
+    float FireRecoilTimer = 0.f;
     FVector2D DroneOrbitCenter = FVector2D::ZeroVector;
     bool bHasDroneOrbitCenter = false;
     bool bIsLoiteringMunition = false;

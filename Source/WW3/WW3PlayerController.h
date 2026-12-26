@@ -165,6 +165,7 @@ public:
     void RetreatSelectedUnits();
     void JumpToLastAlert();
     void AddCameraShake(float Intensity);
+    void TriggerTacticalCameraShake(const FVector& WorldImpactPos, float Intensity);
     void ShowNotice(const FString& Msg, float Duration = 3.f);
     void ResetCameraNorth();
     void SelectAllCombatUnits();
@@ -182,6 +183,10 @@ private:
     float SavedArmLengthBeforeGenView = 4600.f;
     float CameraYaw = 0.f;
     float ShakeTrauma = 0.f;
+    float TacticalShakeTimer = 0.f;
+    float TacticalShakeDuration = 0.35f;
+    float TacticalShakeAmplitude = 0.f;
+    float TacticalShakePhase = 0.f;
     float MenuOrbitAngle = 0.f;
     bool bRotatingCamera = false;
     bool bPanningWithMouse = false;

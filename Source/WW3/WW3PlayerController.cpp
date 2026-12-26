@@ -320,6 +320,10 @@ void AWW3PlayerController::UpdateCamera(float Dt)
     // Freeze camera cleanly in place when in-game Pause Menu is open (no jarring auto-orbit while paused!)
     if (GM && GM->bInMainMenu)
     {
+        if (Cam->Camera)
+        {
+            Cam->Camera->SetRelativeLocation(FVector::ZeroVector);
+        }
         return;
     }
 
@@ -429,13 +433,37 @@ void AWW3PlayerController::UpdateCamera(float Dt)
 
     CameraYaw = FRotator::NormalizeAxis(CameraYaw);
 
-    // Subtle combat explosion camera micro-shake
+    // Subtle combat explosion camera micro-shake + Cycle 6 proximity-attenuated damped spring offset (<= 18 cm, 0.35s decay)
     UWorld* W = GetWorld();
     const float NowSec = W ? W->TimeSeconds : 0.f;
     ShakeTrauma = FMath::Max(0.f, ShakeTrauma - Dt * 2.4f);
     const float ShakeAmt = ShakeTrauma * ShakeTrauma;
     const float ShakePitch = (ShakeAmt > 0.005f) ? FMath::Sin(NowSec * 55.f) * ShakeAmt * 1.4f : 0.f;
     const float ShakeRoll  = (ShakeAmt > 0.005f) ? FMath::Cos(NowSec * 63.f) * ShakeAmt * 1.2f : 0.f;
+
+    FVector TacticalShakeOffset = FVector::ZeroVector;
+    if (TacticalShakeTimer > 0.f && TacticalShakeAmplitude > 0.05f && !bPhotoMode && !bAuditAllFactions && !bAuditWorldMaps)
+    {
+        TacticalShakeTimer = FMath::Max(0.f, TacticalShakeTimer - Dt);
+        const float Elapsed = FMath::Max(0.f, TacticalShakeDuration - TacticalShakeTimer);
+        const float Decay = (TacticalShakeDuration > KINDA_SMALL_NUMBER)
+            ? (TacticalShakeTimer / TacticalShakeDuration) * FMath::Exp(-4.5f * Elapsed)
+            : 0.f;
+        TacticalShakePhase += Dt * 62.f;
+        const float Amp = FMath::Clamp(TacticalShakeAmplitude * Decay, 0.f, 18.f);
+        TacticalShakeOffset = FVector(
+            0.f,
+            FMath::Sin(TacticalShakePhase * 1.13f) * Amp,
+            FMath::Cos(TacticalShakePhase * 0.89f) * Amp * 0.78f);
+        if (TacticalShakeTimer <= 0.f)
+        {
+            TacticalShakeAmplitude = 0.f;
+        }
+    }
+    if (Cam->Camera)
+    {
+        Cam->Camera->SetRelativeLocation(TacticalShakeOffset);
+    }
 
     Cam->SetActorRotation(FRotator(0.f, CameraYaw, 0.f));
 
@@ -1835,6 +1863,27 @@ void AWW3PlayerController::JumpToLastAlert()
 void AWW3PlayerController::AddCameraShake(float Intensity)
 {
     ShakeTrauma = FMath::Clamp(ShakeTrauma + Intensity * 0.65f, 0.f, 1.25f);
+}
+
+void AWW3PlayerController::TriggerTacticalCameraShake(const FVector& WorldImpactPos, float Intensity)
+{
+    if (bPhotoMode || bAuditAllFactions || bAuditWorldMaps || Intensity <= 0.01f)
+    {
+        return;
+    }
+    const float Dist = static_cast<float>(FVector::Dist2D(WorldImpactPos, GetCameraFocusWorld()));
+    if (Dist >= 4500.f)
+    {
+        return;
+    }
+    const float Atten = FMath::Square(1.f - (Dist / 4500.f));
+    const float TargetAmp = FMath::Clamp(Intensity * Atten * 16.f, 0.f, 18.f);
+    if (TargetAmp > 0.25f)
+    {
+        TacticalShakeAmplitude = FMath::Clamp(FMath::Max(TacticalShakeAmplitude, TargetAmp), 0.f, 18.f);
+        TacticalShakeDuration = 0.35f;
+        TacticalShakeTimer = TacticalShakeDuration;
+    }
 }
 
 void AWW3PlayerController::ResetCameraNorth()
@@ -3585,16 +3634,16 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
     }
 
     static const TCHAR* AuditMapIds[10] = {
+        TEXT("paris_seine"),
+        TEXT("istanbul_bosphorus"),
+        TEXT("cairo_nile"),
+        TEXT("dubai_marina"),
+        TEXT("baltic_suwalki"),
+        TEXT("hormuz_island"),
         TEXT("strait"),
-        TEXT("manhattan_bridges"),
-        TEXT("arctic_convoy"),
-        TEXT("normandy_hedgerows"),
-        TEXT("london_thames"),
-        TEXT("tokyo_bay"),
-        TEXT("donbas_industrial"),
-        TEXT("seoul_han_river"),
-        TEXT("kaliningrad_pocket"),
-        TEXT("red_sea_convoy")
+        TEXT("taiwan"),
+        TEXT("fulda"),
+        TEXT("alcatraz")
     };
     constexpr int32 NumAuditMaps = 10;
 

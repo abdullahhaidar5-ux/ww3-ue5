@@ -1815,18 +1815,20 @@ void AWW3GameMode::ApplyMapThemeTint()
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic");
 
     const bool bDesertLevantTheater =
-        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
+        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("red_sea_convoy") || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
         || BiomeStr.Contains(TEXT("urban_levant")) || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid"))
         || ThemeL == TEXT("desert") || ThemeL == TEXT("arid");
 
     const bool bUrbanMetroTheater =
         IdL == TEXT("dnipro") || IdL == TEXT("downtown_metro") || IdL == TEXT("aleppo")
         || IdL == TEXT("manhattan_bridges") || IdL == TEXT("seoul_han_river")
+        || IdL == TEXT("london_thames") || IdL == TEXT("donbas_industrial")
         || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city");
 
     const bool bCoastalSubtropicalTheater =
         IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("panama_canal") || IdL == TEXT("gibraltar")
         || IdL == TEXT("south_china_sea") || IdL == TEXT("okinawa") || IdL == TEXT("caribbean")
+        || IdL == TEXT("tokyo_bay")
         || BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")) || BiomeStr.Contains(TEXT("coastal"));
 
     const bool bTemperateGreenTheater =
@@ -3750,6 +3752,7 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Cycle1/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle3/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle4/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Cycle5/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/HeroLandmarks/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/StreetProps/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
@@ -4600,11 +4603,12 @@ void AWW3GameMode::TickDynamicWeather(float Dt)
         ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
         || BiomeL.Contains(TEXT("desert")) || BiomeL.Contains(TEXT("arid")) || BiomeL.Contains(TEXT("urban_levant"))
         || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL.Contains(TEXT("hormuz"))
-        || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("red_sea_convoy") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
         || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis") || MapIdL == TEXT("kuwait_burgan");
 
     const bool bTemperateOrUrbanBiome =
         ThemeL == TEXT("temperate") || ThemeL == TEXT("green") || ThemeL == TEXT("urban") || ThemeL == TEXT("city")
+        || MapIdL == TEXT("london_thames") || MapIdL == TEXT("donbas_industrial")
         || BiomeL.Contains(TEXT("temperate")) || BiomeL.Contains(TEXT("europe")) || BiomeL.Contains(TEXT("urban"));
 
     uint8 DesiredMode = 0; // 0=None, 1=SnowFlurries, 2=DesertDust, 3=RainStreaks
@@ -5585,7 +5589,7 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
     const bool bIsDesert =
         ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
         || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
-        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
+        || MapIdL == TEXT("strait") || MapIdL == TEXT("gaza") || MapIdL == TEXT("bab_el_mandeb_strait") || MapIdL == TEXT("red_sea_convoy") || MapIdL == TEXT("suez_canal") || MapIdL == TEXT("sinai_mesa")
         || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("empty_quarter") || MapIdL == TEXT("siwa_oasis");
     if (bIsDesert)
     {
@@ -5595,7 +5599,8 @@ FLinearColor AWW3GameMode::GetBiomeDustTint() const
     const bool bIsUrban =
         ThemeL == TEXT("urban") || ThemeL == TEXT("city")
         || BiomeStr.Contains(TEXT("urban")) || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro")
-        || MapIdL == TEXT("manhattan_bridges") || MapIdL == TEXT("seoul_han_river");
+        || MapIdL == TEXT("manhattan_bridges") || MapIdL == TEXT("seoul_han_river")
+        || MapIdL == TEXT("london_thames") || MapIdL == TEXT("donbas_industrial");
     if (bIsUrban)
     {
         return FLinearColor(0.62f, 0.61f, 0.58f, 0.36f); // Concrete/asphalt urban dust

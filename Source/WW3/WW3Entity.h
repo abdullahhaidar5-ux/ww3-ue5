@@ -158,6 +158,8 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> DroneSensorComp;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerComp;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerCompR;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> MuzzleLight;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> AttachmentParts;
@@ -174,6 +176,11 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CoverRingMID;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DroneSensorMID;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> JetAfterburnerMID;
+    uint8 JetAfterburnerLongAxis = 0; // 0=X, 1=Y, 2=Z
+    float JetAfterburnerMeshMaxAxis = 100.f;
+    float JetAfterburnerBaseLenUU = 260.f;
+    float JetAfterburnerBaseRadUU = 42.f;
 
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
@@ -286,6 +293,7 @@ private:
     void UpdateDeathCollapse(float Dt);
 
     void BuildVisuals(const FWW3FactionDef& Faction);
+    void UpdateJetAfterburnerPlumes(float TimeSec, float AirSpeedNorm);
     void UpdateSquadAndPostureVisuals(float Dt);
     void TickConstruction(float Dt);
     void TickProduction(float Dt);

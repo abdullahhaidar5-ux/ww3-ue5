@@ -74,7 +74,12 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("kaliningrad_pocket"),   TEXT("Kaliningrad Pocket - Baltic Coast"),    TEXT("temperate"), 2, 4, true  },
         { TEXT("bab_el_mandeb_strait"), TEXT("Bab el-Mandeb Strait - Red Sea Gate"),  TEXT("coastal"),   2, 4, true  },
         { TEXT("seoul_han_river"),      TEXT("Seoul - Han River Crossing"),           TEXT("urban"),     2, 4, true  },
-        { TEXT("normandy_hedgerows"),   TEXT("Normandy Hedgerows - Bocage Coast"),    TEXT("green"),     2, 4, true  }
+        { TEXT("normandy_hedgerows"),   TEXT("Normandy Hedgerows - Bocage Coast"),    TEXT("green"),     2, 4, true  },
+        // Cycle-5 New Iconic Global Conflict Maps (4 new maps)
+        { TEXT("london_thames"),        TEXT("London - Thames Bridges"),              TEXT("urban"),     2, 4, true  },
+        { TEXT("tokyo_bay"),            TEXT("Tokyo Bay - Rainbow Bridge"),           TEXT("coastal"),   2, 4, true  },
+        { TEXT("donbas_industrial"),    TEXT("Donbas Industrial - Steelworks Front"), TEXT("urban"),     2, 4, false },
+        { TEXT("red_sea_convoy"),       TEXT("Red Sea Convoy - Shipping Corridor"),   TEXT("coastal"),   2, 4, true  }
     };
 
     TSet<FName> Existing;

@@ -193,6 +193,35 @@ namespace
         const FString Low = Mesh->GetPathName().ToLower();
         return Low.Contains(TEXT("sol_w")) || Low.Contains(TEXT("sol_e")) || Low.Contains(TEXT("sol_m"));
     }
+
+    UMaterialInterface* GetCachedJetAfterburnerMaterial(AWW3GameMode* GM)
+    {
+        static TWeakObjectPtr<UMaterialInterface> GCachedAfterburnerMat;
+        static bool bAttemptedAfterburnerMatLoad = false;
+        if (!GCachedAfterburnerMat.IsValid() && !bAttemptedAfterburnerMatLoad)
+        {
+            bAttemptedAfterburnerMatLoad = true;
+            const FString MatPkg(TEXT("/Game/Materials/M_WW3_RocketExhaust"));
+            if (FPackageName::DoesPackageExist(MatPkg))
+            {
+                GCachedAfterburnerMat = LoadObject<UMaterialInterface>(
+                    nullptr,
+                    TEXT("/Game/Materials/M_WW3_RocketExhaust.M_WW3_RocketExhaust"),
+                    nullptr,
+                    LOAD_NoWarn | LOAD_Quiet);
+            }
+        }
+        if (UMaterialInterface* M = GCachedAfterburnerMat.Get())
+        {
+            return M;
+        }
+        if (GM)
+        {
+            if (UMaterialInterface* TracerM = GM->GetTracerMaterial()) return TracerM;
+            return GM->GetFXMaterial();
+        }
+        return nullptr;
+    }
 }
 
 bool AWW3Entity::IsDroneAircraft() const
@@ -403,6 +432,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bool bResolvedCycle4MLRSHD = false;
     bool bResolvedCycle4MissileBoatHD = false;
     bool bResolvedCycle4RadarSiteHD = false;
+    bool bResolvedCycle5StealthJetHD = false;
+    bool bResolvedCycle5GunshipHD = false;
+    bool bResolvedCycle5DestroyerHD = false;
+    bool bResolvedCycle5IFVHD = false;
     TArray<UStaticMesh*> LoadedMeshes;
     if (GM)
     {
@@ -516,7 +549,48 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 LoadedMeshes.Add(DroneMesh);
             }
         }
-        // Cycle 3 & Cycle 4 HD Ground Vehicles: Technical, Dozer, Counter-Battery Radar, MLRS Rocket Artillery, Mobile SAM/AA
+        // Cycle 5 HD Supersonic Stealth Jet & Attack Gunship replacements (graceful fallback if asset absent)
+        else if (Def.Category == EWW3Category::Aircraft && IsJetAircraft() && LoadedMeshes.Num() == 0)
+        {
+            const bool bWantsStealthJetHD =
+                MeshShortL == TEXT("jet") || RawMeshKeyL == TEXT("jet")
+                || MeshShortL == TEXT("m_f18") || RawMeshKeyL.Contains(TEXT("m_f18"))
+                || MeshShortL == TEXT("m_j10") || RawMeshKeyL.Contains(TEXT("m_j10"))
+                || NameL.Contains(TEXT("f-35")) || NameL.Contains(TEXT("f-22"))
+                || NameL.Contains(TEXT("j-20")) || NameL.Contains(TEXT("su-57"))
+                || NameL.Contains(TEXT("stealth"));
+            if (bWantsStealthJetHD)
+            {
+                const FString JetHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_StealthJet_HD"));
+                if (UStaticMesh* JetHDMesh = ResolveWave5Mesh(JetHDPath))
+                {
+                    SeenKeys.Add(JetHDPath.ToLower());
+                    SeenMeshes.Add(JetHDMesh);
+                    LoadedMeshes.Add(JetHDMesh);
+                    bResolvedCycle5StealthJetHD = true;
+                }
+            }
+        }
+        else if (Def.Category == EWW3Category::Aircraft && IsHeliAircraft() && LoadedMeshes.Num() == 0)
+        {
+            const bool bWantsGunshipHD =
+                KeyL != TEXT("airlift")
+                && (MeshShortL == TEXT("heli") || RawMeshKeyL == TEXT("heli")
+                    || MeshShortL == TEXT("m_mi24") || RawMeshKeyL.Contains(TEXT("m_mi24"))
+                    || (ClsL == TEXT("heli") && (RawMeshKeyL.IsEmpty() || MeshShortL == TEXT("heli") || RawMeshKeyL.Contains(TEXT("m_mi24")) || RawMeshKeyL.Contains(TEXT("gunship")))));
+            if (bWantsGunshipHD)
+            {
+                const FString GunshipHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_Gunship_HD"));
+                if (UStaticMesh* GunshipHDMesh = ResolveWave5Mesh(GunshipHDPath))
+                {
+                    SeenKeys.Add(GunshipHDPath.ToLower());
+                    SeenMeshes.Add(GunshipHDMesh);
+                    LoadedMeshes.Add(GunshipHDMesh);
+                    bResolvedCycle5GunshipHD = true;
+                }
+            }
+        }
+        // Cycle 3, Cycle 4 & Cycle 5 HD Ground Vehicles: Technical, Dozer, Counter-Battery Radar, MLRS, Mobile SAM/AA, Tracked IFV/APC
         if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
         {
             const bool bWantsTechnicalHD =
@@ -548,6 +622,12 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 && !bWantsRadarVehicleHD
                 && KeyL != TEXT("ew")
                 && (MeshShortL == TEXT("sam") || RawMeshKeyL == TEXT("sam") || ClsL == TEXT("aa") || ClsL == TEXT("sam"));
+            const bool bWantsIFVHD =
+                ClsL == TEXT("ifv") || ClsL == TEXT("apc")
+                || KeyL == TEXT("ifv") || KeyL == TEXT("apc")
+                || KeyL == TEXT("bradley") || KeyL == TEXT("bmp")
+                || NameL.Contains(TEXT(" ifv")) || NameL.EndsWith(TEXT("ifv"))
+                || NameL.Contains(TEXT("bradley")) || NameL.Contains(TEXT("bmp-"));
 
             if (bWantsTechnicalHD)
             {
@@ -608,8 +688,19 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     TryAddMeshKey(TEXT("/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"));
                 }
             }
+            else if (bWantsIFVHD)
+            {
+                const FString IfvHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_IFV_HD"));
+                if (UStaticMesh* IfvHDMesh = ResolveWave5Mesh(IfvHDPath))
+                {
+                    SeenKeys.Add(IfvHDPath.ToLower());
+                    SeenMeshes.Add(IfvHDMesh);
+                    LoadedMeshes.Add(IfvHDMesh);
+                    bResolvedCycle5IFVHD = true;
+                }
+            }
         }
-        // Cycle 4 HD Patrol Gunboats / Missile Boats (graceful fallback to Wave 5 / BakedModels boat)
+        // Cycle 4 HD Patrol Gunboats / Missile Boats & Cycle 5 HD Destroyers/Frigates (graceful fallback to Wave 5 / BakedModels)
         if (Def.Category == EWW3Category::Naval && LoadedMeshes.Num() == 0)
         {
             const bool bWantsMissileBoatHD =
@@ -619,6 +710,15 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 || KeyL == TEXT("gunboat")
                 || KeyL == TEXT("corvette")
                 || KeyL == TEXT("fast");
+            const bool bWantsDestroyerHD =
+                !Def.bAircraftCarrier
+                && KeyL != TEXT("lander")
+                && KeyL != TEXT("sub")
+                && (MeshShortL == TEXT("ship") || RawMeshKeyL == TEXT("ship")
+                    || MeshShortL == TEXT("m_frg") || RawMeshKeyL.Contains(TEXT("m_frg"))
+                    || MeshShortL == TEXT("m_frw") || RawMeshKeyL.Contains(TEXT("m_frw"))
+                    || MeshShortL == TEXT("m_fre") || RawMeshKeyL.Contains(TEXT("m_fre"))
+                    || KeyL == TEXT("ship") || KeyL == TEXT("frigate") || KeyL == TEXT("destroyer") || KeyL == TEXT("cruiser"));
             if (bWantsMissileBoatHD)
             {
                 const FString BoatHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MissileBoat_HD"));
@@ -628,6 +728,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     SeenMeshes.Add(BoatHDMesh);
                     LoadedMeshes.Add(BoatHDMesh);
                     bResolvedCycle4MissileBoatHD = true;
+                }
+            }
+            else if (bWantsDestroyerHD)
+            {
+                const FString DestroyerHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_Destroyer_HD"));
+                if (UStaticMesh* DestroyerHDMesh = ResolveWave5Mesh(DestroyerHDPath))
+                {
+                    SeenKeys.Add(DestroyerHDPath.ToLower());
+                    SeenMeshes.Add(DestroyerHDMesh);
+                    LoadedMeshes.Add(DestroyerHDMesh);
+                    bResolvedCycle5DestroyerHD = true;
                 }
             }
         }
@@ -862,16 +973,32 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TargetDim = 660.f; // CoH3 mobile counter-battery radar proportion (~660 cm)
             }
+            else if (bResolvedCycle5IFVHD)
+            {
+                TargetDim = 680.f; // CoH3 real-world tracked IFV/APC proportion (~680 cm)
+            }
             VisualRadius = TargetDim * 0.54f;
             VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
             break;
         case EWW3Category::Aircraft:
             TargetDim = FWW3ScaleTable::ResolveAircraftSizeCm(Def.Key);
+            if (bResolvedCycle5StealthJetHD)
+            {
+                TargetDim = 1250.f; // CoH3 real-world stealth fighter proportion (~1250 cm)
+            }
+            else if (bResolvedCycle5GunshipHD)
+            {
+                TargetDim = 1150.f; // CoH3 real-world attack gunship proportion (~1150 cm)
+            }
             VisualRadius = TargetDim * 0.50f;
             VisualHeight = FMath::Clamp(TargetDim * 0.24f, 95.f, 340.f);
             break;
         case EWW3Category::Naval:
             TargetDim = FWW3ScaleTable::ResolveNavalSizeCm(Def.Key);
+            if (bResolvedCycle5DestroyerHD)
+            {
+                TargetDim = 2400.f; // CoH3 real-world guided-missile destroyer proportion (~2400 cm)
+            }
             VisualRadius = TargetDim * 0.50f;
             VisualHeight = FMath::Clamp(TargetDim * 0.24f, 260.f, 520.f);
             break;
@@ -912,7 +1039,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         else if (Def.Category == EWW3Category::Vehicle)
         {
             const bool bNamedMBT = !bResolvedCycle3TechnicalHD && !bResolvedCycle3DozerHD
-                && !bResolvedCycle4SAMLauncherHD && !bResolvedCycle4MLRSHD && !bResolvedCycle4RadarSiteHD && (
+                && !bResolvedCycle4SAMLauncherHD && !bResolvedCycle4MLRSHD && !bResolvedCycle4RadarSiteHD
+                && !bResolvedCycle5IFVHD && (
                 MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
                 || MKL.Contains(TEXT("m_abrams")) || MKL.Contains(TEXT("m_t90"))
                 || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank"));
@@ -921,17 +1049,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 || UKL.Contains(TEXT("arty")) || UKL == TEXT("mlrs") || UKL == TEXT("mortar")
                 || UKL == TEXT("aa") || UKL == TEXT("sam") || UKL == TEXT("dsam")
                 || UKL == TEXT("idome") || CKL == TEXT("arty") || CKL == TEXT("mlrs");
-            const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && (
+            const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && !bResolvedCycle5IFVHD && (
                 bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD
                 || MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
                 || UKL == TEXT("jeep") || UKL == TEXT("apc") || UKL == TEXT("ifv") || UKL == TEXT("dozer")
                 || UKL == TEXT("harv") || UKL == TEXT("ammot") || UKL == TEXT("atgm") || UKL == TEXT("recon")
                 || UKL.Contains(TEXT("hilux")) || UKL.Contains(TEXT("technical")) || CKL == TEXT("jeep"));
 
-            if (bIsLightOrAPC)      { SafeMinXY = 380.f; SafeMaxXY = 650.f; SafeMaxH = 380.f; }
-            else if (bIsArtyOrAA)   { SafeMinXY = 540.f; SafeMaxXY = 980.f; SafeMaxH = 480.f; }
-            else if (bNamedMBT)     { SafeMinXY = 620.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
-            else                    { SafeMinXY = 420.f; SafeMaxXY = 950.f; SafeMaxH = 440.f; }
+            if (bResolvedCycle5IFVHD) { SafeMinXY = 580.f; SafeMaxXY = 740.f; SafeMaxH = 400.f; }
+            else if (bIsLightOrAPC)   { SafeMinXY = 380.f; SafeMaxXY = 650.f; SafeMaxH = 380.f; }
+            else if (bIsArtyOrAA)     { SafeMinXY = 540.f; SafeMaxXY = 980.f; SafeMaxH = 480.f; }
+            else if (bNamedMBT)       { SafeMinXY = 620.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
+            else                      { SafeMinXY = 420.f; SafeMaxXY = 950.f; SafeMaxH = 440.f; }
         }
         else if (Def.Category == EWW3Category::Aircraft)
         {
@@ -993,16 +1122,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
     float BottomZ = (float)CombinedBox.Min.Z * MeshScale.Z;
     float GroundClearanceBiasZ = 0.f;
-    const bool bIsCycle3Or4GroundVehicle = (Def.Category == EWW3Category::Vehicle) && (
+    const bool bIsCycleHDGroundVehicle = (Def.Category == EWW3Category::Vehicle) && (
         bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD ||
-        bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD);
-    if (bIsCycle3Or4GroundVehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+        bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD ||
+        bResolvedCycle5IFVHD);
+    if (bIsCycleHDGroundVehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
     {
         // Compute exact lowest tire/track vertex Z from Bounds.Origin.Z - Bounds.BoxExtent.Z + clean slope clearance bias
         const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
         const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
-        // Cycle 4 Tire Grounding Polish: lift MilTechnical_HD +16cm so knobby treads sit crisply atop desert sand slopes!
+        // Cycle 4/5 Grounding Polish: lift MilTechnical_HD +16cm for desert sand slopes, tracked/wheeled HD chassis +6cm!
         GroundClearanceBiasZ = bResolvedCycle3TechnicalHD ? 16.f : 6.f;
     }
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
@@ -1227,9 +1357,13 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     // 3c. Hyper-realistic Cycle-1 SM_WW3_HeliRotorBlades spinning main & tail rotors + translucent blur disc (safe fallback to sleek rotors!)
     else if (IsHeliAircraft() && GM)
     {
+        const float ActualScaledTopZ = HeightZ * UniformScale;
+        const float RotorMastZ = bResolvedCycle5GunshipHD ? FMath::Clamp(ActualScaledTopZ, 180.f, 440.f) : (VisualHeight * 0.90f);
+        const float TailRotorZ = bResolvedCycle5GunshipHD ? FMath::Clamp(ActualScaledTopZ * 0.72f, 120.f, 340.f) : (VisualHeight * 0.68f);
+
         RotorPivot = NewObject<USceneComponent>(this);
         RotorPivot->SetupAttachment(ModelPivot);
-        RotorPivot->SetRelativeLocation(FVector(VisualRadius * 0.04f, 0.f, VisualHeight * 0.90f));
+        RotorPivot->SetRelativeLocation(FVector(VisualRadius * 0.04f, 0.f, RotorMastZ));
         RotorPivot->RegisterComponent();
 
         const float TargetRotorSpanUU = FMath::Clamp(VisualRadius * 1.55f, 400.f, 880.f);
@@ -1259,7 +1393,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             // Tail rotor using scaled Cycle-1 rotor mesh rotated onto tail boom vertical plane
             TailRotorPivot = NewObject<USceneComponent>(this);
             TailRotorPivot->SetupAttachment(ModelPivot);
-            TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, VisualHeight * 0.68f));
+            TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, TailRotorZ));
             TailRotorPivot->RegisterComponent();
 
             UStaticMeshComponent* TailRotorComp = NewObject<UStaticMeshComponent>(this);
@@ -1323,7 +1457,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TailRotorPivot = NewObject<USceneComponent>(this);
                 TailRotorPivot->SetupAttachment(ModelPivot);
-                TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, VisualHeight * 0.68f));
+                TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, TailRotorZ));
                 TailRotorPivot->RegisterComponent();
 
                 const float TailSpan = FMath::Clamp(Span * 0.22f, 0.9f, 1.8f);
@@ -1394,6 +1528,88 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         MuzzleLight->SetCastShadows(false);
         MuzzleLight->RegisterComponent();
     }
+    // 3e. Cycle-5 Supersonic Fighter Jet Twin Afterburner Plumes (additive glowing exhaust cones at rear nozzles)
+    else if (Def.Category == EWW3Category::Aircraft && IsJetAircraft() && Def.Cls != TEXT("heli") && Def.Cls != TEXT("drone") && GM)
+    {
+        UStaticMesh* ExhaustMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_RocketExhaustCone"), NAME_None);
+        if (!ExhaustMesh)
+        {
+            ExhaustMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_RocketExhaustCone/StaticMeshes/SM_WW3_RocketExhaustCone"), NAME_None);
+        }
+        const bool bUsedEngineCone = (ExhaustMesh == nullptr);
+        if (!ExhaustMesh)
+        {
+            ExhaustMesh = GM->ConeMesh;
+        }
+
+        if (ExhaustMesh)
+        {
+            const FVector ExSz = ExhaustMesh->GetBounds().GetBox().GetSize();
+            const float EX = FMath::Max<float>(static_cast<float>(ExSz.X), 1.f);
+            const float EY = FMath::Max<float>(static_cast<float>(ExSz.Y), 1.f);
+            const float EZ = FMath::Max<float>(static_cast<float>(ExSz.Z), 1.f);
+            JetAfterburnerMeshMaxAxis = FMath::Max3(EX, EY, EZ);
+
+            FRotator ExhaustRelRot = FRotator::ZeroRotator;
+            if (bUsedEngineCone || (EZ > EX * 1.05f && EZ > EY * 1.05f))
+            {
+                JetAfterburnerLongAxis = 2;
+                ExhaustRelRot = FRotator(90.f, 0.f, 0.f);
+            }
+            else if (EY > EX * 1.05f && EY >= EZ)
+            {
+                JetAfterburnerLongAxis = 1;
+                ExhaustRelRot = FRotator(0.f, 90.f, 0.f);
+            }
+            else
+            {
+                JetAfterburnerLongAxis = 0;
+                ExhaustRelRot = FRotator(0.f, 180.f, 0.f);
+            }
+
+            JetAfterburnerBaseLenUU = FMath::Clamp(VisualRadius * 0.56f, 220.f, 440.f);
+            JetAfterburnerBaseRadUU = FMath::Clamp(VisualRadius * 0.088f, 34.f, 68.f);
+
+            if (UMaterialInterface* ExhaustBaseMat = GetCachedJetAfterburnerMaterial(GM))
+            {
+                JetAfterburnerMID = UMaterialInstanceDynamic::Create(ExhaustBaseMat, this);
+                if (JetAfterburnerMID)
+                {
+                    JetAfterburnerMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.66f, 0.24f, 1.0f));
+                    JetAfterburnerMID->SetVectorParameterValue(TEXT("FlameColor"), FLinearColor(0.36f, 0.68f, 1.0f, 1.0f));
+                    JetAfterburnerMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 11.5f);
+                }
+            }
+
+            const float ActualScaledTopZ = HeightZ * UniformScale;
+            const float NozzleX = -VisualRadius * 0.92f;
+            const float NozzleY = VisualRadius * 0.11f;
+            const float NozzleZ = FMath::Clamp(ActualScaledTopZ * 0.42f, 24.f, VisualHeight * 0.68f);
+
+            auto SpawnAfterburnerNozzle = [&](const TCHAR* CompName, float SideSign) -> UStaticMeshComponent*
+            {
+                UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this, CompName);
+                Comp->SetupAttachment(ModelPivot);
+                Comp->SetStaticMesh(ExhaustMesh);
+                Comp->SetRelativeLocation(FVector(NozzleX, SideSign * NozzleY, NozzleZ));
+                Comp->SetRelativeRotation(ExhaustRelRot);
+                Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Comp->SetGenerateOverlapEvents(false);
+                Comp->CastShadow = false;
+                Comp->SetCanEverAffectNavigation(false);
+                if (JetAfterburnerMID)
+                {
+                    Comp->SetMaterial(0, JetAfterburnerMID);
+                }
+                Comp->RegisterComponent();
+                return Comp;
+            };
+
+            JetAfterburnerComp  = SpawnAfterburnerNozzle(TEXT("JetAfterburnerComp"), -1.f);
+            JetAfterburnerCompR = SpawnAfterburnerNozzle(TEXT("JetAfterburnerCompR"), 1.f);
+            UpdateJetAfterburnerPlumes(0.f, 0.50f);
+        }
+    }
 
     // 4. Sleek CoH3 ground selection ring (tight footprint-hugging scale, muted emerald/gold opacity) + directional cover ring
     FactionRingColor = (Team == 0)
@@ -1430,6 +1646,33 @@ int32 AWW3Entity::GetAliveSquadMembers() const
 {
     if (Def.Category != EWW3Category::Infantry || Def.IsSingleModelInfantry()) return IsAlive() ? 1 : 0;
     return FMath::Clamp(FMath::CeilToInt(GetHealthRatio() * 4.f), 1, 4);
+}
+
+void AWW3Entity::UpdateJetAfterburnerPlumes(float TimeSec, float AirSpeedNorm)
+{
+    if (!JetAfterburnerComp) return;
+    const float UnitPhase = static_cast<float>(GetUniqueID()) * 1.37f;
+    const float ClampedSpd = FMath::Clamp(AirSpeedNorm, 0.20f, 1.25f);
+    const float ThrustAlpha = FMath::Clamp((ClampedSpd - 0.20f) / 1.05f, 0.f, 1.f);
+    const float BaseAxial = FMath::Lerp(0.45f, 1.45f, ThrustAlpha);
+    const float AxisDiv = FMath::Max(1.f, JetAfterburnerMeshMaxAxis);
+
+    auto ApplyNozzleScale = [&](UStaticMeshComponent* Comp, float PhaseOffset)
+    {
+        if (!Comp) return;
+        const float Flicker = 0.84f
+            + 0.24f * FMath::Sin(TimeSec * 62.f + UnitPhase + PhaseOffset)
+            + 0.10f * FMath::Cos(TimeSec * 97.f + UnitPhase * 1.4f + PhaseOffset);
+        const float LenScale = (JetAfterburnerBaseLenUU * BaseAxial * Flicker) / AxisDiv;
+        const float RadScale = (JetAfterburnerBaseRadUU * (0.86f + 0.18f * ThrustAlpha) * (0.90f + 0.10f * Flicker)) / AxisDiv;
+        const FVector PlumeScale = (JetAfterburnerLongAxis == 2)
+            ? FVector(RadScale, RadScale, LenScale)
+            : ((JetAfterburnerLongAxis == 1) ? FVector(RadScale, LenScale, RadScale) : FVector(LenScale, RadScale, RadScale));
+        Comp->SetRelativeScale3D(PlumeScale);
+    };
+
+    ApplyNozzleScale(JetAfterburnerComp, 0.f);
+    ApplyNozzleScale(JetAfterburnerCompR, 1.9f);
 }
 
 void AWW3Entity::UpdateDeathCollapse(float Dt)
@@ -1903,30 +2146,46 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
     }
     else if (Def.Category == EWW3Category::Naval && ModelPivot)
     {
-        // Authentic slow sea-swell buoyancy pitch & roll + periodic stern wake foam puffs when underway
+        // Authentic slow sea-swell buoyancy pitch & roll + Cycle 5 crisp white-cyan bow & stern seafoam wakes (zero GC!)
         const float TimeSec = W ? W->TimeSeconds : 0.f;
         const float NavalPhase = static_cast<float>(GetUniqueID()) * 1.37f;
         const float SwellPitch = FMath::Sin(TimeSec * 0.92f + NavalPhase) * 1.6f;
         const float SwellRoll  = FMath::Cos(TimeSec * 1.18f + NavalPhase * 0.7f) * 2.2f;
         ModelPivot->SetRelativeRotation(FRotator(SwellPitch, 0.f, SwellRoll));
 
-        if (bIsCurrentlyMoving && static_cast<float>(CurrentVel2D.Size()) > 45.f && GM)
+        const float NavalSpeed2D = static_cast<float>(CurrentVel2D.Size());
+        if (bIsCurrentlyMoving && NavalSpeed2D > 55.f && GM && W)
         {
-            DustTimer -= Dt;
-            if (DustTimer <= 0.f)
+            DustEmitAccum += Dt;
+            if (DustEmitAccum >= 0.22f)
             {
-                DustTimer = FMath::FRandRange(0.55f, 0.90f);
+                DustEmitAccum = FMath::Min(DustEmitAccum - 0.22f, 0.22f);
+                DustTrackSide = -DustTrackSide;
                 const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector SternMid = GetActorLocation() - Fwd * (VisualRadius * 0.84f) + FVector(0.f, 0.f, 6.f);
-                if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
-                {
-                    VfxSys->SpawnVehicleDust(SternMid, 0.38f);
-                }
-                else
-                {
-                    GM->SpawnSmokePuff(SternMid, VisualRadius * 0.24f, 1.15f);
-                }
+                const FVector Right = GetActorRightVector().GetSafeNormal2D();
+                const FVector ShipLoc = GetActorLocation();
+                const float SideSign = static_cast<float>(DustTrackSide);
+                const float SpeedNorm = FMath::Clamp(NavalSpeed2D / 260.f, 0.75f, 1.65f);
+                const float HullNorm  = FMath::Clamp(VisualRadius / 520.f, 0.75f, 1.95f);
+                const float WakeScale = SpeedNorm * HullNorm;
+                const FLinearColor SeafoamTint(0.84f, 0.94f, 0.98f, 1.f);
+
+                const FVector SternPos = ShipLoc
+                    - Fwd * (VisualRadius * 0.88f)
+                    + Right * (SideSign * VisualRadius * 0.14f)
+                    + FVector(0.f, 0.f, 6.f);
+                AWW3FXActor::SpawnDustPuff(W, SternPos, SeafoamTint, WakeScale, 1.6f);
+
+                const FVector BowPos = ShipLoc
+                    + Fwd * (VisualRadius * 0.68f)
+                    + Right * (SideSign * VisualRadius * 0.26f)
+                    + FVector(0.f, 0.f, 5.f);
+                AWW3FXActor::SpawnDustPuff(W, BowPos, SeafoamTint, WakeScale * 0.72f, 1.25f);
             }
+        }
+        else
+        {
+            DustEmitAccum = 0.f;
         }
     }
     else if (IsBuilding() && FlagBannerMesh)
@@ -3390,6 +3649,10 @@ void AWW3Entity::TickMovement(float Dt)
         {
             BankAngle = FMath::FInterpTo(BankAngle, 0.f, ClampedDt, 3.5f);
             AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, 0.f, ClampedDt, 3.5f);
+            if (bIsJet && JetAfterburnerComp)
+            {
+                UpdateJetAfterburnerPlumes(TimeSec, 0.35f);
+            }
             FVector L = GetActorLocation();
             L.Z = BaseZ + FMath::Sin(TimeSec * 1.65f + UnitPhase) * (bIsJet ? 16.f : 14.f);
             SetActorLocation(L);
@@ -3681,6 +3944,11 @@ void AWW3Entity::TickMovement(float Dt)
         }
         DroneDiveAltitudeOffset = FMath::FInterpTo(DroneDiveAltitudeOffset, TargetDiveAltOffset, ClampedDt, 3.2f);
         AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, TargetAirPitch, ClampedDt, bIsHeli ? 4.4f : 4.2f);
+        if (bIsJet && JetAfterburnerComp)
+        {
+            const float JetAirSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(250.f, MaxSpeed), 0.25f, 1.25f);
+            UpdateJetAfterburnerPlumes(TimeSec, JetAirSpeedNorm);
+        }
     }
     else
     {

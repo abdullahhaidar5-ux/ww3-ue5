@@ -18,6 +18,9 @@
 #include "WW3PhysicsSubsystem.h"
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
+#include "WW3ScaleTable.h"
+#include "WW3TheaterConfig.h"
+#include "WW3VFXSubsystem.h"
 #include "WW3CapturableActor.h"
 #include "WW3TownSectorActor.h"
 #include "WW3CoverPropActor.h"
@@ -675,6 +678,15 @@ void AWW3GameMode::BeginPlay()
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave4")))
+    {
+        RunWave4SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupEnvironment()
@@ -684,6 +696,7 @@ void AWW3GameMode::SetupEnvironment()
     Sun = nullptr;
     Fog = nullptr;
     SkyLightActor = nullptr;
+    MasterPPVActor = nullptr;
     APostProcessVolume* MasterPPV = nullptr;
     for (TActorIterator<ADirectionalLight> It(W); It; ++It)
     {
@@ -705,6 +718,7 @@ void AWW3GameMode::SetupEnvironment()
 #endif
         if (Lbl.Contains(TEXT("WW3_Master_PostProcessVolume"))) { MasterPPV = *It; break; }
     }
+    MasterPPVActor = MasterPPV;
 
     // SelectedConditionIndex: 0=Random, 1=Day, 2=Dusk, 3=Night, 4=Live day, 5=Rain, 6=Sandstorm, 7=Snow
     ActiveConditionIndex = (SelectedConditionIndex == 0) ? SimRandInt(W, 1, 7) : FMath::Clamp(SelectedConditionIndex, 1, 7);
@@ -778,6 +792,17 @@ void AWW3GameMode::SetupEnvironment()
             DLC->MarkRenderStateDirty();
         }
     }
+    if (SkyLightActor)
+    {
+        if (USkyLightComponent* SLC = SkyLightActor->GetLightComponent())
+        {
+            if (SLC->Mobility == EComponentMobility::Static)
+            {
+                SLC->SetMobility(EComponentMobility::Movable);
+            }
+            SLC->SetRealTimeCapture(true);
+        }
+    }
     if (MasterPPV)
     {
         FPostProcessSettings& PP = MasterPPV->Settings;
@@ -786,7 +811,7 @@ void AWW3GameMode::SetupEnvironment()
         PP.bOverride_VignetteIntensity = true;
         PP.VignetteIntensity = 0.20f;
         PP.bOverride_BloomIntensity = true;
-        PP.BloomIntensity = 0.24f;
+        PP.BloomIntensity = 0.14f;
         PP.bOverride_AmbientOcclusionIntensity = true;
         PP.AmbientOcclusionIntensity = 0.32f;
     }
@@ -810,69 +835,35 @@ void AWW3GameMode::SetupEnvironment()
 
 void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
 {
-    // Base dramatic golden-hour lighting (-32 pitch, -46 yaw, 8.5 lux, 5450K, 0.0042 desert haze)
-    float DesiredPitch = -32.f;
-    float DesiredYaw = -46.f;
-    float DesiredLux = 8.5f;
-    float DesiredTempK = 5450.f;
-    float DesiredFog = 0.0042f;
-    const FWW3MapDef* CurMap = GetCurrentMap();
-    FLinearColor DesiredFogTint = CurMap ? CurMap->FogTint : FLinearColor(0.62f, 0.54f, 0.42f, 1.f);
-
     const bool bIsDusk = (ActiveConditionIndex == 2) || (bLiveDayCycleEnabled && ((TimeOfDayHours >= 17.4f && TimeOfDayHours < 20.2f) || (TimeOfDayHours >= 5.5f && TimeOfDayHours < 7.5f)));
     const bool bIsNight = (ActiveConditionIndex == 3) || (bLiveDayCycleEnabled && (TimeOfDayHours >= 20.2f || TimeOfDayHours < 5.5f));
+    const FName ActiveConditionKey = bIsNight ? TEXT("night") : (bIsDusk ? TEXT("dusk") : TEXT("day"));
+    const FName CurrentWeatherKey = CurrentWeather.Key;
 
-    if (bIsNight)
+    // Single authoritative Wave 4 lighting & bounded Histogram exposure preset
+    const FWW3LightingPreset Preset = FWW3LightingPreset::ForTimeAndWeather(ActiveConditionKey, CurrentWeatherKey);
+
+    float DesiredPitch = Preset.SunPitchDeg;
+    float DesiredYaw = Preset.SunYawDeg;
+    float DesiredLux = Preset.SunIntensityLux;
+    float DesiredTempK = Preset.SunTempK;
+    float DesiredFog = Preset.FogDensity;
+    FLinearColor DesiredFogTint = Preset.FogInscattering;
+
+    if (bLiveDayCycleEnabled && !bIsNight && !bIsDusk)
     {
-        DesiredPitch = -38.f;
-        DesiredYaw = 42.f;
-        DesiredLux = 1.4f;
-        DesiredTempK = 8200.f;
-        DesiredFog = 0.0085f;
-        DesiredFogTint = FLinearColor(0.08f, 0.12f, 0.22f, 1.f);
-    }
-    else if (bIsDusk)
-    {
-        DesiredPitch = -14.f;
-        DesiredYaw = -68.f;
-        DesiredLux = 4.2f;
-        DesiredTempK = 3800.f;
-        DesiredFog = 0.0065f;
-        DesiredFogTint = FLinearColor(0.84f, 0.46f, 0.22f, 1.f);
-    }
-    else if (bLiveDayCycleEnabled)
-    {
-        // Keep sun in dramatic low-to-mid golden angles (-16..-40 deg), never harsh overhead -57.4 deg
         const float DayFrac = FMath::Clamp((TimeOfDayHours - 6.f) / 12.f, 0.f, 1.f);
         DesiredPitch = -FMath::Lerp(16.f, 40.f, FMath::Sin(DayFrac * PI));
         DesiredYaw = FMath::Lerp(-64.f, 38.f, DayFrac);
-        DesiredLux = FMath::Lerp(5.4f, 8.5f, FMath::Sin(DayFrac * PI));
-        DesiredTempK = FMath::Lerp(4300.f, 5600.f, FMath::Sin(DayFrac * PI));
-        DesiredFog = FMath::Lerp(0.0058f, 0.0042f, FMath::Sin(DayFrac * PI));
+        DesiredLux = FMath::Lerp(Preset.SunIntensityLux * 0.68f, Preset.SunIntensityLux, FMath::Sin(DayFrac * PI));
+        DesiredTempK = FMath::Lerp(4300.f, Preset.SunTempK, FMath::Sin(DayFrac * PI));
     }
-
-    // Weather adjustments (Rain / Storm / Sandstorm / Snow)
-    if (CurrentWeather.Key == TEXT("rain") || CurrentWeather.Key == TEXT("storm"))
+    else if (CurrentWeatherKey == TEXT("snow") && !bIsNight)
     {
-        const bool bStorm = (CurrentWeather.Key == TEXT("storm"));
-        DesiredLux *= bStorm ? 0.48f : 0.62f;
-        DesiredTempK = bIsNight ? 8200.f : 6800.f;
-        DesiredFog = FMath::Max(DesiredFog, bStorm ? 0.0095f : 0.0074f);
-        DesiredFogTint = bIsNight ? FLinearColor(0.07f, 0.10f, 0.16f, 1.f) : FLinearColor(0.36f, 0.42f, 0.50f, 1.f);
-    }
-    else if (CurrentWeather.Key == TEXT("sandstorm"))
-    {
-        DesiredLux *= 0.68f;
-        DesiredTempK = bIsNight ? 6200.f : 4400.f;
-        DesiredFog = FMath::Max(DesiredFog, 0.0115f);
-        DesiredFogTint = bIsNight ? FLinearColor(0.24f, 0.19f, 0.12f, 1.f) : FLinearColor(0.76f, 0.56f, 0.32f, 1.f);
-    }
-    else if (CurrentWeather.Key == TEXT("snow"))
-    {
-        DesiredLux *= 0.78f;
-        DesiredTempK = bIsNight ? 8400.f : 7200.f;
-        DesiredFog = FMath::Max(DesiredFog, 0.0078f);
-        DesiredFogTint = bIsNight ? FLinearColor(0.14f, 0.18f, 0.28f, 1.f) : FLinearColor(0.74f, 0.82f, 0.90f, 1.f);
+        DesiredLux *= 0.82f;
+        DesiredTempK = 7000.f;
+        DesiredFog = FMath::Max(DesiredFog, 0.0072f);
+        DesiredFogTint = FLinearColor(0.68f, 0.74f, 0.82f, 1.f);
     }
 
     BaseSunIntensity = DesiredLux;
@@ -909,8 +900,41 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
     {
         if (USkyLightComponent* SLC = SkyLightActor->GetLightComponent())
         {
-            SLC->SetIntensity(bIsNight ? 0.35f : (bIsDusk ? 0.68f : 1.0f));
+            SLC->SetIntensity(Preset.SkyLightIntensity);
+            SLC->SetRealTimeCapture(Preset.bSkyLightRealTimeCapture);
         }
+    }
+
+    APostProcessVolume* PPV = MasterPPVActor.Get();
+    if (!PPV)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            for (TActorIterator<APostProcessVolume> It(W); It; ++It)
+            {
+                if (!PPV || It->bUnbound) PPV = *It;
+                FString Lbl = It->GetName();
+#if WITH_EDITOR
+                Lbl += TEXT(" ") + It->GetActorLabel();
+#endif
+                if (Lbl.Contains(TEXT("WW3_Master_PostProcessVolume"))) { PPV = *It; break; }
+            }
+            MasterPPVActor = PPV;
+        }
+    }
+    if (PPV)
+    {
+        FPostProcessSettings& PP = PPV->Settings;
+        PP.bOverride_AutoExposureMethod = true;
+        PP.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
+        PP.bOverride_AutoExposureMinBrightness = true;
+        PP.AutoExposureMinBrightness = Preset.MinEV100;
+        PP.bOverride_AutoExposureMaxBrightness = true;
+        PP.AutoExposureMaxBrightness = Preset.MaxEV100;
+        PP.bOverride_AutoExposureBias = true;
+        PP.AutoExposureBias = Preset.ExposureBias;
+        PP.bOverride_BloomIntensity = true;
+        PP.BloomIntensity = Preset.BloomIntensity;
     }
 }
 
@@ -926,6 +950,13 @@ void AWW3GameMode::PrewarmCoreAssets()
     GetWreckMaterial();
     GetWaterMaterial();
     GetTireTracksMaterial();
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+        {
+            VfxSys->PreloadNiagaraSystems();
+        }
+    }
 
     // Preload projectile, debris, roof-turret, capturable & battlefield meshes into GC-rooted UPROPERTY() slots once at startup
     // so ZERO mid-battle FlushAsyncLoading stalls occur during combat!
@@ -1136,6 +1167,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave4")))
+    {
+        RunWave4SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupMatch()
@@ -1221,7 +1261,8 @@ void AWW3GameMode::SetupMatch()
         {
             PathSys->ResetNavigation();
             const FWW3MapDef* CM = GetCurrentMap();
-            PathSys->BuildNavigationGridFromWorld(CM ? CM->bHasWater : true);
+            const bool bHasWaterTerrain = ActiveTheaterProfile.bHasSeaChannel && (CM ? CM->bHasWater : true);
+            PathSys->BuildNavigationGridFromWorld(bHasWaterTerrain);
         }
         if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
         {
@@ -1286,6 +1327,14 @@ void AWW3GameMode::ApplyMapThemeTint()
     UWorld* W = GetWorld();
     if (!CurMap || !W) return;
 
+    // Resolve multi-theater real DEM/OSM terrain profile (coastal Straits, FuldaGap dry temperate, SalangPass mountain)
+    ActiveTheaterProfile = FWW3TheaterTerrainProfile::ResolveForMap(CurMap->Id, CurMap->Theme, CurMap->bHasWater);
+    const bool bShowWater = ActiveTheaterProfile.bHasSeaChannel && CurMap->bHasWater;
+    UStaticMesh* TargetTerrainMesh = !ActiveTheaterProfile.TerrainMeshAssetPath.IsEmpty()
+        ? ResolveMesh(ActiveTheaterProfile.TerrainMeshAssetPath, NAME_None)
+        : nullptr;
+    bool bSwappedTerrainMesh = false;
+
     // Hyper-realistic CoH3 biome calibration across all 53 maps (clamped to realistic sRGB 40-180 albedos!)
     FLinearColor PrimaryTint(0.56f, 0.49f, 0.37f, 1.f);
     FLinearColor SecondaryTint(0.42f, 0.36f, 0.27f, 1.f);
@@ -1338,7 +1387,11 @@ void AWW3GameMode::ApplyMapThemeTint()
 #endif
         UMaterialInterface* Mat0 = SMC->GetMaterial(0);
         const FString MatName = Mat0 ? Mat0->GetName() : FString();
-        const bool bIsGround = Name.Contains(TEXT("Battlefield_Ground")) || MatName.Contains(TEXT("M_WW3_CoH3_Terrain"));
+        const FString CurMeshName = SMC->GetStaticMesh() ? SMC->GetStaticMesh()->GetName() : FString();
+        const bool bIsGround = Name.Contains(TEXT("Battlefield_Ground"))
+            || CurMeshName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain"))
+            || CurMeshName.Contains(TEXT("SM_WW3_Theater_"))
+            || MatName.Contains(TEXT("M_WW3_CoH3_Terrain"));
         const bool bIsWater  = Name.Contains(TEXT("WaterPlane")) || Name.Contains(TEXT("WW3_Env_WaterPlane")) || MatName.Contains(TEXT("M_WW3_CoH3_Water"));
         const bool bIsWaterAssocProp =
             Name.Contains(TEXT("WW3_Env_ShoreFoam")) || Name.Contains(TEXT("ShoreFoam")) || MatName.Contains(TEXT("M_WW3_ShoreFoam")) ||
@@ -1350,6 +1403,21 @@ void AWW3GameMode::ApplyMapThemeTint()
 
         if (bIsGround)
         {
+            if (TargetTerrainMesh && SMC->GetStaticMesh() != TargetTerrainMesh)
+            {
+                UMaterialInterface* PrevTerrainMat = Mat0;
+                if (SMC->Mobility != EComponentMobility::Movable)
+                {
+                    SMC->SetMobility(EComponentMobility::Movable);
+                }
+                SMC->SetStaticMesh(TargetTerrainMesh);
+                if (PrevTerrainMat && MatName.Contains(TEXT("M_WW3_CoH3_Terrain")))
+                {
+                    SMC->SetMaterial(0, PrevTerrainMat);
+                }
+                SMC->RecreatePhysicsState();
+                bSwappedTerrainMesh = true;
+            }
             if (UMaterialInstanceDynamic* MID = SMC->CreateAndSetMaterialInstanceDynamic(0))
             {
                 MID->SetVectorParameterValue(TEXT("GroundTint"), PrimaryTint);
@@ -1359,9 +1427,9 @@ void AWW3GameMode::ApplyMapThemeTint()
         }
         else if (bIsWater)
         {
-            It->SetActorHiddenInGame(!CurMap->bHasWater);
-            It->SetActorEnableCollision(CurMap->bHasWater);
-            if (CurMap->bHasWater)
+            It->SetActorHiddenInGame(!bShowWater);
+            It->SetActorEnableCollision(bShowWater);
+            if (bShowWater)
             {
                 if (UMaterialInstanceDynamic* WMID = SMC->CreateAndSetMaterialInstanceDynamic(0))
                 {
@@ -1373,8 +1441,16 @@ void AWW3GameMode::ApplyMapThemeTint()
         else if (bIsWaterAssocProp)
         {
             // Dry maps must NEVER show bridges, piers, abutments, lamp posts, or floating shore foam over a dry trench!
-            It->SetActorHiddenInGame(!CurMap->bHasWater);
-            It->SetActorEnableCollision(CurMap->bHasWater);
+            It->SetActorHiddenInGame(!bShowWater);
+            It->SetActorEnableCollision(bShowWater);
+        }
+    }
+    if (bSwappedTerrainMesh)
+    {
+        if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
+        {
+            PathSys->ResetNavigation();
+            PathSys->BuildNavigationGridFromWorld(bShowWater);
         }
     }
     // Re-apply SelectedConditionIndex & weather lighting/fog cleanly on top of map theme
@@ -1686,12 +1762,12 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         if (!D) return bBuilding ? 520.f : 140.f;
         switch (D->Category)
         {
-            case EWW3Category::Infantry: return D->IsSingleModelInfantry() ? 75.f : 122.f;
-            case EWW3Category::Vehicle:  return FMath::Clamp(D->Radius * 54.f, 520.f, 920.f) * 0.56f;
-            case EWW3Category::Aircraft: return FMath::Clamp(D->Radius * 58.f, 600.f, 1250.f) * 0.50f;
-            case EWW3Category::Naval:    return FMath::Clamp(D->Radius * 58.f, 700.f, 1550.f) * 0.50f;
+            case EWW3Category::Infantry: return D->IsSingleModelInfantry() ? 78.f : 128.f;
+            case EWW3Category::Vehicle:  return FWW3ScaleTable::ResolveVehicleSizeCm(D->Key, D->Cls, D->Radius) * 0.54f;
+            case EWW3Category::Aircraft: return FWW3ScaleTable::ResolveAircraftSizeCm(D->Key) * 0.50f;
+            case EWW3Category::Naval:    return FWW3ScaleTable::ResolveNavalSizeCm(D->Key) * 0.50f;
             case EWW3Category::Building:
-            default:                     return FMath::Clamp(D->Footprint * UUPerSimPx, 680.f, 1580.f) * 0.56f;
+            default:                     return FWW3ScaleTable::ResolveBuildingSizeCm(D->Key, D->Footprint) * 0.54f;
         }
     };
 
@@ -2115,33 +2191,57 @@ void AWW3GameMode::Tick(float Dt)
 
             TArray<FWW3MassCombatEvent> MassEvents;
             MassSys->ConsumeCombatEvents(MassEvents);
-            const int32 MaxFXPerFrame = FMath::Min(MassEvents.Num(), 18);
-            for (int32 ei = 0; ei < MaxFXPerFrame; ++ei)
+            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
             {
-                const FWW3MassCombatEvent& Ev = MassEvents[ei];
-                if (Ev.Kind == FWW3MassCombatEvent::EKind::Tracer)
+                // Route all Mass combat visuals directly into GPU/CPU Niagara (ZERO per-event SpawnActor churn!)
+                VfxSys->ConsumeMassCombatEvents(MassEvents);
+                int32 CraterMarksThisFrame = 0;
+                for (const FWW3MassCombatEvent& Ev : MassEvents)
                 {
-                    SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 0 ? TEXT("rifle") : TEXT("auto"), false);
-                }
-                else if (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion)
-                {
-                    SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 3 ? TEXT("arty") : TEXT("tank"), true);
-                    SpawnImpactFX(Ev.EndWorld, 160.f * Ev.Scale, FLinearColor(1.0f, 0.62f, 0.18f), 0.55f);
-                }
-                else if (Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater)
-                {
-                    SpawnImpactFX(Ev.StartWorld, 340.f, FLinearColor(1.0f, 0.48f, 0.12f), 0.85f);
-                    SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 80.f), 260.f, 2.2f);
-                    SpawnScorchMark(Ev.StartWorld, 340.f);
-                    if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                    if (Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater)
                     {
-                        Terr->RegisterCrater(Ev.StartWorld, 340.f);
+                        if (CraterMarksThisFrame < 4)
+                        {
+                            SpawnScorchMark(Ev.StartWorld, 340.f);
+                            ++CraterMarksThisFrame;
+                        }
+                        if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                        {
+                            Terr->RegisterCrater(Ev.StartWorld, 340.f);
+                        }
                     }
                 }
-                else if (Ev.Kind == FWW3MassCombatEvent::EKind::UnitDestroyed)
+            }
+            else
+            {
+                const int32 MaxFXPerFrame = FMath::Min(MassEvents.Num(), 18);
+                for (int32 ei = 0; ei < MaxFXPerFrame; ++ei)
                 {
-                    SpawnImpactFX(Ev.StartWorld, 200.f * Ev.Scale, FLinearColor(1.0f, 0.52f, 0.15f), 0.7f);
-                    SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 50.f), 190.f * Ev.Scale, 1.8f);
+                    const FWW3MassCombatEvent& Ev = MassEvents[ei];
+                    if (Ev.Kind == FWW3MassCombatEvent::EKind::Tracer)
+                    {
+                        SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 0 ? TEXT("rifle") : TEXT("auto"), false);
+                    }
+                    else if (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion)
+                    {
+                        SpawnProjectile(Ev.StartWorld, Ev.EndWorld, Ev.WeaponClass == 3 ? TEXT("arty") : TEXT("tank"), true);
+                        SpawnImpactFX(Ev.EndWorld, 160.f * Ev.Scale, FLinearColor(1.0f, 0.62f, 0.18f), 0.55f);
+                    }
+                    else if (Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater)
+                    {
+                        SpawnImpactFX(Ev.StartWorld, 340.f, FLinearColor(1.0f, 0.48f, 0.12f), 0.85f);
+                        SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 80.f), 260.f, 2.2f);
+                        SpawnScorchMark(Ev.StartWorld, 340.f);
+                        if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                        {
+                            Terr->RegisterCrater(Ev.StartWorld, 340.f);
+                        }
+                    }
+                    else if (Ev.Kind == FWW3MassCombatEvent::EKind::UnitDestroyed)
+                    {
+                        SpawnImpactFX(Ev.StartWorld, 200.f * Ev.Scale, FLinearColor(1.0f, 0.52f, 0.15f), 0.7f);
+                        SpawnSmokePuff(Ev.StartWorld + FVector(0.f, 0.f, 50.f), 190.f * Ev.Scale, 1.8f);
+                    }
                 }
             }
         }
@@ -2721,7 +2821,7 @@ bool AWW3GameMode::ValidateBuildingPlacement(int32 TeamId, FName BuildingKey, co
         return false;
     }
 
-    const float FootprintR = FMath::Clamp(D->Footprint * UUPerSimPx, 400.f, 1400.f) * 0.56f;
+    const float FootprintR = FWW3ScaleTable::ResolveBuildingSizeCm(BuildingKey, D->Footprint) * 0.54f;
 
     // 1. Playable map bounds check
     if (WorldLoc.X < UWW3PathfindingSubsystem::MinX + FootprintR
@@ -3263,7 +3363,15 @@ UTexture2D* AWW3GameMode::ResolveTexture(const FString& Key)
 void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W || !SphereMesh || ActiveFXCount >= 110) return;
+    if (!W) return;
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        const bool bHeavyArtillery = (SizeUU >= 240.f);
+        const float Scale = FMath::Clamp(SizeUU / (bHeavyArtillery ? 280.f : 140.f), 0.45f, 2.6f);
+        VfxSys->SpawnExplosion(Loc, Scale, bHeavyArtillery);
+        return;
+    }
+    if (!SphereMesh || ActiveFXCount >= 110) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
@@ -3275,7 +3383,13 @@ void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinear
 void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W || !SphereMesh || ActiveFXCount >= 90) return;
+    if (!W) return;
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        VfxSys->SpawnWreckFireSmoke(Loc, FMath::Clamp(SizeUU / 220.f, 0.35f, 1.6f));
+        return;
+    }
+    if (!SphereMesh || ActiveFXCount >= 90) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
@@ -3287,7 +3401,13 @@ void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
 void AWW3GameMode::SpawnDustPuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W || !SphereMesh || ActiveFXCount >= 85) return;
+    if (!W) return;
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        VfxSys->SpawnVehicleDust(Loc, FMath::Clamp(SizeUU / 140.f, 0.35f, 1.8f));
+        return;
+    }
+    if (!SphereMesh || ActiveFXCount >= 85) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
@@ -3465,9 +3585,25 @@ void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float W
 void AWW3GameMode::SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir, float ScaleUU, bool bHeavyCannon)
 {
     UWorld* W = GetWorld();
-    if (!W || !SphereMesh || ActiveFXCount >= 110) return;
+    if (!W) return;
 
     const FVector NormDir = Dir.IsNearlyZero() ? FVector::ForwardVector : Dir.GetSafeNormal();
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        const float NiagaraScale = bHeavyCannon
+            ? FMath::Clamp(ScaleUU / 90.f, 0.85f, 1.9f)
+            : FMath::Clamp(ScaleUU / 55.f, 0.45f, 1.1f);
+        VfxSys->SpawnMuzzleFlash(MuzzleLoc + NormDir * (bHeavyCannon ? 18.f : 8.f), NormDir, NiagaraScale);
+        if (bHeavyCannon)
+        {
+            const FVector DustLoc = MuzzleLoc - FVector(0.f, 0.f, 70.f) + NormDir * 60.f;
+            VfxSys->SpawnVehicleDust(DustLoc, FMath::Clamp(ScaleUU / 110.f, 0.70f, 1.5f));
+        }
+        return;
+    }
+
+    if (!SphereMesh || ActiveFXCount >= 110) return;
+
     const FVector PlumeAxis = (NormDir * 0.72f + FVector::UpVector * 0.69f).GetSafeNormal();
     const FRotator BlastRot = FQuat::FindBetweenNormals(FVector::UpVector, PlumeAxis).Rotator();
 
@@ -3498,9 +3634,17 @@ void AWW3GameMode::SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir
 void AWW3GameMode::SpawnRicochetFX(const FVector& ImpactLoc, const FVector& ImpactNormal)
 {
     UWorld* W = GetWorld();
-    if (!W || !SphereMesh || ActiveFXCount >= 110) return;
+    if (!W) return;
 
     const FVector Norm = ImpactNormal.IsNearlyZero() ? FVector::UpVector : ImpactNormal.GetSafeNormal();
+    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        VfxSys->SpawnMuzzleFlash(ImpactLoc + Norm * 12.f, Norm, 0.45f);
+        return;
+    }
+
+    if (!SphereMesh || ActiveFXCount >= 110) return;
+
     const FRotator SparkRot = FQuat::FindBetweenNormals(FVector::UpVector, Norm).Rotator();
     const float SparkSize = FMath::FRandRange(38.f, 55.f);
 
@@ -3835,15 +3979,29 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
             O->AddMoraleShock(ShockAmt);
         }
     }
-    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    if (UWorld* W = GetWorld())
     {
-        if (E->Team == 0)
+        if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
         {
-            Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::UnitLost);
+            if (!E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle)
+            {
+                VfxSys->SpawnWreckFireSmoke(E->GetActorLocation(), 1.15f);
+            }
+            else if (E->IsBuilding())
+            {
+                VfxSys->SpawnWreckFireSmoke(E->GetActorLocation(), 1.45f);
+            }
         }
-        else if (Killer && Killer->Team == 0)
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
-            Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::EnemyDestroyed);
+            if (E->Team == 0)
+            {
+                Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::UnitLost);
+            }
+            else if (Killer && Killer->Team == 0)
+            {
+                Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::EnemyDestroyed);
+            }
         }
     }
     CheckVictory();
@@ -4664,5 +4822,112 @@ void AWW3GameMode::RunWave3SelfTest()
         StrikeTargetHPFrame0,
         bCrossCombatBridgeOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave3Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RunWave4SelfTest()
+{
+    UWorld* W = GetWorld();
+
+    // 1) CoH Unit-to-Building Metric Proportions (FWW3ScaleTable)
+    const float MbtCm        = FWW3ScaleTable::ResolveVehicleSizeCm(TEXT("tank"), TEXT("tank"), 12.f);
+    const float BarracksCm   = FWW3ScaleTable::ResolveBuildingSizeCm(TEXT("barracks"), 60.f);
+    const float WarFactoryCm = FWW3ScaleTable::ResolveBuildingSizeCm(TEXT("factory"), 60.f);
+    const float HqCm         = FWW3ScaleTable::ResolveBuildingSizeCm(TEXT("hq"), 118.f);
+    const float DroneCm      = FWW3ScaleTable::ResolveAircraftSizeCm(TEXT("drone"));
+    const float OilDerrickCm = FWW3ScaleTable::ResolveCapturableSizeCm(EWW3CapturableKind::OilDerrick);
+
+    const float BarracksRatio   = (MbtCm > 0.f) ? (BarracksCm / MbtCm) : 0.f;
+    const float WarFactoryRatio = (MbtCm > 0.f) ? (WarFactoryCm / MbtCm) : 0.f;
+    const float HqRatio         = (MbtCm > 0.f) ? (HqCm / MbtCm) : 0.f;
+
+    const bool bProportionsOk = (MbtCm > 0.f)
+        && (BarracksCm >= 2.0f * MbtCm)
+        && (WarFactoryCm >= 2.7f * MbtCm)
+        && (HqCm >= 3.0f * MbtCm)
+        && (DroneCm <= 250.f)
+        && (OilDerrickCm >= 1000.f);
+
+    // 2) Native Niagara VFX Subsystem
+    UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr;
+    if (VfxSys && VfxSys->GetLoadedSystemCount() == 0)
+    {
+        VfxSys->PreloadNiagaraSystems();
+    }
+    const int32 VfxLoadedCount = VfxSys ? VfxSys->GetLoadedSystemCount() : 0;
+    const bool bHasExplosionNiagara = VfxSys ? VfxSys->HasExplosionNiagara() : false;
+    const bool bVfxOk = (VfxLoadedCount >= 5) && bHasExplosionNiagara;
+
+    // 3) Multi-Theater Terrain Profiles & Disk Assets (FuldaGap + SalangPass)
+    auto LoadTerrainMeshChecked = [](const FString& AssetPath) -> UStaticMesh*
+    {
+        if (AssetPath.IsEmpty()) return nullptr;
+        UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(AssetPath + TEXT(".") + FPackageName::GetShortName(AssetPath)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!Mesh)
+        {
+            Mesh = LoadObject<UStaticMesh>(nullptr, *AssetPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        return Mesh;
+    };
+
+    const FWW3TheaterTerrainProfile Fulda = FWW3TheaterTerrainProfile::ResolveForMap(TEXT("fulda"), TEXT("temperate"), false);
+    UStaticMesh* FuldaMesh = LoadTerrainMeshChecked(Fulda.TerrainMeshAssetPath);
+    const bool bFuldaOk = (Fulda.TheaterArchetype == TEXT("FuldaGap")) && !Fulda.bHasSeaChannel && (FuldaMesh != nullptr);
+
+    const FWW3TheaterTerrainProfile Salang = FWW3TheaterTerrainProfile::ResolveForMap(TEXT("salang"), TEXT("mountain"), false);
+    UStaticMesh* SalangMesh = LoadTerrainMeshChecked(Salang.TerrainMeshAssetPath);
+    const bool bSalangOk = (Salang.TheaterArchetype == TEXT("SalangPass")) && !Salang.bHasSeaChannel && (SalangMesh != nullptr);
+
+    // 4) Unified Lighting, SkyLight Real-Time Capture & Bounded Histogram Night Exposure
+    ASkyLight* CheckSky = SkyLightActor.Get();
+    if (!CheckSky && W)
+    {
+        for (TActorIterator<ASkyLight> It(W); It; ++It) { CheckSky = *It; break; }
+    }
+    USkyLightComponent* SLC = CheckSky ? CheckSky->GetLightComponent() : nullptr;
+    const bool bSkyLightRealTimeCapture = (SLC != nullptr) && SLC->bRealTimeCapture;
+
+    const FWW3LightingPreset NightPreset = FWW3LightingPreset::ForTimeAndWeather(TEXT("night"), TEXT("clear"));
+    const bool bNightHistogramBounded = (NightPreset.MinEV100 < 0.f) && (NightPreset.MaxEV100 > NightPreset.MinEV100) && NightPreset.bSkyLightRealTimeCapture;
+
+    APostProcessVolume* CheckPPV = MasterPPVActor.Get();
+    if (!CheckPPV && W)
+    {
+        for (TActorIterator<APostProcessVolume> It(W); It; ++It)
+        {
+            if (!CheckPPV || It->bUnbound) CheckPPV = *It;
+            FString Lbl = It->GetName();
+#if WITH_EDITOR
+            Lbl += TEXT(" ") + It->GetActorLabel();
+#endif
+            if (Lbl.Contains(TEXT("WW3_Master_PostProcessVolume"))) { CheckPPV = *It; break; }
+        }
+    }
+    const bool bPpvHistogramOk = !CheckPPV || (CheckPPV->Settings.bOverride_AutoExposureMethod && CheckPPV->Settings.AutoExposureMethod == EAutoExposureMethod::AEM_Histogram);
+    const bool bLightingOk = bSkyLightRealTimeCapture && bNightHistogramBounded && bPpvHistogramOk;
+
+    const bool bPass = bProportionsOk && bVfxOk && bFuldaOk && bSalangOk && bLightingOk;
+    UE_LOG(LogTemp, Display, TEXT("WW3_WAVE4_VERIFY=%s Proportions=%d (Barracks=%.2fx Factory=%.2fx HQ=%.2fx Drone=%.0f Oil=%.0f) VFX=%d (Loaded=%d HasExp=%d) Fulda=%d Salang=%d Lighting=%d (SkyRT=%d NightMinEV=%.2f PPVHist=%d)"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bProportionsOk ? 1 : 0, BarracksRatio, WarFactoryRatio, HqRatio, DroneCm, OilDerrickCm,
+        bVfxOk ? 1 : 0, VfxLoadedCount, bHasExplosionNiagara ? 1 : 0,
+        bFuldaOk ? 1 : 0, bSalangOk ? 1 : 0,
+        bLightingOk ? 1 : 0, bSkyLightRealTimeCapture ? 1 : 0, NightPreset.MinEV100, bPpvHistogramOk ? 1 : 0);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"proportions_ok\": %s,\n  \"barracks_to_mbt_ratio\": %.3f,\n  \"war_factory_to_mbt_ratio\": %.3f,\n  \"hq_to_mbt_ratio\": %.3f,\n  \"drone_span_cm\": %.1f,\n  \"oil_derrick_cm\": %.1f,\n  \"vfx_ok\": %s,\n  \"vfx_loaded_systems\": %d,\n  \"has_explosion_niagara\": %s,\n  \"fulda_terrain_ok\": %s,\n  \"salang_terrain_ok\": %s,\n  \"lighting_ok\": %s,\n  \"skylight_realtime_capture\": %s,\n  \"night_min_ev100\": %.2f,\n  \"night_max_ev100\": %.2f,\n  \"ppv_histogram_ok\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bProportionsOk ? TEXT("true") : TEXT("false"),
+        BarracksRatio, WarFactoryRatio, HqRatio, DroneCm, OilDerrickCm,
+        bVfxOk ? TEXT("true") : TEXT("false"),
+        VfxLoadedCount,
+        bHasExplosionNiagara ? TEXT("true") : TEXT("false"),
+        bFuldaOk ? TEXT("true") : TEXT("false"),
+        bSalangOk ? TEXT("true") : TEXT("false"),
+        bLightingOk ? TEXT("true") : TEXT("false"),
+        bSkyLightRealTimeCapture ? TEXT("true") : TEXT("false"),
+        NightPreset.MinEV100, NightPreset.MaxEV100,
+        bPpvHistogramOk ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave4Verify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

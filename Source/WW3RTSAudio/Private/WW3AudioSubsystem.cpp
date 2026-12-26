@@ -335,8 +335,9 @@ void UWW3AudioSubsystem::LoadSoundtrackPreferences()
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonStr);
     if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) return;
 
-    bool bYt = false, bDyn = true;
-    if (Obj->TryGetBoolField(TEXT("youtubeEnabled"), bYt)) bYouTubeEnabled = bYt;
+    bool bDyn = true;
+    // W6-003: WebBrowser/CEF retired — always force native built-in soundtrack even if legacy JSON had youtubeEnabled: true
+    bYouTubeEnabled = false;
     if (Obj->TryGetBoolField(TEXT("actionMatching"), bDyn)) bActionMatching = bDyn;
     FString ModeStr;
     if (Obj->TryGetStringField(TEXT("mode"), ModeStr))
@@ -2136,34 +2137,29 @@ void UWW3AudioSubsystem::SetSoundtrackMode(EWW3SoundtrackMode NewMode)
 
 void UWW3AudioSubsystem::SetYouTubeSoundtrackEnabled(bool bEnabled)
 {
-    if (bYouTubeEnabled == bEnabled) return;
-    bYouTubeEnabled = bEnabled;
+    // W6-003: WebBrowser/CEF retired — bYouTubeEnabled is always forced false so built-in native soundtrack plays cleanly
+    (void)bEnabled;
+    const bool bWasEnabled = bYouTubeEnabled;
+    bYouTubeEnabled = false;
+    if (!bWasEnabled && !YouTubeHost.IsValid())
+    {
+        return;
+    }
     SaveSoundtrackPreferences();
 
     bYouTubeApiFailed = false;
     FailedSlotAtSec.Empty();
 
-    if (!bYouTubeEnabled)
+    FallbackToBuiltin(TEXT("disabled"));
+    if (YouTubeHost.IsValid())
     {
-        FallbackToBuiltin(TEXT("disabled"));
-        // Completely shut down CEF host when YouTube mode is disabled (zero wasted processes or overlays)
-        if (YouTubeHost.IsValid())
-        {
-            YouTubeHost->Shutdown();
-            YouTubeHost.Reset();
-        }
-        bYouTubeApiReady = false;
-        bYouTubePlayerReady = false;
-        LoadedYouTubeSlotKey.Reset();
-        LoadedYouTubeSig.Reset();
+        YouTubeHost->Shutdown();
+        YouTubeHost.Reset();
     }
-    else
-    {
-        if (Phase == EWW3SoundtrackPhase::Menu) EnterPhaseMenu(true);
-        else if (Phase == EWW3SoundtrackPhase::Losing) EnterPhaseLosing();
-        else if (Phase == EWW3SoundtrackPhase::Combat || !bActionMatching) EnterPhaseCombat(false);
-        else EnterPhaseCalm(false);
-    }
+    bYouTubeApiReady = false;
+    bYouTubePlayerReady = false;
+    LoadedYouTubeSlotKey.Reset();
+    LoadedYouTubeSig.Reset();
 }
 
 void UWW3AudioSubsystem::SetActionMatchingEnabled(bool bEnabled)

@@ -6,6 +6,7 @@
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3TownSectorActor.h"
 #include "WW3ProjectileActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -141,7 +142,7 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
             // 1. Infiltrator (Spy) - 5 jobs (single-model stealth operative; NEVER sets bLeader / bForceCommander!)
             if (!F->Units.Contains(TEXT("spy")))
             {
-                FWW3EntityDef Spy = MakeUnit(TEXT("spy"), TEXT("Infiltrator"), EWW3Category::Infantry, TEXT("inf"), TEXT("barracks"), 1200, 18.f, 95.f, TEXT("light"), 58.f, 7.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose"));
+                FWW3EntityDef Spy = MakeUnit(TEXT("spy"), TEXT("Infiltrator"), EWW3Category::Infantry, TEXT("inf"), TEXT("barracks"), 1200, 18.f, 95.f, TEXT("light"), 58.f, 7.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Sniper));
                 Spy.bStealth = true; Spy.bSpy = true; Spy.bLeader = false; Spy.bSingleModelSquad = true; Spy.bForceCommander = false;
                 F->Units.Add(Spy.Key, Spy);
             }
@@ -210,8 +211,12 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
                 else if (FK == TEXT("RU")) CName = TEXT("Kuznetsov-class Carrier");
                 else if (FK == TEXT("CN")) CName = TEXT("Fujian-class Carrier");
                 const bool bEastNav = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV"));
-                const TCHAR* SubMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_sube/m_sube/StaticMeshes/m_sube") : TEXT("/Game/Assets/BakedModels/m_subw/m_subw/StaticMeshes/m_subw");
-                const TCHAR* FrgMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_fre/m_fre/StaticMeshes/m_fre") : TEXT("/Game/Assets/BakedModels/m_frw/m_frw/StaticMeshes/m_frw");
+                const FString LegacySubMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_sube/m_sube/StaticMeshes/m_sube") : TEXT("/Game/Assets/BakedModels/m_subw/m_subw/StaticMeshes/m_subw");
+                const FString LegacyFrgMesh = bEastNav ? TEXT("/Game/Assets/BakedModels/m_fre/m_fre/StaticMeshes/m_fre") : TEXT("/Game/Assets/BakedModels/m_frw/m_frw/StaticMeshes/m_frw");
+                const FString RepSubMesh = FWW3FactionVisualRegistry::ResolveUnitReplacementMeshPath(LegacySubMesh, FK, TEXT("sub"));
+                const FString RepFrgMesh = FWW3FactionVisualRegistry::ResolveUnitReplacementMeshPath(LegacyFrgMesh, FK, TEXT("ship"));
+                const FString SubMesh = !RepSubMesh.IsEmpty() ? RepSubMesh : LegacySubMesh;
+                const FString FrgMesh = !RepFrgMesh.IsEmpty() ? RepFrgMesh : LegacyFrgMesh;
                 FWW3EntityDef Car = MakeUnit(TEXT("carrier"), CName, EWW3Category::Naval, TEXT("ship"), TEXT("shipyard"), 3600, 28.f, 2400.f, TEXT("heavy"), 42.f, 26.f, 45.f, 340.f, 0.8f, 0.f, 2, TEXT("flak"), TEXT("/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"));
                 Car.bAircraftCarrier = true; Car.TechTier = 3;
                 F->Units.Add(Car.Key, Car);
@@ -228,23 +233,33 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
                 F->Units.Add(Lnd.Key, Lnd);
             }
 
-            // Ensure Tunnel Network & Mountain Fortress flags + production rosters are wired!
-            if (FWW3EntityDef* Tun = F->Buildings.Find(TEXT("tunnel"))) { Tun->bTunnelNetwork = true; }
+            // Ensure Tunnel Network & Mountain Fortress flags + production rosters are wired with zero-overlap bloc meshes!
+            const FString BlocTunnelMesh = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FK, TEXT("tunnel"));
+            if (FWW3EntityDef* Tun = F->Buildings.Find(TEXT("tunnel")))
+            {
+                Tun->bTunnelNetwork = true;
+                Tun->MeshKey = BlocTunnelMesh;
+            }
             else
             {
                 FWW3EntityDef T; T.Key = TEXT("tunnel"); T.Name = TEXT("Tunnel Network"); T.Category = EWW3Category::Building; T.Cls = TEXT("building");
                 T.CostFunds = 600; T.BuildTimeSec = 9.f; T.HP = 950.f; T.Armor = TEXT("bld"); T.Footprint = 45.f; T.bTunnelNetwork = true;
                 T.Weapon.Damage = 18.f; T.Weapon.Range = 220.f; T.Weapon.CooldownSec = 0.5f; T.Weapon.Type = TEXT("gun"); T.Weapon.AntiAir = 1;
-                T.MeshKey = TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me");
+                T.MeshKey = BlocTunnelMesh;
                 F->Buildings.Add(T.Key, T);
             }
-            if (FWW3EntityDef* Frt = F->Buildings.Find(TEXT("fort"))) { Frt->bMountainFortress = true; Frt->bTunnelNetwork = true; Frt->TechTier = 3; }
+            const FString BlocFortMesh = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FK, TEXT("fort"));
+            if (FWW3EntityDef* Frt = F->Buildings.Find(TEXT("fort")))
+            {
+                Frt->bMountainFortress = true; Frt->bTunnelNetwork = true; Frt->TechTier = 3;
+                Frt->MeshKey = BlocFortMesh;
+            }
             else
             {
                 FWW3EntityDef M; M.Key = TEXT("fort"); M.Name = TEXT("Mountain Fortress"); M.Category = EWW3Category::Building; M.Cls = TEXT("building");
                 M.CostFunds = 2600; M.BuildTimeSec = 24.f; M.HP = 5000.f; M.Armor = TEXT("bld"); M.Footprint = 65.f; M.bMountainFortress = true; M.bTunnelNetwork = true; M.TechTier = 3;
                 M.Weapon.Damage = 26.f; M.Weapon.Range = 260.f; M.Weapon.CooldownSec = 0.45f; M.Weapon.Type = TEXT("gun"); M.Weapon.AntiAir = 1;
-                M.MeshKey = TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me");
+                M.MeshKey = BlocFortMesh;
                 F->Buildings.Add(M.Key, M);
             }
 

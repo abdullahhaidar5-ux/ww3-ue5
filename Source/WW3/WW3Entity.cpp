@@ -12,6 +12,7 @@
 #include "WW3CommandRouterSubsystem.h"
 #include "WW3SpatialHashGrid.h"
 #include "WW3ScaleTable.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3VFXSubsystem.h"
 #include "WW3ProjectileActor.h"
 #include "WW3CoverPropActor.h"
@@ -173,6 +174,13 @@ namespace
     };
 
     static FSoldierPoseCache GSoldierPoseCache;
+
+    bool IsWave5RoleSilhouetteMesh(const UStaticMesh* Mesh)
+    {
+        if (!Mesh) return false;
+        const FString PathName = Mesh->GetPathName();
+        return PathName.Contains(TEXT("/Assets/Infantry/SM_WW3_Inf_")) || Mesh->GetName().StartsWith(TEXT("SM_WW3_Inf_"));
+    }
 }
 
 bool AWW3Entity::IsDroneAircraft() const
@@ -371,8 +379,78 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     TArray<UStaticMesh*> LoadedMeshes;
     if (GM)
     {
-        // Probe split hull/turret assets for ground vehicles (/Game/Assets/Turrets/<MeshShortName>_hull & _turret)
-        if (Def.Category == EWW3Category::Vehicle)
+        auto ResolveWave5Mesh = [&](const FString& BasePath) -> UStaticMesh*
+        {
+            if (BasePath.IsEmpty()) return nullptr;
+            if (UStaticMesh* M = GM->ResolveMesh(BasePath, NAME_None))
+            {
+                return M;
+            }
+            if (!BasePath.Contains(TEXT("/StaticMeshes/")))
+            {
+                const FString ShortName = FPackageName::GetShortName(BasePath);
+                if (!ShortName.IsEmpty())
+                {
+                    const FString Nested = FString::Printf(TEXT("%s/StaticMeshes/%s"), *BasePath, *ShortName);
+                    if (UStaticMesh* M = GM->ResolveMesh(Nested, NAME_None))
+                    {
+                        return M;
+                    }
+                }
+            }
+            return nullptr;
+        };
+
+        TSet<FString> SeenKeys;
+        TSet<UStaticMesh*> SeenMeshes;
+        auto TryAddMeshKey = [&](const FString& RawKey)
+        {
+            const FString Clean = RawKey.TrimStartAndEnd();
+            if (Clean.IsEmpty()) return;
+            const FString Norm = Clean.ToLower();
+            if (SeenKeys.Contains(Norm)) return;
+            SeenKeys.Add(Norm);
+            if (UStaticMesh* M = GM->ResolveMesh(Clean, NAME_None))
+            {
+                if (!SeenMeshes.Contains(M))
+                {
+                    SeenMeshes.Add(M);
+                    LoadedMeshes.Add(M);
+                }
+            }
+        };
+
+        // Wave 5 Buildings: 0% cross-bloc overlap — resolve authoritative bloc StaticMesh FIRST before falling back to Def.MeshKey
+        if (Def.Category == EWW3Category::Building)
+        {
+            const FString BlocPath = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FactionKey, Def.Key);
+            if (UStaticMesh* BlocMesh = ResolveWave5Mesh(BlocPath))
+            {
+                SeenKeys.Add(BlocPath.ToLower());
+                SeenMeshes.Add(BlocMesh);
+                LoadedMeshes.Add(BlocMesh);
+            }
+        }
+        // Wave 5 Broken Unit Replacements (Vehicles, Naval, Aircraft): prefer realistic replacement meshes over legacy toontank/m_cbat/m_spb/m_frw/m_subm/m_sube/technical
+        else if (Def.Category != EWW3Category::Infantry)
+        {
+            const FString RawUnitMeshKey = !Def.MeshKey.IsEmpty()
+                ? Def.MeshKey
+                : (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString());
+            const FString ReplacementPath = FWW3FactionVisualRegistry::ResolveUnitReplacementMeshPath(RawUnitMeshKey, FactionKey, Def.Key);
+            if (!ReplacementPath.IsEmpty())
+            {
+                if (UStaticMesh* RepMesh = ResolveWave5Mesh(ReplacementPath))
+                {
+                    SeenKeys.Add(ReplacementPath.ToLower());
+                    SeenMeshes.Add(RepMesh);
+                    LoadedMeshes.Add(RepMesh);
+                }
+            }
+        }
+
+        // Probe split hull/turret assets for ground vehicles (/Game/Assets/Turrets/<MeshShortName>_hull & _turret) when no Wave 5 replacement overrode the hull
+        if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
         {
             FString RawKey = !Def.MeshKey.IsEmpty()
                 ? Def.MeshKey
@@ -416,45 +494,44 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
         }
 
-        TSet<FString> SeenKeys;
-        TSet<UStaticMesh*> SeenMeshes;
-        auto TryAddMeshKey = [&](const FString& RawKey)
-        {
-            const FString Clean = RawKey.TrimStartAndEnd();
-            if (Clean.IsEmpty()) return;
-            const FString Norm = Clean.ToLower();
-            if (SeenKeys.Contains(Norm)) return;
-            SeenKeys.Add(Norm);
-            if (UStaticMesh* M = GM->ResolveMesh(Clean, NAME_None))
-            {
-                if (!SeenMeshes.Contains(M))
-                {
-                    SeenMeshes.Add(M);
-                    LoadedMeshes.Add(M);
-                }
-            }
-        };
-
+        // Wave 5 Infantry: 5 unmistakable role silhouettes FIRST; fall back to legacy GSoldierPoseCache ONLY if none of the 5 role meshes exist on disk
         if (Def.Category == EWW3Category::Infantry)
         {
-            const FString ProbeStr = (Def.MeshKey + TEXT(" ") + (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
-            if (ProbeStr.Contains(TEXT("sol_w")))      SoldierArchetypeKey = FName(TEXT("sol_w"));
-            else if (ProbeStr.Contains(TEXT("sol_e"))) SoldierArchetypeKey = FName(TEXT("sol_e"));
-            else if (ProbeStr.Contains(TEXT("sol_m"))) SoldierArchetypeKey = FName(TEXT("sol_m"));
+            const EWW3InfantryRole InfRole = FWW3FactionVisualRegistry::ResolveInfantryRole(Def.Key, Def.Cls, Def.bLeader, Def.bForceCommander);
+            const FString RoleMeshPath = FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(InfRole);
+            UStaticMesh* RoleMesh = ResolveWave5Mesh(RoleMeshPath);
+            if (!RoleMesh && InfRole != EWW3InfantryRole::Rifleman)
+            {
+                RoleMesh = ResolveWave5Mesh(FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Rifleman));
+            }
+            if (RoleMesh)
+            {
+                SoldierArchetypeKey = NAME_None; // Wave 5 role silhouette active — disable legacy sol_* SetStaticMesh pose swapping
+                SeenKeys.Add(RoleMeshPath.ToLower());
+                SeenMeshes.Add(RoleMesh);
+                LoadedMeshes.Add(RoleMesh);
+            }
             else
             {
-                const FString FK = FactionKey.ToString().ToUpper();
-                const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE"));
-                const bool bEast = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IN") || FK == TEXT("PK"));
-                SoldierArchetypeKey = bWest ? FName(TEXT("sol_w")) : (bEast ? FName(TEXT("sol_e")) : FName(TEXT("sol_m")));
-            }
-
-            if (const FSoldierPoseSet* PoseSet = GSoldierPoseCache.GetOrResolve(GM, SoldierArchetypeKey, Def.MeshKey))
-            {
-                if (UStaticMesh* IdleM = PoseSet->IdleMesh.Get())
+                const FString ProbeStr = (Def.MeshKey + TEXT(" ") + (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
+                if (ProbeStr.Contains(TEXT("sol_w")))      SoldierArchetypeKey = FName(TEXT("sol_w"));
+                else if (ProbeStr.Contains(TEXT("sol_e"))) SoldierArchetypeKey = FName(TEXT("sol_e"));
+                else if (ProbeStr.Contains(TEXT("sol_m"))) SoldierArchetypeKey = FName(TEXT("sol_m"));
+                else
                 {
-                    SeenMeshes.Add(IdleM);
-                    LoadedMeshes.Add(IdleM);
+                    const FString FK = FactionKey.ToString().ToUpper();
+                    const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE"));
+                    const bool bEast = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IN") || FK == TEXT("PK"));
+                    SoldierArchetypeKey = bWest ? FName(TEXT("sol_w")) : (bEast ? FName(TEXT("sol_e")) : FName(TEXT("sol_m")));
+                }
+
+                if (const FSoldierPoseSet* PoseSet = GSoldierPoseCache.GetOrResolve(GM, SoldierArchetypeKey, Def.MeshKey))
+                {
+                    if (UStaticMesh* IdleM = PoseSet->IdleMesh.Get())
+                    {
+                        SeenMeshes.Add(IdleM);
+                        LoadedMeshes.Add(IdleM);
+                    }
                 }
             }
         }
@@ -473,7 +550,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         if (LoadedMeshes.Num() == 0)
         {
             FString SafeMesh = TEXT("/Game/Assets/BakedModels/tank/tank/StaticMeshes/tank");
-            if (Def.Category == EWW3Category::Infantry)      SafeMesh = TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose");
+            if (Def.Category == EWW3Category::Infantry)      SafeMesh = FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Rifleman);
             else if (Def.Category == EWW3Category::Building) SafeMesh = TEXT("/Game/Assets/BakedModels/b_barr/b_barr/StaticMeshes/b_barr");
             else if (Def.Category == EWW3Category::Aircraft) SafeMesh = TEXT("/Game/Assets/BakedModels/jet/jet/StaticMeshes/jet");
             else if (Def.Category == EWW3Category::Naval)    SafeMesh = TEXT("/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat");
@@ -547,12 +624,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
     const FVector GroundOffset = MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
 
-    // Upgrade untextured plastic container buildings (e.g. Generator) with weathered CoH3 military steel PBR
-    UMaterialInterface* MilContainerMat = nullptr;
-    if (Def.Category == EWW3Category::Building && Def.MeshKey.Contains(TEXT("container")))
-    {
-        MilContainerMat = GM ? GM->GetMilContainerMaterial() : nullptr;
-    }
+    // Apply M_WW3_CoH3_MilContainer ONLY when a building mesh has no materials or is a primitive fallback cube/cylinder;
+    // preserve real multi-material Blender bloc building PBR materials with subtle bloc/faction accent tint.
+    UMaterialInterface* MilContainerMat = (Def.Category == EWW3Category::Building && GM) ? GM->GetMilContainerMaterial() : nullptr;
+    const FLinearColor BlocAccentCol = FWW3FactionVisualRegistry::GetBlocAccentColor(FWW3FactionVisualRegistry::ResolveBloc(FactionKey));
 
     auto AttachSubMeshes = [&](USceneComponent* ParentComp, bool bUseBodyForFirst) -> UStaticMeshComponent*
     {
@@ -578,18 +653,32 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             if (i == 0) FirstComp = Comp;
             Comp->SetStaticMesh(LoadedMeshes[i]);
             const int32 NumM = Comp->GetNumMaterials();
-            if (MilContainerMat)
+            const bool bIsPrimitiveFallback = GM && (LoadedMeshes[i] == GM->CubeMesh || LoadedMeshes[i] == GM->CylinderMesh);
+            bool bHasValidMaterial = false;
+            for (int32 mi = 0; mi < NumM; ++mi)
             {
-                for (int32 mi = 0; mi < NumM; ++mi) Comp->SetMaterial(mi, MilContainerMat);
+                if (Comp->GetMaterial(mi) != nullptr)
+                {
+                    bHasValidMaterial = true;
+                    break;
+                }
+            }
+            if (MilContainerMat && (!bHasValidMaterial || bIsPrimitiveFallback))
+            {
+                const int32 SlotsToFill = FMath::Max(1, NumM);
+                for (int32 mi = 0; mi < SlotsToFill; ++mi) Comp->SetMaterial(mi, MilContainerMat);
             }
             else
             {
-                // Apply subtle ww3rts.dev 11c-look.js faction tint so real baked textures, camo & stars stay crisp!
-                const FLinearColor TacticalFacCol = FLinearColor(
+                // Apply subtle bloc/faction accent tint so real baked PBR textures, camo & architecture stay crisp!
+                const FLinearColor RawFacCol(
                     FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
                     FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
                     FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
                     1.f);
+                const FLinearColor TacticalFacCol = (Def.Category == EWW3Category::Building)
+                    ? FMath::Lerp(BlocAccentCol, RawFacCol, 0.45f)
+                    : RawFacCol;
                 const float TintStr = (Def.Category == EWW3Category::Building) ? 0.14f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.24f : 0.08f) : 0.12f);
                 for (int32 mi = 0; mi < NumM; ++mi)
                 {
@@ -923,8 +1012,13 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         PrevActorLoc = CurActorLoc;
         bHasPrevActorLoc = true;
 
-        // Cached O(1) articulated rifle-armed pose lookup (zero per-tick LoadObject calls!)
-        const FSoldierPoseSet* PoseSet = (GM && !SoldierArchetypeKey.IsNone())
+        // Wave 5 role silhouette meshes animate purely via SceneComponent transform (zero SetStaticMesh proxy rebuilds!).
+        const bool bUsingWave5RoleSilhouette =
+            SoldierArchetypeKey.IsNone() ||
+            (SquadMeshComps.Num() > 0 && SquadMeshComps[0] && IsWave5RoleSilhouetteMesh(SquadMeshComps[0]->GetStaticMesh()));
+
+        // Cached O(1) articulated rifle-armed pose lookup ONLY for legacy pose-swapped sol_* meshes
+        const FSoldierPoseSet* PoseSet = (!bUsingWave5RoleSilhouette && GM && !SoldierArchetypeKey.IsNone())
             ? GSoldierPoseCache.GetOrResolve(GM, SoldierArchetypeKey, Def.MeshKey)
             : nullptr;
         const bool bHasArticulatedRun    = PoseSet && PoseSet->bHasArticulatedRun;
@@ -1096,8 +1190,8 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 TargetYaw      = BaseSquadYaws[i] + FMath::Sin(StridePhase * 0.34f + i * 2.1f) * 8.0f;
             }
 
-            // Swap articulated StaticMesh cleanly ONLY when the soldier's pose frame actually changes!
-            if (DesiredPoseIdx != SquadLastPoseIdx[i])
+            // Swap articulated StaticMesh ONLY for legacy pose-swapped sol_* meshes; Wave 5 role silhouettes use smooth transform bob/lean/recoil (zero proxy rebuilds!)
+            if (!bUsingWave5RoleSilhouette && DesiredPoseIdx != SquadLastPoseIdx[i])
             {
                 if (PoseSet && SquadMeshComps.IsValidIndex(i) && SquadMeshComps[i])
                 {
@@ -1136,7 +1230,7 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 {
                     const float WorldAimYaw = static_cast<float>(ToTarget.Rotation().Yaw);
                     const float LocalAimYaw = FRotator::NormalizeAxis(WorldAimYaw - ActorYaw);
-                    TargetYaw = LocalAimYaw + (bHasArticulatedIdle ? 0.f : 12.f);
+                    TargetYaw = LocalAimYaw + ((bHasArticulatedIdle || bUsingWave5RoleSilhouette) ? 0.f : 12.f);
                 }
                 if (!bPinnedNow && !bSoldierMoving)
                 {

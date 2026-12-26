@@ -134,11 +134,11 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
             };
 
             const FName FK(R.Key);
-            // 1. Infiltrator (Spy) - 5 jobs
+            // 1. Infiltrator (Spy) - 5 jobs (single-model stealth operative; NEVER sets bLeader / bForceCommander!)
             if (!F->Units.Contains(TEXT("spy")))
             {
                 FWW3EntityDef Spy = MakeUnit(TEXT("spy"), TEXT("Infiltrator"), EWW3Category::Infantry, TEXT("inf"), TEXT("barracks"), 1200, 18.f, 95.f, TEXT("light"), 58.f, 7.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/ImportedFromBrowser/Models/sol_m_pose/sol_m_pose/StaticMeshes/sol_m_pose"));
-                Spy.bStealth = true; Spy.bSpy = true; Spy.bLeader = true;
+                Spy.bStealth = true; Spy.bSpy = true; Spy.bLeader = false; Spy.bSingleModelSquad = true; Spy.bForceCommander = false;
                 F->Units.Add(Spy.Key, Spy);
             }
             // 2. Tier-3 Super-Heavy Command Tank (supports Modular Roof Turrets!)
@@ -418,11 +418,14 @@ bool AWW3GameMode::TryUseAirborneDrop(int32 TeamId, const FVector& Target, FStri
     if (!T) return false;
     if (T->AirborneCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Airborne ready in %.0fs"), T->AirborneCooldown); return false; }
     T->AirborneCooldown = 95.f;
+    UWorld* W = GetWorld();
     const FWW3FactionDef* Fac = GetTeamFaction(TeamId);
     const bool bHasAT = Fac && Fac->Units.Contains(TEXT("at"));
     for (int32 i = 0; i < 3; ++i)
     {
-        const FVector Pt = Target + FVector(FMath::FRandRange(-380.f, 380.f), FMath::FRandRange(-380.f, 380.f), 0.f);
+        const float Dx = SimRandRange(W, -380.f, 380.f);
+        const float Dy = SimRandRange(W, -380.f, 380.f);
+        const FVector Pt = Target + FVector(Dx, Dy, 0.f);
         SpawnEntity(TeamId, (i == 2 && bHasAT) ? TEXT("at") : TEXT("inf"), false, Pt, true, TeamId == 0 ? 0.f : 180.f);
     }
     SpawnSmokeZone(Target, 550.f, 8.f);
@@ -438,9 +441,11 @@ bool AWW3GameMode::TryUseAreaRepair(int32 TeamId, const FVector& Target, FString
     if (T->RepairPowerCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Field Repair ready in %.0fs"), T->RepairPowerCooldown); return false; }
     T->RepairPowerCooldown = 80.f;
     int32 Fixed = 0;
-    for (AWW3Entity* E : Entities)
+    TArray<AWW3Entity*> Nearby;
+    QueryEntitiesInRadius(Target, 1800.f, Nearby);
+    for (AWW3Entity* E : Nearby)
     {
-        if (E && E->IsAlive() && E->Team == TeamId && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(1800.f))
+        if (IsValid(E) && E->IsAlive() && E->Team == TeamId)
         {
             E->Health = FMath::Min(E->MaxHealth, E->Health + E->MaxHealth * 0.55f);
             E->Ammo = E->MaxAmmo;
@@ -464,10 +469,11 @@ bool AWW3GameMode::TryUseBunkerBuster(int32 TeamId, const FVector& Target, FStri
     SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 920.f);
     TriggerCameraShake(Target, 1.2f);
     int32 Hits = 0;
-    const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-    for (AWW3Entity* E : Snapshot)
+    TArray<AWW3Entity*> Nearby;
+    QueryEntitiesInRadius(Target, 920.f, Nearby);
+    for (AWW3Entity* E : Nearby)
     {
-        if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Target) <= FMath::Square(920.f))
+        if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
         {
             const float Dmg = E->IsBuilding() ? 1600.f : 650.f;
             E->ApplyHit(Dmg, nullptr, TEXT("bb"));
@@ -494,17 +500,21 @@ bool AWW3GameMode::TryUseNationPower(int32 TeamId, const FVector& Target, FStrin
     const FString PowName = F->GeneralPowers.Num() > 0 ? F->GeneralPowers[0].Name : F->BlocSignatureName;
 
     // Combined precision drone/missile strike + tactical reinforcement tailored to the nation
+    UWorld* W = GetWorld();
     const FVector Origin = Target + FVector((TeamId == 0 ? -6800.f : 6800.f), 0.f, 3200.f);
     int32 Hits = 0;
+    TArray<AWW3Entity*> Nearby;
     for (int32 i = 0; i < 6; ++i)
     {
-        const FVector Imp = Target + FVector(FMath::FRandRange(-780.f, 780.f), FMath::FRandRange(-780.f, 780.f), 0.f);
+        const float Dx = SimRandRange(W, -780.f, 780.f);
+        const float Dy = SimRandRange(W, -780.f, 780.f);
+        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
         SpawnProjectile(Origin, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 80.f), 500.f, F->Color, 1.2f);
-        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-        for (AWW3Entity* E : Snapshot)
+        QueryEntitiesInRadius(Imp, 640.f, Nearby);
+        for (AWW3Entity* E : Nearby)
         {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(640.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
             {
                 E->ApplyHit(240.f, nullptr, TEXT("rocket"));
                 ++Hits;
@@ -763,10 +773,11 @@ bool AWW3GameMode::TryExecuteHighStakesOrder(int32 TeamId, int32 OrderIdx, AWW3E
         SpawnScorchMark(FVector(Loc.X, Loc.Y, 5.2f), 900.f);
         TriggerCameraShake(Loc, 1.1f);
         int32 Hits = 0;
-        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-        for (AWW3Entity* E : Snapshot)
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(Loc, 1250.f, Nearby);
+        for (AWW3Entity* E : Nearby)
         {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Loc) <= FMath::Square(1250.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
             {
                 E->ApplyHit(650.f, nullptr, TEXT("boom"));
                 ++Hits;
@@ -790,11 +801,14 @@ bool AWW3GameMode::TryUseBlocSignature(int32 TeamId, const FVector& Target, FStr
     T->BlocSignatureCooldown = 75.f;
 
     // Execute thematic bloc signature at target (reinforcements + strike + smoke/revetment)
+    UWorld* W = GetWorld();
     if (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance)
     {
         for (int32 i = 0; i < 2; ++i)
         {
-            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(FMath::FRandRange(-280.f, 280.f), FMath::FRandRange(-280.f, 280.f), 0.f), true, TeamId == 0 ? 0.f : 180.f);
+            const float Dx = SimRandRange(W, -280.f, 280.f);
+            const float Dy = SimRandRange(W, -280.f, 280.f);
+            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(Dx, Dy, 0.f), true, TeamId == 0 ? 0.f : 180.f);
         }
         const FVector Orig = Target + FVector((TeamId == 0 ? -5500.f : 5500.f), 0.f, 2400.f);
         SpawnProjectile(Orig, Target, TEXT("rocket"), true, bRideMissileArmed);
@@ -804,7 +818,9 @@ bool AWW3GameMode::TryUseBlocSignature(int32 TeamId, const FVector& Target, FStr
     {
         for (int32 i = 0; i < 3; ++i)
         {
-            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(FMath::FRandRange(-320.f, 320.f), FMath::FRandRange(-320.f, 320.f), 0.f), true, TeamId == 0 ? 0.f : 180.f);
+            const float Dx = SimRandRange(W, -320.f, 320.f);
+            const float Dy = SimRandRange(W, -320.f, 320.f);
+            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(Dx, Dy, 0.f), true, TeamId == 0 ? 0.f : 180.f);
         }
         SpawnSmokeZone(Target, 620.f, 10.f);
     }
@@ -862,16 +878,20 @@ void AWW3GameMode::TickAutoBuild(float Dt)
     for (FWW3TeamState& T : Teams)
     {
         if (T.bDefeated || T.AutoBuildTargets.Num() == 0) continue;
-        for (const TPair<FName, int32>& Pair : T.AutoBuildTargets)
+        TArray<FName> SortedKeys;
+        T.AutoBuildTargets.GetKeys(SortedKeys);
+        SortedKeys.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+        for (const FName& UnitKey : SortedKeys)
         {
-            if (Pair.Value <= 0) continue;
-            const int32 Have = CountUnits(T.TeamId, Pair.Key);
-            if (Have >= Pair.Value) continue;
+            const int32 TargetCount = T.AutoBuildTargets.FindRef(UnitKey);
+            if (TargetCount <= 0) continue;
+            const int32 Have = CountUnits(T.TeamId, UnitKey);
+            if (Have >= TargetCount) continue;
             for (AWW3Entity* B : Entities)
             {
-                if (B && B->IsAlive() && B->Team == T.TeamId && B->IsBuilding() && B->bConstructed && B->Queue.Num() == 0 && B->Def.Produces.Contains(Pair.Key))
+                if (B && B->IsAlive() && B->Team == T.TeamId && B->IsBuilding() && B->bConstructed && B->Queue.Num() == 0 && B->Def.Produces.Contains(UnitKey))
                 {
-                    if (TryQueueUnit(B, Pair.Key)) break;
+                    if (TryQueueUnit(B, UnitKey)) break;
                 }
             }
         }
@@ -925,14 +945,19 @@ void AWW3GameMode::TestRangeHealAndElite(int32 TeamId)
 
 void AWW3GameMode::TestRangeSpawnWave(int32 TeamId, const FVector& Center)
 {
+    UWorld* W = GetWorld();
     const float Yaw = (TeamId == 0) ? 0.f : 180.f;
     for (int32 i = 0; i < 4; ++i)
     {
-        SpawnEntity(TeamId, TEXT("inf"), false, Center + FVector(FMath::FRandRange(-450.f, 450.f), FMath::FRandRange(-450.f, 450.f), 0.f), true, Yaw);
+        const float Dx = SimRandRange(W, -450.f, 450.f);
+        const float Dy = SimRandRange(W, -450.f, 450.f);
+        SpawnEntity(TeamId, TEXT("inf"), false, Center + FVector(Dx, Dy, 0.f), true, Yaw);
     }
     for (int32 i = 0; i < 2; ++i)
     {
-        SpawnEntity(TeamId, TEXT("tank"), false, Center + FVector(FMath::FRandRange(-550.f, 550.f), FMath::FRandRange(-550.f, 550.f), 0.f), true, Yaw);
+        const float Dx = SimRandRange(W, -550.f, 550.f);
+        const float Dy = SimRandRange(W, -550.f, 550.f);
+        SpawnEntity(TeamId, TEXT("tank"), false, Center + FVector(Dx, Dy, 0.f), true, Yaw);
     }
 }
 
@@ -941,6 +966,7 @@ void AWW3GameMode::TestRangeCycleWeather()
     TArray<FName> Keys;
     WeatherKinds.GetKeys(Keys);
     if (Keys.Num() == 0) return;
+    Keys.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
     int32 CurIdx = Keys.IndexOfByKey(CurrentWeather.Key);
     CurIdx = (CurIdx + 1) % Keys.Num();
     CurrentWeather = WeatherKinds[Keys[CurIdx]];
@@ -969,18 +995,37 @@ void AWW3GameMode::SetMatchTimeDilation(float Scale)
 
 bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& ImpactLoc, FName WeaponType)
 {
-    for (AWW3Entity* E : Entities)
+    const FWW3SpatialHashGrid& Grid = GetEntitySpatialGrid();
+    const TArray<FWW3EntitySpatialEntry>& Entries = GetEntitySpatialEntries();
+    constexpr float InterceptR = 2800.f;
+    constexpr float InterceptR2 = InterceptR * InterceptR;
+    const float IX = static_cast<float>(ImpactLoc.X);
+    const float IY = static_cast<float>(ImpactLoc.Y);
+
+    AWW3Entity* Interceptor = nullptr;
+    Grid.QueryRadius(IX, IY, InterceptR, [&](int32 EntryIdx) -> bool
     {
-        if (!E || !E->IsAlive() || E->IsDisabled() || !AreEnemies(AttackerTeam, E->Team) || !E->Def.bIronDome) continue;
-        if (FVector::DistSquared2D(E->GetActorLocation(), ImpactLoc) <= FMath::Square(2800.f) && E->SpecialCooldown <= 0.f)
+        const FWW3EntitySpatialEntry& Entry = Entries[EntryIdx];
+        if (!Entry.bIsIronDome || !AreEnemies(AttackerTeam, Entry.Team)) return true;
+        const float DX = Entry.Pos.X - IX;
+        const float DY = Entry.Pos.Y - IY;
+        if (DX * DX + DY * DY > InterceptR2) return true;
+        if (AWW3Entity* E = Entry.Entity.Get(); IsValid(E) && E->IsAlive() && !E->IsDisabled() && E->SpecialCooldown <= 0.f)
         {
-            E->SpecialCooldown = 2.4f;
-            const FVector MidAir = FMath::Lerp(E->GetActorLocation(), ImpactLoc, 0.55f) + FVector(0.f, 0.f, 420.f);
-            SpawnProjectile(E->GetActorLocation() + FVector(0, 0, 180.f), MidAir, TEXT("missile"), false);
-            SpawnImpactFX(MidAir, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
-            PushFloatingCombatText(TEXT("IRON DOME INTERCEPT!"), MidAir + FVector(0, 0, 90.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
-            return true;
+            Interceptor = E;
+            return false;
         }
+        return true;
+    });
+
+    if (Interceptor)
+    {
+        Interceptor->SpecialCooldown = 2.4f;
+        const FVector MidAir = FMath::Lerp(Interceptor->GetActorLocation(), ImpactLoc, 0.55f) + FVector(0.f, 0.f, 420.f);
+        SpawnProjectile(Interceptor->GetActorLocation() + FVector(0, 0, 180.f), MidAir, TEXT("missile"), false);
+        SpawnImpactFX(MidAir, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
+        PushFloatingCombatText(TEXT("IRON DOME INTERCEPT!"), MidAir + FVector(0, 0, 90.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
+        return true;
     }
     return false;
 }
@@ -994,10 +1039,11 @@ int32 AWW3GameMode::TriggerSonarPing(AWW3Entity* Source, float RadiusUU)
     // Ping briefly reveals the pinging submarine too (authentic ww3rts.pages.dev tradeoff!)
     if (Source->Def.bSubmarine) Source->RevealStealth(6.f);
     int32 Found = 0;
-    for (AWW3Entity* E : Entities)
+    TArray<AWW3Entity*> Nearby;
+    QueryEntitiesInRadius(Orig, RadiusUU, Nearby);
+    for (AWW3Entity* E : Nearby)
     {
-        if (E && E->IsAlive() && AreEnemies(Source->Team, E->Team) && E->Def.bStealth &&
-            FVector::DistSquared2D(Orig, E->GetActorLocation()) <= FMath::Square(RadiusUU))
+        if (IsValid(E) && E->IsAlive() && AreEnemies(Source->Team, E->Team) && E->Def.bStealth)
         {
             E->RevealStealth(14.f);
             PushFloatingCombatText(TEXT("SONAR CONTACT!"), E->GetActorLocation() + FVector(0, 0, 150.f), FLinearColor(1.f, 0.34f, 0.24f, 1.f), 2.2f);
@@ -1014,10 +1060,11 @@ int32 AWW3GameMode::TriggerEWJamPulse(AWW3Entity* Source, float RadiusUU)
     SpawnImpactFX(Orig + FVector(0, 0, 100.f), 620.f, FLinearColor(0.68f, 0.42f, 1.f, 1.f), 1.3f);
     PushFloatingCombatText(TEXT("EW JAM PULSE!"), Orig + FVector(0, 0, 200.f), FLinearColor(0.76f, 0.56f, 1.f, 1.f), 1.8f);
     int32 Count = 0;
-    for (AWW3Entity* E : Entities)
+    TArray<AWW3Entity*> Nearby;
+    QueryEntitiesInRadius(Orig, RadiusUU, Nearby);
+    for (AWW3Entity* E : Nearby)
     {
-        if (E && E->IsAlive() && AreEnemies(Source->Team, E->Team) &&
-            FVector::DistSquared2D(Orig, E->GetActorLocation()) <= FMath::Square(RadiusUU))
+        if (IsValid(E) && E->IsAlive() && AreEnemies(Source->Team, E->Team))
         {
             if (E->Def.Category == EWW3Category::Aircraft || E->Def.Category == EWW3Category::Vehicle || E->IsBuilding())
             {
@@ -1033,17 +1080,21 @@ bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target,
 {
     if (!Carrier || !Carrier->IsAlive()) return false;
     Carrier->SpecialCooldown = 28.f;
+    UWorld* W = GetWorld();
     const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 160.f);
     int32 Hits = 0;
+    TArray<AWW3Entity*> Nearby;
     for (int32 i = 0; i < 5; ++i)
     {
-        const FVector Imp = Target + FVector(FMath::FRandRange(-520.f, 520.f), FMath::FRandRange(-520.f, 520.f), 0.f);
+        const float Dx = SimRandRange(W, -520.f, 520.f);
+        const float Dy = SimRandRange(W, -520.f, 520.f);
+        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
         SpawnProjectile(Orig, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 60.f), 380.f, FLinearColor(1.f, 0.58f, 0.14f, 1.f), 1.0f);
-        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-        for (AWW3Entity* E : Snapshot)
+        QueryEntitiesInRadius(Imp, 460.f, Nearby);
+        for (AWW3Entity* E : Nearby)
         {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(460.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team))
             {
                 E->ApplyHit(165.f, Carrier, TEXT("boom"));
                 ++Hits;
@@ -1061,17 +1112,21 @@ bool AWW3GameMode::LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Targ
     if (Carrier->AirWingPips <= 0) { if (OutMsg) *OutMsg = TEXT("Carrier Air Wing rearming (0/4 pips)"); return false; }
     Carrier->AirWingPips--;
     Carrier->SpecialCooldown = 6.f;
+    UWorld* W = GetWorld();
     const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 650.f);
     int32 Hits = 0;
+    TArray<AWW3Entity*> Nearby;
     for (int32 i = 0; i < 4; ++i)
     {
-        const FVector Imp = Target + FVector(FMath::FRandRange(-580.f, 580.f), FMath::FRandRange(-580.f, 580.f), 0.f);
+        const float Dx = SimRandRange(W, -580.f, 580.f);
+        const float Dy = SimRandRange(W, -580.f, 580.f);
+        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
         SpawnProjectile(Orig, Imp, TEXT("missile"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 80.f), 480.f, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 1.2f);
-        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-        for (AWW3Entity* E : Snapshot)
+        QueryEntitiesInRadius(Imp, 560.f, Nearby);
+        for (AWW3Entity* E : Nearby)
         {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(560.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team))
             {
                 E->ApplyHit(260.f, Carrier, TEXT("bomb"));
                 ++Hits;
@@ -1087,17 +1142,21 @@ bool AWW3GameMode::LaunchNavalBarrage(AWW3Entity* Ship, const FVector& Target, F
 {
     if (!Ship || !Ship->IsAlive()) return false;
     Ship->SpecialCooldown = 32.f;
+    UWorld* W = GetWorld();
     const FVector Orig = Ship->GetActorLocation() + FVector(0, 0, 180.f);
     int32 Hits = 0;
+    TArray<AWW3Entity*> Nearby;
     for (int32 i = 0; i < 6; ++i)
     {
-        const FVector Imp = Target + FVector(FMath::FRandRange(-640.f, 640.f), FMath::FRandRange(-640.f, 640.f), 0.f);
+        const float Dx = SimRandRange(W, -640.f, 640.f);
+        const float Dy = SimRandRange(W, -640.f, 640.f);
+        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
         SpawnProjectile(Orig, Imp, TEXT("arty"), true, i == 0 && bRideMissileArmed);
         SpawnImpactFX(Imp + FVector(0, 0, 70.f), 520.f, FLinearColor(1.f, 0.50f, 0.12f, 1.f), 1.1f);
-        const TArray<TObjectPtr<AWW3Entity>> Snapshot = Entities;
-        for (AWW3Entity* E : Snapshot)
+        QueryEntitiesInRadius(Imp, 580.f, Nearby);
+        for (AWW3Entity* E : Nearby)
         {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Ship->Team, E->Team) && FVector::DistSquared2D(E->GetActorLocation(), Imp) <= FMath::Square(580.f))
+            if (IsValid(E) && E->IsAlive() && AreEnemies(Ship->Team, E->Team))
             {
                 E->ApplyHit(210.f, Ship, TEXT("shell"));
                 ++Hits;
@@ -1160,10 +1219,13 @@ void AWW3GameMode::TestRangeSendAttackWave(const FVector& SpawnOrigin)
 {
     AWW3Entity* BlueHQ = FindHQ(0);
     const FVector Target = BlueHQ ? BlueHQ->GetActorLocation() : FVector(-8000.f, 0.f, 0.f);
+    UWorld* W = GetWorld();
     const FName WaveKeys[6] = { TEXT("inf"), TEXT("inf"), TEXT("at"), TEXT("tank"), TEXT("tank"), TEXT("arty") };
     for (int32 i = 0; i < 6; ++i)
     {
-        const FVector Pt = SpawnOrigin + FVector(FMath::FRandRange(-450.f, 450.f), FMath::FRandRange(-450.f, 450.f), 0.f);
+        const float Dx = SimRandRange(W, -450.f, 450.f);
+        const float Dy = SimRandRange(W, -450.f, 450.f);
+        const FVector Pt = SpawnOrigin + FVector(Dx, Dy, 0.f);
         if (AWW3Entity* E = SpawnEntity(1, WaveKeys[i], false, Pt, true, 180.f))
         {
             E->OrderMove(Target, true);
@@ -1381,12 +1443,15 @@ int32 AWW3GameMode::TestRangeForceClash(const FVector& FocusCenter)
 {
     bTestRangeStageFreeze = false;
     if (TestRangeAIMode == EWW3TestRangeAI::Passive) TestRangeSetAIMode(EWW3TestRangeAI::DefendOnly);
+    UWorld* W = GetWorld();
     int32 Ordered = 0;
     for (AWW3Entity* E : Entities)
     {
         if (E && E->IsAlive() && !E->IsBuilding() && E->IsCombatUnit())
         {
-            const FVector Off(FMath::FRandRange(-420.f, 420.f), FMath::FRandRange(-650.f, 650.f), 0.f);
+            const float Dx = SimRandRange(W, -420.f, 420.f);
+            const float Dy = SimRandRange(W, -650.f, 650.f);
+            const FVector Off(Dx, Dy, 0.f);
             E->OrderMove(FocusCenter + Off, true);
             ++Ordered;
         }

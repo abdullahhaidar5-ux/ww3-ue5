@@ -58,4 +58,6 @@ private:
 
     TArray<FActiveLeaderBuff> ActiveBuffs;
     TArray<FRecentCasualty> RecentCasualties;
+    int32 RecentCasualtyCountByTeam[8] = { 0 };
+    int32 CasualtyWriteCursor = 0;
 };

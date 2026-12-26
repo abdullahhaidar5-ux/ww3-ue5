@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WW3CoreTypes.h"
+#include "WW3SpatialHashGrid.h"
 #include "Cover/FTactixCoverSystem.h"
 #include "WW3CombatSubsystem.generated.h"
 
@@ -52,11 +53,18 @@ private:
     {
         Tactix::FTactixCoverSystem<1024>::FHandle Handle;
         FVector Location = FVector::ZeroVector;
-        FVector Normal = FVector::ForwardVector;
+        FVector OutwardNormal = FVector::ForwardVector; // Points away from wall toward protected unit
         EWW3CoverLevel Level = EWW3CoverLevel::Light;
-        bool bValid = false;
+        int32 ExternalId = INDEX_NONE;
     };
 
     Tactix::FTactixCoverSystem<1024> CoverSystem;
-    TArray<FCoverMeta> CoverEntries;
+    TArray<FCoverMeta> CoverEntries;   // Dense packed live cover entries (zero tombstones)
+    TArray<int32> IdToDenseIndex;      // External handle ID -> dense index in CoverEntries (or INDEX_NONE)
+    TArray<int32> FreeExternalIds;     // Recycled external handle IDs
+
+    mutable FWW3SpatialHashGrid CoverSpatialGrid;
+    mutable bool bCoverGridDirty = true;
+
+    void RebuildCoverSpatialGridIfDirty() const;
 };

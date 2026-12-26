@@ -262,6 +262,8 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FWW3WeaponDef Weapon;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bNoAttack = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bLeader = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bSingleModelSquad = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bForceCommander = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bStealth = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bSpy = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bDroneCarrier = false;
@@ -281,6 +283,8 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> Produces;
 
     bool IsBuilding() const { return Category == EWW3Category::Building; }
+    bool IsSingleModelInfantry() const { return bLeader || bSingleModelSquad; }
+    bool IsForceCommanderUnit() const { return bForceCommander || (bLeader && !bSingleModelSquad && !bSpy); }
 };
 
 USTRUCT(BlueprintType)

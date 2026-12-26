@@ -34,9 +34,18 @@ public:
     void ClearDynamicSupplySources();
     void RecomputeSupplyNetwork(int32 NumTeams = 2);
 
+    static constexpr int32 SupplyGridDim = 64;
+    static constexpr int32 SupplyGridCells = SupplyGridDim * SupplyGridDim; // 4096
+    static constexpr float SupplyWorldMinUU = -24000.f;
+    static constexpr float SupplyWorldMaxUU =  24000.f;
+    static constexpr float SupplyCellSizeUU = (SupplyWorldMaxUU - SupplyWorldMinUU) / static_cast<float>(SupplyGridDim); // 750 UU
+
     // --- Queries
     UFUNCTION(BlueprintPure, Category = "WW3|Territory")
     bool IsInSupplyArea(int32 TeamId, const FVector& WorldLocation) const;
+
+    /** Fast O(1) 64x64 bitmask supply cell lookup (up to 8 teams). */
+    bool IsInSupplyCellFast(int32 TeamId, const FVector& WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "WW3|Territory")
     bool IsNearFriendlyHospital(int32 TeamId, const FVector& WorldLocation) const;
@@ -72,7 +81,14 @@ private:
     UPROPERTY() TArray<FWW3Crater> Craters;
 
     TArray<FSupplyCircle> DynamicSupplyCircles;
-    TMap<int32, TSet<int32>> SuppliedNodesByTeam;
+    TMap<int32, TArray<int32>> SuppliedNodesByTeam; // Sorted ascending node IDs for deterministic iteration
 
+    mutable uint8 TeamSupplyMask[SupplyGridCells] = { 0 };
+    mutable bool bSupplyGridDirty = true;
+    mutable uint64 LastSupplyGridSignature = 0ULL;
+
+    void RebuildSupplyGridIfDirty() const;
+    uint64 ComputeSupplyGridSignature() const;
+    static int32 ClampSupplyCell(float WorldCoord);
     static float PointToSegmentDist2D(const FVector& P, const FVector& A, const FVector& B);
 };

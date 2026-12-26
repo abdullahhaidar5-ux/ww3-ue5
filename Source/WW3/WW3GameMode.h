@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "WW3Types.h"
+#include "WW3SpatialHashGrid.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -17,6 +18,25 @@ class USoundBase;
 class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
+
+/** Compact per-frame spatial entry shared by WW3Entity, WW3GameMode & WW3PagesDevSystems O(k) queries. */
+struct FWW3EntitySpatialEntry
+{
+    TWeakObjectPtr<AWW3Entity> Entity;
+    FVector2D Pos = FVector2D::ZeroVector;
+    FVector2D Vel = FVector2D::ZeroVector;
+    float RadiusUU = 80.f;
+    float SelectRadiusUU = 80.f;
+    float MassTons = 1.f;
+    int32 Team = 0;
+    EWW3Category Category = EWW3Category::Infantry;
+    FName Cls = NAME_None;
+    bool bIsBuilding = false;
+    bool bIsMoving = false;
+    bool bIsCloaked = false;
+    bool bIsIronDome = false;
+    bool bIsStealth = false;
+};
 
 /** Authoritative WW3 UE 5.8 Battle GameMode (Company of Heroes 3 Realism):
  *  - Loads full 22+ faction & 53-map manifest from Content/Data/ww3_spec_manifest.json
@@ -131,6 +151,15 @@ public:
     UPROPERTY() TObjectPtr<UStaticMesh> ConeMesh;
     UPROPERTY() TObjectPtr<UStaticMesh> SphereMesh;
     UPROPERTY() TObjectPtr<UStaticMesh> PlaneMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedMissileMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedRubbleMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedSandbagMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedSamRoofMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedTurretRoofMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedRadarRoofMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedWatertowerMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedTentMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PreloadedFactoryPropMesh;
     UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> TacticalRingMaterial;
     UPROPERTY() TObjectPtr<UMaterialInterface> FXMaterial;
@@ -170,6 +199,18 @@ public:
     int32 ActiveFXCount = 0;
     void RegisterEntity(AWW3Entity* E);
     void OnEntityDied(AWW3Entity* E, AWW3Entity* Killer);
+
+    // ---- Shared O(k) Spatial Hash Grid queries (rebuilt at most once per frame; auto-resets on World transitions)
+    void EnsureEntitySpatialGrid() const;
+    void InvalidateEntitySpatialGrid();
+    const FWW3SpatialHashGrid& GetEntitySpatialGrid() const { EnsureEntitySpatialGrid(); return EntitySpatialGrid; }
+    const TArray<FWW3EntitySpatialEntry>& GetEntitySpatialEntries() const { EnsureEntitySpatialGrid(); return EntitySpatialEntries; }
+    void QueryEntitiesInRadius(const FVector& Center, float RadiusUU, TArray<AWW3Entity*>& OutEntities, float ExtraPadUU = 0.f) const;
+
+    // ---- Deterministic simulation RNG (backed by UWW3LockstepSubsystem with deterministic XorShift64* fallback)
+    static float SimRand01(UWorld* World);
+    static float SimRandRange(UWorld* World, float Min, float Max);
+    static int32 SimRandInt(UWorld* World, int32 MinInclusive, int32 MaxInclusive);
 
     // ---- public match & command API
     void RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, FName NewEnemyFaction, int32 NewMapIdx);
@@ -305,6 +346,20 @@ private:
     bool bLastNotifiedPauseState = false;
     mutable TWeakObjectPtr<AWW3Entity> CachedLeaders[2];
     mutable bool bLeaderCacheDirty[2] = { true, true };
+
+    static constexpr int32 DamageLUTWeaponCount = 16;
+    static constexpr int32 DamageLUTArmorCount = 4;
+    float DamageMultLUT[DamageLUTWeaponCount][DamageLUTArmorCount];
+    bool bHasExtraDamageMatrixKeys = false;
+    void InitDefaultDamageLUT();
+    static uint8 MapWeaponToLUTIndex(FName Weapon);
+    static uint8 MapArmorToLUTIndex(FName ArmorClass);
+
+    mutable uint64 EntitySpatialBuiltFrame = MAX_uint64;
+    mutable TWeakObjectPtr<UWorld> EntitySpatialWorld;
+    mutable bool bEntitySpatialDirty = true;
+    mutable FWW3SpatialHashGrid EntitySpatialGrid;
+    mutable TArray<FWW3EntitySpatialEntry> EntitySpatialEntries;
 
     bool LoadManifest();
     void LoadBuiltinFallback();

@@ -62,7 +62,9 @@ UWW3CommonMenuWidget::UWW3CommonMenuWidget(const FObjectInitializer& ObjectIniti
     : Super(ObjectInitializer)
 {
     SetIsFocusable(true);
-    bIsBackHandler = true;
+    // Defer CommonUI BackAction routing until Wave 6 UCommonUIInputData DefaultBackAction asset migration
+    // so LogUIActionRouter logs zero errors on boot; Escape continues working via NativeOnKeyDown / HandleEscapePressed.
+    bIsBackHandler = false;
 }
 
 void UWW3CommonMenuWidget::InitButtonStyles()
@@ -303,6 +305,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
     LoadMenuSchemaJson();
 
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    const TWeakObjectPtr<UWW3CommonMenuWidget> WeakThis(this);
 
     TSharedRef<SWidget> Root =
         SNew(SOverlay)
@@ -361,10 +364,13 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SButton)
                         .ButtonStyle(&StepBtnStyle)
                         .ContentPadding(FMargin(6.f, 3.f))
-                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
                         {
-                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackPrevTrack();
-                            PlayClickAudio();
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackPrevTrack();
+                                Self->PlayClickAudio();
+                            }
                             return FReply::Handled();
                         }))
                         [ SNew(STextBlock).Text(FText::FromString(TEXT("|<"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
@@ -374,21 +380,27 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SButton)
                         .ButtonStyle(&StepBtnStyle)
                         .ContentPadding(FMargin(6.f, 3.f))
-                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
                         {
-                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackTogglePlayPause();
-                            PlayClickAudio();
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackTogglePlayPause();
+                                Self->PlayClickAudio();
+                            }
                             return FReply::Handled();
                         }))
                         [
                             SNew(STextBlock)
-                            .Text_Lambda([this]()
+                            .Text_Lambda([WeakThis]()
                             {
-                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                                 {
-                                    const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
-                                    const bool bPlayingNow = S.bYouTubePlaying || (!S.bUserPaused && (!S.bYouTubeEnabled || S.bUsingFallback || !S.bYouTubeStandby));
-                                    return FText::FromString(bPlayingNow ? TEXT("||") : TEXT(">"));
+                                    if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                    {
+                                        const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
+                                        const bool bPlayingNow = S.bYouTubePlaying || (!S.bUserPaused && (!S.bYouTubeEnabled || S.bUsingFallback || !S.bYouTubeStandby));
+                                        return FText::FromString(bPlayingNow ? TEXT("||") : TEXT(">"));
+                                    }
                                 }
                                 return FText::FromString(TEXT(">"));
                             })
@@ -401,10 +413,13 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SButton)
                         .ButtonStyle(&StepBtnStyle)
                         .ContentPadding(FMargin(6.f, 3.f))
-                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
                         {
-                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackNextTrack();
-                            PlayClickAudio();
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->SoundtrackNextTrack();
+                                Self->PlayClickAudio();
+                            }
                             return FReply::Handled();
                         }))
                         [ SNew(STextBlock).Text(FText::FromString(TEXT(">|"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
@@ -414,14 +429,17 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SBox).MaxDesiredWidth(210.f)
                         [
                             SNew(STextBlock)
-                            .Text_Lambda([this]()
+                            .Text_Lambda([WeakThis]()
                             {
-                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                                 {
-                                    const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
-                                    FString T = FString::Printf(TEXT("[%s] %s"), *S.MoodTag.ToUpper(), *S.TrackTitle);
-                                    if (T.Len() > 34) T = T.Left(32) + TEXT("..");
-                                    return FText::FromString(T);
+                                    if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                    {
+                                        const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
+                                        FString T = FString::Printf(TEXT("[%s] %s"), *S.MoodTag.ToUpper(), *S.TrackTitle);
+                                        if (T.Len() > 34) T = T.Left(32) + TEXT("..");
+                                        return FText::FromString(T);
+                                    }
                                 }
                                 return FText::FromString(TEXT("[MENU] Soundtrack"));
                             })
@@ -434,19 +452,25 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SButton)
                         .ButtonStyle(&StepBtnStyle)
                         .ContentPadding(FMargin(7.f, 3.f))
-                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
                         {
-                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->CycleSoundtrackMode();
-                            PlayClickAudio();
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->CycleSoundtrackMode();
+                                Self->PlayClickAudio();
+                            }
                             return FReply::Handled();
                         }))
                         [
                             SNew(STextBlock)
-                            .Text_Lambda([this]()
+                            .Text_Lambda([WeakThis]()
                             {
-                                if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                                 {
-                                    return FText::FromString(A->GetModeDisplayLabel());
+                                    if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
+                                    {
+                                        return FText::FromString(A->GetModeDisplayLabel());
+                                    }
                                 }
                                 return FText::FromString(TEXT("Mix"));
                             })
@@ -459,10 +483,13 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SButton)
                         .ButtonStyle(&StepBtnStyle)
                         .ContentPadding(FMargin(6.f, 3.f))
-                        .OnClicked(FOnClicked::CreateLambda([this]()
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
                         {
-                            if (UWorld* W = GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->ToggleYouTubeVideoOverlay();
-                            PlayClickAudio();
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->ToggleYouTubeVideoOverlay();
+                                Self->PlayClickAudio();
+                            }
                             return FReply::Handled();
                         }))
                         [ SNew(STextBlock).Text(FText::FromString(TEXT("YT"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
@@ -589,13 +616,18 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     if (!DynamicPanelBox.IsValid()) return;
     DynamicPanelBox->ClearChildren();
 
+    const TWeakObjectPtr<UWW3CommonMenuWidget> WeakThis(this);
+
     auto AddBackButton = [&]()
     {
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
         [
-            MakeMenuButton(TEXT("Back  [Esc]"), TEXT(""), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Back  [Esc]"), TEXT(""), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                PopScreen();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PopScreen();
+                }
                 return FReply::Handled();
             }))
         ];
@@ -611,45 +643,60 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Resume Match"), TEXT("Return immediately to live battlefield command [Esc]"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Resume Match"), TEXT("Return immediately to live battlefield command [Esc]"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                OnResumeGame.ExecuteIfBound();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    Self->OnResumeGame.ExecuteIfBound();
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Restart Match"), TEXT("Redeploy opening forces on the current theater"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Restart Match"), TEXT("Redeploy opening forces on the current theater"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                OnRestartMatch.ExecuteIfBound();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    Self->OnRestartMatch.ExecuteIfBound();
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Settings"), TEXT("Audio mix, graphics scalability & mouse controls"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Settings"), TEXT("Audio mix, graphics scalability & mouse controls"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::Settings);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->NavigateToScreen(EWW3MenuScreen::Settings);
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Return to Main Menu"), TEXT("Leave current match cleanly and reset to L_MainMenu"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Return to Main Menu"), TEXT("Leave current match cleanly and reset to L_MainMenu"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                OnReturnToMainMenu.ExecuteIfBound();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    Self->OnReturnToMainMenu.ExecuteIfBound();
+                }
                 return FReply::Handled();
             }), true)
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Quit to Desktop"), TEXT(""), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Quit to Desktop"), TEXT(""), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                if (UWorld* W = GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    if (UWorld* W = Self->GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
+                }
                 return FReply::Handled();
             }))
         ];
@@ -668,10 +715,13 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             DynamicPanelBox->AddSlot().AutoHeight()
             [
-                MakeMenuButton(TEXT("Continue"), TEXT("Resume latest Battle or Mission save"), true, FOnClicked::CreateLambda([this]()
+                MakeMenuButton(TEXT("Continue"), TEXT("Resume latest Battle or Mission save"), true, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    PlayClickAudio();
-                    OnResumeGame.ExecuteIfBound();
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->PlayClickAudio();
+                        Self->OnResumeGame.ExecuteIfBound();
+                    }
                     return FReply::Handled();
                 }))
             ];
@@ -679,42 +729,54 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Skirmish / Play"), TEXT("23 Nations, 53 Maps, Missions & Test Range"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Skirmish / Play"), TEXT("23 Nations, 53 Maps, Missions & Test Range"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::Play);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->NavigateToScreen(EWW3MenuScreen::Play);
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Multiplayer"), TEXT("Online Skirmish — up to 8 players with deterministic lockstep"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Multiplayer"), TEXT("Online Skirmish — up to 8 players with deterministic lockstep"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::Multiplayer);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->NavigateToScreen(EWW3MenuScreen::Multiplayer);
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided combined-arms briefing & field controls"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided combined-arms briefing & field controls"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                FWW3MenuLaunchRequest Req;
-                Req.ModeIndex = 3;
-                Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : FName(TEXT("IR"));
-                Req.EnemyFaction  = FactionKeys.IsValidIndex(EnemyFacIdx)  ? FactionKeys[EnemyFacIdx]  : FName(TEXT("US"));
-                Req.MapIndex = SelectedMapIdx;
-                Req.Difficulty = 0;
-                Req.MassUnitsPerSide = 48;
-                Req.bFogOfWar = false;
-                OnLaunchMatch.ExecuteIfBound(Req);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    FWW3MenuLaunchRequest Req;
+                    Req.ModeIndex = 3;
+                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : FName(TEXT("IR"));
+                    Req.EnemyFaction  = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx)  ? Self->FactionKeys[Self->EnemyFacIdx]  : FName(TEXT("US"));
+                    Req.MapIndex = Self->SelectedMapIdx;
+                    Req.Difficulty = 0;
+                    Req.MassUnitsPerSide = 48;
+                    Req.bFogOfWar = false;
+                    Self->OnLaunchMatch.ExecuteIfBound(Req);
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::TestRange);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->NavigateToScreen(EWW3MenuScreen::TestRange);
+                }
                 return FReply::Handled();
             }))
         ];
@@ -742,21 +804,24 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeUtilityBtn(TEXT("Settings"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Settings"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeUtilityBtn(TEXT("Extras"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Extras"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeUtilityBtn(TEXT("Credits"), FOnClicked::CreateLambda([this]() { NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
+                MakeUtilityBtn(TEXT("Credits"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
             [
-                MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([this]()
+                MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([WeakThis]()
                 {
-                    if (UWorld* W = GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        if (UWorld* W = Self->GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
+                    }
                     return FReply::Handled();
                 }), true)
             ]
@@ -770,40 +835,43 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Battle"), TEXT("Build a base, hold supply lines and crush every enemy structure"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Battle"), TEXT("Build a base, hold supply lines and crush every enemy structure"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::BattleSetup);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::BattleSetup);
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Missions"), TEXT("6 tactical story operations"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Missions"), TEXT("6 tactical story operations"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::Missions);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Missions);
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided 7-step command briefing"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided 7-step command briefing"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                FWW3MenuLaunchRequest Req;
-                Req.ModeIndex = 3;
-                Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : TEXT("IR");
-                Req.EnemyFaction = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : TEXT("US");
-                Req.MapIndex = SelectedMapIdx;
-                Req.MassUnitsPerSide = 48;
-                OnLaunchMatch.ExecuteIfBound(Req);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    FWW3MenuLaunchRequest Req;
+                    Req.ModeIndex = 3;
+                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
+                    Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
+                    Req.MapIndex = Self->SelectedMapIdx;
+                    Req.MassUnitsPerSide = 48;
+                    Self->OnLaunchMatch.ExecuteIfBound(Req);
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Load game"), TEXT("Resume a saved Battle or Mission"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Load game"), TEXT("Resume a saved Battle or Mission"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                NavigateToScreen(EWW3MenuScreen::LoadGame);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::LoadGame);
                 return FReply::Handled();
             }))
         ];
@@ -830,49 +898,52 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         const int32 NumMap = FMath::Max(1, MapNames.Num());
 
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Your Nation"), PName,
-            FOnClicked::CreateLambda([this, NumFac]() { PlayerFacIdx = (PlayerFacIdx + NumFac - 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumFac]() { PlayerFacIdx = (PlayerFacIdx + 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Opponent Nation"), EName,
-            FOnClicked::CreateLambda([this, NumFac]() { EnemyFacIdx = (EnemyFacIdx + NumFac - 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumFac]() { EnemyFacIdx = (EnemyFacIdx + 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MName,
-            FOnClicked::CreateLambda([this, NumMap]() { SelectedMapIdx = (SelectedMapIdx + NumMap - 1) % NumMap; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumMap]() { SelectedMapIdx = (SelectedMapIdx + 1) % NumMap; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + NumMap - 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Difficulty"), DiffNames[DifficultyIdx % 4],
-            FOnClicked::CreateLambda([this]() { DifficultyIdx = (DifficultyIdx + 3) % 4; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { DifficultyIdx = (DifficultyIdx + 1) % 4; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 3) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 1) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Conditions"), CondNames[ConditionIdx % 8],
-            FOnClicked::CreateLambda([this]() { ConditionIdx = (ConditionIdx + 7) % 8; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { ConditionIdx = (ConditionIdx + 1) % 8; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ConditionIdx = (Self->ConditionIdx + 7) % 8; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ConditionIdx = (Self->ConditionIdx + 1) % 8; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Season"), SeasonNames[SeasonIdx % 4],
-            FOnClicked::CreateLambda([this]() { SeasonIdx = (SeasonIdx + 3) % 4; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { SeasonIdx = (SeasonIdx + 1) % 4; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SeasonIdx = (Self->SeasonIdx + 3) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SeasonIdx = (Self->SeasonIdx + 1) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Players"), PlayerModes[PlayerCountIdx % 3],
-            FOnClicked::CreateLambda([this]() { PlayerCountIdx = (PlayerCountIdx + 2) % 3; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { PlayerCountIdx = (PlayerCountIdx + 1) % 3; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 2) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 1) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Fog of War"), bFogOfWar ? TEXT("ON") : TEXT("OFF"),
-            FOnClicked::CreateLambda([this]() { bFogOfWar = !bFogOfWar; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { bFogOfWar = !bFogOfWar; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bFogOfWar = !Self->bFogOfWar; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bFogOfWar = !Self->bFogOfWar; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Launch Match"), TEXT("Deploy forces onto the selected theater"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Launch Match"), TEXT("Deploy forces onto the selected theater"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                FWW3MenuLaunchRequest Req;
-                Req.ModeIndex = 0;
-                Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : TEXT("IR");
-                Req.EnemyFaction = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : TEXT("US");
-                Req.MapIndex = SelectedMapIdx;
-                Req.Difficulty = DifficultyIdx;
-                Req.ConditionIndex = ConditionIdx;
-                Req.SeasonIndex = SeasonIdx;
-                Req.PlayerCountMode = PlayerCountIdx;
-                Req.MassUnitsPerSide = (PlayerCountIdx == 2) ? 300 : 500;
-                Req.bFogOfWar = bFogOfWar;
-                OnLaunchMatch.ExecuteIfBound(Req);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    FWW3MenuLaunchRequest Req;
+                    Req.ModeIndex = 0;
+                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
+                    Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
+                    Req.MapIndex = Self->SelectedMapIdx;
+                    Req.Difficulty = Self->DifficultyIdx;
+                    Req.ConditionIndex = Self->ConditionIdx;
+                    Req.SeasonIndex = Self->SeasonIdx;
+                    Req.PlayerCountMode = Self->PlayerCountIdx;
+                    Req.MassUnitsPerSide = (Self->PlayerCountIdx == 2) ? 300 : 500;
+                    Req.bFogOfWar = Self->bFogOfWar;
+                    Self->OnLaunchMatch.ExecuteIfBound(Req);
+                }
                 return FReply::Handled();
             }))
         ];
@@ -886,31 +957,40 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Play online"), TEXT("Join or start a synchronized Battle match"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Play online"), TEXT("Join or start a synchronized Battle match"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                StatusBannerText = TEXT("Deterministic Lockstep Core Ready (20Hz FNV-1a Sync) — connect to relay server or share invite code.");
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->StatusBannerText = TEXT("Deterministic Lockstep Core Ready (20Hz FNV-1a Sync) — connect to relay server or share invite code.");
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Open games"), TEXT("Scan active LAN / online Battle rooms"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Open games"), TEXT("Scan active LAN / online Battle rooms"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                StatusBannerText = TEXT("Scanned open lobbies: 0 active sessions.");
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->StatusBannerText = TEXT("Scanned open lobbies: 0 active sessions.");
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
                 return FReply::Handled();
             }))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Join by invite code or link"), TEXT("Enter a Battle room code from Discord"), false, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Join by invite code or link"), TEXT("Enter a Battle room code from Discord"), false, FOnClicked::CreateLambda([WeakThis]()
             {
-                StatusBannerText = TEXT("Invite link handler armed — paste room URL or launch local skirmish.");
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->StatusBannerText = TEXT("Invite link handler armed — paste room URL or launch local skirmish.");
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
                 return FReply::Handled();
             }))
         ];
@@ -936,32 +1016,35 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             MakeSectionHeader(TEXT("Test range"), TEXT("Unlimited funds & ammo — test combined arms up to 500v500"))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Your Nation"), FactionNames.IsValidIndex(PlayerFacIdx) ? FactionNames[PlayerFacIdx] : TEXT("[IR] Iran"),
-            FOnClicked::CreateLambda([this, NumFac]() { PlayerFacIdx = (PlayerFacIdx + NumFac - 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumFac]() { PlayerFacIdx = (PlayerFacIdx + 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Target Nation"), FactionNames.IsValidIndex(EnemyFacIdx) ? FactionNames[EnemyFacIdx] : TEXT("[US] United States"),
-            FOnClicked::CreateLambda([this, NumFac]() { EnemyFacIdx = (EnemyFacIdx + NumFac - 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumFac]() { EnemyFacIdx = (EnemyFacIdx + 1) % NumFac; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Straits of Thunder"),
-            FOnClicked::CreateLambda([this, NumMap]() { SelectedMapIdx = (SelectedMapIdx + NumMap - 1) % NumMap; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this, NumMap]() { SelectedMapIdx = (SelectedMapIdx + 1) % NumMap; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + NumMap - 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Unit Scale"), ScaleLabels[TestRangeScaleIdx % 3],
-            FOnClicked::CreateLambda([this]() { TestRangeScaleIdx = (TestRangeScaleIdx + 2) % 3; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-            FOnClicked::CreateLambda([this]() { TestRangeScaleIdx = (TestRangeScaleIdx + 1) % 3; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->TestRangeScaleIdx = (Self->TestRangeScaleIdx + 2) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->TestRangeScaleIdx = (Self->TestRangeScaleIdx + 1) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Enter Test Range"), TEXT("Launch live 3D Mass Entity proving ground"), true, FOnClicked::CreateLambda([this]()
+            MakeMenuButton(TEXT("Enter Test Range"), TEXT("Launch live 3D Mass Entity proving ground"), true, FOnClicked::CreateLambda([WeakThis]()
             {
-                PlayClickAudio();
-                FWW3MenuLaunchRequest Req;
-                Req.ModeIndex = 1;
-                Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : TEXT("IR");
-                Req.EnemyFaction = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : TEXT("US");
-                Req.MapIndex = SelectedMapIdx;
-                Req.MassUnitsPerSide = ScaleCounts[TestRangeScaleIdx % 3];
-                Req.bFogOfWar = false;
-                OnLaunchMatch.ExecuteIfBound(Req);
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->PlayClickAudio();
+                    FWW3MenuLaunchRequest Req;
+                    Req.ModeIndex = 1;
+                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
+                    Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
+                    Req.MapIndex = Self->SelectedMapIdx;
+                    Req.MassUnitsPerSide = ScaleCounts[Self->TestRangeScaleIdx % 3];
+                    Req.bFogOfWar = false;
+                    Self->OnLaunchMatch.ExecuteIfBound(Req);
+                }
                 return FReply::Handled();
             }))
         ];
@@ -978,17 +1061,20 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             const FString Desc = MissionSummaries.IsValidIndex(i) ? MissionSummaries[i].Left(90) : TEXT("");
             DynamicPanelBox->AddSlot().AutoHeight()
             [
-                MakeMenuButton(MissionTitles[i], Desc, i == 0, FOnClicked::CreateLambda([this, i]()
+                MakeMenuButton(MissionTitles[i], Desc, i == 0, FOnClicked::CreateLambda([WeakThis, i]()
                 {
-                    PlayClickAudio();
-                    FWW3MenuLaunchRequest Req;
-                    Req.ModeIndex = 2;
-                    Req.MissionIndex = i;
-                    Req.PlayerFaction = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : TEXT("IR");
-                    Req.EnemyFaction = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : TEXT("US");
-                    Req.MapIndex = i % FMath::Max(1, MapNames.Num());
-                    Req.MassUnitsPerSide = 80;
-                    OnLaunchMatch.ExecuteIfBound(Req);
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->PlayClickAudio();
+                        FWW3MenuLaunchRequest Req;
+                        Req.ModeIndex = 2;
+                        Req.MissionIndex = i;
+                        Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
+                        Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
+                        Req.MapIndex = i % FMath::Max(1, Self->MapNames.Num());
+                        Req.MassUnitsPerSide = 80;
+                        Self->OnLaunchMatch.ExecuteIfBound(Req);
+                    }
                     return FReply::Handled();
                 }))
             ];
@@ -1019,75 +1105,86 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Audio"), TEXT(""), SettingsTabIdx == 0, FOnClicked::CreateLambda([this]() { SettingsTabIdx = 0; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ]
+            [ MakeMenuButton(TEXT("Audio"), TEXT(""), SettingsTabIdx == 0, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Graphics"), TEXT(""), SettingsTabIdx == 1, FOnClicked::CreateLambda([this]() { SettingsTabIdx = 1; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ]
+            [ MakeMenuButton(TEXT("Graphics"), TEXT(""), SettingsTabIdx == 1, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Mouse"), TEXT(""), SettingsTabIdx == 2, FOnClicked::CreateLambda([this]() { SettingsTabIdx = 2; PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ]
+            [ MakeMenuButton(TEXT("Mouse"), TEXT(""), SettingsTabIdx == 2, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
         ];
 
         if (SettingsTabIdx == 0)
         {
-            auto StepVol = [this](float& Val, float Delta)
+            auto StepVol = [](UWW3CommonMenuWidget* Self, float& Val, float Delta)
             {
                 Val = FMath::Clamp(Val + Delta, 0.f, 1.f);
-                OnAudioChanged.ExecuteIfBound(MasterVol, MusicVol, SfxVol, VoiceVol);
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                Self->OnAudioChanged.ExecuteIfBound(Self->MasterVol, Self->MusicVol, Self->SfxVol, Self->VoiceVol);
+                Self->PlayClickAudio();
+                Self->RebuildCurrentScreenSlate();
             };
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Master volume"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(MasterVol * 100.f)),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(MasterVol, -0.1f); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(MasterVol, +0.1f); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->MasterVol, -0.1f); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->MasterVol, +0.1f); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Music volume"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(MusicVol * 100.f)),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(MusicVol, -0.1f); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(MusicVol, +0.1f); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->MusicVol, -0.1f); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->MusicVol, +0.1f); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("SFX volume"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(SfxVol * 100.f)),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(SfxVol, -0.1f); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(SfxVol, +0.1f); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->SfxVol, -0.1f); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->SfxVol, +0.1f); return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Voice volume"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(VoiceVol * 100.f)),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(VoiceVol, -0.1f); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, StepVol]() { StepVol(VoiceVol, +0.1f); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->VoiceVol, -0.1f); return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->VoiceVol, +0.1f); return FReply::Handled(); })) ];
 
             // ww3rts.pages.dev Intelligent Faction Soundtrack controls
             UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
             const FWW3SoundtrackUIState St = Aud ? Aud->GetSoundtrackUIState() : FWW3SoundtrackUIState();
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("YouTube playlists"), St.bYouTubeEnabled ? TEXT("ON (23 Nations)") : TEXT("OFF (Built-in Score)"),
-                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Action matching"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always Faction"),
-                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
             const FString StyleStr = Aud ? Aud->GetModeDisplayLabel() : TEXT("Mix");
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Soundtrack style"), StyleStr,
-                FOnClicked::CreateLambda([this]() {
-                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                FOnClicked::CreateLambda([WeakThis]() {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                     {
-                        const EWW3SoundtrackMode Cur = A->GetSoundtrackUIState().Mode;
-                        const EWW3SoundtrackMode Prev = (Cur == EWW3SoundtrackMode::Mix) ? EWW3SoundtrackMode::Cultural : (Cur == EWW3SoundtrackMode::Cultural ? EWW3SoundtrackMode::Orchestral : EWW3SoundtrackMode::Mix);
-                        A->SetSoundtrackMode(Prev);
+                        if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                        {
+                            const EWW3SoundtrackMode Cur = A->GetSoundtrackUIState().Mode;
+                            const EWW3SoundtrackMode Prev = (Cur == EWW3SoundtrackMode::Mix) ? EWW3SoundtrackMode::Cultural : (Cur == EWW3SoundtrackMode::Cultural ? EWW3SoundtrackMode::Orchestral : EWW3SoundtrackMode::Mix);
+                            A->SetSoundtrackMode(Prev);
+                        }
+                        Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate();
                     }
-                    PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled();
+                    return FReply::Handled();
                 }),
-                FOnClicked::CreateLambda([this]() {
-                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->CycleSoundtrackMode();
-                    PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled();
+                FOnClicked::CreateLambda([WeakThis]() {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->CycleSoundtrackMode();
+                        Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate();
+                    }
+                    return FReply::Handled();
                 })) ];
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
             [
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-                [ MakeMenuButton(TEXT("Next Track"), TEXT(""), false, FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); PlayClickAudio(); return FReply::Handled(); })) ]
+                [ MakeMenuButton(TEXT("Next Track"), TEXT(""), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); Self->PlayClickAudio(); } return FReply::Handled(); })) ]
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-                [ MakeMenuButton(St.bVideoExpanded ? TEXT("Hide YT Player") : TEXT("Show YT Player"), TEXT(""), false, FOnClicked::CreateLambda([this]() { if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->ToggleYouTubeVideoOverlay(); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ]
+                [ MakeMenuButton(St.bVideoExpanded ? TEXT("Hide YT Player") : TEXT("Show YT Player"), TEXT(""), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->ToggleYouTubeVideoOverlay(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             ];
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
             [
                 SNew(STextBlock)
-                .Text_Lambda([this]()
+                .Text_Lambda([WeakThis]()
                 {
-                    if (UWW3AudioSubsystem* A = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                     {
-                        return FText::FromString(A->GetSoundtrackUIState().StatusText);
+                        if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                        {
+                            return FText::FromString(A->GetSoundtrackUIState().StatusText);
+                        }
                     }
                     return FText::FromString(TEXT("Soundtrack ready"));
                 })
@@ -1098,50 +1195,50 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         }
         else if (SettingsTabIdx == 1)
         {
-            auto PushGfx = [this]()
+            auto PushGfx = [](UWW3CommonMenuWidget* Self)
             {
-                OnGraphicsChanged.ExecuteIfBound(QualityIdx, bShadowsOn, bWeatherFxOn, bVSyncOn);
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                Self->OnGraphicsChanged.ExecuteIfBound(Self->QualityIdx, Self->bShadowsOn, Self->bWeatherFxOn, Self->bVSyncOn);
+                Self->PlayClickAudio();
+                Self->RebuildCurrentScreenSlate();
             };
             static const TCHAR* QualNames[4] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Ultra") };
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Quality preset"), QualNames[QualityIdx % 4],
-                FOnClicked::CreateLambda([this, PushGfx]() { QualityIdx = (QualityIdx + 3) % 4; PushGfx(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushGfx]() { QualityIdx = (QualityIdx + 1) % 4; PushGfx(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->QualityIdx = (Self->QualityIdx + 3) % 4; PushGfx(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->QualityIdx = (Self->QualityIdx + 1) % 4; PushGfx(Self); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Shadows"), bShadowsOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushGfx]() { bShadowsOn = !bShadowsOn; PushGfx(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushGfx]() { bShadowsOn = !bShadowsOn; PushGfx(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bShadowsOn = !Self->bShadowsOn; PushGfx(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bShadowsOn = !Self->bShadowsOn; PushGfx(Self); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Weather & volumetric fog"), bWeatherFxOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushGfx]() { bWeatherFxOn = !bWeatherFxOn; PushGfx(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushGfx]() { bWeatherFxOn = !bWeatherFxOn; PushGfx(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bWeatherFxOn = !Self->bWeatherFxOn; PushGfx(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bWeatherFxOn = !Self->bWeatherFxOn; PushGfx(Self); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("VSync"), bVSyncOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushGfx]() { bVSyncOn = !bVSyncOn; PushGfx(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushGfx]() { bVSyncOn = !bVSyncOn; PushGfx(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bVSyncOn = !Self->bVSyncOn; PushGfx(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushGfx]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bVSyncOn = !Self->bVSyncOn; PushGfx(Self); } return FReply::Handled(); })) ];
         }
         else
         {
-            auto PushControls = [this]()
+            auto PushControls = [](UWW3CommonMenuWidget* Self)
             {
-                OnControlsChanged.ExecuteIfBound(bEdgeScrollOn, bPointerLockOn, bDeselectAfterOrder);
-                if (APlayerController* PC = GetOwningPlayer())
+                Self->OnControlsChanged.ExecuteIfBound(Self->bEdgeScrollOn, Self->bPointerLockOn, Self->bDeselectAfterOrder);
+                if (APlayerController* PC = Self->GetOwningPlayer())
                 {
                     FInputModeGameAndUI Mode;
-                    Mode.SetLockMouseToViewportBehavior(bPointerLockOn ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
+                    Mode.SetLockMouseToViewportBehavior(Self->bPointerLockOn ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
                     Mode.SetHideCursorDuringCapture(false);
                     PC->SetInputMode(Mode);
                 }
-                PlayClickAudio();
-                RebuildCurrentScreenSlate();
+                Self->PlayClickAudio();
+                Self->RebuildCurrentScreenSlate();
             };
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Edge scrolling"), bEdgeScrollOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushControls]() { bEdgeScrollOn = !bEdgeScrollOn; PushControls(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushControls]() { bEdgeScrollOn = !bEdgeScrollOn; PushControls(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bEdgeScrollOn = !Self->bEdgeScrollOn; PushControls(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bEdgeScrollOn = !Self->bEdgeScrollOn; PushControls(Self); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Confine mouse to window"), bPointerLockOn ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushControls]() { bPointerLockOn = !bPointerLockOn; PushControls(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushControls]() { bPointerLockOn = !bPointerLockOn; PushControls(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bPointerLockOn = !Self->bPointerLockOn; PushControls(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bPointerLockOn = !Self->bPointerLockOn; PushControls(Self); } return FReply::Handled(); })) ];
             DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Deselect units after order"), bDeselectAfterOrder ? TEXT("ON") : TEXT("OFF"),
-                FOnClicked::CreateLambda([this, PushControls]() { bDeselectAfterOrder = !bDeselectAfterOrder; PushControls(); return FReply::Handled(); }),
-                FOnClicked::CreateLambda([this, PushControls]() { bDeselectAfterOrder = !bDeselectAfterOrder; PushControls(); return FReply::Handled(); })) ];
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bDeselectAfterOrder = !Self->bDeselectAfterOrder; PushControls(Self); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis, PushControls]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bDeselectAfterOrder = !Self->bDeselectAfterOrder; PushControls(Self); } return FReply::Handled(); })) ];
         }
 
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
@@ -1153,10 +1250,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         [
             MakeSectionHeader(TEXT("Extras"), TEXT("Replays, Map Editor, Encyclopedia & Medals"))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Replays"), TEXT("Review deterministic lockstep Battle recordings"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("No lockstep replays recorded yet."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Map Editor"), TEXT("Inspect & customize symmetric Battle theaters"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("53 Battle theaters loaded from manifest."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Encyclopedia"), TEXT("23 Nations, morale doctrines & hardware specs"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("23 Nations | 4 Morale Doctrines | Zealous NEVER routs."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Medals"), TEXT("Service ribbons and combat commendations"), false, FOnClicked::CreateLambda([this]() { StatusBannerText = TEXT("Complete Battle & Mission objectives to earn commendations."); PlayClickAudio(); RebuildCurrentScreenSlate(); return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Replays"), TEXT("Review deterministic lockstep Battle recordings"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("No lockstep replays recorded yet."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Map Editor"), TEXT("Inspect & customize symmetric Battle theaters"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("53 Battle theaters loaded from manifest."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Encyclopedia"), TEXT("23 Nations, morale doctrines & hardware specs"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("23 Nations | 4 Morale Doctrines | Zealous NEVER routs."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeMenuButton(TEXT("Medals"), TEXT("Service ribbons and combat commendations"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->StatusBannerText = TEXT("Complete Battle & Mission objectives to earn commendations."); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         if (!StatusBannerText.IsEmpty())
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f))

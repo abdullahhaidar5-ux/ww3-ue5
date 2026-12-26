@@ -1,12 +1,21 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
+#include "Engine/Texture.h"
 #include "WW3CoreTypes.h"
 
 class UCanvas;
 class UTexture2D;
 class UWW3TerritorySubsystem;
 class UWW3FogOfWarSubsystem;
+
+/** Guard against RenderThread CanvasRenderThreadScope crash (P0-TOOL-04):
+ *  ensures a UTexture is GC-valid and backed by a live FTextureResource before FCanvas submission. */
+FORCEINLINE bool IsTextureReadyForCanvas(const UTexture* Tex)
+{
+    return IsValid(Tex) && !Tex->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) && Tex->GetResource() != nullptr;
+}
 
 struct WW3RTSUI_API FWW3MinimapBlip
 {
@@ -49,4 +58,7 @@ public:
               const TArray<FWW3MinimapPing>& Pings = TArray<FWW3MinimapPing>(),
               UTexture2D* TerrainMapTex = nullptr,
               float CameraYawDeg = 0.f) const;
+
+private:
+    mutable TArray<FCanvasUVTri> CachedTerrainTris;
 };

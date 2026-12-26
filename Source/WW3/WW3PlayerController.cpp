@@ -582,10 +582,12 @@ void AWW3PlayerController::OnLeftPressed()
     float MX = 0.f, MY = 0.f;
     if (GetMousePosition(MX, MY))
     {
-        // Let HUD buttons / Minimap / Main Menu consume click first
-        if (AWW3HUD* H = Cast<AWW3HUD>(GetHUD()))
+        const FVector2D MousePos(MX, MY);
+        // Let HUD buttons / Minimap / Main Menu consume click first, then block any HUD panel background/gap
+        if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
         {
-            if (H->HandleLeftClick(FVector2D(MX, MY))) return;
+            if (Hud->HandleLeftClick(MousePos)) return;
+            if (Hud->IsPointOverHUD(MousePos)) return;
         }
     }
 
@@ -683,16 +685,21 @@ void AWW3PlayerController::OnRightPressed()
     AWW3GameMode* GM = GetWW3GM();
     if (GM && GM->bInMainMenu) return;
 
-    // Check minimap right-click order
+    // Check minimap right-click order, then block any other HUD panel right-click from leaking into the 3D world
     float MX = 0.f, MY = 0.f;
     if (GetMousePosition(MX, MY))
     {
-        if (AWW3HUD* H = Cast<AWW3HUD>(GetHUD()))
+        const FVector2D MousePos(MX, MY);
+        if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
         {
             FVector MiniWorld;
-            if (H->HandleMinimapRightClick(FVector2D(MX, MY), MiniWorld))
+            if (Hud->HandleMinimapRightClick(MousePos, MiniWorld))
             {
                 IssueMoveOrAttackAt(MiniWorld, nullptr, false, MiniWorld, MiniWorld);
+                return;
+            }
+            if (Hud->IsPointOverHUD(MousePos))
+            {
                 return;
             }
         }
@@ -1761,25 +1768,49 @@ void AWW3PlayerController::ApplyVisionAndPhotoPostProcess()
 void AWW3PlayerController::ToggleDoctrinePanel()
 {
     bShowDoctrinePanel = !bShowDoctrinePanel;
-    if (bShowDoctrinePanel) { bShowAutoBuildPanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+    if (bShowDoctrinePanel)
+    {
+        bShowAutoBuildPanel = false;
+        bShowEncyclopediaPanel = false;
+        bShowMedalsProfilePanel = false;
+        if (AWW3GameMode* GM = GetWW3GM()) GM->bMapEditorActive = false;
+    }
 }
 
 void AWW3PlayerController::ToggleAutoBuildPanel()
 {
     bShowAutoBuildPanel = !bShowAutoBuildPanel;
-    if (bShowAutoBuildPanel) { bShowDoctrinePanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+    if (bShowAutoBuildPanel)
+    {
+        bShowDoctrinePanel = false;
+        bShowEncyclopediaPanel = false;
+        bShowMedalsProfilePanel = false;
+        if (AWW3GameMode* GM = GetWW3GM()) GM->bMapEditorActive = false;
+    }
 }
 
 void AWW3PlayerController::ToggleEncyclopediaPanel()
 {
     bShowEncyclopediaPanel = !bShowEncyclopediaPanel;
-    if (bShowEncyclopediaPanel) { bShowDoctrinePanel = false; bShowAutoBuildPanel = false; bShowMedalsProfilePanel = false; }
+    if (bShowEncyclopediaPanel)
+    {
+        bShowDoctrinePanel = false;
+        bShowAutoBuildPanel = false;
+        bShowMedalsProfilePanel = false;
+        if (AWW3GameMode* GM = GetWW3GM()) GM->bMapEditorActive = false;
+    }
 }
 
 void AWW3PlayerController::ToggleMedalsProfilePanel()
 {
     bShowMedalsProfilePanel = !bShowMedalsProfilePanel;
-    if (bShowMedalsProfilePanel) { bShowDoctrinePanel = false; bShowAutoBuildPanel = false; bShowEncyclopediaPanel = false; }
+    if (bShowMedalsProfilePanel)
+    {
+        bShowDoctrinePanel = false;
+        bShowAutoBuildPanel = false;
+        bShowEncyclopediaPanel = false;
+        if (AWW3GameMode* GM = GetWW3GM()) GM->bMapEditorActive = false;
+    }
 }
 
 void AWW3PlayerController::ToggleMapEditor()
@@ -1787,7 +1818,13 @@ void AWW3PlayerController::ToggleMapEditor()
     if (AWW3GameMode* GM = GetWW3GM())
     {
         GM->bMapEditorActive = !GM->bMapEditorActive;
-        if (GM->bMapEditorActive) { bShowDoctrinePanel = false; bShowEncyclopediaPanel = false; bShowMedalsProfilePanel = false; }
+        if (GM->bMapEditorActive)
+        {
+            bShowAutoBuildPanel = false;
+            bShowDoctrinePanel = false;
+            bShowEncyclopediaPanel = false;
+            bShowMedalsProfilePanel = false;
+        }
         ShowNotice(GM->bMapEditorActive ? TEXT("MAP EDITOR [F4]: Left-click terrain to paint brush · Esc exits") : TEXT("Exited Map Editor"), 2.6f);
     }
 }

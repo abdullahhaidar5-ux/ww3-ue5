@@ -97,47 +97,54 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 GI->bEdgeScrollEnabled, GI->bConfineMouseToWindow, GI->bDeselectAfterOrder);
         }
 
-        MainMenuWidget->OnLaunchMatch.BindLambda([this, GI, W](const FWW3MenuLaunchRequest& Req)
+        TWeakObjectPtr<AWW3MainMenuPlayerController> WeakPC(this);
+        TWeakObjectPtr<UWW3GameInstance> WeakGI(GI);
+        TWeakObjectPtr<UWorld> WeakW(W);
+
+        MainMenuWidget->OnLaunchMatch.BindLambda([WeakPC, WeakGI, WeakW](const FWW3MenuLaunchRequest& Req)
         {
-            if (GI)
+            if (UWW3GameInstance* Inst = WeakGI.Get())
             {
-                GI->PendingMatch.bConfigured = true;
-                GI->PendingMatch.ModeIndex = Req.ModeIndex;
-                GI->PendingMatch.PlayerFaction = Req.PlayerFaction;
-                GI->PendingMatch.EnemyFaction = Req.EnemyFaction;
-                GI->PendingMatch.MapIndex = Req.MapIndex;
-                GI->PendingMatch.Difficulty = Req.Difficulty;
-                GI->PendingMatch.ConditionIndex = Req.ConditionIndex;
-                GI->PendingMatch.SeasonIndex = Req.SeasonIndex;
-                GI->PendingMatch.PlayerCountMode = Req.PlayerCountMode;
-                GI->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
-                GI->PendingMatch.MissionIndex = Req.MissionIndex;
-                GI->PendingMatch.bFogOfWar = Req.bFogOfWar;
+                Inst->PendingMatch.bConfigured = true;
+                Inst->PendingMatch.ModeIndex = Req.ModeIndex;
+                Inst->PendingMatch.PlayerFaction = Req.PlayerFaction;
+                Inst->PendingMatch.EnemyFaction = Req.EnemyFaction;
+                Inst->PendingMatch.MapIndex = Req.MapIndex;
+                Inst->PendingMatch.Difficulty = Req.Difficulty;
+                Inst->PendingMatch.ConditionIndex = Req.ConditionIndex;
+                Inst->PendingMatch.SeasonIndex = Req.SeasonIndex;
+                Inst->PendingMatch.PlayerCountMode = Req.PlayerCountMode;
+                Inst->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
+                Inst->PendingMatch.MissionIndex = Req.MissionIndex;
+                Inst->PendingMatch.bFogOfWar = Req.bFogOfWar;
             }
-            if (W)
+            if (UWorld* World = WeakW.Get())
             {
-                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                if (UWW3AudioSubsystem* Aud = World->GetSubsystem<UWW3AudioSubsystem>())
                 {
                     Aud->PlayUISFX(TEXT("confirm"), 0.75f);
                 }
             }
             UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LAUNCH_MATCH: Mode=%d Player=%s Enemy=%s Map=%d Mass=%d"),
                 Req.ModeIndex, *Req.PlayerFaction.ToString(), *Req.EnemyFaction.ToString(), Req.MapIndex, Req.MassUnitsPerSide);
-            UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
+            if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
+            {
+                UGameplayStatics::OpenLevel(Self, TEXT("/Game/Maps/WW3_Main"));
+            }
         });
 
-        MainMenuWidget->OnAudioChanged.BindLambda([GI, W](float Master, float Music, float Sfx, float Voice)
+        MainMenuWidget->OnAudioChanged.BindLambda([WeakGI, WeakW](float Master, float Music, float Sfx, float Voice)
         {
-            if (GI)
+            if (UWW3GameInstance* Inst = WeakGI.Get())
             {
-                GI->MasterVolume = Master;
-                GI->MusicVolume = Music;
-                GI->SFXVolume = Sfx;
-                GI->VoiceVolume = Voice;
+                Inst->MasterVolume = Master;
+                Inst->MusicVolume = Music;
+                Inst->SFXVolume = Sfx;
+                Inst->VoiceVolume = Voice;
             }
-            if (W)
+            if (UWorld* World = WeakW.Get())
             {
-                if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                if (UWW3AudioSubsystem* Aud = World->GetSubsystem<UWW3AudioSubsystem>())
                 {
                     Aud->MasterVolume = Master;
                     Aud->MusicVolume = Music;
@@ -148,11 +155,28 @@ void AWW3MainMenuPlayerController::BeginPlay()
             }
         });
 
-        MainMenuWidget->OnGraphicsChanged.BindLambda([GI](int32 Quality, bool bShadows, bool bWeather, bool bVSync)
+        MainMenuWidget->OnGraphicsChanged.BindLambda([WeakGI](int32 Quality, bool bShadows, bool bWeather, bool bVSync)
         {
-            if (GI)
+            if (UWW3GameInstance* Inst = WeakGI.Get())
             {
-                GI->ApplyGraphicsSettings(Quality, bShadows, bWeather, bVSync);
+                Inst->ApplyGraphicsSettings(Quality, bShadows, bWeather, bVSync);
+            }
+        });
+
+        MainMenuWidget->OnControlsChanged.BindLambda([WeakGI, WeakPC](bool bEdgeScroll, bool bConfineMouse, bool bDeselectAfterOrder)
+        {
+            if (UWW3GameInstance* Inst = WeakGI.Get())
+            {
+                Inst->bEdgeScrollEnabled = bEdgeScroll;
+                Inst->bConfineMouseToWindow = bConfineMouse;
+                Inst->bDeselectAfterOrder = bDeselectAfterOrder;
+            }
+            if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
+            {
+                FInputModeGameAndUI Mode;
+                Mode.SetLockMouseToViewportBehavior(bConfineMouse ? EMouseLockMode::LockAlways : EMouseLockMode::DoNotLock);
+                Mode.SetHideCursorDuringCapture(false);
+                Self->SetInputMode(Mode);
             }
         });
 

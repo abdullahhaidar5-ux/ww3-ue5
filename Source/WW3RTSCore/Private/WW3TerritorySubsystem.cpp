@@ -1,6 +1,8 @@
 #include "WW3TerritorySubsystem.h"
+#include "WW3TownEconomySubsystem.h"
 #include "WW3RTSCoreModule.h"
 #include "Algo/BinarySearch.h"
+#include "Engine/World.h"
 
 void UWW3TerritorySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -20,6 +22,7 @@ void UWW3TerritorySubsystem::ResetTerritory()
     Capturables.Reset();
     Craters.Reset();
     DynamicSupplyCircles.Reset();
+    TownSupplyCircles.Reset();
     SuppliedNodesByTeam.Reset();
     FMemory::Memzero(TeamSupplyMask, sizeof(TeamSupplyMask));
     bSupplyGridDirty = true;
@@ -97,6 +100,54 @@ void UWW3TerritorySubsystem::RegisterSupplySource(int32 TeamId, const FVector& L
     bSupplyGridDirty = true;
 }
 
+void UWW3TerritorySubsystem::RegisterTownSupplyCircles(const TArray<FWW3TownRecord>& Towns, float RadiusScale)
+{
+    TownSupplyCircles.Reset();
+    const float SafeScale = FMath::Max(0.1f, RadiusScale);
+    for (const FWW3TownRecord& Town : Towns)
+    {
+        if (Town.OwnerTeam < 0 || Town.bRazed || Town.SupplyRadiusUU <= 0.f)
+        {
+            continue;
+        }
+        FSupplyCircle C;
+        C.TeamId = Town.OwnerTeam;
+        C.Center = Town.Location;
+        C.RadiusSq = FMath::Square(Town.SupplyRadiusUU * SafeScale);
+        TownSupplyCircles.Add(C);
+    }
+    bSupplyGridDirty = true;
+}
+
+void UWW3TerritorySubsystem::GatherEffectiveTownSupplyCircles(TArray<FSupplyCircle>& OutCircles) const
+{
+    OutCircles.Reset();
+    if (TownSupplyCircles.Num() > 0)
+    {
+        OutCircles = TownSupplyCircles;
+        return;
+    }
+
+    if (const UWorld* World = GetWorld())
+    {
+        if (const UWW3TownEconomySubsystem* TownEcon = World->GetSubsystem<UWW3TownEconomySubsystem>())
+        {
+            for (const FWW3TownRecord& Town : TownEcon->GetTowns())
+            {
+                if (Town.OwnerTeam < 0 || Town.bRazed || Town.SupplyRadiusUU <= 0.f)
+                {
+                    continue;
+                }
+                FSupplyCircle C;
+                C.TeamId = Town.OwnerTeam;
+                C.Center = Town.Location;
+                C.RadiusSq = FMath::Square(Town.SupplyRadiusUU);
+                OutCircles.Add(C);
+            }
+        }
+    }
+}
+
 void UWW3TerritorySubsystem::ClearDynamicSupplySources()
 {
     if (DynamicSupplyCircles.Num() > 0)
@@ -135,6 +186,8 @@ bool UWW3TerritorySubsystem::IsEdgeCutByCrater(int32 NodeA, int32 NodeB) const
 void UWW3TerritorySubsystem::RecomputeSupplyNetwork(int32 NumTeams)
 {
     SuppliedNodesByTeam.Reset();
+    TArray<FSupplyCircle> EffectiveTownCircles;
+    GatherEffectiveTownSupplyCircles(EffectiveTownCircles);
     const int32 N = RoadNodes.Num();
     if (N > 0)
     {
@@ -144,13 +197,24 @@ void UWW3TerritorySubsystem::RecomputeSupplyNetwork(int32 NumTeams)
         BestRem.Init(-1.f, N);
         TArray<int32> Queue;
 
-        // Seed from owned source nodes + dynamic supply circles close to road nodes
+        // Seed from owned source nodes + dynamic supply circles + owned territorial towns close to road nodes
         for (int32 i = 0; i < N; ++i)
         {
             bool bSeed = (RoadNodes[i].bIsSupplySource && RoadNodes[i].OwnerTeam == TeamId);
             if (!bSeed)
             {
                 for (const FSupplyCircle& C : DynamicSupplyCircles)
+                {
+                    if (C.TeamId == TeamId && FVector::DistSquared2D(C.Center, RoadNodes[i].Location) <= C.RadiusSq)
+                    {
+                        bSeed = true;
+                        break;
+                    }
+                }
+            }
+            if (!bSeed)
+            {
+                for (const FSupplyCircle& C : EffectiveTownCircles)
                 {
                     if (C.TeamId == TeamId && FVector::DistSquared2D(C.Center, RoadNodes[i].Location) <= C.RadiusSq)
                     {
@@ -239,7 +303,11 @@ uint64 UWW3TerritorySubsystem::ComputeSupplyGridSignature() const
     Mix(static_cast<uint64>(Craters.Num()));
     Mix(static_cast<uint64>(DynamicSupplyCircles.Num()));
 
-    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    TArray<FSupplyCircle> EffectiveTownCircles;
+    GatherEffectiveTownSupplyCircles(EffectiveTownCircles);
+    Mix(static_cast<uint64>(EffectiveTownCircles.Num()));
+
+    auto MixCircle = [&Mix](const FSupplyCircle& C)
     {
         // Quantize to quarter-cell (187.5 UU) so microscopic jitter does not force unnecessary grid rebuilds
         const int32 QX = FMath::RoundToInt(static_cast<float>(C.Center.X) / 187.5f);
@@ -249,6 +317,15 @@ uint64 UWW3TerritorySubsystem::ComputeSupplyGridSignature() const
         Mix(static_cast<uint64>(static_cast<int64>(QX)));
         Mix(static_cast<uint64>(static_cast<int64>(QY)));
         Mix(static_cast<uint64>(QR));
+    };
+
+    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    {
+        MixCircle(C);
+    }
+    for (const FSupplyCircle& C : EffectiveTownCircles)
+    {
+        MixCircle(C);
     }
     for (const FWW3Crater& Cr : Craters)
     {
@@ -279,10 +356,10 @@ void UWW3TerritorySubsystem::RebuildSupplyGridIfDirty() const
 
     constexpr float CellPadUU = SupplyCellSizeUU * 0.35f;
 
-    // 1. Rasterize dynamic supply circles (buildings & supply trucks)
-    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    // 1. Rasterize dynamic supply circles (buildings, supply trucks) and owned territorial towns
+    auto RasterizeCircle = [this, CellPadUU](const FSupplyCircle& C)
     {
-        if (C.TeamId < 0 || C.TeamId >= 8) continue;
+        if (C.TeamId < 0 || C.TeamId >= 8) return;
         const uint8 TeamBit = static_cast<uint8>(1u << C.TeamId);
         const float RadUU = FMath::Sqrt(FMath::Max(0.f, C.RadiusSq));
         const float EffRadUU = RadUU + CellPadUU;
@@ -309,6 +386,18 @@ void UWW3TerritorySubsystem::RebuildSupplyGridIfDirty() const
                 }
             }
         }
+    };
+
+    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    {
+        RasterizeCircle(C);
+    }
+
+    TArray<FSupplyCircle> EffectiveTownCircles;
+    GatherEffectiveTownSupplyCircles(EffectiveTownCircles);
+    for (const FSupplyCircle& C : EffectiveTownCircles)
+    {
+        RasterizeCircle(C);
     }
 
     // 2. Rasterize supplied road corridors deterministically across teams 0..7 using sorted node arrays
@@ -412,6 +501,15 @@ bool UWW3TerritorySubsystem::IsInSupplyArea(int32 TeamId, const FVector& WorldLo
 
     // Fallback for hypothetical TeamId >= 8 (deterministic sorted node scan)
     for (const FSupplyCircle& C : DynamicSupplyCircles)
+    {
+        if (C.TeamId == TeamId && FVector::DistSquared2D(WorldLocation, C.Center) <= C.RadiusSq)
+        {
+            return true;
+        }
+    }
+    TArray<FSupplyCircle> EffectiveTownCircles;
+    GatherEffectiveTownSupplyCircles(EffectiveTownCircles);
+    for (const FSupplyCircle& C : EffectiveTownCircles)
     {
         if (C.TeamId == TeamId && FVector::DistSquared2D(WorldLocation, C.Center) <= C.RadiusSq)
         {

@@ -31,6 +31,7 @@ public:
     void ConnectRoadNodes(int32 NodeA, int32 NodeB);
     void BuildSymmetricSkirmishRoads(const FVector& Team0Base, const FVector& Team1Base);
     void RegisterSupplySource(int32 TeamId, const FVector& Location, float RadiusUU = BuildingSupplyRadiusUU);
+    void RegisterTownSupplyCircles(const TArray<FWW3TownRecord>& Towns, float RadiusScale = 1.f);
     void ClearDynamicSupplySources();
     void RecomputeSupplyNetwork(int32 NumTeams = 2);
 
@@ -81,12 +82,14 @@ private:
     UPROPERTY() TArray<FWW3Crater> Craters;
 
     TArray<FSupplyCircle> DynamicSupplyCircles;
+    TArray<FSupplyCircle> TownSupplyCircles;
     TMap<int32, TArray<int32>> SuppliedNodesByTeam; // Sorted ascending node IDs for deterministic iteration
 
     mutable uint8 TeamSupplyMask[SupplyGridCells] = { 0 };
     mutable bool bSupplyGridDirty = true;
     mutable uint64 LastSupplyGridSignature = 0ULL;
 
+    void GatherEffectiveTownSupplyCircles(TArray<FSupplyCircle>& OutCircles) const;
     void RebuildSupplyGridIfDirty() const;
     uint64 ComputeSupplyGridSignature() const;
     static int32 ClampSupplyCell(float WorldCoord);

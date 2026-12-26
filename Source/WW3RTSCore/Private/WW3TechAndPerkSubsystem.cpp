@@ -1,0 +1,740 @@
+#include "WW3TechAndPerkSubsystem.h"
+#include "WW3RTSCoreModule.h"
+#include <initializer_list>
+
+namespace
+{
+    constexpr uint8 BlocBitAxis        = (1u << 0);
+    constexpr uint8 BlocBitWest        = (1u << 1);
+    constexpr uint8 BlocBitEurasian    = (1u << 2);
+    constexpr uint8 BlocBitIndoPacific = (1u << 3);
+    constexpr uint8 BlocBitAll         = 0xFF;
+
+    constexpr int32 GeneralRankThresholds[] = { 0, 350, 900, 1750, 2900, 4500 };
+
+    bool ContainsAnyToken(const FString& Text, std::initializer_list<const TCHAR*> Tokens)
+    {
+        for (const TCHAR* Token : Tokens)
+        {
+            if (Text.Contains(Token, ESearchCase::IgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+void UWW3TechAndPerkSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    BuildPerkCatalog();
+    ResetAllTeams(2);
+}
+
+void UWW3TechAndPerkSubsystem::Deinitialize()
+{
+    TeamStates.Reset();
+    PerkCatalog.Reset();
+    Super::Deinitialize();
+}
+
+void UWW3TechAndPerkSubsystem::BuildPerkCatalog()
+{
+    PerkCatalog.Reset();
+    PerkCatalog.Reserve(12);
+
+    auto AddPerk = [this](EWW3CommanderPerkId Id, FName Key, const TCHAR* Name, const TCHAR* Desc,
+                          int32 ReqTier, int32 GPCost, int32 FundsCost, float Cooldown, bool bPassive, uint8 BlocMask)
+    {
+        FWW3CommanderPerkDef Def;
+        Def.PerkId              = Id;
+        Def.Key                 = Key;
+        Def.DisplayName         = Name;
+        Def.Description         = Desc;
+        Def.RequiredTechTier    = ReqTier;
+        Def.GeneralPointCost    = GPCost;
+        Def.ActivationFundsCost = FundsCost;
+        Def.CooldownSec         = Cooldown;
+        Def.bPassive            = bPassive;
+        Def.BlocMask            = BlocMask;
+        PerkCatalog.Add(Def);
+    };
+
+    AddPerk(EWW3CommanderPerkId::CashBounty15Pct, TEXT("cash_bounty"),
+            TEXT("War Spoils Bounty"),
+            TEXT("Passive: Earn 15% of destroyed enemy unit and building value directly in funds."),
+            1, 1, 0, 0.f, true, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::OrbitalReconScan, TEXT("orbital_recon"),
+            TEXT("Orbital Recon Sweep"),
+            TEXT("Active: Reveals fog of war and stealth units across a 3200 UU target sector for 20s."),
+            1, 1, 250, 55.f, false, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::TunnelAmbushDeploy, TEXT("tunnel_ambush"),
+            TEXT("Tunnel Ambush Cell"),
+            TEXT("Active (Axis): Emerges a stealth infantry and ATGM ambush squad at the target sector."),
+            1, 1, 350, 70.f, false, BlocBitAxis);
+
+    AddPerk(EWW3CommanderPerkId::FPVDroneSwarm, TEXT("fpv_drone_swarm"),
+            TEXT("FPV Loitering Swarm"),
+            TEXT("Active: Launches 6 precision loitering FPV strike drones into the designated target zone."),
+            2, 1, 400, 65.f, false, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::EWBlackoutPulse, TEXT("ew_blackout"),
+            TEXT("EW Blackout Pulse"),
+            TEXT("Active: Jams enemy radar, SAM sites, and vehicle fire control within 2400 UU for 12s."),
+            2, 1, 450, 80.f, false, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::FieldSalvageRecovery, TEXT("field_salvage"),
+            TEXT("Field Salvage & Repair"),
+            TEXT("Passive + Active: Recovers 25% of friendly vehicle wreck value; activate for rapid area repair burst."),
+            1, 1, 300, 60.f, false, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::MobileIronDome, TEXT("mobile_iron_dome"),
+            TEXT("Mobile Iron Dome"),
+            TEXT("Active (West / Indo-Pacific): Deploys a 25s point-defense dome intercepting incoming rockets and missiles."),
+            2, 1, 500, 90.f, false, static_cast<uint8>(BlocBitWest | BlocBitIndoPacific));
+
+    AddPerk(EWW3CommanderPerkId::PrecisionCruiseSalvo, TEXT("cruise_salvo"),
+            TEXT("Precision Cruise Salvo"),
+            TEXT("Active: Calls in a high-penetration anti-armor cruise missile volley on hardened targets."),
+            3, 2, 650, 110.f, false, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::FortifiedTownGarrisons, TEXT("fortified_towns"),
+            TEXT("Fortified Town Garrisons"),
+            TEXT("Passive: +65% Town HP, +25% territorial town income, and reinforced urban garrisons."),
+            2, 1, 0, 0.f, true, BlocBitAll);
+
+    AddPerk(EWW3CommanderPerkId::MassConscription, TEXT("mass_conscription"),
+            TEXT("Mass Conscription"),
+            TEXT("Passive (Axis / Eurasian): +45% infantry training speed and -20% infantry recruitment cost."),
+            1, 1, 0, 0.f, true, static_cast<uint8>(BlocBitAxis | BlocBitEurasian));
+
+    AddPerk(EWW3CommanderPerkId::ArmoredSpearhead, TEXT("armored_spearhead"),
+            TEXT("Armored Spearhead"),
+            TEXT("Passive (West / Eurasian): +18% armor penetration, +15% vehicle speed, and +12% armored HP."),
+            2, 1, 0, 0.f, true, static_cast<uint8>(BlocBitWest | BlocBitEurasian));
+
+    AddPerk(EWW3CommanderPerkId::ArtilleryOverwatch, TEXT("artillery_overwatch"),
+            TEXT("Artillery Overwatch"),
+            TEXT("Passive: +18% artillery and rocket range with coordinated counter-battery targeting."),
+            3, 2, 0, 0.f, true, BlocBitAll);
+}
+
+void UWW3TechAndPerkSubsystem::ResetAllTeams(int32 NumTeams)
+{
+    if (PerkCatalog.Num() == 0)
+    {
+        BuildPerkCatalog();
+    }
+
+    const int32 ClampedTeams = FMath::Clamp(NumTeams, 1, 8);
+    TeamStates.Reset();
+    TeamStates.SetNum(ClampedTeams);
+    for (FWW3TeamTechState& State : TeamStates)
+    {
+        State = FWW3TeamTechState();
+        State.bModsDirty = true;
+    }
+}
+
+void UWW3TechAndPerkSubsystem::EnsureTeamIndex(int32 TeamId)
+{
+    if (TeamId < 0 || TeamId >= 8)
+    {
+        return;
+    }
+    if (TeamId >= TeamStates.Num())
+    {
+        const int32 OldNum = TeamStates.Num();
+        TeamStates.SetNum(TeamId + 1);
+        for (int32 i = OldNum; i < TeamStates.Num(); ++i)
+        {
+            TeamStates[i] = FWW3TeamTechState();
+            TeamStates[i].bModsDirty = true;
+        }
+    }
+}
+
+void UWW3TechAndPerkSubsystem::ConfigureTeamBloc(int32 TeamId, uint8 BlocIndex)
+{
+    if (TeamId < 0 || TeamId >= 8)
+    {
+        return;
+    }
+    EnsureTeamIndex(TeamId);
+    TeamStates[TeamId].BlocIndex = static_cast<uint8>(BlocIndex & 3u);
+}
+
+void UWW3TechAndPerkSubsystem::TickCooldowns(float FixedDt)
+{
+    if (FixedDt <= 0.f)
+    {
+        return;
+    }
+
+    for (FWW3TeamTechState& State : TeamStates)
+    {
+        for (auto It = State.PerkCooldowns.CreateIterator(); It; ++It)
+        {
+            It.Value() -= FixedDt;
+            if (It.Value() <= 0.f)
+            {
+                It.RemoveCurrent();
+            }
+        }
+    }
+}
+
+bool UWW3TechAndPerkSubsystem::CanUnlockTechTier(int32 TeamId, int32 TargetTier, bool bHasPrereqBuilding, int32 QualifyingTownCount,
+                                                 float CurrentFunds, FString& OutReason) const
+{
+    if (!TeamStates.IsValidIndex(TeamId))
+    {
+        OutReason = TEXT("Invalid team.");
+        return false;
+    }
+
+    const FWW3TeamTechState& State = TeamStates[TeamId];
+    if (TargetTier == 2)
+    {
+        if (State.TechTier >= 2)
+        {
+            OutReason = TEXT("Tech Tier 2 is already unlocked.");
+            return false;
+        }
+        if (State.TechTier != 1)
+        {
+            OutReason = TEXT("Requires Tech Tier 1 before unlocking Tech Tier 2.");
+            return false;
+        }
+        if (!bHasPrereqBuilding && QualifyingTownCount < 1)
+        {
+            OutReason = TEXT("Requires a War Factory or at least 1 Tier 2 Logistics Town.");
+            return false;
+        }
+        if (CurrentFunds < static_cast<float>(TechTier2Cost))
+        {
+            OutReason = FString::Printf(TEXT("Insufficient funds ($%d required for Tech Tier 2)."), TechTier2Cost);
+            return false;
+        }
+        OutReason.Reset();
+        return true;
+    }
+
+    if (TargetTier == 3)
+    {
+        if (State.TechTier >= 3)
+        {
+            OutReason = TEXT("Tech Tier 3 is already unlocked.");
+            return false;
+        }
+        if (State.TechTier != 2)
+        {
+            OutReason = TEXT("Must unlock Tech Tier 2 before advancing to Tech Tier 3.");
+            return false;
+        }
+        if (!bHasPrereqBuilding && QualifyingTownCount < 1)
+        {
+            OutReason = TEXT("Requires an Airfield or at least 1 Tier 3 Regional Hub.");
+            return false;
+        }
+        if (CurrentFunds < static_cast<float>(TechTier3Cost))
+        {
+            OutReason = FString::Printf(TEXT("Insufficient funds ($%d required for Tech Tier 3)."), TechTier3Cost);
+            return false;
+        }
+        OutReason.Reset();
+        return true;
+    }
+
+    OutReason = TEXT("Target tech tier must be 2 or 3.");
+    return false;
+}
+
+bool UWW3TechAndPerkSubsystem::TryUnlockTechTier(int32 TeamId, int32 TargetTier, bool bHasPrereqBuilding, int32 QualifyingTownCount,
+                                                 float& InOutFunds, FString& OutReason)
+{
+    if (TeamId < 0 || TeamId >= 8)
+    {
+        OutReason = TEXT("Invalid team.");
+        return false;
+    }
+    EnsureTeamIndex(TeamId);
+
+    if (!CanUnlockTechTier(TeamId, TargetTier, bHasPrereqBuilding, QualifyingTownCount, InOutFunds, OutReason))
+    {
+        return false;
+    }
+
+    const int32 Cost = (TargetTier == 2) ? TechTier2Cost : TechTier3Cost;
+    InOutFunds -= static_cast<float>(Cost);
+    TeamStates[TeamId].TechTier = TargetTier;
+    TeamStates[TeamId].bModsDirty = true;
+
+    UE_LOG(LogWW3Core, Log, TEXT("Tech: Team %d unlocked Tech Tier %d (-$%d)"), TeamId, TargetTier, Cost);
+    OnTechTierUnlocked.Broadcast(TeamId, TargetTier);
+    return true;
+}
+
+int32 UWW3TechAndPerkSubsystem::GetTeamTechTier(int32 TeamId) const
+{
+    return TeamStates.IsValidIndex(TeamId) ? TeamStates[TeamId].TechTier : 1;
+}
+
+bool UWW3TechAndPerkSubsystem::IsEntityTechUnlocked(int32 TeamId, int32 RequiredTechTier) const
+{
+    return GetTeamTechTier(TeamId) >= FMath::Max(1, RequiredTechTier);
+}
+
+bool UWW3TechAndPerkSubsystem::RecordResearchedUpgrade(int32 TeamId, FName UpgradeKey, const FString& UpgradeDescription)
+{
+    if (TeamId < 0 || TeamId >= 8 || UpgradeKey.IsNone())
+    {
+        return false;
+    }
+    EnsureTeamIndex(TeamId);
+
+    FWW3TeamTechState& State = TeamStates[TeamId];
+    if (State.ResearchedUpgradeKeys.Contains(UpgradeKey))
+    {
+        return false;
+    }
+
+    State.ResearchedUpgradeKeys.Add(UpgradeKey);
+    State.ResearchedUpgradeDescs.Add(UpgradeDescription);
+    State.bModsDirty = true;
+    RecomputeTeamModifiers(State);
+
+    UE_LOG(LogWW3Core, Log, TEXT("Tech: Team %d researched upgrade '%s'"), TeamId, *UpgradeKey.ToString());
+    return true;
+}
+
+int32 UWW3TechAndPerkSubsystem::AwardGeneralXP(int32 TeamId, int32 DeltaXP)
+{
+    if (TeamId < 0 || TeamId >= 8 || DeltaXP <= 0)
+    {
+        return 0;
+    }
+    EnsureTeamIndex(TeamId);
+
+    FWW3TeamTechState& State = TeamStates[TeamId];
+    State.GeneralXP += DeltaXP;
+
+    int32 NewRank = 1;
+    for (int32 Idx = 1; Idx < UE_ARRAY_COUNT(GeneralRankThresholds); ++Idx)
+    {
+        if (State.GeneralXP >= GeneralRankThresholds[Idx])
+        {
+            NewRank = Idx + 1;
+        }
+    }
+
+    const int32 GrantedGP = FMath::Max(0, NewRank - State.GeneralRank);
+    if (GrantedGP > 0)
+    {
+        State.GeneralRank = NewRank;
+        State.GeneralPoints += GrantedGP;
+        UE_LOG(LogWW3Core, Log, TEXT("Tech: Team %d promoted to General Rank %d (+%d GP, Total GP=%d)"),
+               TeamId, State.GeneralRank, GrantedGP, State.GeneralPoints);
+    }
+    return GrantedGP;
+}
+
+int32 UWW3TechAndPerkSubsystem::GetGeneralPoints(int32 TeamId) const
+{
+    return TeamStates.IsValidIndex(TeamId) ? TeamStates[TeamId].GeneralPoints : 0;
+}
+
+int32 UWW3TechAndPerkSubsystem::GetGeneralRank(int32 TeamId) const
+{
+    return TeamStates.IsValidIndex(TeamId) ? TeamStates[TeamId].GeneralRank : 1;
+}
+
+const FWW3CommanderPerkDef* UWW3TechAndPerkSubsystem::FindPerkDef(EWW3CommanderPerkId PerkId) const
+{
+    for (const FWW3CommanderPerkDef& Def : PerkCatalog)
+    {
+        if (Def.PerkId == PerkId)
+        {
+            return &Def;
+        }
+    }
+    return nullptr;
+}
+
+TArray<FWW3CommanderPerkDef> UWW3TechAndPerkSubsystem::GetAvailablePerksForTeam(int32 TeamId) const
+{
+    const uint8 BlocIdx = TeamStates.IsValidIndex(TeamId) ? TeamStates[TeamId].BlocIndex : 0u;
+    const uint8 BlocBit = static_cast<uint8>(1u << (BlocIdx & 3u));
+
+    TArray<FWW3CommanderPerkDef> Result;
+    Result.Reserve(PerkCatalog.Num());
+    for (const FWW3CommanderPerkDef& Def : PerkCatalog)
+    {
+        if ((Def.BlocMask & BlocBit) != 0)
+        {
+            Result.Add(Def);
+        }
+    }
+    return Result;
+}
+
+bool UWW3TechAndPerkSubsystem::HasPerk(int32 TeamId, EWW3CommanderPerkId PerkId) const
+{
+    return TeamStates.IsValidIndex(TeamId) && TeamStates[TeamId].UnlockedPerks.Contains(PerkId);
+}
+
+bool UWW3TechAndPerkSubsystem::TryUnlockPerk(int32 TeamId, EWW3CommanderPerkId PerkId, FString& OutReason)
+{
+    if (TeamId < 0 || TeamId >= 8)
+    {
+        OutReason = TEXT("Invalid team.");
+        return false;
+    }
+    EnsureTeamIndex(TeamId);
+
+    const FWW3CommanderPerkDef* Def = FindPerkDef(PerkId);
+    if (!Def)
+    {
+        OutReason = TEXT("Unknown commander perk.");
+        return false;
+    }
+
+    FWW3TeamTechState& State = TeamStates[TeamId];
+    if (State.UnlockedPerks.Contains(PerkId))
+    {
+        OutReason = TEXT("Commander perk is already unlocked.");
+        return false;
+    }
+
+    const uint8 BlocBit = static_cast<uint8>(1u << (State.BlocIndex & 3u));
+    if ((Def->BlocMask & BlocBit) == 0)
+    {
+        OutReason = TEXT("Commander perk is restricted to another faction bloc.");
+        return false;
+    }
+
+    if (State.TechTier < Def->RequiredTechTier)
+    {
+        OutReason = FString::Printf(TEXT("Requires Tech Tier %d."), Def->RequiredTechTier);
+        return false;
+    }
+
+    if (State.GeneralPoints < Def->GeneralPointCost)
+    {
+        OutReason = FString::Printf(TEXT("Insufficient General Points (%d GP required)."), Def->GeneralPointCost);
+        return false;
+    }
+
+    State.GeneralPoints -= Def->GeneralPointCost;
+    State.UnlockedPerks.Add(PerkId);
+    State.bModsDirty = true;
+    RecomputeTeamModifiers(State);
+    OutReason.Reset();
+
+    UE_LOG(LogWW3Core, Log, TEXT("Tech: Team %d unlocked Commander Perk '%s' (-%d GP)"),
+           TeamId, *Def->DisplayName, Def->GeneralPointCost);
+    OnCommanderPerkUnlocked.Broadcast(TeamId, PerkId);
+    return true;
+}
+
+bool UWW3TechAndPerkSubsystem::CanActivatePerk(int32 TeamId, EWW3CommanderPerkId PerkId, float CurrentFunds, FString& OutReason) const
+{
+    if (!TeamStates.IsValidIndex(TeamId))
+    {
+        OutReason = TEXT("Invalid team.");
+        return false;
+    }
+
+    const FWW3CommanderPerkDef* Def = FindPerkDef(PerkId);
+    if (!Def)
+    {
+        OutReason = TEXT("Unknown commander perk.");
+        return false;
+    }
+    if (Def->bPassive)
+    {
+        OutReason = TEXT("Passive perks are always active and cannot be manually triggered.");
+        return false;
+    }
+    if (!HasPerk(TeamId, PerkId))
+    {
+        OutReason = TEXT("Commander perk has not been unlocked yet.");
+        return false;
+    }
+
+    const float RemainingCD = GetPerkCooldownRemaining(TeamId, PerkId);
+    if (RemainingCD > 0.f)
+    {
+        OutReason = FString::Printf(TEXT("Ability recharging (%.0fs remaining)."), FMath::CeilToFloat(RemainingCD));
+        return false;
+    }
+
+    if (CurrentFunds < static_cast<float>(Def->ActivationFundsCost))
+    {
+        OutReason = FString::Printf(TEXT("Insufficient funds ($%d required)."), Def->ActivationFundsCost);
+        return false;
+    }
+
+    OutReason.Reset();
+    return true;
+}
+
+bool UWW3TechAndPerkSubsystem::ConsumePerkActivation(int32 TeamId, EWW3CommanderPerkId PerkId, float& InOutFunds, FString& OutReason)
+{
+    if (!CanActivatePerk(TeamId, PerkId, InOutFunds, OutReason))
+    {
+        return false;
+    }
+
+    const FWW3CommanderPerkDef* Def = FindPerkDef(PerkId);
+    InOutFunds -= static_cast<float>(Def->ActivationFundsCost);
+    if (Def->CooldownSec > 0.f)
+    {
+        TeamStates[TeamId].PerkCooldowns.Add(PerkId, Def->CooldownSec);
+    }
+
+    UE_LOG(LogWW3Core, Log, TEXT("Tech: Team %d activated Commander Perk '%s' (-$%d, CD=%.0fs)"),
+           TeamId, *Def->DisplayName, Def->ActivationFundsCost, Def->CooldownSec);
+    return true;
+}
+
+float UWW3TechAndPerkSubsystem::GetPerkCooldownRemaining(int32 TeamId, EWW3CommanderPerkId PerkId) const
+{
+    if (!TeamStates.IsValidIndex(TeamId))
+    {
+        return 0.f;
+    }
+    if (const float* Found = TeamStates[TeamId].PerkCooldowns.Find(PerkId))
+    {
+        return FMath::Max(0.f, *Found);
+    }
+    return 0.f;
+}
+
+const FWW3TeamModifiers& UWW3TechAndPerkSubsystem::GetTeamModifiers(int32 TeamId)
+{
+    if (TeamId < 0 || TeamId >= 8)
+    {
+        return DefaultMods;
+    }
+    EnsureTeamIndex(TeamId);
+
+    FWW3TeamTechState& State = TeamStates[TeamId];
+    if (State.bModsDirty)
+    {
+        RecomputeTeamModifiers(State);
+    }
+    return State.CachedMods;
+}
+
+void UWW3TechAndPerkSubsystem::RecomputeTeamModifiers(FWW3TeamTechState& State) const
+{
+    State.CachedMods.Reset();
+
+    const int32 UpgradeCount = FMath::Min(State.ResearchedUpgradeKeys.Num(), State.ResearchedUpgradeDescs.Num());
+    for (int32 i = 0; i < UpgradeCount; ++i)
+    {
+        ApplyParsedUpgradeEffect(State.CachedMods, State.ResearchedUpgradeKeys[i], State.ResearchedUpgradeDescs[i].ToLower());
+    }
+
+    for (EWW3CommanderPerkId PerkId : State.UnlockedPerks)
+    {
+        switch (PerkId)
+        {
+            case EWW3CommanderPerkId::CashBounty15Pct:
+                State.CachedMods.CashBountyRate += 0.15f;
+                break;
+
+            case EWW3CommanderPerkId::FieldSalvageRecovery:
+                State.CachedMods.SalvageRefundRate += 0.25f;
+                break;
+
+            case EWW3CommanderPerkId::FortifiedTownGarrisons:
+                State.CachedMods.TownHPMult     *= 1.65f;
+                State.CachedMods.TownIncomeMult *= 1.25f;
+                break;
+
+            case EWW3CommanderPerkId::MassConscription:
+                State.CachedMods.InfantryTrainSpeedMult *= 1.45f;
+                State.CachedMods.InfantryCostMult       *= 0.80f;
+                break;
+
+            case EWW3CommanderPerkId::ArmoredSpearhead:
+                State.CachedMods.ArmorPenMult  *= 1.18f;
+                State.CachedMods.MoveSpeedMult *= 1.15f;
+                State.CachedMods.VehicleHPMult *= 1.12f;
+                break;
+
+            case EWW3CommanderPerkId::ArtilleryOverwatch:
+                State.CachedMods.ArtilleryRangeMult *= 1.18f;
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    State.bModsDirty = false;
+}
+
+void UWW3TechAndPerkSubsystem::ApplyParsedUpgradeEffect(FWW3TeamModifiers& Mods, FName UpgradeKey, const FString& LowerDesc)
+{
+    const FString Combined = UpgradeKey.ToString().ToLower() + TEXT(" ") + LowerDesc;
+    bool bApplied = false;
+
+    // 1. Production / mobilization speed
+    if (ContainsAnyToken(Combined, { TEXT("train"), TEXT("mobiliz"), TEXT("faster"), TEXT("conscript"), TEXT("assembly"), TEXT("production") }))
+    {
+        if (ContainsAnyToken(Combined, { TEXT("vehicle"), TEXT("tank"), TEXT("armor"), TEXT("factory"), TEXT("mechaniz") }))
+        {
+            Mods.VehicleTrainSpeedMult *= 1.22f;
+        }
+        else
+        {
+            Mods.InfantryTrainSpeedMult *= 1.25f;
+        }
+        bApplied = true;
+    }
+
+    // 2. Optics, fire control, radar, artillery range
+    if (ContainsAnyToken(Combined, { TEXT("range"), TEXT("optic"), TEXT("fire control"), TEXT("radar"), TEXT("sensor"), TEXT("targeting"), TEXT("artillery"), TEXT("howitzer"), TEXT("mlrs") }))
+    {
+        if (ContainsAnyToken(Combined, { TEXT("artillery"), TEXT("howitzer"), TEXT("mlrs"), TEXT("rocket"), TEXT("mortar"), TEXT("barrage") }))
+        {
+            Mods.ArtilleryRangeMult *= 1.15f;
+        }
+        else
+        {
+            Mods.WeaponRangeMult *= 1.12f;
+        }
+        bApplied = true;
+    }
+
+    // 3. Armor plating, ERA, composite, fortifications
+    if (ContainsAnyToken(Combined, { TEXT("armor"), TEXT("era"), TEXT("composite"), TEXT("fortif"), TEXT("bunker"), TEXT("reactive"), TEXT("kevlar"), TEXT("ceramic") }))
+    {
+        if (ContainsAnyToken(Combined, { TEXT("fortif"), TEXT("bunker"), TEXT("building"), TEXT("base"), TEXT("concrete") }))
+        {
+            Mods.BuildingHPMult *= 1.18f;
+        }
+        else if (ContainsAnyToken(Combined, { TEXT("infantry"), TEXT("kevlar"), TEXT("body"), TEXT("vest") }))
+        {
+            Mods.InfantryHPMult *= 1.16f;
+        }
+        else
+        {
+            Mods.VehicleHPMult *= 1.14f;
+        }
+        bApplied = true;
+    }
+
+    // 4. Armor penetration, APFSDS, tandem warheads, ATGMs
+    if (ContainsAnyToken(Combined, { TEXT("pen"), TEXT("apfsds"), TEXT("tandem"), TEXT("kornet"), TEXT("anti-tank"), TEXT("atgm"), TEXT("sabot"), TEXT("javelin"), TEXT("tow") }))
+    {
+        Mods.ArmorPenMult *= 1.18f;
+        bApplied = true;
+    }
+
+    // 5. Engines, turbines, tactical mobility
+    if (ContainsAnyToken(Combined, { TEXT("speed"), TEXT("engine"), TEXT("turbine"), TEXT("mobility"), TEXT("turbo"), TEXT("diesel") }))
+    {
+        Mods.MoveSpeedMult *= 1.12f;
+        bApplied = true;
+    }
+
+    // 6. Airpower, jets, helicopters, drones
+    if (ContainsAnyToken(Combined, { TEXT("air"), TEXT("jet"), TEXT("heli"), TEXT("drone"), TEXT("uav"), TEXT("stealth"), TEXT("sortie") }))
+    {
+        Mods.AirDamageMult *= 1.15f;
+        bApplied = true;
+    }
+
+    // 7. Economy, contracts, trade, bounties
+    if (ContainsAnyToken(Combined, { TEXT("bounty"), TEXT("econ"), TEXT("contract"), TEXT("bazaar"), TEXT("trade"), TEXT("export"), TEXT("finance") }))
+    {
+        Mods.TownIncomeMult *= 1.12f;
+        bApplied = true;
+    }
+
+    // 8. Power grid & reactors
+    if (ContainsAnyToken(Combined, { TEXT("power"), TEXT("grid"), TEXT("reactor"), TEXT("generator"), TEXT("substation") }))
+    {
+        Mods.BonusPower += 15;
+        bApplied = true;
+    }
+
+    // 9. Supply & logistics reach
+    if (ContainsAnyToken(Combined, { TEXT("supply"), TEXT("logist"), TEXT("convoy"), TEXT("depot"), TEXT("fuel") }))
+    {
+        Mods.SupplyRadiusMult *= 1.20f;
+        bApplied = true;
+    }
+
+    // 10. Suppression resistance / unit discipline
+    if (ContainsAnyToken(Combined, { TEXT("suppress"), TEXT("morale"), TEXT("disciplin"), TEXT("zeal"), TEXT("doctrine") }))
+    {
+        Mods.SuppressionResistMult *= 1.15f;
+        bApplied = true;
+    }
+
+    // Targeted fallback — never blind identical +10% DMG / +8% HP
+    if (!bApplied)
+    {
+        if (ContainsAnyToken(Combined, { TEXT("tank"), TEXT("vehicle"), TEXT("ifv"), TEXT("apc"), TEXT("cannon"), TEXT("mech") }))
+        {
+            Mods.VehicleDamageMult *= 1.08f;
+        }
+        else if (ContainsAnyToken(Combined, { TEXT("inf"), TEXT("rifle"), TEXT("squad"), TEXT("commando"), TEXT("troop"), TEXT("militia") }))
+        {
+            Mods.InfantryDamageMult *= 1.08f;
+        }
+        else
+        {
+            Mods.InfantryDamageMult *= 1.08f;
+            Mods.VehicleDamageMult  *= 1.08f;
+        }
+    }
+}
+
+uint64 UWW3TechAndPerkSubsystem::ComputeChecksum(uint64 RunningHash) const
+{
+    auto Mix = [&RunningHash](uint64 Value)
+    {
+        RunningHash ^= Value;
+        RunningHash *= 1099511628211ULL;
+    };
+
+    Mix(static_cast<uint64>(TeamStates.Num()));
+    for (int32 TeamIdx = 0; TeamIdx < TeamStates.Num(); ++TeamIdx)
+    {
+        const FWW3TeamTechState& State = TeamStates[TeamIdx];
+        Mix(static_cast<uint64>(TeamIdx));
+        Mix(static_cast<uint64>(State.TechTier));
+        Mix(static_cast<uint64>(State.GeneralPoints));
+        Mix(static_cast<uint64>(State.GeneralXP));
+        Mix(static_cast<uint64>(State.GeneralRank));
+        Mix(static_cast<uint64>(State.BlocIndex));
+        Mix(static_cast<uint64>(State.ResearchedUpgradeKeys.Num()));
+        Mix(static_cast<uint64>(State.UnlockedPerks.Num()));
+
+        for (EWW3CommanderPerkId Perk : State.UnlockedPerks)
+        {
+            Mix(static_cast<uint64>(static_cast<uint8>(Perk)));
+        }
+
+        // Canonical enum order (1..12) so TMap hash order never causes lockstep divergence
+        for (uint8 PerkVal = 1; PerkVal <= static_cast<uint8>(EWW3CommanderPerkId::ArtilleryOverwatch); ++PerkVal)
+        {
+            const EWW3CommanderPerkId PerkId = static_cast<EWW3CommanderPerkId>(PerkVal);
+            if (const float* CD = State.PerkCooldowns.Find(PerkId))
+            {
+                Mix(static_cast<uint64>(PerkVal));
+                Mix(static_cast<uint64>(static_cast<int64>(FMath::RoundToInt((*CD) * 100.f))));
+            }
+        }
+    }
+    return RunningHash;
+}

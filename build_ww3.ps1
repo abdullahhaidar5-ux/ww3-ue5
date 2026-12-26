@@ -37,7 +37,7 @@ $UatArgs = @(
     "-clientconfig=$Config",
     "-serverconfig=$Config",
     "-cook",
-    "-allmaps",
+    "-map=/Game/Maps/L_MainMenu+/Game/Maps/WW3_Main",
     "-build",
     "-stage",
     "-pak",

@@ -58805,6 +58805,60 @@
       "desc": "Offshore Red Sea tanker corridor and coastal petrochemical loading terminals defended by desert SAM batteries and patrol piers.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "paris_seine",
+      "name": "Paris: Seine Bridges",
+      "theme": "urban",
+      "tag": "paris · seine · bridges",
+      "desc": "Haussmann grand boulevards, Champ de Mars parkland, and fortified Seine river bridges linking Trocadero and central Paris.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "istanbul_bosphorus",
+      "name": "Istanbul: Bosphorus Strait",
+      "theme": "coastal",
+      "tag": "istanbul · bosphorus · strait",
+      "desc": "Intercontinental Bosphorus naval choke point spanning Ortakoy and Beylerbeyi hillside neighborhoods beneath twin suspension spans.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "cairo_nile",
+      "name": "Cairo: Giza & Nile",
+      "theme": "desert",
+      "tag": "cairo · giza · nile bridges",
+      "desc": "Nile river island crossings, Zamalek embankments, and dense Giza avenues opening onto the limestone pyramid plateau and desert ring road.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "dubai_marina",
+      "name": "Dubai: Marina & Palm",
+      "theme": "urban",
+      "tag": "dubai · marina · palm",
+      "desc": "Supertall waterfront glass towers, Marina canal piers, and the multi-lane Sheikh Zayed desert expressway corridor.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "baltic_suwalki",
+      "name": "Suwalki Gap Corridor",
+      "theme": "temperate",
+      "tag": "suwalki · baltic · forest corridor",
+      "desc": "Wooded Polish-Lithuanian border ridges flanking the E67 Via Baltica armored highway, fortified bunkers, and frontier tank villages.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "hormuz_island",
+      "name": "Qeshm & Hormuz Battery",
+      "theme": "coastal",
+      "tag": "hormuz · qeshm · anti-ship",
+      "desc": "Arid Strait of Hormuz island fortress lined with coastal anti-ship missile ridges, oil loading terminals, and narrow tanker channels.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

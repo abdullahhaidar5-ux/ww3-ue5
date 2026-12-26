@@ -1,0 +1,1371 @@
+{
+  "map_id": "cairo_nile",
+  "display_name": "Cairo: Giza & Nile",
+  "lat": 30.0444,
+  "lon": 31.2357,
+  "terrain_archetype": "SuezCanal",
+  "biome": "desert_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_cairo_nile",
+  "town_names": [
+    "Giza Plateau",
+    "Zamalek",
+    "Dokki",
+    "Maadi",
+    "Mohandessin",
+    "Al-Haram"
+  ],
+  "districts": [
+    {
+      "name": "Giza Plateau",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6536.2,
+          "y": 2483.9,
+          "yaw": 0.0,
+          "scale_cm": 944.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5225.3,
+          "y": 2442.0,
+          "yaw": 0.0,
+          "scale_cm": 949.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3828.6,
+          "y": 2449.6,
+          "yaw": 0.0,
+          "scale_cm": 964.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6639.4,
+          "y": 3843.9,
+          "yaw": 270.0,
+          "scale_cm": 893.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5269.6,
+          "y": 3824.3,
+          "yaw": 90.0,
+          "scale_cm": 873.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3806.6,
+          "y": 3805.1,
+          "yaw": 270.0,
+          "scale_cm": 901.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4707.0,
+          "y": 1759.8,
+          "yaw": 90.0,
+          "scale_cm": 941.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4729.6,
+          "y": 4459.1,
+          "yaw": 270.0,
+          "scale_cm": 890.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5659.7,
+          "y": 1762.2,
+          "yaw": 90.0,
+          "scale_cm": 921.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Zamalek",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3863.9,
+          "y": 2480.2,
+          "yaw": 180.0,
+          "scale_cm": 939.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5258.9,
+          "y": 2399.6,
+          "yaw": 0.0,
+          "scale_cm": 977.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6635.5,
+          "y": 2351.1,
+          "yaw": 180.0,
+          "scale_cm": 849.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3815.5,
+          "y": 3771.5,
+          "yaw": 270.0,
+          "scale_cm": 938.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5131.0,
+          "y": 3813.9,
+          "yaw": 0.0,
+          "scale_cm": 888.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6531.1,
+          "y": 3803.0,
+          "yaw": 180.0,
+          "scale_cm": 899.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4713.3,
+          "y": 1780.5,
+          "yaw": 90.0,
+          "scale_cm": 908.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5727.4,
+          "y": 1715.7,
+          "yaw": 90.0,
+          "scale_cm": 923.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Dokki",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6585.8,
+          "y": -3800.9,
+          "yaw": 0.0,
+          "scale_cm": 910.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5205.7,
+          "y": -3797.4,
+          "yaw": 0.0,
+          "scale_cm": 882.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3869.5,
+          "y": -3751.3,
+          "yaw": 0.0,
+          "scale_cm": 942.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6617.5,
+          "y": -2362.1,
+          "yaw": 90.0,
+          "scale_cm": 951.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5159.4,
+          "y": -2388.4,
+          "yaw": 180.0,
+          "scale_cm": 983.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3773.9,
+          "y": -2408.4,
+          "yaw": 270.0,
+          "scale_cm": 1002.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5740.7,
+          "y": -1790.8,
+          "yaw": 270.0,
+          "scale_cm": 905.1
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Maadi",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3811.9,
+          "y": -3772.1,
+          "yaw": 0.0,
+          "scale_cm": 1165.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5198.7,
+          "y": -3727.4,
+          "yaw": 180.0,
+          "scale_cm": 924.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6610.7,
+          "y": -3758.6,
+          "yaw": 270.0,
+          "scale_cm": 1202.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3791.5,
+          "y": -2376.1,
+          "yaw": 90.0,
+          "scale_cm": 994.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5192.0,
+          "y": -2372.9,
+          "yaw": 270.0,
+          "scale_cm": 1302.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6541.0,
+          "y": -2464.8,
+          "yaw": 0.0,
+          "scale_cm": 998.9
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Mohandessin",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15991.1,
+          "y": 3854.1,
+          "yaw": 180.0,
+          "scale_cm": 887.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14597.8,
+          "y": 3929.8,
+          "yaw": 0.0,
+          "scale_cm": 946.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13155.6,
+          "y": 3953.8,
+          "yaw": 0.0,
+          "scale_cm": 859.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -16037.0,
+          "y": 5341.9,
+          "yaw": 270.0,
+          "scale_cm": 874.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14569.8,
+          "y": 5290.6,
+          "yaw": 270.0,
+          "scale_cm": 907.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13233.6,
+          "y": 5228.9,
+          "yaw": 0.0,
+          "scale_cm": 858.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15079.5,
+          "y": 5960.5,
+          "yaw": 270.0,
+          "scale_cm": 931.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14088.8,
+          "y": 5955.4,
+          "yaw": 270.0,
+          "scale_cm": 869.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15089.0,
+          "y": 3254.3,
+          "yaw": 90.0,
+          "scale_cm": 914.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Al-Haram",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13223.9,
+          "y": -5296.5,
+          "yaw": 270.0,
+          "scale_cm": 1003.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14645.6,
+          "y": -5291.6,
+          "yaw": 0.0,
+          "scale_cm": 956.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16024.0,
+          "y": -5246.6,
+          "yaw": 0.0,
+          "scale_cm": 954.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13182.4,
+          "y": -3981.4,
+          "yaw": 270.0,
+          "scale_cm": 947.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14667.7,
+          "y": -3895.3,
+          "yaw": 180.0,
+          "scale_cm": 1033.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16040.5,
+          "y": -3988.0,
+          "yaw": 180.0,
+          "scale_cm": 981.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15099.1,
+          "y": -5904.7,
+          "yaw": 90.0,
+          "scale_cm": 882.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14069.9,
+          "y": -5949.7,
+          "yaw": 90.0,
+          "scale_cm": 877.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Giza Plateau Complex",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Cairo Citadel",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "6th October Bridge",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Haram Boulevard",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Nile Corniche",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Cairo Ring Highway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Zamalek Causeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "giza_pyramid",
+  "hero_landmark_pos": [
+    -4884.7,
+    8349.3,
+    305.4
+  ],
+  "road_polylines": [
+    {
+      "name": "6th October Bridge Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1275.7
+        ],
+        [
+          -15675.0,
+          1981.6
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2404.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2404.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1981.6
+        ],
+        [
+          16200.0,
+          -1275.7
+        ]
+      ]
+    },
+    {
+      "name": "Al-Haram Boulevard Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5779.1,
+          4141.9
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5219.5,
+          6929.0
+        ],
+        [
+          -5134.7,
+          7829.3
+        ],
+        [
+          -4082.0,
+          7504.0
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1366.6,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5865.0
+        ],
+        [
+          5200.0,
+          4637.9
+        ],
+        [
+          6656.2,
+          3727.5
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Nile Corniche Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3671.3
+        ],
+        [
+          -5200.0,
+          -4537.9
+        ],
+        [
+          -3956.2,
+          -5808.8
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Cairo Ring Highway Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Zamalek Causeway Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15544.3,
+      "y": 2547.1,
+      "yaw": 209.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8065.5,
+      "y": 863.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5388.3,
+      "y": 983.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5285.2,
+      "y": -5610.4,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9552.5,
+      "y": -2513.5,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3077.9,
+      "y": -380.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4716.5,
+      "y": 61.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6953.5,
+      "y": -1418.3,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11920.5,
+      "y": -2704.1,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14578.7,
+      "y": -2171.0,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4841.7,
+      "y": 6059.8,
+      "yaw": 90.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2785.2,
+      "y": 6356.9,
+      "yaw": 320.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5161.8,
+      "y": 5188.4,
+      "yaw": 135.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6847.8,
+      "y": 3206.1,
+      "yaw": 331.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4865.0,
+      "y": -5402.0,
+      "yaw": 314.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6681.2,
+      "y": 1305.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6387.2,
+      "y": -1218.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15393.4,
+      "y": -2599.3,
+      "yaw": 209.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5337.6,
+      "y": -7327.8,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 4553.0,
+      "y": 5276.2,
+      "yaw": 315.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3178.0,
+      "y": 1727.6,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6285.2,
+      "y": 4816.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 3299.4,
+      "y": 1691.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 7217.7,
+      "y": 4493.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3682.4,
+      "y": 591.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4633.8,
+      "y": -788.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13062.6,
+      "y": -2031.6,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

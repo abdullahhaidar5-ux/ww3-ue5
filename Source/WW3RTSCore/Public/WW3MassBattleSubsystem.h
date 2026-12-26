@@ -230,6 +230,8 @@ public:
     int32 GetLOD0Count() const { return LastLOD0Count; }
     int32 GetLOD1Count() const { return LastLOD1Count; }
     int32 GetLOD2Count() const { return LastLOD2Count; }
+    bool HasVATMaterialActive() const { return SoldierVATMaterial != nullptr; }
+    bool HasVATMeshActive() const { return SoldierVATMesh != nullptr; }
     uint64 ComputeDeterministicChecksum() const;
 
 private:
@@ -256,6 +258,7 @@ private:
     bool bArchetypeReady = false;
     FWW3MassProcessorPipeline SimPipeline;
     FMassEntityQuery ExternalDamageQuery;
+    FMassEntityQuery VATStateQuery;
 
     FWW3MapBounds MapBounds;
     TArray<FMassEntityHandle> UnitHandles;
@@ -265,6 +268,7 @@ private:
     TArray<FWW3ExternalCombatTarget> ExternalStructureTargets;
     TMap<uint32, float> PendingExternalDamage;
     TMap<uint32, float> ScratchTurretYawByDetId;
+    TMap<uint32, float> ScratchVATPackedByDetId;
 
     // Preallocated zero-churn member scratch buffers (zero per-frame local TArray heap allocs)
     TArray<FWW3LockstepCommand> ScratchCommands;
@@ -294,6 +298,8 @@ private:
     UPROPERTY() TObjectPtr<UStaticMesh> FallbackAirMesh = nullptr;
     UPROPERTY() TObjectPtr<UStaticMesh> SelectionRingMesh = nullptr;
     UPROPERTY() TObjectPtr<UMaterialInterface> SelectionRingMat = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> SoldierVATMaterial = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> SoldierVATMesh = nullptr;
 
     TArray<FWW3MassCombatEvent> CombatEvents;
 
@@ -308,6 +314,8 @@ private:
     double LastSimTickMs = 0.0;
     double AvgSimTickMs = 0.0;
     double SimTickMsAccum = 0.0;
+    double SimTimeSeconds = 0.0;
+    double VisualSubstepSeconds = 0.0;
     int32 SimTickSamples = 0;
     bool bHeadlessBenchmarkMode = false;
     float DugoutVisualScale = 1.0f;

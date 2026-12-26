@@ -1,5 +1,6 @@
 #include "WW3TerritorySubsystem.h"
 #include "WW3RTSCoreModule.h"
+#include "Algo/BinarySearch.h"
 
 void UWW3TerritorySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -20,6 +21,9 @@ void UWW3TerritorySubsystem::ResetTerritory()
     Craters.Reset();
     DynamicSupplyCircles.Reset();
     SuppliedNodesByTeam.Reset();
+    FMemory::Memzero(TeamSupplyMask, sizeof(TeamSupplyMask));
+    bSupplyGridDirty = true;
+    LastSupplyGridSignature = 0ULL;
 }
 
 int32 UWW3TerritorySubsystem::AddRoadNode(const FVector& Location, bool bIsSource, int32 OwnerTeam)
@@ -29,6 +33,7 @@ int32 UWW3TerritorySubsystem::AddRoadNode(const FVector& Location, bool bIsSourc
     Node.Location = Location;
     Node.bIsSupplySource = bIsSource;
     Node.OwnerTeam = OwnerTeam;
+    bSupplyGridDirty = true;
     return RoadNodes.Add(Node);
 }
 
@@ -37,6 +42,9 @@ void UWW3TerritorySubsystem::ConnectRoadNodes(int32 NodeA, int32 NodeB)
     if (!RoadNodes.IsValidIndex(NodeA) || !RoadNodes.IsValidIndex(NodeB) || NodeA == NodeB) return;
     RoadNodes[NodeA].Neighbors.AddUnique(NodeB);
     RoadNodes[NodeB].Neighbors.AddUnique(NodeA);
+    RoadNodes[NodeA].Neighbors.Sort();
+    RoadNodes[NodeB].Neighbors.Sort();
+    bSupplyGridDirty = true;
 }
 
 void UWW3TerritorySubsystem::BuildSymmetricSkirmishRoads(const FVector& Team0Base, const FVector& Team1Base)
@@ -86,11 +94,16 @@ void UWW3TerritorySubsystem::RegisterSupplySource(int32 TeamId, const FVector& L
     C.Center = Location;
     C.RadiusSq = FMath::Square(RadiusUU);
     DynamicSupplyCircles.Add(C);
+    bSupplyGridDirty = true;
 }
 
 void UWW3TerritorySubsystem::ClearDynamicSupplySources()
 {
-    DynamicSupplyCircles.Reset();
+    if (DynamicSupplyCircles.Num() > 0)
+    {
+        DynamicSupplyCircles.Reset();
+        bSupplyGridDirty = true;
+    }
 }
 
 float UWW3TerritorySubsystem::PointToSegmentDist2D(const FVector& P, const FVector& A, const FVector& B)
@@ -123,9 +136,9 @@ void UWW3TerritorySubsystem::RecomputeSupplyNetwork(int32 NumTeams)
 {
     SuppliedNodesByTeam.Reset();
     const int32 N = RoadNodes.Num();
-    if (N == 0) return;
-
-    for (int32 TeamId = 0; TeamId < NumTeams; ++TeamId)
+    if (N > 0)
+    {
+        for (int32 TeamId = 0; TeamId < NumTeams; ++TeamId)
     {
         TArray<float> BestRem;
         BestRem.Init(-1.f, N);
@@ -182,26 +195,222 @@ void UWW3TerritorySubsystem::RecomputeSupplyNetwork(int32 NumTeams)
             }
         }
 
-        TSet<int32>& TeamNodes = SuppliedNodesByTeam.FindOrAdd(TeamId);
+        TArray<int32>& TeamNodes = SuppliedNodesByTeam.FindOrAdd(TeamId);
+        TeamNodes.Reset();
         for (int32 i = 0; i < N; ++i)
         {
             if (BestRem[i] >= 0.f)
             {
-                TeamNodes.Add(i);
+                TeamNodes.Add(i); // Already strictly ascending 0..N-1 for deterministic iteration & binary search
+            }
+        }
+        }
+    }
+
+    const uint64 NewSig = ComputeSupplyGridSignature();
+    if (NewSig != LastSupplyGridSignature)
+    {
+        bSupplyGridDirty = true;
+        LastSupplyGridSignature = NewSig;
+        RebuildSupplyGridIfDirty();
+    }
+    else if (bSupplyGridDirty)
+    {
+        bSupplyGridDirty = false;
+    }
+}
+
+int32 UWW3TerritorySubsystem::ClampSupplyCell(float WorldCoord)
+{
+    const int32 C = FMath::FloorToInt((WorldCoord - SupplyWorldMinUU) / SupplyCellSizeUU);
+    return FMath::Clamp(C, 0, SupplyGridDim - 1);
+}
+
+uint64 UWW3TerritorySubsystem::ComputeSupplyGridSignature() const
+{
+    uint64 H = 14695981039346656037ULL;
+    auto Mix = [&H](uint64 V)
+    {
+        H ^= V;
+        H *= 1099511628211ULL;
+    };
+
+    Mix(static_cast<uint64>(RoadNodes.Num()));
+    Mix(static_cast<uint64>(Craters.Num()));
+    Mix(static_cast<uint64>(DynamicSupplyCircles.Num()));
+
+    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    {
+        // Quantize to quarter-cell (187.5 UU) so microscopic jitter does not force unnecessary grid rebuilds
+        const int32 QX = FMath::RoundToInt(static_cast<float>(C.Center.X) / 187.5f);
+        const int32 QY = FMath::RoundToInt(static_cast<float>(C.Center.Y) / 187.5f);
+        const int32 QR = FMath::RoundToInt(C.RadiusSq / 10000.f);
+        Mix(static_cast<uint64>(C.TeamId));
+        Mix(static_cast<uint64>(static_cast<int64>(QX)));
+        Mix(static_cast<uint64>(static_cast<int64>(QY)));
+        Mix(static_cast<uint64>(QR));
+    }
+    for (const FWW3Crater& Cr : Craters)
+    {
+        if (!Cr.bCutsSupply) continue;
+        Mix(static_cast<uint64>(static_cast<int64>(FMath::RoundToInt(static_cast<float>(Cr.Location.X) / 100.f))));
+        Mix(static_cast<uint64>(static_cast<int64>(FMath::RoundToInt(static_cast<float>(Cr.Location.Y) / 100.f))));
+        Mix(static_cast<uint64>(FMath::RoundToInt(Cr.RadiusUU)));
+    }
+    for (int32 TeamId = 0; TeamId < 8; ++TeamId)
+    {
+        if (const TArray<int32>* Nodes = SuppliedNodesByTeam.Find(TeamId))
+        {
+            Mix(static_cast<uint64>(TeamId * 131 + Nodes->Num()));
+            for (int32 NodeId : *Nodes)
+            {
+                Mix(static_cast<uint64>(NodeId));
             }
         }
     }
+    return H;
+}
+
+void UWW3TerritorySubsystem::RebuildSupplyGridIfDirty() const
+{
+    if (!bSupplyGridDirty) return;
+
+    FMemory::Memzero(TeamSupplyMask, sizeof(TeamSupplyMask));
+
+    constexpr float CellPadUU = SupplyCellSizeUU * 0.35f;
+
+    // 1. Rasterize dynamic supply circles (buildings & supply trucks)
+    for (const FSupplyCircle& C : DynamicSupplyCircles)
+    {
+        if (C.TeamId < 0 || C.TeamId >= 8) continue;
+        const uint8 TeamBit = static_cast<uint8>(1u << C.TeamId);
+        const float RadUU = FMath::Sqrt(FMath::Max(0.f, C.RadiusSq));
+        const float EffRadUU = RadUU + CellPadUU;
+        const float EffRadSq = EffRadUU * EffRadUU;
+
+        const int32 MinX = ClampSupplyCell(static_cast<float>(C.Center.X) - EffRadUU);
+        const int32 MaxX = ClampSupplyCell(static_cast<float>(C.Center.X) + EffRadUU);
+        const int32 MinY = ClampSupplyCell(static_cast<float>(C.Center.Y) - EffRadUU);
+        const int32 MaxY = ClampSupplyCell(static_cast<float>(C.Center.Y) + EffRadUU);
+
+        for (int32 CY = MinY; CY <= MaxY; ++CY)
+        {
+            const float WorldY = SupplyWorldMinUU + (static_cast<float>(CY) + 0.5f) * SupplyCellSizeUU;
+            const float DY = WorldY - static_cast<float>(C.Center.Y);
+            const float DYSq = DY * DY;
+            const int32 RowOffset = CY * SupplyGridDim;
+            for (int32 CX = MinX; CX <= MaxX; ++CX)
+            {
+                const float WorldX = SupplyWorldMinUU + (static_cast<float>(CX) + 0.5f) * SupplyCellSizeUU;
+                const float DX = WorldX - static_cast<float>(C.Center.X);
+                if (DX * DX + DYSq <= EffRadSq)
+                {
+                    TeamSupplyMask[RowOffset + CX] |= TeamBit;
+                }
+            }
+        }
+    }
+
+    // 2. Rasterize supplied road corridors deterministically across teams 0..7 using sorted node arrays
+    const float EffRoadRad = RoadHalfWidthUU + CellPadUU;
+    const float EffRoadRadSq = EffRoadRad * EffRoadRad;
+
+    for (int32 TeamId = 0; TeamId < 8; ++TeamId)
+    {
+        const TArray<int32>* SortedNodes = SuppliedNodesByTeam.Find(TeamId);
+        if (!SortedNodes || SortedNodes->Num() == 0) continue;
+
+        const uint8 TeamBit = static_cast<uint8>(1u << TeamId);
+        for (int32 U : *SortedNodes)
+        {
+            if (!RoadNodes.IsValidIndex(U)) continue;
+            const FVector& PosU = RoadNodes[U].Location;
+
+            // Node disk
+            {
+                const int32 MinX = ClampSupplyCell(static_cast<float>(PosU.X) - EffRoadRad);
+                const int32 MaxX = ClampSupplyCell(static_cast<float>(PosU.X) + EffRoadRad);
+                const int32 MinY = ClampSupplyCell(static_cast<float>(PosU.Y) - EffRoadRad);
+                const int32 MaxY = ClampSupplyCell(static_cast<float>(PosU.Y) + EffRoadRad);
+                for (int32 CY = MinY; CY <= MaxY; ++CY)
+                {
+                    const float WorldY = SupplyWorldMinUU + (static_cast<float>(CY) + 0.5f) * SupplyCellSizeUU;
+                    const float DY = WorldY - static_cast<float>(PosU.Y);
+                    const float DYSq = DY * DY;
+                    const int32 RowOffset = CY * SupplyGridDim;
+                    for (int32 CX = MinX; CX <= MaxX; ++CX)
+                    {
+                        const float WorldX = SupplyWorldMinUU + (static_cast<float>(CX) + 0.5f) * SupplyCellSizeUU;
+                        const float DX = WorldX - static_cast<float>(PosU.X);
+                        if (DX * DX + DYSq <= EffRoadRadSq)
+                        {
+                            TeamSupplyMask[RowOffset + CX] |= TeamBit;
+                        }
+                    }
+                }
+            }
+
+            // Road edge capsules (strictly V > U, both supplied and uncut by craters)
+            for (int32 V : RoadNodes[U].Neighbors)
+            {
+                if (V <= U || !RoadNodes.IsValidIndex(V)) continue;
+                if (Algo::BinarySearch(*SortedNodes, V) == INDEX_NONE) continue;
+                if (IsEdgeCutByCrater(U, V)) continue;
+
+                const FVector& PosV = RoadNodes[V].Location;
+                const int32 MinX = ClampSupplyCell(static_cast<float>(FMath::Min(PosU.X, PosV.X)) - EffRoadRad);
+                const int32 MaxX = ClampSupplyCell(static_cast<float>(FMath::Max(PosU.X, PosV.X)) + EffRoadRad);
+                const int32 MinY = ClampSupplyCell(static_cast<float>(FMath::Min(PosU.Y, PosV.Y)) - EffRoadRad);
+                const int32 MaxY = ClampSupplyCell(static_cast<float>(FMath::Max(PosU.Y, PosV.Y)) + EffRoadRad);
+
+                for (int32 CY = MinY; CY <= MaxY; ++CY)
+                {
+                    const float WorldY = SupplyWorldMinUU + (static_cast<float>(CY) + 0.5f) * SupplyCellSizeUU;
+                    const int32 RowOffset = CY * SupplyGridDim;
+                    for (int32 CX = MinX; CX <= MaxX; ++CX)
+                    {
+                        if (TeamSupplyMask[RowOffset + CX] & TeamBit) continue;
+                        const float WorldX = SupplyWorldMinUU + (static_cast<float>(CX) + 0.5f) * SupplyCellSizeUU;
+                        if (PointToSegmentDist2D(FVector(WorldX, WorldY, 0.f), PosU, PosV) <= EffRoadRad)
+                        {
+                            TeamSupplyMask[RowOffset + CX] |= TeamBit;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    bSupplyGridDirty = false;
+    LastSupplyGridSignature = ComputeSupplyGridSignature();
 }
 
 bool UWW3TerritorySubsystem::IsNodeSuppliedForTeam(int32 TeamId, int32 NodeId) const
 {
-    const TSet<int32>* Set = SuppliedNodesByTeam.Find(TeamId);
-    return Set && Set->Contains(NodeId);
+    const TArray<int32>* SortedNodes = SuppliedNodesByTeam.Find(TeamId);
+    return SortedNodes && Algo::BinarySearch(*SortedNodes, NodeId) != INDEX_NONE;
+}
+
+bool UWW3TerritorySubsystem::IsInSupplyCellFast(int32 TeamId, const FVector& WorldLocation) const
+{
+    if (TeamId < 0 || TeamId >= 8) return false;
+    if (bSupplyGridDirty)
+    {
+        RebuildSupplyGridIfDirty();
+    }
+    const int32 CX = ClampSupplyCell(static_cast<float>(WorldLocation.X));
+    const int32 CY = ClampSupplyCell(static_cast<float>(WorldLocation.Y));
+    return (TeamSupplyMask[CY * SupplyGridDim + CX] & static_cast<uint8>(1u << TeamId)) != 0;
 }
 
 bool UWW3TerritorySubsystem::IsInSupplyArea(int32 TeamId, const FVector& WorldLocation) const
 {
-    // 1. Direct supply circles (buildings & supply trucks)
+    if (TeamId >= 0 && TeamId < 8)
+    {
+        return IsInSupplyCellFast(TeamId, WorldLocation);
+    }
+
+    // Fallback for hypothetical TeamId >= 8 (deterministic sorted node scan)
     for (const FSupplyCircle& C : DynamicSupplyCircles)
     {
         if (C.TeamId == TeamId && FVector::DistSquared2D(WorldLocation, C.Center) <= C.RadiusSq)
@@ -210,11 +419,10 @@ bool UWW3TerritorySubsystem::IsInSupplyArea(int32 TeamId, const FVector& WorldLo
         }
     }
 
-    // 2. Supplied road corridors
-    const TSet<int32>* Nodes = SuppliedNodesByTeam.Find(TeamId);
-    if (!Nodes || Nodes->Num() == 0) return false;
+    const TArray<int32>* SortedNodes = SuppliedNodesByTeam.Find(TeamId);
+    if (!SortedNodes || SortedNodes->Num() == 0) return false;
 
-    for (int32 U : *Nodes)
+    for (int32 U : *SortedNodes)
     {
         if (!RoadNodes.IsValidIndex(U)) continue;
         if (FVector::DistSquared2D(WorldLocation, RoadNodes[U].Location) <= FMath::Square(RoadHalfWidthUU))
@@ -223,7 +431,7 @@ bool UWW3TerritorySubsystem::IsInSupplyArea(int32 TeamId, const FVector& WorldLo
         }
         for (int32 V : RoadNodes[U].Neighbors)
         {
-            if (V > U && Nodes->Contains(V) && !IsEdgeCutByCrater(U, V))
+            if (V > U && Algo::BinarySearch(*SortedNodes, V) != INDEX_NONE && !IsEdgeCutByCrater(U, V))
             {
                 if (PointToSegmentDist2D(WorldLocation, RoadNodes[U].Location, RoadNodes[V].Location) <= RoadHalfWidthUU)
                 {

@@ -5,12 +5,16 @@ void UWW3MoraleSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
     ActiveBuffs.Reset();
     RecentCasualties.Reset();
+    FMemory::Memzero(RecentCasualtyCountByTeam, sizeof(RecentCasualtyCountByTeam));
+    CasualtyWriteCursor = 0;
 }
 
 void UWW3MoraleSubsystem::Deinitialize()
 {
     ActiveBuffs.Reset();
     RecentCasualties.Reset();
+    FMemory::Memzero(RecentCasualtyCountByTeam, sizeof(RecentCasualtyCountByTeam));
+    CasualtyWriteCursor = 0;
     Super::Deinitialize();
 }
 
@@ -114,7 +118,12 @@ void UWW3MoraleSubsystem::TickLeaderBuffs(float DeltaSeconds)
     for (int32 i = RecentCasualties.Num() - 1; i >= 0; --i)
     {
         RecentCasualties[i].Age += DeltaSeconds;
-        if (RecentCasualties[i].Age > 25.f) RecentCasualties.RemoveAtSwap(i);
+        if (RecentCasualties[i].Age > 25.f)
+        {
+            const int32 Tid = RecentCasualties[i].TeamId;
+            if (Tid >= 0 && Tid < 8 && RecentCasualtyCountByTeam[Tid] > 0) --RecentCasualtyCountByTeam[Tid];
+            RecentCasualties.RemoveAtSwap(i);
+        }
     }
 }
 
@@ -122,6 +131,7 @@ bool UWW3MoraleSubsystem::IsTeamLocationBuffed(int32 TeamId, const FVector& Loc,
 {
     OutDamageBonus = 0.f;
     OutFearless = false;
+    if (ActiveBuffs.IsEmpty()) return false;
     bool bAny = false;
     for (const FActiveLeaderBuff& B : ActiveBuffs)
     {
@@ -141,12 +151,25 @@ void UWW3MoraleSubsystem::RecordFriendlyCasualty(int32 TeamId, const FVector& Lo
     C.TeamId = TeamId;
     C.Loc = Loc;
     C.Age = 0.f;
-    RecentCasualties.Add(C);
-    if (RecentCasualties.Num() > 128) RecentCasualties.RemoveAt(0);
+    if (RecentCasualties.Num() < 128)
+    {
+        RecentCasualties.Add(C);
+    }
+    else
+    {
+        const int32 Idx = CasualtyWriteCursor % 128;
+        const int32 OldTid = RecentCasualties[Idx].TeamId;
+        if (OldTid >= 0 && OldTid < 8 && RecentCasualtyCountByTeam[OldTid] > 0) --RecentCasualtyCountByTeam[OldTid];
+        RecentCasualties[Idx] = C;
+        CasualtyWriteCursor = (Idx + 1) % 128;
+    }
+    if (TeamId >= 0 && TeamId < 8) ++RecentCasualtyCountByTeam[TeamId];
 }
 
 int32 UWW3MoraleSubsystem::CountRecentFriendlyCasualtiesNear(int32 TeamId, const FVector& Loc, float RadiusUU) const
 {
+    if (RecentCasualties.IsEmpty()) return 0;
+    if (TeamId >= 0 && TeamId < 8 && RecentCasualtyCountByTeam[TeamId] <= 0) return 0;
     const float R2 = FMath::Square(RadiusUU);
     int32 Count = 0;
     for (const FRecentCasualty& C : RecentCasualties)

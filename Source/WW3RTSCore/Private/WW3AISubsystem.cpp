@@ -81,13 +81,31 @@ void UWW3AISubsystem::ComputeFormationPositions(const FVector& Destination, cons
         ? Tactix::ETactixFormationKind::Line
         : (UnitCount <= 5 ? Tactix::ETactixFormationKind::Wedge : Tactix::ETactixFormationKind::Box);
 
+    const float EffectiveSpacing = FMath::Max(SpacingUU, 160.f);
     const uint32 ClampedCount = static_cast<uint32>(FMath::Min(UnitCount, 64));
-    Form.Build(Kind, ClampedCount, FMath::Max(SpacingUU, 160.f));
+    Form.Build(Kind, ClampedCount, EffectiveSpacing);
 
+    // Measure exact backward depth of one 64-unit formation block so additional ranks (>64)
+    // tile cleanly behind the formation instead of stacking onto identical coordinates!
+    float MinLocalX = 0.f;
+    for (uint32 k = 0; k < ClampedCount; ++k)
+    {
+        MinLocalX = FMath::Min(MinLocalX, Form.GetSlot(k).LocalOffset.X);
+    }
+    const float BlockDepthUU = (-MinLocalX) + EffectiveSpacing;
+
+    OutPositions.Reserve(UnitCount);
+    const int32 BlockSize = static_cast<int32>(ClampedCount);
     for (int32 i = 0; i < UnitCount; ++i)
     {
-        const uint32 SlotIdx = static_cast<uint32>(i % static_cast<int32>(ClampedCount));
-        const Tactix::FTactixVec3 W = Form.GetSlotWorldPosition(SlotIdx, LeaderPos, LeaderFwd);
+        const int32 RankBlock = i / BlockSize;
+        const uint32 SlotIdx = static_cast<uint32>(i % BlockSize);
+        const float BackOffsetUU = static_cast<float>(RankBlock) * BlockDepthUU;
+        const Tactix::FTactixVec3 BlockLeaderPos(
+            LeaderPos.X - LeaderFwd.X * BackOffsetUU,
+            LeaderPos.Y - LeaderFwd.Y * BackOffsetUU,
+            LeaderPos.Z);
+        const Tactix::FTactixVec3 W = Form.GetSlotWorldPosition(SlotIdx, BlockLeaderPos, LeaderFwd);
         OutPositions.Add(FVector(W.X, W.Y, Destination.Z));
     }
 }

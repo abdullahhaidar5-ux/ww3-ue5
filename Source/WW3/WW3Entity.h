@@ -228,6 +228,10 @@ private:
     FVector LastTrackMarkPos = FVector::ZeroVector;
     bool bHasLastTrackMarkPos = false;
 
+    // --- Zero-alloc per-tick scratch & cached unit subtype
+    TArray<FWW3NavAgentState> NeighborsScratch;
+    uint8 CachedAirKind = 0; // 0=NotAircraft, 1=Jet, 2=Heli, 3=Drone
+
     void RequestPathTo(const FVector& DestWorld, bool bAvoidThreat = false);
     void BuildCompoundDressing(const FWW3FactionDef& Faction);
     void RebuildAttachmentVisuals();

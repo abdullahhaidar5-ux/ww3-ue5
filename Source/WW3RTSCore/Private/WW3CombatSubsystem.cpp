@@ -15,72 +15,135 @@ void UWW3CombatSubsystem::Deinitialize()
 
 void UWW3CombatSubsystem::ResetCombat()
 {
-    for (FCoverMeta& M : CoverEntries)
+    for (const FCoverMeta& M : CoverEntries)
     {
-        if (M.bValid)
+        if (M.Handle.IsValid())
         {
             CoverSystem.Unregister(M.Handle);
-            M.bValid = false;
         }
     }
     CoverEntries.Reset();
+    IdToDenseIndex.Reset();
+    FreeExternalIds.Reset();
+    CoverSpatialGrid.Reset(64);
+    bCoverGridDirty = false;
+}
+
+void UWW3CombatSubsystem::RebuildCoverSpatialGridIfDirty() const
+{
+    if (!bCoverGridDirty) return;
+    CoverSpatialGrid.Reset(CoverEntries.Num());
+    for (int32 i = 0; i < CoverEntries.Num(); ++i)
+    {
+        const FVector& Loc = CoverEntries[i].Location;
+        CoverSpatialGrid.Insert(i, static_cast<float>(Loc.X), static_cast<float>(Loc.Y));
+    }
+    bCoverGridDirty = false;
 }
 
 int32 UWW3CombatSubsystem::RegisterCoverPoint(const FVector& Location, const FVector& CoverNormal, EWW3CoverLevel Level)
 {
+    // Canonical Cover Normal Convention (CONTRACTS.md 4.1):
+    // Callers (e.g. AWW3CoverPropActor) pass wall-facing normal (+Fwd from unit into wall/threat).
+    // Negate once on ingest to store OutwardNormal (pointing away from wall toward protected unit)
+    // so both EvaluateCoverAt() and Tactix::FTactixCoverSystem::ScoreOne() share the exact same sign!
+    const FVector OutwardN = -CoverNormal.GetSafeNormal2D();
+
     Tactix::FTactixCoverPoint Pt;
     Pt.Position = Tactix::FTactixVec3(Location.X, Location.Y, Location.Z);
-    const FVector N = CoverNormal.GetSafeNormal2D();
-    Pt.Normal = Tactix::FTactixVec3(N.X, N.Y, 0.f);
+    Pt.Normal = Tactix::FTactixVec3(OutwardN.X, OutwardN.Y, 0.f);
     Pt.Height = (Level == EWW3CoverLevel::Heavy || Level == EWW3CoverLevel::Garrison)
         ? Tactix::ETactixCoverHeight::High
         : Tactix::ETactixCoverHeight::Low;
 
-    auto H = CoverSystem.Register(Pt);
+    const auto H = CoverSystem.Register(Pt);
+    if (!H.IsValid())
+    {
+        return INDEX_NONE;
+    }
+
+    int32 ExternalId = INDEX_NONE;
+    if (FreeExternalIds.Num() > 0)
+    {
+        ExternalId = FreeExternalIds.Pop(EAllowShrinking::No);
+    }
+    else
+    {
+        ExternalId = IdToDenseIndex.Add(INDEX_NONE);
+    }
+
     FCoverMeta Meta;
     Meta.Handle = H;
     Meta.Location = Location;
-    Meta.Normal = N;
+    Meta.OutwardNormal = OutwardN;
     Meta.Level = Level;
-    Meta.bValid = H.IsValid();
-    return CoverEntries.Add(Meta);
+    Meta.ExternalId = ExternalId;
+
+    const int32 DenseIdx = CoverEntries.Add(Meta);
+    IdToDenseIndex[ExternalId] = DenseIdx;
+    bCoverGridDirty = true;
+    return ExternalId;
 }
 
 void UWW3CombatSubsystem::UnregisterCoverPoint(int32 CoverHandleIndex)
 {
-    if (CoverEntries.IsValidIndex(CoverHandleIndex) && CoverEntries[CoverHandleIndex].bValid)
+    if (!IdToDenseIndex.IsValidIndex(CoverHandleIndex)) return;
+    const int32 DenseIdx = IdToDenseIndex[CoverHandleIndex];
+    if (!CoverEntries.IsValidIndex(DenseIdx)) return;
+
+    CoverSystem.Unregister(CoverEntries[DenseIdx].Handle);
+
+    // Compact CoverEntries via swap-remove (zero zombie tombstones!) while updating moved entry's ExternalId mapping
+    const int32 LastIdx = CoverEntries.Num() - 1;
+    if (DenseIdx != LastIdx)
     {
-        CoverSystem.Unregister(CoverEntries[CoverHandleIndex].Handle);
-        CoverEntries[CoverHandleIndex].bValid = false;
+        CoverEntries[DenseIdx] = CoverEntries[LastIdx];
+        const int32 MovedExtId = CoverEntries[DenseIdx].ExternalId;
+        if (IdToDenseIndex.IsValidIndex(MovedExtId))
+        {
+            IdToDenseIndex[MovedExtId] = DenseIdx;
+        }
     }
+    CoverEntries.Pop(EAllowShrinking::No);
+
+    IdToDenseIndex[CoverHandleIndex] = INDEX_NONE;
+    FreeExternalIds.Add(CoverHandleIndex);
+    bCoverGridDirty = true;
 }
 
 EWW3CoverLevel UWW3CombatSubsystem::EvaluateCoverAt(const FVector& UnitLoc, const FVector& ThreatLoc, bool bInDugout, bool bInGarrison) const
 {
     if (bInGarrison) return EWW3CoverLevel::Garrison;
     if (bInDugout)   return EWW3CoverLevel::Dugout;
+    if (CoverEntries.IsEmpty()) return EWW3CoverLevel::None;
 
-    constexpr float CoverCheckRadiusSq = 380.f * 380.f;
+    RebuildCoverSpatialGridIfDirty();
+
+    constexpr float CoverCheckRadiusUU = 380.f;
+    constexpr float CoverCheckRadiusSq = CoverCheckRadiusUU * CoverCheckRadiusUU;
     const bool bHasThreat = !ThreatLoc.IsNearlyZero();
     const FVector ToThreat = bHasThreat ? (ThreatLoc - UnitLoc).GetSafeNormal2D() : FVector::ZeroVector;
 
     EWW3CoverLevel Best = EWW3CoverLevel::None;
-    for (const FCoverMeta& M : CoverEntries)
+    CoverSpatialGrid.QueryRadius(static_cast<float>(UnitLoc.X), static_cast<float>(UnitLoc.Y), CoverCheckRadiusUU, [&](int32 DenseIdx) -> bool
     {
-        if (!M.bValid) continue;
-        if (FVector::DistSquared2D(UnitLoc, M.Location) > CoverCheckRadiusSq) continue;
+        const FCoverMeta& M = CoverEntries[DenseIdx];
+        if (FVector::DistSquared2D(UnitLoc, M.Location) > CoverCheckRadiusSq) return true;
 
-        // Directional check: cover normal points toward threat (or omnidirectional if zero normal)
-        if (bHasThreat && !M.Normal.IsNearlyZero())
+        // Directional check: OutwardNormal points away from wall toward protected unit,
+        // so wall blocks incoming threat when -dot(OutwardNormal, ToThreat) >= 0.25 (matches Tactix ScoreOne!)
+        if (bHasThreat && !M.OutwardNormal.IsNearlyZero())
         {
-            const float Align = FVector::DotProduct(M.Normal, ToThreat);
-            if (Align < 0.25f) continue; // Flanked! CoH3 flanking bypasses directional cover
+            const float BlockDot = -FVector::DotProduct(M.OutwardNormal, ToThreat);
+            if (BlockDot < 0.25f) return true; // Flanked! CoH3 flanking bypasses directional cover
         }
         if (static_cast<uint8>(M.Level) > static_cast<uint8>(Best))
         {
             Best = M.Level;
+            if (Best == EWW3CoverLevel::Garrison) return false; // Highest possible cover
         }
-    }
+        return true;
+    });
     return Best;
 }
 

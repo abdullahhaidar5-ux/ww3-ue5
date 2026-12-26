@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "WW3HUDViewModel.h"
 #include "WW3GameInstance.generated.h"
 
 /** Persistent match configuration passed cleanly across L_MainMenu -> WW3_Main level travel. */
@@ -34,6 +35,8 @@ class WW3_API UWW3GameInstance : public UGameInstance
     GENERATED_BODY()
 
 public:
+    virtual void Init() override;
+
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Match")
     FWW3PendingMatchConfig PendingMatch;
 
@@ -57,10 +60,29 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bCombatTextEnabled = true;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") bool bColorBlindMode = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") int32 MouseScheme = 0; // 0=Standard Right-Click, 1=Classic Left-Click
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|Settings") int32 ControlProfileIdx = 0; // 0=ZeroHourClassic, 1=ModernWASD
 
     UFUNCTION(BlueprintCallable, Category = "WW3|Match")
     void ResetMatchConfig();
 
     UFUNCTION(BlueprintCallable, Category = "WW3|Settings")
     void ApplyGraphicsSettings(int32 Quality, bool bShadows, bool bWeather, bool bVSync);
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Settings")
+    bool SaveUserSettingsToDisk() const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Settings")
+    bool LoadUserSettingsFromDisk();
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool SaveMatchToSlot(const FWW3SaveSlotSummary& Summary) const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool LoadMatchFromSlot(const FString& SlotName, FWW3SaveSlotSummary& OutSummary) const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    TArray<FWW3SaveSlotSummary> ListSavedMatches() const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool HasAnySavedMatch() const;
 };

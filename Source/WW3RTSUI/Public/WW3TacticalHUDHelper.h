@@ -105,7 +105,8 @@ public:
                                    const FVector2D& MousePos, bool bHighlighted, bool bEnabled, const FLinearColor& AccentColor,
                                    const FString& HotkeyBadge = FString(), float CooldownRatio01 = 0.f, UTexture2D* IconTex = nullptr,
                                    const FString& RightMetaBadge = FString(), const FLinearColor& RightMetaColor = FLinearColor(0.24f, 0.94f, 0.44f, 1.f),
-                                   const FString& LockTierTag = FString());
+                                   const FString& LockTierTag = FString(),
+                                   float CooldownFrac01 = 0.f, bool bPulseReady = false);
 
     static void DrawRadialCooldown(UCanvas* Canvas, float CenterX, float CenterY, float Radius, float CooldownRatio01);
 

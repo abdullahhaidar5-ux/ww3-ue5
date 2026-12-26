@@ -3082,10 +3082,12 @@ void AWW3HUD::DrawBottomConsole()
 
     auto DrawCmdSlot = [&](float X, float W, const FString& Hotkey, const FString& Label, const FString& Sub, bool bHi, bool bEn,
                            const FLinearColor& Acc, FName Act, FName IconKey, const FString& RoleHint, const FString& DescLine,
-                           int32 Param = 0, float CdRatio = 0.f, int32 CostFunds = 0, const FString& ReqWarn = FString(), bool bWarnCrit = true)
+                           int32 Param = 0, float CdRatio = 0.f, int32 CostFunds = 0, const FString& ReqWarn = FString(), bool bWarnCrit = true,
+                           float PowerCdFrac = 0.f, bool bPowerPulseReady = false)
     {
         UTexture2D* Ic = GetCmdIcon(IconKey);
-        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Label, Sub, X, Row2Y, W, AbH, MousePos, bHi, bEn, Acc, Hotkey, CdRatio, Ic))
+        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Label, Sub, X, Row2Y, W, AbH, MousePos, bHi, bEn, Acc, Hotkey, CdRatio, Ic,
+                                                      FString(), FLinearColor(0.24f, 0.94f, 0.44f, 1.f), FString(), PowerCdFrac, bPowerPulseReady))
         {
             HoveredCmdTitle = Label;
             HoveredCmdHotkey = Hotkey;
@@ -3117,34 +3119,45 @@ void AWW3HUD::DrawBottomConsole()
                 0, 0.f, 0, bHasSel ? FString() : TEXT("SELECT UNIT(S) TO HOLD GROUND"), false);
 
     const float PwW = (PowerGroupW - Gap * 3.f) / 4.f;
-    const FString LeaderWarn = (T->LeaderAbilityCooldown > 0.f)
-        ? FString::Printf(TEXT("RECHARGING  —  READY IN %.0f SECONDS"), T->LeaderAbilityCooldown)
-        : FString();
-    DrawCmdSlot(PowerX0 + 0.f * (PwW + Gap), PwW, TEXT("E"), TEXT("LEADER"), T->LeaderAbilityCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->LeaderAbilityCooldown) : TEXT("READY"),
-                false, T->LeaderAbilityCooldown <= 0.f, FLinearColor(0.96f, 0.80f, 0.22f), TEXT("Leader"), TEXT("leader"),
+    const bool bLeaderReady = !T->bCommanderLost && (T->LeaderAbilityCooldown <= 0.f);
+    const float LeaderCdFrac = (T->LeaderAbilityCooldown > 0.f) ? FMath::Clamp(T->LeaderAbilityCooldown / 75.f, 0.f, 1.f) : 0.f;
+    const FString LeaderWarn = T->bCommanderLost
+        ? TEXT("FORCE COMMANDER KIA  —  LAST STAND PERMANENTLY LOST")
+        : ((T->LeaderAbilityCooldown > 0.f)
+            ? FString::Printf(TEXT("RECHARGING  —  READY IN %.0f SECONDS"), T->LeaderAbilityCooldown)
+            : FString());
+    DrawCmdSlot(PowerX0 + 0.f * (PwW + Gap), PwW, TEXT("E"), TEXT("LEADER"),
+                T->bCommanderLost ? TEXT("KIA") : (T->LeaderAbilityCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->LeaderAbilityCooldown) : TEXT("READY")),
+                false, bLeaderReady, FLinearColor(0.96f, 0.80f, 0.22f), TEXT("Leader"), TEXT("leader"),
                 TEXT("Commander Rally Aura — Fearless morale surge + firepower boost across sector"),
                 TEXT("Anchored on your Force Commander Hero unit or Command HQ."),
-                0, FMath::Clamp(T->LeaderAbilityCooldown / 60.f, 0.f, 1.f), 0, LeaderWarn, false);
+                0, 0.f, 0, LeaderWarn, T->bCommanderLost, LeaderCdFrac, bLeaderReady);
 
+    const bool bBarrageReady = (T->GeneralPowerCooldown <= 0.f);
+    const float BarrageCdFrac = (T->GeneralPowerCooldown > 0.f) ? FMath::Clamp(T->GeneralPowerCooldown / 70.f, 0.f, 1.f) : 0.f;
     const FString BarrageWarn = (T->GeneralPowerCooldown > 0.f)
         ? FString::Printf(TEXT("ARTILLERY RELOADING  —  READY IN %.0f SECONDS"), T->GeneralPowerCooldown)
         : FString();
     DrawCmdSlot(PowerX0 + 1.f * (PwW + Gap), PwW, TEXT("B"), TEXT("BARRAGE"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"),
-                PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.44f, 0.16f), TEXT("GenPower"), TEXT("barrage"),
+                PC->CommandMode == EWW3CommandMode::TargetGeneralPower, bBarrageReady, FLinearColor(0.98f, 0.44f, 0.16f), TEXT("GenPower"), TEXT("barrage"),
                 TEXT("Off-Map Saturation Artillery — 8 heavy shells crush armor, defenses & bunkers"),
                 TEXT("Activate then right-click target coordinates to call fire mission."),
-                0, FMath::Clamp(T->GeneralPowerCooldown / 70.f, 0.f, 1.f), 0, BarrageWarn, false);
+                0, 0.f, 0, BarrageWarn, false, BarrageCdFrac, bBarrageReady);
 
     const bool bHasSilo = GM->HasBuilding(PC->PlayerTeam, TEXT("uplink"));
     const bool bSWReady = GM->CanFireSuperweapon(PC->PlayerTeam);
+    const float SWCharge01 = GM->SuperweaponChargeRatio(PC->PlayerTeam);
+    const float SWRemSec = FMath::Max(0.f, (1.f - SWCharge01) * FMath::Max(1.f, F->Superweapon.ChargeSec));
+    const float StrikeCdFrac = (bHasSilo && !bSWReady) ? FMath::Clamp(1.f - SWCharge01, 0.f, 1.f) : 0.f;
+    const FString StrikeSub = bSWReady ? TEXT("LAUNCH") : (bHasSilo ? FString::Printf(TEXT("%.0fs"), SWRemSec) : TEXT("SILO"));
     const FString StrikeWarn = !bHasSilo
         ? TEXT("REQUIRES STRATEGIC MISSILE SILO [6]")
-        : (!bSWReady ? FString::Printf(TEXT("CHARGING SUPERWEAPON  —  %.0f%% COMPLETE"), GM->SuperweaponChargeRatio(PC->PlayerTeam) * 100.f) : FString());
-    DrawCmdSlot(PowerX0 + 2.f * (PwW + Gap), PwW, TEXT("F6"), TEXT("STRIKE"), bSWReady ? TEXT("LAUNCH") : FString::Printf(TEXT("%.0f%%"), GM->SuperweaponChargeRatio(PC->PlayerTeam) * 100.f),
+        : (!bSWReady ? FString::Printf(TEXT("CHARGING SUPERWEAPON  —  %.0f%% COMPLETE (%.0fs)"), SWCharge01 * 100.f, SWRemSec) : FString());
+    DrawCmdSlot(PowerX0 + 2.f * (PwW + Gap), PwW, TEXT("F6"), TEXT("STRIKE"), StrikeSub,
                 PC->CommandMode == EWW3CommandMode::TargetSuperweapon, bSWReady, FLinearColor(0.98f, 0.20f, 0.16f), TEXT("Superweapon"), TEXT("strike"),
                 FString::Printf(TEXT("%s — Strategic Theater Superweapon Strike"), *F->Superweapon.Name),
                 bHasSilo ? TEXT("Right-click anywhere on the battlefield to unleash devastating salvo.") : TEXT("Construct your faction Missile Silo to begin strategic strike charging."),
-                0, 1.f - GM->SuperweaponChargeRatio(PC->PlayerTeam), 0, StrikeWarn, !bHasSilo);
+                0, 0.f, 0, StrikeWarn, !bHasSilo, StrikeCdFrac, bSWReady);
 
     // Next available faction doctrine upgrade (with full clean non-clipped name, e.g. "Mass Mobilize"!)
     bool bAddedUpg = false;
@@ -3215,10 +3228,141 @@ void AWW3HUD::DrawHoverTooltip()
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HoverTooltipLine2, TW - 20.f, 0.66f * S), TX + 10.f, TY + 42.f * S, FLinearColor(0.68f, 0.78f, 0.82f, 0.90f), 0.66f * S);
 }
 
+void AWW3HUD::DrawSelectedOrderReticles()
+{
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!PC || !Canvas || PC->Selected.Num() == 0) return;
+
+    constexpr int32 MaxOrderLines = 12;
+    const int32 TotalSel = PC->Selected.Num();
+    const int32 Stride = (TotalSel > 64) ? FMath::Max(1, TotalSel / 32) : 1;
+    const float PadMargin = 180.f;
+    const float MaxX = Canvas->ClipX + PadMargin;
+    const float MaxY = Canvas->ClipY + PadMargin;
+
+    auto IsOnScreenish = [&](const FVector2D& P) -> bool
+    {
+        return P.X >= -PadMargin && P.X <= MaxX && P.Y >= -PadMargin && P.Y <= MaxY;
+    };
+
+    auto DrawDashedVector = [&](const FVector2D& S0, const FVector2D& S1, const FLinearColor& Col, float Thick)
+    {
+        const float SegLen = FVector2D::Distance(S0, S1);
+        const int32 Steps = FMath::Clamp(FMath::FloorToInt(SegLen / 15.f), 1, 28);
+        for (int32 s = 0; s < Steps; ++s)
+        {
+            const float T0 = static_cast<float>(s) / static_cast<float>(Steps);
+            const float T1 = FMath::Min(1.f, (static_cast<float>(s) + 0.54f) / static_cast<float>(Steps));
+            const FVector2D D0 = FMath::Lerp(S0, S1, T0);
+            const FVector2D D1 = FMath::Lerp(S0, S1, T1);
+            DrawLine(D0.X, D0.Y, D1.X, D1.Y, Col, Thick);
+        }
+    };
+
+    auto DrawMoveChevron = [&](const FVector2D& S0, const FVector2D& S1, const FLinearColor& MainCol)
+    {
+        FVector2D Dir = (S1 - S0).GetSafeNormal();
+        if (Dir.IsNearlyZero()) Dir = FVector2D(0.f, -1.f);
+        const FVector2D Perp(-Dir.Y, Dir.X);
+        const float WingBack = 7.f;
+        const float WingHalf = 4.6f;
+        const FVector2D LeftW  = S1 - Dir * WingBack + Perp * WingHalf;
+        const FVector2D RightW = S1 - Dir * WingBack - Perp * WingHalf;
+        DrawLine(LeftW.X, LeftW.Y, S1.X, S1.Y, MainCol, 1.55f);
+        DrawLine(RightW.X, RightW.Y, S1.X, S1.Y, MainCol, 1.55f);
+
+        // Secondary subtle trailing chevron + crisp waypoint center pip
+        const FVector2D TrailTip = S1 - Dir * 4.5f;
+        const FVector2D TrailL = TrailTip - Dir * 5.f + Perp * 3.2f;
+        const FVector2D TrailR = TrailTip - Dir * 5.f - Perp * 3.2f;
+        const FLinearColor TrailCol(MainCol.R, MainCol.G, MainCol.B, MainCol.A * 0.52f);
+        DrawLine(TrailL.X, TrailL.Y, TrailTip.X, TrailTip.Y, TrailCol, 1.15f);
+        DrawLine(TrailR.X, TrailR.Y, TrailTip.X, TrailTip.Y, TrailCol, 1.15f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, S1.X - 1.5f, S1.Y - 1.5f, 3.f, 3.f, MainCol);
+    };
+
+    auto DrawTargetCrosshairDiamond = [&](const FVector2D& C, float R, const FLinearColor& DiamondCol, const FLinearColor& TickCol)
+    {
+        DrawLine(C.X, C.Y - R, C.X + R, C.Y, DiamondCol, 1.55f);
+        DrawLine(C.X + R, C.Y, C.X, C.Y + R, DiamondCol, 1.55f);
+        DrawLine(C.X, C.Y + R, C.X - R, C.Y, DiamondCol, 1.55f);
+        DrawLine(C.X - R, C.Y, C.X, C.Y - R, DiamondCol, 1.55f);
+
+        const float InnerT = R * 0.72f;
+        const float OuterT = R + 4.f;
+        DrawLine(C.X, C.Y - InnerT, C.X, C.Y - OuterT, TickCol, 1.2f);
+        DrawLine(C.X, C.Y + InnerT, C.X, C.Y + OuterT, TickCol, 1.2f);
+        DrawLine(C.X - InnerT, C.Y, C.X - OuterT, C.Y, TickCol, 1.2f);
+        DrawLine(C.X + InnerT, C.Y, C.X + OuterT, C.Y, TickCol, 1.2f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, C.X - 1.5f, C.Y - 1.5f, 3.f, 3.f, TickCol);
+    };
+
+    int32 DrawnLines = 0;
+    for (int32 i = 0; i < TotalSel && DrawnLines < MaxOrderLines; i += Stride)
+    {
+        AWW3Entity* E = PC->Selected[i].Get();
+        if (!E || !E->IsAlive() || E->IsBuilding() || E->Team != PC->PlayerTeam) continue;
+
+        const FVector UnitGround = E->GetActorLocation();
+        AWW3Entity* AttackTarget = E->GetAttackTarget();
+        const bool bHostileTarget = (AttackTarget != nullptr && AttackTarget->IsAlive() && AttackTarget->Team != PC->PlayerTeam);
+
+        if (bHostileTarget || E->bForceFireGround)
+        {
+            const FVector TargetGround = bHostileTarget ? AttackTarget->GetActorLocation() : E->ForceFireLocation;
+            FVector2D S0, S1;
+            if (PC->ProjectWorldLocationToScreen(UnitGround, S0, true) &&
+                PC->ProjectWorldLocationToScreen(TargetGround, S1, true) &&
+                IsOnScreenish(S0) && IsOnScreenish(S1) &&
+                FVector2D::DistSquared(S0, S1) >= 100.f)
+            {
+                const FLinearColor AtkVecCol(0.98f, 0.34f, 0.16f, 0.56f);
+                const FLinearColor DiamondCol(1.0f, 0.38f, 0.18f, 0.88f);
+                const FLinearColor TickCol(1.0f, 0.78f, 0.28f, 0.86f);
+                DrawDashedVector(S0, S1, AtkVecCol, 1.35f);
+                DrawTargetCrosshairDiamond(S1, 6.5f, DiamondCol, TickCol);
+                ++DrawnLines;
+            }
+            continue;
+        }
+
+        // Waypoint chains with queued legs are rendered in DrawMarqueeAndMarkers() below (avoid double-drawing first leg)
+        if (E->HasMoveOrder() && E->GetWaypointQueue().Num() == 0)
+        {
+            const FVector MoveGoal = E->GetMoveTarget();
+            if (FVector::DistSquared2D(UnitGround, MoveGoal) < 8100.f) continue;
+
+            FVector2D S0, S1;
+            if (PC->ProjectWorldLocationToScreen(UnitGround, S0, true) &&
+                PC->ProjectWorldLocationToScreen(MoveGoal, S1, true) &&
+                IsOnScreenish(S0) && IsOnScreenish(S1) &&
+                FVector2D::DistSquared(S0, S1) >= 100.f)
+            {
+                if (E->IsAttackMoveOrder())
+                {
+                    const FLinearColor AtkMoveCol(0.98f, 0.42f, 0.18f, 0.52f);
+                    DrawDashedVector(S0, S1, AtkMoveCol, 1.25f);
+                    DrawTargetCrosshairDiamond(S1, 5.5f, FLinearColor(1.0f, 0.44f, 0.20f, 0.84f), FLinearColor(1.0f, 0.80f, 0.32f, 0.80f));
+                }
+                else
+                {
+                    const FLinearColor MoveVecCol(0.24f, 0.94f, 0.56f, 0.48f);
+                    const FLinearColor ChevCol(0.36f, 1.0f, 0.64f, 0.84f);
+                    DrawDashedVector(S0, S1, MoveVecCol, 1.25f);
+                    DrawMoveChevron(S0, S1, ChevCol);
+                }
+                ++DrawnLines;
+            }
+        }
+    }
+}
+
 void AWW3HUD::DrawMarqueeAndMarkers()
 {
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!PC) return;
+
+    DrawSelectedOrderReticles();
 
     if (PC->bIsBoxSelecting)
     {

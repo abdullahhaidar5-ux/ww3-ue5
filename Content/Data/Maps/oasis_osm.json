@@ -1,0 +1,490 @@
+{
+  "map_id": "oasis",
+  "display_name": "Oasis Basin: Last Water",
+  "lat": 29.2,
+  "lon": 25.52,
+  "terrain_archetype": "CrimeaIsthmus",
+  "biome": "desert_oasis",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_oasis",
+  "town_names": [
+    "Siwa",
+    "Marsa Matruh",
+    "El-Alamein",
+    "Kufra",
+    "Sabha",
+    "Ghadames"
+  ],
+  "districts": [
+    {
+      "name": "Siwa",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6557.9,
+          "y": 2359.0,
+          "yaw": 0.0,
+          "scale_cm": 854.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5208.6,
+          "y": 2416.7,
+          "yaw": 180.0,
+          "scale_cm": 844.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3803.2,
+          "y": 2395.8,
+          "yaw": 270.0,
+          "scale_cm": 854.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6567.8,
+          "y": 3733.2,
+          "yaw": 0.0,
+          "scale_cm": 917.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5132.9,
+          "y": 3847.8,
+          "yaw": 90.0,
+          "scale_cm": 970.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3873.0,
+          "y": 3725.3,
+          "yaw": 180.0,
+          "scale_cm": 959.1
+        }
+      ]
+    },
+    {
+      "name": "Marsa Matruh",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3873.4,
+          "y": 2387.7,
+          "yaw": 90.0,
+          "scale_cm": 860.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5269.5,
+          "y": 2437.7,
+          "yaw": 270.0,
+          "scale_cm": 875.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6615.1,
+          "y": 2372.5,
+          "yaw": 90.0,
+          "scale_cm": 935.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3832.3,
+          "y": 3749.1,
+          "yaw": 0.0,
+          "scale_cm": 900.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5246.0,
+          "y": 3742.6,
+          "yaw": 90.0,
+          "scale_cm": 846.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6600.7,
+          "y": 3754.3,
+          "yaw": 90.0,
+          "scale_cm": 901.1
+        }
+      ]
+    },
+    {
+      "name": "El-Alamein",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6616.0,
+          "y": -3777.2,
+          "yaw": 180.0,
+          "scale_cm": 975.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5164.3,
+          "y": -3776.7,
+          "yaw": 90.0,
+          "scale_cm": 995.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3865.0,
+          "y": -3838.2,
+          "yaw": 180.0,
+          "scale_cm": 957.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6564.5,
+          "y": -2397.6,
+          "yaw": 90.0,
+          "scale_cm": 1037.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5250.5,
+          "y": -2479.7,
+          "yaw": 90.0,
+          "scale_cm": 1033.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3773.0,
+          "y": -2382.3,
+          "yaw": 180.0,
+          "scale_cm": 923.6
+        }
+      ]
+    },
+    {
+      "name": "Kufra",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3835.6,
+          "y": -3744.5,
+          "yaw": 270.0,
+          "scale_cm": 1248.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5132.9,
+          "y": -3763.7,
+          "yaw": 270.0,
+          "scale_cm": 1042.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6569.6,
+          "y": -3781.3,
+          "yaw": 90.0,
+          "scale_cm": 1186.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3847.4,
+          "y": -2420.3,
+          "yaw": 90.0,
+          "scale_cm": 952.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5153.8,
+          "y": -2425.3,
+          "yaw": 180.0,
+          "scale_cm": 1295.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6600.1,
+          "y": -2459.0,
+          "yaw": 180.0,
+          "scale_cm": 1010.2
+        }
+      ]
+    },
+    {
+      "name": "Sabha",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15943.2,
+          "y": 3891.0,
+          "yaw": 90.0,
+          "scale_cm": 854.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14628.5,
+          "y": 3954.6,
+          "yaw": 180.0,
+          "scale_cm": 892.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13176.0,
+          "y": 3963.3,
+          "yaw": 270.0,
+          "scale_cm": 843.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15961.8,
+          "y": 5229.5,
+          "yaw": 270.0,
+          "scale_cm": 883.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14663.9,
+          "y": 5255.0,
+          "yaw": 0.0,
+          "scale_cm": 873.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13234.5,
+          "y": 5239.7,
+          "yaw": 270.0,
+          "scale_cm": 911.8
+        }
+      ]
+    },
+    {
+      "name": "Ghadames",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13244.5,
+          "y": -5307.1,
+          "yaw": 180.0,
+          "scale_cm": 892.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14639.4,
+          "y": -5300.0,
+          "yaw": 90.0,
+          "scale_cm": 950.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15925.9,
+          "y": -5249.7,
+          "yaw": 180.0,
+          "scale_cm": 1030.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13167.8,
+          "y": -3939.7,
+          "yaw": 270.0,
+          "scale_cm": 997.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14642.4,
+          "y": -3879.7,
+          "yaw": 90.0,
+          "scale_cm": 898.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16023.8,
+          "y": -3910.7,
+          "yaw": 270.0,
+          "scale_cm": 916.1
+        }
+      ]
+    },
+    {
+      "name": "Shali Mud Fortress",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Oasis Grand Mosque",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Trans-Sahara Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Siwa Oasis Track",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Sinai Ridge Road",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Matruh Coast Hwy",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

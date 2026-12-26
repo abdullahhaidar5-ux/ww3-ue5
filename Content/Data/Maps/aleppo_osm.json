@@ -1,0 +1,609 @@
+{
+  "map_id": "aleppo",
+  "display_name": "Aleppo: Ruined City",
+  "lat": 36.2,
+  "lon": 37.16,
+  "terrain_archetype": "FuldaGap",
+  "biome": "urban_levant",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_aleppo",
+  "town_names": [
+    "Ash Shaykh Khidr",
+    "Abu Shaylam",
+    "Jabal al Ingliz",
+    "Tall Nisbin",
+    "Binyamin",
+    "lirmun"
+  ],
+  "districts": [
+    {
+      "name": "Ash Shaykh Khidr",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6554.6,
+          "y": 1741.7,
+          "yaw": 180.0,
+          "scale_cm": 1215.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5262.7,
+          "y": 1752.3,
+          "yaw": 90.0,
+          "scale_cm": 1101.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3872.9,
+          "y": 1774.8,
+          "yaw": 90.0,
+          "scale_cm": 1197.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6631.8,
+          "y": 3115.2,
+          "yaw": 90.0,
+          "scale_cm": 1109.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5136.0,
+          "y": 3032.5,
+          "yaw": 180.0,
+          "scale_cm": 1200.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3786.8,
+          "y": 3168.0,
+          "yaw": 0.0,
+          "scale_cm": 1135.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6562.4,
+          "y": 4529.1,
+          "yaw": 0.0,
+          "scale_cm": 1021.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5220.3,
+          "y": 4410.2,
+          "yaw": 180.0,
+          "scale_cm": 984.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3868.3,
+          "y": 4505.1,
+          "yaw": 180.0,
+          "scale_cm": 1024.3
+        }
+      ]
+    },
+    {
+      "name": "Abu Shaylam",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3762.4,
+          "y": 1715.7,
+          "yaw": 90.0,
+          "scale_cm": 970.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5192.1,
+          "y": 1681.4,
+          "yaw": 0.0,
+          "scale_cm": 969.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6630.9,
+          "y": 1769.4,
+          "yaw": 0.0,
+          "scale_cm": 1213.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3772.1,
+          "y": 3169.2,
+          "yaw": 180.0,
+          "scale_cm": 1148.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5200.5,
+          "y": 3139.9,
+          "yaw": 0.0,
+          "scale_cm": 1028.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6624.5,
+          "y": 3128.9,
+          "yaw": 0.0,
+          "scale_cm": 983.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3793.8,
+          "y": 4443.4,
+          "yaw": 180.0,
+          "scale_cm": 1159.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5214.6,
+          "y": 4472.6,
+          "yaw": 270.0,
+          "scale_cm": 986.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6648.3,
+          "y": 4493.0,
+          "yaw": 180.0,
+          "scale_cm": 985.0
+        }
+      ]
+    },
+    {
+      "name": "Jabal al Ingliz",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6591.5,
+          "y": -4394.9,
+          "yaw": 90.0,
+          "scale_cm": 909.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5166.9,
+          "y": -4521.5,
+          "yaw": 270.0,
+          "scale_cm": 1002.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3756.3,
+          "y": -4528.1,
+          "yaw": 90.0,
+          "scale_cm": 959.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6632.7,
+          "y": -3099.4,
+          "yaw": 0.0,
+          "scale_cm": 956.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5226.7,
+          "y": -3105.6,
+          "yaw": 90.0,
+          "scale_cm": 1019.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3859.9,
+          "y": -3096.6,
+          "yaw": 90.0,
+          "scale_cm": 940.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6545.1,
+          "y": -1740.6,
+          "yaw": 270.0,
+          "scale_cm": 1005.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5245.8,
+          "y": -1686.0,
+          "yaw": 90.0,
+          "scale_cm": 1007.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3836.4,
+          "y": -1725.6,
+          "yaw": 270.0,
+          "scale_cm": 936.6
+        }
+      ]
+    },
+    {
+      "name": "Tall Nisbin",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3803.4,
+          "y": -4423.8,
+          "yaw": 0.0,
+          "scale_cm": 1342.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5138.6,
+          "y": -4468.8,
+          "yaw": 0.0,
+          "scale_cm": 1017.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6511.1,
+          "y": -4407.1,
+          "yaw": 270.0,
+          "scale_cm": 1309.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3877.3,
+          "y": -3055.1,
+          "yaw": 180.0,
+          "scale_cm": 1048.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5201.3,
+          "y": -3033.9,
+          "yaw": 0.0,
+          "scale_cm": 1199.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6584.2,
+          "y": -3106.9,
+          "yaw": 270.0,
+          "scale_cm": 952.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5235.2,
+          "y": -1791.4,
+          "yaw": 270.0,
+          "scale_cm": 964.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6534.9,
+          "y": -1783.7,
+          "yaw": 180.0,
+          "scale_cm": 1145.4
+        }
+      ]
+    },
+    {
+      "name": "Binyamin",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15980.9,
+          "y": 3253.5,
+          "yaw": 0.0,
+          "scale_cm": 864.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14601.6,
+          "y": 3170.9,
+          "yaw": 270.0,
+          "scale_cm": 923.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13260.1,
+          "y": 3233.8,
+          "yaw": 180.0,
+          "scale_cm": 943.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15940.3,
+          "y": 4530.9,
+          "yaw": 90.0,
+          "scale_cm": 882.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14531.9,
+          "y": 4650.0,
+          "yaw": 270.0,
+          "scale_cm": 919.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13289.2,
+          "y": 4618.4,
+          "yaw": 270.0,
+          "scale_cm": 904.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15957.7,
+          "y": 5938.2,
+          "yaw": 180.0,
+          "scale_cm": 947.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14567.8,
+          "y": 5977.1,
+          "yaw": 270.0,
+          "scale_cm": 962.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13287.4,
+          "y": 5999.9,
+          "yaw": 270.0,
+          "scale_cm": 922.2
+        }
+      ]
+    },
+    {
+      "name": "lirmun",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13205.2,
+          "y": -5947.7,
+          "yaw": 270.0,
+          "scale_cm": 921.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14553.3,
+          "y": -5900.5,
+          "yaw": 90.0,
+          "scale_cm": 894.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15984.5,
+          "y": -5916.7,
+          "yaw": 90.0,
+          "scale_cm": 1017.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13247.5,
+          "y": -4643.7,
+          "yaw": 0.0,
+          "scale_cm": 955.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14664.5,
+          "y": -4611.8,
+          "yaw": 90.0,
+          "scale_cm": 933.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15969.0,
+          "y": -4626.8,
+          "yaw": 180.0,
+          "scale_cm": 933.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13167.1,
+          "y": -3202.9,
+          "yaw": 90.0,
+          "scale_cm": 973.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14665.3,
+          "y": -3305.9,
+          "yaw": 0.0,
+          "scale_cm": 935.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15925.9,
+          "y": -3270.2,
+          "yaw": 90.0,
+          "scale_cm": 962.8
+        }
+      ]
+    },
+    {
+      "name": "Mayssalun Mosque",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Al-Saffahiyah Mosque",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Baghdad Avenue",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Mutanabbi St",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Aleppo Ring Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Qasr St",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

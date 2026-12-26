@@ -1,0 +1,504 @@
+{
+  "map_id": "tarbasin",
+  "display_name": "Tar Basin",
+  "lat": 29.85,
+  "lon": 47.4,
+  "terrain_archetype": "FuldaGap",
+  "biome": "desert_oilfield",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_tarbasin",
+  "town_names": [
+    "Al-Ahmadi",
+    "Burgan",
+    "Mina Abdullah",
+    "Fahaheel",
+    "Wafra",
+    "Al-Jahra"
+  ],
+  "districts": [
+    {
+      "name": "Al-Ahmadi",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6554.9,
+          "y": 2471.8,
+          "yaw": 180.0,
+          "scale_cm": 949.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5166.1,
+          "y": 2407.8,
+          "yaw": 270.0,
+          "scale_cm": 872.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3863.1,
+          "y": 2463.3,
+          "yaw": 90.0,
+          "scale_cm": 927.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6532.5,
+          "y": 3738.8,
+          "yaw": 270.0,
+          "scale_cm": 885.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5264.3,
+          "y": 3800.1,
+          "yaw": 270.0,
+          "scale_cm": 971.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3789.6,
+          "y": 3833.8,
+          "yaw": 0.0,
+          "scale_cm": 974.7
+        }
+      ]
+    },
+    {
+      "name": "Burgan",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3790.2,
+          "y": 2354.7,
+          "yaw": 180.0,
+          "scale_cm": 966.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5177.2,
+          "y": 2411.0,
+          "yaw": 90.0,
+          "scale_cm": 848.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6626.6,
+          "y": 2358.5,
+          "yaw": 90.0,
+          "scale_cm": 844.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3849.5,
+          "y": 3784.9,
+          "yaw": 180.0,
+          "scale_cm": 911.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5227.5,
+          "y": 3775.1,
+          "yaw": 180.0,
+          "scale_cm": 944.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6629.7,
+          "y": 3728.2,
+          "yaw": 90.0,
+          "scale_cm": 870.7
+        }
+      ]
+    },
+    {
+      "name": "Mina Abdullah",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6623.8,
+          "y": -3806.5,
+          "yaw": 270.0,
+          "scale_cm": 955.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5234.3,
+          "y": -3773.3,
+          "yaw": 180.0,
+          "scale_cm": 951.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3791.1,
+          "y": -3832.7,
+          "yaw": 0.0,
+          "scale_cm": 1000.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6534.2,
+          "y": -2457.7,
+          "yaw": 90.0,
+          "scale_cm": 1006.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5194.6,
+          "y": -2472.3,
+          "yaw": 0.0,
+          "scale_cm": 907.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3869.8,
+          "y": -2444.4,
+          "yaw": 0.0,
+          "scale_cm": 1000.1
+        }
+      ]
+    },
+    {
+      "name": "Fahaheel",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3782.9,
+          "y": -3718.6,
+          "yaw": 90.0,
+          "scale_cm": 1215.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5199.1,
+          "y": -3838.9,
+          "yaw": 180.0,
+          "scale_cm": 1056.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6627.4,
+          "y": -3740.1,
+          "yaw": 0.0,
+          "scale_cm": 1263.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3775.3,
+          "y": -2403.6,
+          "yaw": 270.0,
+          "scale_cm": 991.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5227.2,
+          "y": -2405.5,
+          "yaw": 180.0,
+          "scale_cm": 1129.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6524.0,
+          "y": -2446.3,
+          "yaw": 270.0,
+          "scale_cm": 922.4
+        }
+      ]
+    },
+    {
+      "name": "Wafra",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -16026.2,
+          "y": 3856.5,
+          "yaw": 90.0,
+          "scale_cm": 874.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14653.9,
+          "y": 3880.3,
+          "yaw": 90.0,
+          "scale_cm": 859.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13171.4,
+          "y": 3901.9,
+          "yaw": 90.0,
+          "scale_cm": 865.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -15964.3,
+          "y": 5228.7,
+          "yaw": 90.0,
+          "scale_cm": 884.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14614.6,
+          "y": 5304.3,
+          "yaw": 270.0,
+          "scale_cm": 944.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13209.3,
+          "y": 5300.7,
+          "yaw": 270.0,
+          "scale_cm": 964.2
+        }
+      ]
+    },
+    {
+      "name": "Al-Jahra",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13242.0,
+          "y": -5278.6,
+          "yaw": 0.0,
+          "scale_cm": 898.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14605.6,
+          "y": -5242.3,
+          "yaw": 270.0,
+          "scale_cm": 925.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16001.4,
+          "y": -5342.9,
+          "yaw": 180.0,
+          "scale_cm": 911.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13192.3,
+          "y": -3984.4,
+          "yaw": 90.0,
+          "scale_cm": 892.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14629.7,
+          "y": -3958.1,
+          "yaw": 0.0,
+          "scale_cm": 987.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15967.3,
+          "y": -3922.7,
+          "yaw": 270.0,
+          "scale_cm": 887.0
+        }
+      ]
+    },
+    {
+      "name": "Kuwait Towers",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Mina Al-Ahmadi Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "King Fahd Bin Abdul Aziz Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 40 Burgan Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Gulf Oil Pipeline Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Fahaheel Expressway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

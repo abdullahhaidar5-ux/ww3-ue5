@@ -1,0 +1,518 @@
+{
+  "map_id": "crimea",
+  "display_name": "Crimean Isthmus",
+  "lat": 46.15,
+  "lon": 33.68,
+  "terrain_archetype": "CrimeaIsthmus",
+  "biome": "steppe_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_crimea",
+  "town_names": [
+    "Kerch",
+    "Taman",
+    "Armiansk",
+    "Krasnoperekopsk",
+    "Dzhankoy",
+    "Feodosia"
+  ],
+  "districts": [
+    {
+      "name": "Kerch",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6531.9,
+          "y": 2416.1,
+          "yaw": 180.0,
+          "scale_cm": 951.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5157.9,
+          "y": 2460.2,
+          "yaw": 90.0,
+          "scale_cm": 875.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3839.5,
+          "y": 2353.0,
+          "yaw": 0.0,
+          "scale_cm": 855.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6588.9,
+          "y": 3820.0,
+          "yaw": 270.0,
+          "scale_cm": 956.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5168.1,
+          "y": 3821.1,
+          "yaw": 0.0,
+          "scale_cm": 857.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3880.5,
+          "y": 3818.5,
+          "yaw": 270.0,
+          "scale_cm": 945.9
+        }
+      ]
+    },
+    {
+      "name": "Taman",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3845.4,
+          "y": 2362.3,
+          "yaw": 90.0,
+          "scale_cm": 963.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5164.0,
+          "y": 2377.3,
+          "yaw": 0.0,
+          "scale_cm": 972.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6612.6,
+          "y": 2389.6,
+          "yaw": 90.0,
+          "scale_cm": 862.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3826.9,
+          "y": 3765.0,
+          "yaw": 90.0,
+          "scale_cm": 969.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5151.8,
+          "y": 3755.1,
+          "yaw": 90.0,
+          "scale_cm": 869.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6551.9,
+          "y": 3744.5,
+          "yaw": 180.0,
+          "scale_cm": 977.7
+        }
+      ]
+    },
+    {
+      "name": "Armiansk",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6597.7,
+          "y": -3783.9,
+          "yaw": 270.0,
+          "scale_cm": 963.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5155.9,
+          "y": -3834.2,
+          "yaw": 90.0,
+          "scale_cm": 1024.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3774.7,
+          "y": -3809.5,
+          "yaw": 180.0,
+          "scale_cm": 917.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6535.4,
+          "y": -2487.4,
+          "yaw": 270.0,
+          "scale_cm": 959.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5202.5,
+          "y": -2414.8,
+          "yaw": 90.0,
+          "scale_cm": 1019.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3823.5,
+          "y": -2413.8,
+          "yaw": 180.0,
+          "scale_cm": 897.0
+        }
+      ]
+    },
+    {
+      "name": "Krasnoperekopsk",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3794.5,
+          "y": -3818.5,
+          "yaw": 90.0,
+          "scale_cm": 1167.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5265.0,
+          "y": -3746.4,
+          "yaw": 0.0,
+          "scale_cm": 1048.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6521.7,
+          "y": -3742.5,
+          "yaw": 270.0,
+          "scale_cm": 1224.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3865.6,
+          "y": -2466.8,
+          "yaw": 0.0,
+          "scale_cm": 973.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5132.0,
+          "y": -2392.0,
+          "yaw": 90.0,
+          "scale_cm": 1297.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6585.8,
+          "y": -2414.4,
+          "yaw": 0.0,
+          "scale_cm": 1013.7
+        }
+      ]
+    },
+    {
+      "name": "Dzhankoy",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15926.7,
+          "y": 3950.3,
+          "yaw": 90.0,
+          "scale_cm": 882.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14582.5,
+          "y": 3986.4,
+          "yaw": 180.0,
+          "scale_cm": 919.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13227.6,
+          "y": 3866.3,
+          "yaw": 270.0,
+          "scale_cm": 968.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15954.3,
+          "y": 5210.8,
+          "yaw": 90.0,
+          "scale_cm": 917.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14578.0,
+          "y": 5322.6,
+          "yaw": 90.0,
+          "scale_cm": 869.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13256.6,
+          "y": 5283.5,
+          "yaw": 270.0,
+          "scale_cm": 859.9
+        }
+      ]
+    },
+    {
+      "name": "Feodosia",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13178.3,
+          "y": -5301.7,
+          "yaw": 180.0,
+          "scale_cm": 1009.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14652.4,
+          "y": -5285.2,
+          "yaw": 0.0,
+          "scale_cm": 910.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15948.5,
+          "y": -5313.4,
+          "yaw": 90.0,
+          "scale_cm": 1006.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13202.9,
+          "y": -3949.1,
+          "yaw": 90.0,
+          "scale_cm": 1028.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14547.7,
+          "y": -3925.0,
+          "yaw": 180.0,
+          "scale_cm": 990.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15913.7,
+          "y": -3916.7,
+          "yaw": 90.0,
+          "scale_cm": 930.2
+        }
+      ]
+    },
+    {
+      "name": "Yeni-Kale Fortress",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Kerch Commercial Port",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Tavrida Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Kerch Strait Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Chongar Bridge Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Perekop Isthmus Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

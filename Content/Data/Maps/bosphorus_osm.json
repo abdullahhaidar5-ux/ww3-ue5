@@ -1,0 +1,609 @@
+{
+  "map_id": "bosphorus",
+  "display_name": "Bosphorus: Gates of Empires",
+  "lat": 41.05,
+  "lon": 29.04,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_strait",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_bosphorus",
+  "town_names": [
+    "Fatih",
+    "Zeytinburnu",
+    "Üsküdar",
+    "Kâğıthane",
+    "Eyüpsultan",
+    "Şişli"
+  ],
+  "districts": [
+    {
+      "name": "Fatih",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6570.9,
+          "y": 1682.7,
+          "yaw": 270.0,
+          "scale_cm": 1141.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5136.2,
+          "y": 1775.5,
+          "yaw": 180.0,
+          "scale_cm": 1165.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3765.1,
+          "y": 1698.4,
+          "yaw": 90.0,
+          "scale_cm": 1189.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6583.7,
+          "y": 3100.0,
+          "yaw": 180.0,
+          "scale_cm": 1118.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5235.5,
+          "y": 3165.0,
+          "yaw": 270.0,
+          "scale_cm": 966.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3886.5,
+          "y": 3077.8,
+          "yaw": 180.0,
+          "scale_cm": 1202.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6545.4,
+          "y": 4497.3,
+          "yaw": 90.0,
+          "scale_cm": 1049.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5257.1,
+          "y": 4507.9,
+          "yaw": 270.0,
+          "scale_cm": 1132.2
+        }
+      ]
+    },
+    {
+      "name": "Zeytinburnu",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3766.4,
+          "y": 1705.6,
+          "yaw": 90.0,
+          "scale_cm": 1161.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5256.4,
+          "y": 1794.7,
+          "yaw": 180.0,
+          "scale_cm": 1162.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6628.5,
+          "y": 1753.1,
+          "yaw": 270.0,
+          "scale_cm": 1092.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3814.7,
+          "y": 3031.0,
+          "yaw": 270.0,
+          "scale_cm": 1032.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5146.4,
+          "y": 3126.5,
+          "yaw": 90.0,
+          "scale_cm": 981.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6620.0,
+          "y": 3165.4,
+          "yaw": 90.0,
+          "scale_cm": 1080.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3816.6,
+          "y": 4515.6,
+          "yaw": 270.0,
+          "scale_cm": 1190.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5136.5,
+          "y": 4421.5,
+          "yaw": 90.0,
+          "scale_cm": 970.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6545.5,
+          "y": 4442.7,
+          "yaw": 90.0,
+          "scale_cm": 1135.7
+        }
+      ]
+    },
+    {
+      "name": "Üsküdar",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6515.0,
+          "y": -4457.3,
+          "yaw": 0.0,
+          "scale_cm": 897.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5163.9,
+          "y": -4404.2,
+          "yaw": 180.0,
+          "scale_cm": 953.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3766.3,
+          "y": -4515.5,
+          "yaw": 0.0,
+          "scale_cm": 899.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6560.3,
+          "y": -3070.3,
+          "yaw": 90.0,
+          "scale_cm": 987.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5197.5,
+          "y": -3054.1,
+          "yaw": 0.0,
+          "scale_cm": 1010.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3765.6,
+          "y": -3084.2,
+          "yaw": 270.0,
+          "scale_cm": 973.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6574.1,
+          "y": -1800.5,
+          "yaw": 180.0,
+          "scale_cm": 974.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5243.2,
+          "y": -1694.8,
+          "yaw": 0.0,
+          "scale_cm": 961.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3779.3,
+          "y": -1747.5,
+          "yaw": 180.0,
+          "scale_cm": 890.5
+        }
+      ]
+    },
+    {
+      "name": "Kâğıthane",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3819.8,
+          "y": -4449.5,
+          "yaw": 0.0,
+          "scale_cm": 1136.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5231.6,
+          "y": -4428.6,
+          "yaw": 180.0,
+          "scale_cm": 1077.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6647.7,
+          "y": -4503.4,
+          "yaw": 0.0,
+          "scale_cm": 1154.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3779.4,
+          "y": -3081.5,
+          "yaw": 180.0,
+          "scale_cm": 1043.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5213.4,
+          "y": -3096.9,
+          "yaw": 180.0,
+          "scale_cm": 1151.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6612.7,
+          "y": -3163.0,
+          "yaw": 90.0,
+          "scale_cm": 1061.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3847.7,
+          "y": -1688.3,
+          "yaw": 270.0,
+          "scale_cm": 1125.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5161.5,
+          "y": -1778.3,
+          "yaw": 0.0,
+          "scale_cm": 1017.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6578.0,
+          "y": -1679.5,
+          "yaw": 0.0,
+          "scale_cm": 1157.2
+        }
+      ]
+    },
+    {
+      "name": "Eyüpsultan",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15985.9,
+          "y": 3292.5,
+          "yaw": 180.0,
+          "scale_cm": 954.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14530.5,
+          "y": 3210.9,
+          "yaw": 90.0,
+          "scale_cm": 924.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13236.0,
+          "y": 3263.1,
+          "yaw": 270.0,
+          "scale_cm": 916.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15973.9,
+          "y": 4569.1,
+          "yaw": 0.0,
+          "scale_cm": 889.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14634.6,
+          "y": 4542.0,
+          "yaw": 0.0,
+          "scale_cm": 854.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13208.6,
+          "y": 4594.6,
+          "yaw": 270.0,
+          "scale_cm": 873.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15946.1,
+          "y": 5935.9,
+          "yaw": 0.0,
+          "scale_cm": 948.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14575.3,
+          "y": 5929.3,
+          "yaw": 180.0,
+          "scale_cm": 949.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13159.9,
+          "y": 5993.0,
+          "yaw": 180.0,
+          "scale_cm": 894.2
+        }
+      ]
+    },
+    {
+      "name": "Şişli",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13232.1,
+          "y": -5948.5,
+          "yaw": 0.0,
+          "scale_cm": 1000.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14571.8,
+          "y": -5990.7,
+          "yaw": 90.0,
+          "scale_cm": 979.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16016.0,
+          "y": -6005.0,
+          "yaw": 180.0,
+          "scale_cm": 970.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13160.6,
+          "y": -4537.9,
+          "yaw": 270.0,
+          "scale_cm": 999.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14530.3,
+          "y": -4552.5,
+          "yaw": 90.0,
+          "scale_cm": 896.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15920.3,
+          "y": -4631.7,
+          "yaw": 180.0,
+          "scale_cm": 972.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13287.1,
+          "y": -3284.9,
+          "yaw": 180.0,
+          "scale_cm": 1022.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14668.3,
+          "y": -3171.9,
+          "yaw": 270.0,
+          "scale_cm": 1017.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16026.1,
+          "y": -3254.6,
+          "yaw": 180.0,
+          "scale_cm": 900.6
+        }
+      ]
+    },
+    {
+      "name": "Beşiktaş Panayia Rum Ortodoks Kilisesi Vakfı",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Surp Garabed Church",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "O-1 Bosphorus Bridge",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Fatih Sultan Mehmet Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Kennedy Coastal Ave",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bağdat Caddesi",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

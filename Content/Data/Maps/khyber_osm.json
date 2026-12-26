@@ -1,0 +1,490 @@
+{
+  "map_id": "khyber",
+  "display_name": "Khyber Pass: Gate of Fortresses",
+  "lat": 34.09,
+  "lon": 71.14,
+  "terrain_archetype": "SalangPass",
+  "biome": "alpine_mountain",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_khyber",
+  "town_names": [
+    "Lahore",
+    "Multan",
+    "Rawalpindi",
+    "Peshawar",
+    "Amritsar",
+    "Sukkur"
+  ],
+  "districts": [
+    {
+      "name": "Lahore",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6626.7,
+          "y": 2487.0,
+          "yaw": 270.0,
+          "scale_cm": 915.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5228.6,
+          "y": 2399.2,
+          "yaw": 90.0,
+          "scale_cm": 972.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3862.2,
+          "y": 2476.1,
+          "yaw": 90.0,
+          "scale_cm": 943.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6619.2,
+          "y": 3718.1,
+          "yaw": 270.0,
+          "scale_cm": 957.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5174.5,
+          "y": 3747.9,
+          "yaw": 0.0,
+          "scale_cm": 948.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3755.0,
+          "y": 3763.7,
+          "yaw": 0.0,
+          "scale_cm": 966.9
+        }
+      ]
+    },
+    {
+      "name": "Multan",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3806.9,
+          "y": 2399.6,
+          "yaw": 0.0,
+          "scale_cm": 888.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5153.8,
+          "y": 2475.2,
+          "yaw": 0.0,
+          "scale_cm": 922.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6594.8,
+          "y": 2426.8,
+          "yaw": 90.0,
+          "scale_cm": 845.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3808.6,
+          "y": 3786.1,
+          "yaw": 90.0,
+          "scale_cm": 911.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5163.4,
+          "y": 3723.1,
+          "yaw": 90.0,
+          "scale_cm": 846.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6619.0,
+          "y": 3836.4,
+          "yaw": 270.0,
+          "scale_cm": 879.1
+        }
+      ]
+    },
+    {
+      "name": "Rawalpindi",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6594.6,
+          "y": -3722.0,
+          "yaw": 270.0,
+          "scale_cm": 942.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5217.0,
+          "y": -3730.9,
+          "yaw": 90.0,
+          "scale_cm": 887.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3835.9,
+          "y": -3791.3,
+          "yaw": 180.0,
+          "scale_cm": 1014.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6605.9,
+          "y": -2389.8,
+          "yaw": 0.0,
+          "scale_cm": 905.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5215.9,
+          "y": -2467.7,
+          "yaw": 270.0,
+          "scale_cm": 1036.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3885.3,
+          "y": -2428.5,
+          "yaw": 0.0,
+          "scale_cm": 949.9
+        }
+      ]
+    },
+    {
+      "name": "Peshawar",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3791.0,
+          "y": -3776.6,
+          "yaw": 90.0,
+          "scale_cm": 1153.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5230.8,
+          "y": -3788.5,
+          "yaw": 180.0,
+          "scale_cm": 973.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6633.2,
+          "y": -3726.7,
+          "yaw": 180.0,
+          "scale_cm": 1282.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3876.1,
+          "y": -2400.4,
+          "yaw": 90.0,
+          "scale_cm": 929.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5142.3,
+          "y": -2373.7,
+          "yaw": 0.0,
+          "scale_cm": 1165.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6629.8,
+          "y": -2422.3,
+          "yaw": 0.0,
+          "scale_cm": 1058.8
+        }
+      ]
+    },
+    {
+      "name": "Amritsar",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -15998.1,
+          "y": 3972.5,
+          "yaw": 0.0,
+          "scale_cm": 862.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14582.3,
+          "y": 3986.4,
+          "yaw": 180.0,
+          "scale_cm": 949.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13208.8,
+          "y": 3944.8,
+          "yaw": 270.0,
+          "scale_cm": 944.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15927.1,
+          "y": 5349.4,
+          "yaw": 180.0,
+          "scale_cm": 937.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14643.0,
+          "y": 5265.8,
+          "yaw": 90.0,
+          "scale_cm": 903.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13257.6,
+          "y": 5256.9,
+          "yaw": 0.0,
+          "scale_cm": 856.1
+        }
+      ]
+    },
+    {
+      "name": "Sukkur",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13158.9,
+          "y": -5320.9,
+          "yaw": 90.0,
+          "scale_cm": 933.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14577.9,
+          "y": -5277.4,
+          "yaw": 90.0,
+          "scale_cm": 988.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15961.6,
+          "y": -5301.0,
+          "yaw": 270.0,
+          "scale_cm": 932.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13254.4,
+          "y": -3962.0,
+          "yaw": 180.0,
+          "scale_cm": 995.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14561.2,
+          "y": -3891.4,
+          "yaw": 0.0,
+          "scale_cm": 970.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16042.3,
+          "y": -3938.3,
+          "yaw": 90.0,
+          "scale_cm": 943.4
+        }
+      ]
+    },
+    {
+      "name": "Jamrud Fort",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Badshahi Mosque",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Grand Trunk Road N-5",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Khyber Pass Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Indus Canal Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "M-2 Motorway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

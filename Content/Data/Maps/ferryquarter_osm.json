@@ -1,0 +1,490 @@
+{
+  "map_id": "ferryquarter",
+  "display_name": "Ferry Quarter",
+  "lat": 50.36,
+  "lon": 7.62,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_ferryquarter",
+  "town_names": [
+    "Rübenach",
+    "Bubenheim",
+    "Urmitz",
+    "Wirscheid",
+    "Winningen",
+    "Bendorf"
+  ],
+  "districts": [
+    {
+      "name": "Rübenach",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6595.1,
+          "y": 2473.0,
+          "yaw": 180.0,
+          "scale_cm": 937.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5246.2,
+          "y": 2431.2,
+          "yaw": 180.0,
+          "scale_cm": 973.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3882.8,
+          "y": 2352.8,
+          "yaw": 270.0,
+          "scale_cm": 848.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6568.8,
+          "y": 3847.1,
+          "yaw": 180.0,
+          "scale_cm": 874.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5175.4,
+          "y": 3737.0,
+          "yaw": 180.0,
+          "scale_cm": 926.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3862.3,
+          "y": 3797.7,
+          "yaw": 180.0,
+          "scale_cm": 866.8
+        }
+      ]
+    },
+    {
+      "name": "Bubenheim",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3802.8,
+          "y": 2467.5,
+          "yaw": 90.0,
+          "scale_cm": 927.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5228.5,
+          "y": 2407.8,
+          "yaw": 90.0,
+          "scale_cm": 868.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6612.6,
+          "y": 2469.1,
+          "yaw": 0.0,
+          "scale_cm": 882.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3792.6,
+          "y": 3771.9,
+          "yaw": 90.0,
+          "scale_cm": 913.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5189.5,
+          "y": 3758.1,
+          "yaw": 0.0,
+          "scale_cm": 971.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6574.7,
+          "y": 3716.8,
+          "yaw": 90.0,
+          "scale_cm": 973.5
+        }
+      ]
+    },
+    {
+      "name": "Urmitz",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6552.6,
+          "y": -3756.8,
+          "yaw": 180.0,
+          "scale_cm": 1023.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5190.0,
+          "y": -3762.6,
+          "yaw": 0.0,
+          "scale_cm": 900.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3869.7,
+          "y": -3801.2,
+          "yaw": 180.0,
+          "scale_cm": 1007.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6536.0,
+          "y": -2403.4,
+          "yaw": 180.0,
+          "scale_cm": 1038.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5217.2,
+          "y": -2461.0,
+          "yaw": 270.0,
+          "scale_cm": 895.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3793.1,
+          "y": -2370.2,
+          "yaw": 0.0,
+          "scale_cm": 981.6
+        }
+      ]
+    },
+    {
+      "name": "Wirscheid",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3880.7,
+          "y": -3828.2,
+          "yaw": 0.0,
+          "scale_cm": 1161.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5139.2,
+          "y": -3843.2,
+          "yaw": 270.0,
+          "scale_cm": 1019.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6550.0,
+          "y": -3816.4,
+          "yaw": 90.0,
+          "scale_cm": 1304.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3875.7,
+          "y": -2449.0,
+          "yaw": 180.0,
+          "scale_cm": 944.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5258.5,
+          "y": -2451.4,
+          "yaw": 90.0,
+          "scale_cm": 1282.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6623.5,
+          "y": -2421.3,
+          "yaw": 90.0,
+          "scale_cm": 966.6
+        }
+      ]
+    },
+    {
+      "name": "Winningen",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16015.7,
+          "y": 3926.5,
+          "yaw": 270.0,
+          "scale_cm": 912.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14541.4,
+          "y": 3965.6,
+          "yaw": 0.0,
+          "scale_cm": 945.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13229.3,
+          "y": 3860.4,
+          "yaw": 0.0,
+          "scale_cm": 892.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15985.0,
+          "y": 5259.3,
+          "yaw": 180.0,
+          "scale_cm": 874.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14539.6,
+          "y": 5302.8,
+          "yaw": 180.0,
+          "scale_cm": 964.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13277.0,
+          "y": 5268.8,
+          "yaw": 180.0,
+          "scale_cm": 970.0
+        }
+      ]
+    },
+    {
+      "name": "Bendorf",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13153.0,
+          "y": -5231.0,
+          "yaw": 270.0,
+          "scale_cm": 920.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14653.2,
+          "y": -5230.6,
+          "yaw": 90.0,
+          "scale_cm": 1023.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15941.9,
+          "y": -5233.1,
+          "yaw": 270.0,
+          "scale_cm": 990.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13283.6,
+          "y": -3974.4,
+          "yaw": 0.0,
+          "scale_cm": 967.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14531.9,
+          "y": -3909.1,
+          "yaw": 270.0,
+          "scale_cm": 964.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15999.7,
+          "y": -3893.0,
+          "yaw": 270.0,
+          "scale_cm": 958.5
+        }
+      ]
+    },
+    {
+      "name": "Friedenskirche",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Ehrenbreitstein Fortress",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "A48 Rhine Bridge Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "B9 Left Bank Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "B42 Right Bank Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Moselle Crossing Ave",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,504 @@
+{
+  "map_id": "caribbean",
+  "display_name": "Caribbean Island",
+  "lat": 23.13,
+  "lon": -82.36,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "tropical_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_caribbean",
+  "town_names": [
+    "Havana Vieja",
+    "Vedado",
+    "Miramar",
+    "Varadero",
+    "Matanzas",
+    "Cárdenas"
+  ],
+  "districts": [
+    {
+      "name": "Havana Vieja",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6557.8,
+          "y": 2455.3,
+          "yaw": 0.0,
+          "scale_cm": 883.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5153.3,
+          "y": 2457.0,
+          "yaw": 180.0,
+          "scale_cm": 944.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3873.1,
+          "y": 2381.8,
+          "yaw": 90.0,
+          "scale_cm": 862.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6565.4,
+          "y": 3739.5,
+          "yaw": 90.0,
+          "scale_cm": 945.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5151.1,
+          "y": 3726.9,
+          "yaw": 270.0,
+          "scale_cm": 929.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3798.4,
+          "y": 3724.2,
+          "yaw": 180.0,
+          "scale_cm": 967.0
+        }
+      ]
+    },
+    {
+      "name": "Vedado",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3777.9,
+          "y": 2474.2,
+          "yaw": 270.0,
+          "scale_cm": 852.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5207.2,
+          "y": 2393.7,
+          "yaw": 270.0,
+          "scale_cm": 921.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6519.4,
+          "y": 2466.5,
+          "yaw": 90.0,
+          "scale_cm": 966.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3775.0,
+          "y": 3752.8,
+          "yaw": 90.0,
+          "scale_cm": 878.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5164.5,
+          "y": 3731.4,
+          "yaw": 90.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6542.8,
+          "y": 3840.7,
+          "yaw": 270.0,
+          "scale_cm": 956.1
+        }
+      ]
+    },
+    {
+      "name": "Miramar",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6591.0,
+          "y": -3742.9,
+          "yaw": 90.0,
+          "scale_cm": 902.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5145.4,
+          "y": -3753.3,
+          "yaw": 90.0,
+          "scale_cm": 912.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3832.4,
+          "y": -3811.8,
+          "yaw": 0.0,
+          "scale_cm": 978.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6554.2,
+          "y": -2471.1,
+          "yaw": 90.0,
+          "scale_cm": 948.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5156.7,
+          "y": -2352.4,
+          "yaw": 90.0,
+          "scale_cm": 987.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3846.0,
+          "y": -2366.5,
+          "yaw": 270.0,
+          "scale_cm": 984.0
+        }
+      ]
+    },
+    {
+      "name": "Varadero",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3805.9,
+          "y": -3754.0,
+          "yaw": 0.0,
+          "scale_cm": 1298.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5135.1,
+          "y": -3715.4,
+          "yaw": 90.0,
+          "scale_cm": 996.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6622.7,
+          "y": -3760.0,
+          "yaw": 90.0,
+          "scale_cm": 1311.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3848.3,
+          "y": -2471.1,
+          "yaw": 0.0,
+          "scale_cm": 1058.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5172.8,
+          "y": -2429.9,
+          "yaw": 270.0,
+          "scale_cm": 1345.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6557.0,
+          "y": -2454.8,
+          "yaw": 180.0,
+          "scale_cm": 956.8
+        }
+      ]
+    },
+    {
+      "name": "Matanzas",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -15974.1,
+          "y": 3989.7,
+          "yaw": 270.0,
+          "scale_cm": 910.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14563.7,
+          "y": 3932.2,
+          "yaw": 90.0,
+          "scale_cm": 862.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13264.4,
+          "y": 3943.5,
+          "yaw": 90.0,
+          "scale_cm": 894.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15969.9,
+          "y": 5244.4,
+          "yaw": 90.0,
+          "scale_cm": 960.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14594.1,
+          "y": 5295.7,
+          "yaw": 180.0,
+          "scale_cm": 974.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13160.0,
+          "y": 5344.1,
+          "yaw": 0.0,
+          "scale_cm": 878.3
+        }
+      ]
+    },
+    {
+      "name": "Cárdenas",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13198.1,
+          "y": -5283.7,
+          "yaw": 270.0,
+          "scale_cm": 896.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14571.1,
+          "y": -5263.3,
+          "yaw": 270.0,
+          "scale_cm": 901.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15973.3,
+          "y": -5288.1,
+          "yaw": 90.0,
+          "scale_cm": 975.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13203.6,
+          "y": -3988.4,
+          "yaw": 90.0,
+          "scale_cm": 888.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14669.8,
+          "y": -3912.2,
+          "yaw": 270.0,
+          "scale_cm": 931.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15934.4,
+          "y": -3987.5,
+          "yaw": 0.0,
+          "scale_cm": 972.6
+        }
+      ]
+    },
+    {
+      "name": "Castillo del Morro",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Mariel Container Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Malecón Coastal Blvd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Vía Blanca Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Havana Bay Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Mariel Port Artery",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

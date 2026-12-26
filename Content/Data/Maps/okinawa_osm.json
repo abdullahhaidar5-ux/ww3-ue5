@@ -1,0 +1,504 @@
+{
+  "map_id": "okinawa",
+  "display_name": "Okinawa - Ryukyu Chain",
+  "lat": 26.33,
+  "lon": 127.8,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "coastal_subtropical",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_okinawa",
+  "town_names": [
+    "Nishihara",
+    "Chatan",
+    "Kadena",
+    "Nakagusuku",
+    "Kitanakagusuku",
+    "Nakadomari"
+  ],
+  "districts": [
+    {
+      "name": "Nishihara",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6543.5,
+          "y": 2417.3,
+          "yaw": 270.0,
+          "scale_cm": 862.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5235.4,
+          "y": 2396.3,
+          "yaw": 270.0,
+          "scale_cm": 950.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3878.3,
+          "y": 2440.2,
+          "yaw": 0.0,
+          "scale_cm": 951.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6597.5,
+          "y": 3847.4,
+          "yaw": 0.0,
+          "scale_cm": 933.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5220.4,
+          "y": 3818.0,
+          "yaw": 180.0,
+          "scale_cm": 929.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3758.2,
+          "y": 3760.2,
+          "yaw": 180.0,
+          "scale_cm": 853.0
+        }
+      ]
+    },
+    {
+      "name": "Chatan",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3807.5,
+          "y": 2455.9,
+          "yaw": 180.0,
+          "scale_cm": 936.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5156.5,
+          "y": 2480.7,
+          "yaw": 90.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6611.5,
+          "y": 2476.1,
+          "yaw": 90.0,
+          "scale_cm": 905.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3810.5,
+          "y": 3720.3,
+          "yaw": 270.0,
+          "scale_cm": 882.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5201.9,
+          "y": 3835.8,
+          "yaw": 90.0,
+          "scale_cm": 897.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6543.5,
+          "y": 3770.8,
+          "yaw": 270.0,
+          "scale_cm": 929.0
+        }
+      ]
+    },
+    {
+      "name": "Kadena",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6568.9,
+          "y": -3801.3,
+          "yaw": 0.0,
+          "scale_cm": 952.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5196.3,
+          "y": -3771.1,
+          "yaw": 270.0,
+          "scale_cm": 1017.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3843.4,
+          "y": -3811.9,
+          "yaw": 90.0,
+          "scale_cm": 918.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6560.4,
+          "y": -2371.7,
+          "yaw": 180.0,
+          "scale_cm": 1026.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5180.4,
+          "y": -2432.7,
+          "yaw": 0.0,
+          "scale_cm": 1033.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3831.5,
+          "y": -2424.8,
+          "yaw": 0.0,
+          "scale_cm": 1008.2
+        }
+      ]
+    },
+    {
+      "name": "Nakagusuku",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3823.9,
+          "y": -3750.3,
+          "yaw": 90.0,
+          "scale_cm": 1137.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5201.5,
+          "y": -3790.7,
+          "yaw": 90.0,
+          "scale_cm": 940.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6572.8,
+          "y": -3747.5,
+          "yaw": 270.0,
+          "scale_cm": 1189.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3779.2,
+          "y": -2471.8,
+          "yaw": 90.0,
+          "scale_cm": 1031.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5208.7,
+          "y": -2423.2,
+          "yaw": 180.0,
+          "scale_cm": 1279.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6590.0,
+          "y": -2366.5,
+          "yaw": 270.0,
+          "scale_cm": 1014.0
+        }
+      ]
+    },
+    {
+      "name": "Kitanakagusuku",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15918.0,
+          "y": 3969.1,
+          "yaw": 270.0,
+          "scale_cm": 881.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14533.1,
+          "y": 3980.3,
+          "yaw": 90.0,
+          "scale_cm": 943.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13267.0,
+          "y": 3976.4,
+          "yaw": 270.0,
+          "scale_cm": 941.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15922.2,
+          "y": 5245.3,
+          "yaw": 0.0,
+          "scale_cm": 960.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14645.5,
+          "y": 5274.3,
+          "yaw": 180.0,
+          "scale_cm": 945.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13224.8,
+          "y": 5257.4,
+          "yaw": 0.0,
+          "scale_cm": 958.7
+        }
+      ]
+    },
+    {
+      "name": "Nakadomari",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13256.0,
+          "y": -5299.6,
+          "yaw": 90.0,
+          "scale_cm": 1021.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14639.4,
+          "y": -5264.3,
+          "yaw": 90.0,
+          "scale_cm": 921.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15917.5,
+          "y": -5284.2,
+          "yaw": 180.0,
+          "scale_cm": 941.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13288.3,
+          "y": -3882.5,
+          "yaw": 90.0,
+          "scale_cm": 1018.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14637.9,
+          "y": -3923.5,
+          "yaw": 90.0,
+          "scale_cm": 1012.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15952.3,
+          "y": -3896.2,
+          "yaw": 180.0,
+          "scale_cm": 948.5
+        }
+      ]
+    },
+    {
+      "name": "Chatan Town Office",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Kadena Town Office",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Route 58 Coastal Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Okinawa Expressway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Naha Port Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Shuri Ridge Blvd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

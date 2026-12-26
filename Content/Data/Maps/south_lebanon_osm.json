@@ -1,0 +1,483 @@
+{
+  "map_id": "south_lebanon",
+  "display_name": "South Lebanon",
+  "lat": 33.27,
+  "lon": 35.43,
+  "terrain_archetype": "AlpineMountain",
+  "biome": "levant_mountain",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_south_lebanon",
+  "town_names": [
+    "Zahle",
+    "Baalbek",
+    "Chtaura",
+    "Sidon",
+    "Tyre",
+    "Nabatieh"
+  ],
+  "districts": [
+    {
+      "name": "Zahle",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6592.9,
+          "y": 2350.9,
+          "yaw": 90.0,
+          "scale_cm": 846.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5164.3,
+          "y": 2450.4,
+          "yaw": 180.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3765.0,
+          "y": 2438.8,
+          "yaw": 0.0,
+          "scale_cm": 884.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6569.3,
+          "y": 3759.6,
+          "yaw": 90.0,
+          "scale_cm": 966.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5215.3,
+          "y": 3830.4,
+          "yaw": 270.0,
+          "scale_cm": 961.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3882.8,
+          "y": 3773.7,
+          "yaw": 0.0,
+          "scale_cm": 948.4
+        }
+      ]
+    },
+    {
+      "name": "Baalbek",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3775.6,
+          "y": 2415.8,
+          "yaw": 90.0,
+          "scale_cm": 951.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5245.7,
+          "y": 2453.5,
+          "yaw": 90.0,
+          "scale_cm": 976.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6616.1,
+          "y": 2481.5,
+          "yaw": 90.0,
+          "scale_cm": 957.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3825.6,
+          "y": 3813.2,
+          "yaw": 270.0,
+          "scale_cm": 937.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5165.0,
+          "y": 3813.2,
+          "yaw": 180.0,
+          "scale_cm": 854.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6530.4,
+          "y": 3841.7,
+          "yaw": 90.0,
+          "scale_cm": 873.9
+        }
+      ]
+    },
+    {
+      "name": "Chtaura",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6637.1,
+          "y": -3801.2,
+          "yaw": 0.0,
+          "scale_cm": 883.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5195.5,
+          "y": -3729.2,
+          "yaw": 270.0,
+          "scale_cm": 935.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3763.6,
+          "y": -3804.7,
+          "yaw": 0.0,
+          "scale_cm": 1025.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6581.8,
+          "y": -2474.7,
+          "yaw": 180.0,
+          "scale_cm": 900.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5265.9,
+          "y": -2468.9,
+          "yaw": 0.0,
+          "scale_cm": 897.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3764.5,
+          "y": -2479.2,
+          "yaw": 0.0,
+          "scale_cm": 975.5
+        }
+      ]
+    },
+    {
+      "name": "Sidon",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3782.4,
+          "y": -3721.3,
+          "yaw": 270.0,
+          "scale_cm": 1235.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5215.3,
+          "y": -3784.8,
+          "yaw": 270.0,
+          "scale_cm": 1004.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6576.5,
+          "y": -3710.1,
+          "yaw": 270.0,
+          "scale_cm": 1307.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3828.5,
+          "y": -2384.4,
+          "yaw": 180.0,
+          "scale_cm": 925.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5180.6,
+          "y": -2397.7,
+          "yaw": 180.0,
+          "scale_cm": 1156.5
+        }
+      ]
+    },
+    {
+      "name": "Tyre",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -15946.1,
+          "y": 3893.7,
+          "yaw": 90.0,
+          "scale_cm": 843.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14544.2,
+          "y": 3901.8,
+          "yaw": 270.0,
+          "scale_cm": 960.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13176.8,
+          "y": 3982.1,
+          "yaw": 0.0,
+          "scale_cm": 945.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -16039.1,
+          "y": 5210.4,
+          "yaw": 180.0,
+          "scale_cm": 913.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14551.3,
+          "y": 5252.8,
+          "yaw": 90.0,
+          "scale_cm": 857.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13289.1,
+          "y": 5332.4,
+          "yaw": 270.0,
+          "scale_cm": 869.0
+        }
+      ]
+    },
+    {
+      "name": "Nabatieh",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13259.3,
+          "y": -5342.0,
+          "yaw": 0.0,
+          "scale_cm": 912.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14634.1,
+          "y": -5313.8,
+          "yaw": 0.0,
+          "scale_cm": 1012.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15934.2,
+          "y": -5323.6,
+          "yaw": 0.0,
+          "scale_cm": 896.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13156.1,
+          "y": -3906.3,
+          "yaw": 180.0,
+          "scale_cm": 930.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14607.4,
+          "y": -3855.0,
+          "yaw": 0.0,
+          "scale_cm": 923.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15950.5,
+          "y": -3955.9,
+          "yaw": 180.0,
+          "scale_cm": 1021.3
+        }
+      ]
+    },
+    {
+      "name": "Baalbek Citadel",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Al-Mansouri Mosque",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Beirut-Damascus Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Beqaa Valley Spine",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Litani Crossing Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Chouf Ridge Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

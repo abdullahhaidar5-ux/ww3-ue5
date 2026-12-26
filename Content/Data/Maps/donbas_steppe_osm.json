@@ -1,0 +1,504 @@
+{
+  "map_id": "donbas_steppe",
+  "display_name": "Donbas Steppe",
+  "lat": 48.02,
+  "lon": 37.8,
+  "terrain_archetype": "FuldaGap",
+  "biome": "steppe_plains",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_donbas_steppe",
+  "town_names": [
+    "Zemlianky",
+    "Yasynuvata",
+    "Mineralne",
+    "Vesele",
+    "Yakovlivka",
+    "Opytne"
+  ],
+  "districts": [
+    {
+      "name": "Zemlianky",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6543.3,
+          "y": 2419.8,
+          "yaw": 270.0,
+          "scale_cm": 850.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5253.6,
+          "y": 2367.8,
+          "yaw": 0.0,
+          "scale_cm": 908.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3841.5,
+          "y": 2399.9,
+          "yaw": 0.0,
+          "scale_cm": 949.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6594.9,
+          "y": 3825.1,
+          "yaw": 0.0,
+          "scale_cm": 902.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5269.7,
+          "y": 3799.1,
+          "yaw": 0.0,
+          "scale_cm": 859.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3881.6,
+          "y": 3752.7,
+          "yaw": 270.0,
+          "scale_cm": 969.8
+        }
+      ]
+    },
+    {
+      "name": "Yasynuvata",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3839.7,
+          "y": 2350.4,
+          "yaw": 90.0,
+          "scale_cm": 961.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5146.8,
+          "y": 2413.8,
+          "yaw": 90.0,
+          "scale_cm": 933.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6581.7,
+          "y": 2437.2,
+          "yaw": 180.0,
+          "scale_cm": 855.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3853.3,
+          "y": 3848.9,
+          "yaw": 90.0,
+          "scale_cm": 979.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5190.2,
+          "y": 3784.9,
+          "yaw": 180.0,
+          "scale_cm": 863.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6612.7,
+          "y": 3783.3,
+          "yaw": 0.0,
+          "scale_cm": 860.5
+        }
+      ]
+    },
+    {
+      "name": "Mineralne",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6563.9,
+          "y": -3826.0,
+          "yaw": 90.0,
+          "scale_cm": 971.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5130.5,
+          "y": -3816.6,
+          "yaw": 90.0,
+          "scale_cm": 941.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3825.4,
+          "y": -3772.7,
+          "yaw": 90.0,
+          "scale_cm": 920.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6625.7,
+          "y": -2443.5,
+          "yaw": 270.0,
+          "scale_cm": 984.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5192.9,
+          "y": -2456.7,
+          "yaw": 0.0,
+          "scale_cm": 886.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3872.0,
+          "y": -2422.9,
+          "yaw": 0.0,
+          "scale_cm": 1025.3
+        }
+      ]
+    },
+    {
+      "name": "Vesele",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3785.4,
+          "y": -3724.7,
+          "yaw": 0.0,
+          "scale_cm": 1131.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5148.5,
+          "y": -3719.8,
+          "yaw": 180.0,
+          "scale_cm": 929.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6567.4,
+          "y": -3810.9,
+          "yaw": 270.0,
+          "scale_cm": 1352.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3751.4,
+          "y": -2488.9,
+          "yaw": 0.0,
+          "scale_cm": 1061.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5258.8,
+          "y": -2471.9,
+          "yaw": 270.0,
+          "scale_cm": 1220.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6588.4,
+          "y": -2376.8,
+          "yaw": 90.0,
+          "scale_cm": 1069.1
+        }
+      ]
+    },
+    {
+      "name": "Yakovlivka",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15929.1,
+          "y": 3922.4,
+          "yaw": 180.0,
+          "scale_cm": 920.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14546.4,
+          "y": 3933.7,
+          "yaw": 0.0,
+          "scale_cm": 948.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13235.0,
+          "y": 3861.7,
+          "yaw": 180.0,
+          "scale_cm": 854.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15928.7,
+          "y": 5318.6,
+          "yaw": 0.0,
+          "scale_cm": 976.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14606.2,
+          "y": 5333.2,
+          "yaw": 90.0,
+          "scale_cm": 849.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13233.3,
+          "y": 5328.8,
+          "yaw": 180.0,
+          "scale_cm": 861.7
+        }
+      ]
+    },
+    {
+      "name": "Opytne",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13188.0,
+          "y": -5327.0,
+          "yaw": 0.0,
+          "scale_cm": 949.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14608.0,
+          "y": -5243.1,
+          "yaw": 180.0,
+          "scale_cm": 919.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15947.5,
+          "y": -5224.8,
+          "yaw": 180.0,
+          "scale_cm": 951.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13221.9,
+          "y": -3884.3,
+          "yaw": 270.0,
+          "scale_cm": 920.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14589.2,
+          "y": -3947.1,
+          "yaw": 0.0,
+          "scale_cm": 884.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15919.9,
+          "y": -3952.0,
+          "yaw": 0.0,
+          "scale_cm": 896.3
+        }
+      ]
+    },
+    {
+      "name": "Monument to John Hughes",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Government of the Donetsk People's Republic",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "M04 Donetsk-Pokrovsk Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "H20 Steppe Artery",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bakhmut Industrial Bypass",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "T0504 Ridge Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

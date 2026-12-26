@@ -1,0 +1,490 @@
+{
+  "map_id": "suwalki_gap",
+  "display_name": "Suwalki Gap: NATO Corridor",
+  "lat": 54.15,
+  "lon": 23.18,
+  "terrain_archetype": "SuwalkiGap",
+  "biome": "baltic_corridor",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_suwalki_gap",
+  "town_names": [
+    "Suwalki",
+    "Augustów",
+    "Marijampolė",
+    "Lazdijai",
+    "Sejny",
+    "Kalvarija"
+  ],
+  "districts": [
+    {
+      "name": "Suwalki",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6638.8,
+          "y": 2433.3,
+          "yaw": 270.0,
+          "scale_cm": 959.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5139.6,
+          "y": 2377.0,
+          "yaw": 90.0,
+          "scale_cm": 968.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3824.8,
+          "y": 2394.6,
+          "yaw": 180.0,
+          "scale_cm": 967.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6559.2,
+          "y": 3802.9,
+          "yaw": 180.0,
+          "scale_cm": 919.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5215.9,
+          "y": 3719.9,
+          "yaw": 90.0,
+          "scale_cm": 855.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3808.3,
+          "y": 3737.9,
+          "yaw": 270.0,
+          "scale_cm": 850.0
+        }
+      ]
+    },
+    {
+      "name": "Augustów",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3881.7,
+          "y": 2397.5,
+          "yaw": 0.0,
+          "scale_cm": 856.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5145.4,
+          "y": 2464.7,
+          "yaw": 180.0,
+          "scale_cm": 940.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6592.0,
+          "y": 2396.7,
+          "yaw": 0.0,
+          "scale_cm": 874.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3772.5,
+          "y": 3789.2,
+          "yaw": 180.0,
+          "scale_cm": 854.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5213.4,
+          "y": 3756.1,
+          "yaw": 270.0,
+          "scale_cm": 962.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6615.2,
+          "y": 3843.8,
+          "yaw": 0.0,
+          "scale_cm": 937.9
+        }
+      ]
+    },
+    {
+      "name": "Marijampolė",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6567.6,
+          "y": -3809.2,
+          "yaw": 180.0,
+          "scale_cm": 939.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5205.8,
+          "y": -3822.8,
+          "yaw": 270.0,
+          "scale_cm": 971.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3786.7,
+          "y": -3791.0,
+          "yaw": 0.0,
+          "scale_cm": 889.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6547.9,
+          "y": -2470.1,
+          "yaw": 90.0,
+          "scale_cm": 888.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5168.3,
+          "y": -2409.9,
+          "yaw": 90.0,
+          "scale_cm": 895.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3793.7,
+          "y": -2366.4,
+          "yaw": 270.0,
+          "scale_cm": 968.1
+        }
+      ]
+    },
+    {
+      "name": "Lazdijai",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3816.3,
+          "y": -3806.8,
+          "yaw": 270.0,
+          "scale_cm": 1296.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5202.6,
+          "y": -3768.7,
+          "yaw": 90.0,
+          "scale_cm": 1029.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6630.0,
+          "y": -3791.1,
+          "yaw": 270.0,
+          "scale_cm": 1162.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3849.5,
+          "y": -2480.5,
+          "yaw": 270.0,
+          "scale_cm": 1077.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5143.4,
+          "y": -2440.6,
+          "yaw": 270.0,
+          "scale_cm": 1265.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6529.9,
+          "y": -2353.9,
+          "yaw": 90.0,
+          "scale_cm": 998.0
+        }
+      ]
+    },
+    {
+      "name": "Sejny",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15996.5,
+          "y": 3897.9,
+          "yaw": 90.0,
+          "scale_cm": 914.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14636.9,
+          "y": 3935.1,
+          "yaw": 180.0,
+          "scale_cm": 938.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13242.9,
+          "y": 3984.0,
+          "yaw": 0.0,
+          "scale_cm": 903.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16009.1,
+          "y": 5345.7,
+          "yaw": 270.0,
+          "scale_cm": 968.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14627.8,
+          "y": 5253.6,
+          "yaw": 0.0,
+          "scale_cm": 899.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13248.8,
+          "y": 5215.8,
+          "yaw": 0.0,
+          "scale_cm": 964.9
+        }
+      ]
+    },
+    {
+      "name": "Kalvarija",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13274.9,
+          "y": -5293.8,
+          "yaw": 180.0,
+          "scale_cm": 1020.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14656.0,
+          "y": -5327.8,
+          "yaw": 0.0,
+          "scale_cm": 1025.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 16002.0,
+          "y": -5231.7,
+          "yaw": 270.0,
+          "scale_cm": 972.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13180.1,
+          "y": -3957.9,
+          "yaw": 270.0,
+          "scale_cm": 946.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14571.4,
+          "y": -3904.6,
+          "yaw": 180.0,
+          "scale_cm": 969.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15974.8,
+          "y": -3954.0,
+          "yaw": 0.0,
+          "scale_cm": 933.5
+        }
+      ]
+    },
+    {
+      "name": "St. Alexander Cathedral",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Augustów Canal Lock",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Via Baltica E67",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "DK8 Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Sejny Forest Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Lake Hańcza Bypass",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

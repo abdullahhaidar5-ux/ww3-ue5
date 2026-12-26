@@ -1,0 +1,504 @@
+{
+  "map_id": "sinai_mesa",
+  "display_name": "Sinai: Iron Mesa",
+  "lat": 29.9,
+  "lon": 33.6,
+  "terrain_archetype": "FuldaGap",
+  "biome": "desert_escarpment",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_sinai_mesa",
+  "town_names": [
+    "Ismailia",
+    "El-Qantara",
+    "Port Said",
+    "Fayed",
+    "Abu Sultan",
+    "El-Timsah"
+  ],
+  "districts": [
+    {
+      "name": "Ismailia",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6544.7,
+          "y": 2455.5,
+          "yaw": 180.0,
+          "scale_cm": 951.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5263.9,
+          "y": 2418.9,
+          "yaw": 90.0,
+          "scale_cm": 916.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3769.3,
+          "y": 2373.9,
+          "yaw": 180.0,
+          "scale_cm": 905.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6578.4,
+          "y": 3717.6,
+          "yaw": 0.0,
+          "scale_cm": 855.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5198.8,
+          "y": 3840.6,
+          "yaw": 270.0,
+          "scale_cm": 928.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3842.8,
+          "y": 3801.7,
+          "yaw": 180.0,
+          "scale_cm": 910.6
+        }
+      ]
+    },
+    {
+      "name": "El-Qantara",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3846.3,
+          "y": 2478.9,
+          "yaw": 180.0,
+          "scale_cm": 917.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5174.5,
+          "y": 2459.1,
+          "yaw": 0.0,
+          "scale_cm": 944.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6570.3,
+          "y": 2479.0,
+          "yaw": 270.0,
+          "scale_cm": 852.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3821.5,
+          "y": 3796.0,
+          "yaw": 0.0,
+          "scale_cm": 862.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5146.6,
+          "y": 3844.9,
+          "yaw": 90.0,
+          "scale_cm": 875.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6575.9,
+          "y": 3797.3,
+          "yaw": 270.0,
+          "scale_cm": 907.6
+        }
+      ]
+    },
+    {
+      "name": "Port Said",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6644.2,
+          "y": -3848.2,
+          "yaw": 270.0,
+          "scale_cm": 1003.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5159.6,
+          "y": -3777.7,
+          "yaw": 180.0,
+          "scale_cm": 941.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3861.6,
+          "y": -3793.0,
+          "yaw": 0.0,
+          "scale_cm": 951.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6626.8,
+          "y": -2399.7,
+          "yaw": 0.0,
+          "scale_cm": 983.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5136.6,
+          "y": -2399.6,
+          "yaw": 0.0,
+          "scale_cm": 955.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3833.4,
+          "y": -2350.3,
+          "yaw": 0.0,
+          "scale_cm": 999.7
+        }
+      ]
+    },
+    {
+      "name": "Fayed",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3822.7,
+          "y": -3833.9,
+          "yaw": 270.0,
+          "scale_cm": 1314.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5149.0,
+          "y": -3827.6,
+          "yaw": 0.0,
+          "scale_cm": 1059.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6552.4,
+          "y": -3783.8,
+          "yaw": 180.0,
+          "scale_cm": 1344.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3862.1,
+          "y": -2468.5,
+          "yaw": 90.0,
+          "scale_cm": 1066.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5244.2,
+          "y": -2413.0,
+          "yaw": 90.0,
+          "scale_cm": 1176.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6604.2,
+          "y": -2479.1,
+          "yaw": 270.0,
+          "scale_cm": 932.8
+        }
+      ]
+    },
+    {
+      "name": "Abu Sultan",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -15975.5,
+          "y": 3959.1,
+          "yaw": 270.0,
+          "scale_cm": 960.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14656.7,
+          "y": 3974.8,
+          "yaw": 0.0,
+          "scale_cm": 927.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13169.3,
+          "y": 3977.1,
+          "yaw": 90.0,
+          "scale_cm": 884.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15925.7,
+          "y": 5287.6,
+          "yaw": 90.0,
+          "scale_cm": 882.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14640.8,
+          "y": 5254.7,
+          "yaw": 0.0,
+          "scale_cm": 931.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13192.1,
+          "y": 5223.1,
+          "yaw": 180.0,
+          "scale_cm": 906.6
+        }
+      ]
+    },
+    {
+      "name": "El-Timsah",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13269.7,
+          "y": -5331.5,
+          "yaw": 90.0,
+          "scale_cm": 953.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14663.9,
+          "y": -5336.4,
+          "yaw": 270.0,
+          "scale_cm": 972.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16016.8,
+          "y": -5282.0,
+          "yaw": 180.0,
+          "scale_cm": 1003.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13252.8,
+          "y": -3884.1,
+          "yaw": 90.0,
+          "scale_cm": 938.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14549.9,
+          "y": -3982.6,
+          "yaw": 90.0,
+          "scale_cm": 951.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16001.5,
+          "y": -3918.5,
+          "yaw": 90.0,
+          "scale_cm": 904.8
+        }
+      ]
+    },
+    {
+      "name": "Suez Canal Authority Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Port Said Container Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Ismailia Canal Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Ahmed Hamdi Tunnel Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "El-Salam Bridge Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Sinai Coastal Way",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

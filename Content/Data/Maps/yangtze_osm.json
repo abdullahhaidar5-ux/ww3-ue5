@@ -1,0 +1,518 @@
+{
+  "map_id": "yangtze",
+  "display_name": "Yangtze Gorges",
+  "lat": 30.82,
+  "lon": 111.0,
+  "terrain_archetype": "DniproUrban",
+  "biome": "temperate_gorge",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_yangtze",
+  "town_names": [
+    "Yichang",
+    "Chongqing",
+    "Yokosuka",
+    "Nagasaki",
+    "Kure",
+    "Wuhan"
+  ],
+  "districts": [
+    {
+      "name": "Yichang",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6643.2,
+          "y": 2350.7,
+          "yaw": 270.0,
+          "scale_cm": 917.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5135.2,
+          "y": 2422.4,
+          "yaw": 180.0,
+          "scale_cm": 963.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3755.0,
+          "y": 2405.8,
+          "yaw": 0.0,
+          "scale_cm": 947.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6564.0,
+          "y": 3755.7,
+          "yaw": 90.0,
+          "scale_cm": 955.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5233.0,
+          "y": 3712.6,
+          "yaw": 270.0,
+          "scale_cm": 863.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3782.2,
+          "y": 3822.4,
+          "yaw": 90.0,
+          "scale_cm": 934.4
+        }
+      ]
+    },
+    {
+      "name": "Chongqing",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3800.4,
+          "y": 2458.5,
+          "yaw": 0.0,
+          "scale_cm": 913.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5218.3,
+          "y": 2409.0,
+          "yaw": 90.0,
+          "scale_cm": 871.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6523.5,
+          "y": 2441.5,
+          "yaw": 180.0,
+          "scale_cm": 925.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3751.3,
+          "y": 3841.1,
+          "yaw": 90.0,
+          "scale_cm": 891.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5227.8,
+          "y": 3754.0,
+          "yaw": 180.0,
+          "scale_cm": 976.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6512.7,
+          "y": 3801.7,
+          "yaw": 180.0,
+          "scale_cm": 874.6
+        }
+      ]
+    },
+    {
+      "name": "Yokosuka",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6533.1,
+          "y": -3717.8,
+          "yaw": 90.0,
+          "scale_cm": 898.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5137.6,
+          "y": -3757.1,
+          "yaw": 90.0,
+          "scale_cm": 975.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3753.4,
+          "y": -3729.4,
+          "yaw": 90.0,
+          "scale_cm": 1013.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6530.9,
+          "y": -2459.9,
+          "yaw": 180.0,
+          "scale_cm": 940.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5192.8,
+          "y": -2483.3,
+          "yaw": 90.0,
+          "scale_cm": 892.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3856.7,
+          "y": -2417.5,
+          "yaw": 180.0,
+          "scale_cm": 1037.5
+        }
+      ]
+    },
+    {
+      "name": "Nagasaki",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3886.1,
+          "y": -3763.2,
+          "yaw": 270.0,
+          "scale_cm": 1207.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5142.9,
+          "y": -3714.4,
+          "yaw": 0.0,
+          "scale_cm": 973.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6600.9,
+          "y": -3823.2,
+          "yaw": 270.0,
+          "scale_cm": 1214.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3852.8,
+          "y": -2443.5,
+          "yaw": 180.0,
+          "scale_cm": 1003.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5252.4,
+          "y": -2487.0,
+          "yaw": 0.0,
+          "scale_cm": 1126.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6553.5,
+          "y": -2469.4,
+          "yaw": 270.0,
+          "scale_cm": 1036.9
+        }
+      ]
+    },
+    {
+      "name": "Kure",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16041.6,
+          "y": 3859.7,
+          "yaw": 180.0,
+          "scale_cm": 905.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14567.6,
+          "y": 3974.6,
+          "yaw": 180.0,
+          "scale_cm": 914.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13153.6,
+          "y": 3970.5,
+          "yaw": 180.0,
+          "scale_cm": 853.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16046.7,
+          "y": 5273.6,
+          "yaw": 270.0,
+          "scale_cm": 908.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14616.8,
+          "y": 5225.5,
+          "yaw": 180.0,
+          "scale_cm": 857.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13275.7,
+          "y": 5218.4,
+          "yaw": 180.0,
+          "scale_cm": 882.3
+        }
+      ]
+    },
+    {
+      "name": "Wuhan",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13225.2,
+          "y": -5269.0,
+          "yaw": 0.0,
+          "scale_cm": 1034.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14627.7,
+          "y": -5326.3,
+          "yaw": 270.0,
+          "scale_cm": 1022.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15992.4,
+          "y": -5305.5,
+          "yaw": 0.0,
+          "scale_cm": 933.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13255.6,
+          "y": -3859.9,
+          "yaw": 90.0,
+          "scale_cm": 982.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14599.5,
+          "y": -3866.4,
+          "yaw": 0.0,
+          "scale_cm": 1031.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15962.9,
+          "y": -3971.7,
+          "yaw": 0.0,
+          "scale_cm": 917.1
+        }
+      ]
+    },
+    {
+      "name": "Three Gorges Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Yokosuka Harbor Crane",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Yangtze Riverway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "G42 Gorge Expressway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Coastal Rail Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bay Ring Highway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

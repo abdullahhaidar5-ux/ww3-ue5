@@ -1,0 +1,609 @@
+{
+  "map_id": "downtown_metro",
+  "display_name": "Megacity Downtown Grid",
+  "lat": 40.75,
+  "lon": -73.99,
+  "terrain_archetype": "FuldaGap",
+  "biome": "urban_metro",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_downtown_metro",
+  "town_names": [
+    "Hell's Kitchen",
+    "Sunnyside",
+    "Brooklyn Manor",
+    "Alphabet City",
+    "Tribeca",
+    "East Elmhurst"
+  ],
+  "districts": [
+    {
+      "name": "Hell's Kitchen",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6559.4,
+          "y": 1754.6,
+          "yaw": 180.0,
+          "scale_cm": 1084.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5253.3,
+          "y": 1742.9,
+          "yaw": 0.0,
+          "scale_cm": 1170.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3796.5,
+          "y": 1780.2,
+          "yaw": 0.0,
+          "scale_cm": 963.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6579.0,
+          "y": 3147.0,
+          "yaw": 90.0,
+          "scale_cm": 1177.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5154.8,
+          "y": 3060.3,
+          "yaw": 180.0,
+          "scale_cm": 1100.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3789.8,
+          "y": 3152.7,
+          "yaw": 0.0,
+          "scale_cm": 1016.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5162.3,
+          "y": 4447.8,
+          "yaw": 0.0,
+          "scale_cm": 1170.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3751.4,
+          "y": 4517.3,
+          "yaw": 0.0,
+          "scale_cm": 1164.8
+        }
+      ]
+    },
+    {
+      "name": "Sunnyside",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3870.1,
+          "y": 1738.1,
+          "yaw": 180.0,
+          "scale_cm": 980.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5244.3,
+          "y": 1801.0,
+          "yaw": 0.0,
+          "scale_cm": 963.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6584.5,
+          "y": 1716.0,
+          "yaw": 270.0,
+          "scale_cm": 1177.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3793.6,
+          "y": 3058.0,
+          "yaw": 90.0,
+          "scale_cm": 961.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5166.8,
+          "y": 3059.7,
+          "yaw": 270.0,
+          "scale_cm": 970.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6581.1,
+          "y": 3078.4,
+          "yaw": 270.0,
+          "scale_cm": 1114.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3822.0,
+          "y": 4519.1,
+          "yaw": 270.0,
+          "scale_cm": 999.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5193.6,
+          "y": 4420.1,
+          "yaw": 180.0,
+          "scale_cm": 1014.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6557.4,
+          "y": 4488.7,
+          "yaw": 180.0,
+          "scale_cm": 1188.7
+        }
+      ]
+    },
+    {
+      "name": "Brooklyn Manor",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6521.7,
+          "y": -4433.3,
+          "yaw": 90.0,
+          "scale_cm": 983.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5221.0,
+          "y": -4500.2,
+          "yaw": 270.0,
+          "scale_cm": 938.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3849.7,
+          "y": -4512.9,
+          "yaw": 0.0,
+          "scale_cm": 927.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6521.8,
+          "y": -3098.1,
+          "yaw": 90.0,
+          "scale_cm": 945.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5220.1,
+          "y": -3092.2,
+          "yaw": 180.0,
+          "scale_cm": 1025.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3846.4,
+          "y": -3098.3,
+          "yaw": 0.0,
+          "scale_cm": 978.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6636.6,
+          "y": -1793.9,
+          "yaw": 270.0,
+          "scale_cm": 975.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5158.7,
+          "y": -1770.8,
+          "yaw": 270.0,
+          "scale_cm": 958.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3824.2,
+          "y": -1706.6,
+          "yaw": 270.0,
+          "scale_cm": 917.3
+        }
+      ]
+    },
+    {
+      "name": "Alphabet City",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3784.8,
+          "y": -4519.6,
+          "yaw": 0.0,
+          "scale_cm": 1199.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5200.0,
+          "y": -4526.2,
+          "yaw": 270.0,
+          "scale_cm": 963.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6586.3,
+          "y": -4483.6,
+          "yaw": 270.0,
+          "scale_cm": 1134.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3774.0,
+          "y": -3074.5,
+          "yaw": 0.0,
+          "scale_cm": 1011.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5216.0,
+          "y": -3035.5,
+          "yaw": 0.0,
+          "scale_cm": 1192.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6519.0,
+          "y": -3060.9,
+          "yaw": 180.0,
+          "scale_cm": 997.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3770.1,
+          "y": -1752.9,
+          "yaw": 270.0,
+          "scale_cm": 1180.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5181.5,
+          "y": -1713.8,
+          "yaw": 90.0,
+          "scale_cm": 946.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6630.9,
+          "y": -1703.6,
+          "yaw": 90.0,
+          "scale_cm": 1258.5
+        }
+      ]
+    },
+    {
+      "name": "Tribeca",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15923.8,
+          "y": 3191.8,
+          "yaw": 90.0,
+          "scale_cm": 845.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14530.9,
+          "y": 3250.6,
+          "yaw": 180.0,
+          "scale_cm": 947.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13184.4,
+          "y": 3241.4,
+          "yaw": 0.0,
+          "scale_cm": 963.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15953.5,
+          "y": 4555.5,
+          "yaw": 0.0,
+          "scale_cm": 971.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14598.8,
+          "y": 4633.7,
+          "yaw": 180.0,
+          "scale_cm": 930.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13257.9,
+          "y": 4631.6,
+          "yaw": 270.0,
+          "scale_cm": 902.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15922.5,
+          "y": 5985.3,
+          "yaw": 0.0,
+          "scale_cm": 887.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14629.0,
+          "y": 5991.9,
+          "yaw": 270.0,
+          "scale_cm": 852.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13194.1,
+          "y": 5929.3,
+          "yaw": 270.0,
+          "scale_cm": 964.3
+        }
+      ]
+    },
+    {
+      "name": "East Elmhurst",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13179.8,
+          "y": -5968.5,
+          "yaw": 90.0,
+          "scale_cm": 881.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14612.1,
+          "y": -5906.9,
+          "yaw": 180.0,
+          "scale_cm": 1014.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15913.7,
+          "y": -6021.1,
+          "yaw": 0.0,
+          "scale_cm": 940.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13194.9,
+          "y": -4668.4,
+          "yaw": 270.0,
+          "scale_cm": 967.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14572.4,
+          "y": -4533.9,
+          "yaw": 180.0,
+          "scale_cm": 1023.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15931.2,
+          "y": -4637.6,
+          "yaw": 270.0,
+          "scale_cm": 982.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13244.5,
+          "y": -3280.0,
+          "yaw": 0.0,
+          "scale_cm": 1019.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14640.1,
+          "y": -3274.6,
+          "yaw": 270.0,
+          "scale_cm": 1009.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15982.3,
+          "y": -3275.0,
+          "yaw": 270.0,
+          "scale_cm": 920.1
+        }
+      ]
+    },
+    {
+      "name": "Central Spire Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "St. Patrick Cathedral",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Fifth Avenue",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Broadway Arterial",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "West Side Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "42nd Street Crosstown",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

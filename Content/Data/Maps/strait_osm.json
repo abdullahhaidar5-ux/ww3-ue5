@@ -1,0 +1,504 @@
+{
+  "map_id": "strait",
+  "display_name": "Straits of Thunder",
+  "lat": 26.58,
+  "lon": 56.45,
+  "terrain_archetype": "HormuzStrait",
+  "biome": "coastal_desert",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_strait",
+  "town_names": [
+    "Pā Tall-e Īsīn",
+    "Sarrīq-e Meygūnī",
+    "Chahchekor",
+    "Elahieh jonubi",
+    "shahrak andishe farhangian",
+    "Tal Siah"
+  ],
+  "districts": [
+    {
+      "name": "Pā Tall-e Īsīn",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6560.1,
+          "y": 2385.7,
+          "yaw": 0.0,
+          "scale_cm": 959.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5198.0,
+          "y": 2478.9,
+          "yaw": 270.0,
+          "scale_cm": 910.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3861.4,
+          "y": 2396.4,
+          "yaw": 0.0,
+          "scale_cm": 863.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6616.2,
+          "y": 3764.8,
+          "yaw": 180.0,
+          "scale_cm": 945.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5264.4,
+          "y": 3799.7,
+          "yaw": 270.0,
+          "scale_cm": 908.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3872.0,
+          "y": 3762.7,
+          "yaw": 270.0,
+          "scale_cm": 848.3
+        }
+      ]
+    },
+    {
+      "name": "Sarrīq-e Meygūnī",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3790.0,
+          "y": 2416.4,
+          "yaw": 180.0,
+          "scale_cm": 927.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5166.3,
+          "y": 2476.7,
+          "yaw": 270.0,
+          "scale_cm": 940.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6510.4,
+          "y": 2353.7,
+          "yaw": 0.0,
+          "scale_cm": 886.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3785.9,
+          "y": 3736.0,
+          "yaw": 180.0,
+          "scale_cm": 949.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5263.4,
+          "y": 3780.8,
+          "yaw": 90.0,
+          "scale_cm": 955.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6618.5,
+          "y": 3767.0,
+          "yaw": 0.0,
+          "scale_cm": 853.4
+        }
+      ]
+    },
+    {
+      "name": "Chahchekor",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6548.7,
+          "y": -3790.2,
+          "yaw": 180.0,
+          "scale_cm": 893.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5237.6,
+          "y": -3775.2,
+          "yaw": 90.0,
+          "scale_cm": 1028.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3781.2,
+          "y": -3769.6,
+          "yaw": 90.0,
+          "scale_cm": 913.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6581.1,
+          "y": -2364.2,
+          "yaw": 270.0,
+          "scale_cm": 907.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5235.3,
+          "y": -2482.1,
+          "yaw": 0.0,
+          "scale_cm": 923.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3836.9,
+          "y": -2402.4,
+          "yaw": 0.0,
+          "scale_cm": 991.3
+        }
+      ]
+    },
+    {
+      "name": "Elahieh jonubi",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3824.8,
+          "y": -3849.0,
+          "yaw": 270.0,
+          "scale_cm": 1280.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5198.4,
+          "y": -3838.0,
+          "yaw": 0.0,
+          "scale_cm": 954.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6523.2,
+          "y": -3739.5,
+          "yaw": 90.0,
+          "scale_cm": 1120.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3785.6,
+          "y": -2445.8,
+          "yaw": 270.0,
+          "scale_cm": 982.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5130.1,
+          "y": -2365.8,
+          "yaw": 0.0,
+          "scale_cm": 1353.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6533.5,
+          "y": -2462.4,
+          "yaw": 180.0,
+          "scale_cm": 998.5
+        }
+      ]
+    },
+    {
+      "name": "shahrak andishe farhangian",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -15924.3,
+          "y": 3914.2,
+          "yaw": 0.0,
+          "scale_cm": 919.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14546.9,
+          "y": 3924.7,
+          "yaw": 90.0,
+          "scale_cm": 970.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13199.9,
+          "y": 3889.6,
+          "yaw": 90.0,
+          "scale_cm": 977.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -16014.9,
+          "y": 5267.4,
+          "yaw": 90.0,
+          "scale_cm": 877.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14567.2,
+          "y": 5282.1,
+          "yaw": 270.0,
+          "scale_cm": 903.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13158.2,
+          "y": 5233.2,
+          "yaw": 180.0,
+          "scale_cm": 856.5
+        }
+      ]
+    },
+    {
+      "name": "Tal Siah",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13179.7,
+          "y": -5239.7,
+          "yaw": 90.0,
+          "scale_cm": 1032.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14666.4,
+          "y": -5310.3,
+          "yaw": 270.0,
+          "scale_cm": 894.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15970.2,
+          "y": -5300.7,
+          "yaw": 0.0,
+          "scale_cm": 997.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13198.0,
+          "y": -3879.3,
+          "yaw": 0.0,
+          "scale_cm": 906.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14557.6,
+          "y": -3940.5,
+          "yaw": 90.0,
+          "scale_cm": 899.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15944.7,
+          "y": -3913.7,
+          "yaw": 270.0,
+          "scale_cm": 997.9
+        }
+      ]
+    },
+    {
+      "name": "Portuguese Castle",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Shahid Rajaee Container Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Shahid Rajaee Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bandar-Minab Coastal Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Qeshm Bridge Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Gulf Corniche Blvd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

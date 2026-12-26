@@ -1,0 +1,504 @@
+{
+  "map_id": "empty_quarter",
+  "display_name": "Empty Quarter Edge",
+  "lat": 20.5,
+  "lon": 50.5,
+  "terrain_archetype": "FuldaGap",
+  "biome": "desert_dunes",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_empty_quarter",
+  "town_names": [
+    "Al-Riyadh",
+    "Al-Khobar",
+    "Dammam",
+    "Jubail",
+    "Al-Ain",
+    "Deira"
+  ],
+  "districts": [
+    {
+      "name": "Al-Riyadh",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6559.4,
+          "y": 2449.6,
+          "yaw": 0.0,
+          "scale_cm": 850.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5148.7,
+          "y": 2383.3,
+          "yaw": 90.0,
+          "scale_cm": 868.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3838.3,
+          "y": 2458.7,
+          "yaw": 180.0,
+          "scale_cm": 891.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6631.9,
+          "y": 3828.9,
+          "yaw": 0.0,
+          "scale_cm": 928.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5199.2,
+          "y": 3798.7,
+          "yaw": 90.0,
+          "scale_cm": 888.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3830.1,
+          "y": 3794.9,
+          "yaw": 0.0,
+          "scale_cm": 850.5
+        }
+      ]
+    },
+    {
+      "name": "Al-Khobar",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3869.1,
+          "y": 2428.0,
+          "yaw": 180.0,
+          "scale_cm": 850.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5157.5,
+          "y": 2429.2,
+          "yaw": 180.0,
+          "scale_cm": 868.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6614.8,
+          "y": 2422.8,
+          "yaw": 90.0,
+          "scale_cm": 862.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3827.6,
+          "y": 3830.3,
+          "yaw": 90.0,
+          "scale_cm": 880.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5163.0,
+          "y": 3838.7,
+          "yaw": 90.0,
+          "scale_cm": 891.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6565.6,
+          "y": 3725.2,
+          "yaw": 0.0,
+          "scale_cm": 860.0
+        }
+      ]
+    },
+    {
+      "name": "Dammam",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6567.0,
+          "y": -3762.1,
+          "yaw": 90.0,
+          "scale_cm": 1004.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5232.3,
+          "y": -3800.8,
+          "yaw": 180.0,
+          "scale_cm": 1011.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3885.9,
+          "y": -3770.6,
+          "yaw": 0.0,
+          "scale_cm": 956.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6543.4,
+          "y": -2483.2,
+          "yaw": 180.0,
+          "scale_cm": 1032.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5175.8,
+          "y": -2469.0,
+          "yaw": 180.0,
+          "scale_cm": 1011.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3819.8,
+          "y": -2370.0,
+          "yaw": 0.0,
+          "scale_cm": 1009.7
+        }
+      ]
+    },
+    {
+      "name": "Jubail",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3790.5,
+          "y": -3769.7,
+          "yaw": 0.0,
+          "scale_cm": 1205.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5206.1,
+          "y": -3747.3,
+          "yaw": 90.0,
+          "scale_cm": 1048.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6627.5,
+          "y": -3796.3,
+          "yaw": 0.0,
+          "scale_cm": 1338.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3851.1,
+          "y": -2465.1,
+          "yaw": 0.0,
+          "scale_cm": 1002.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5213.5,
+          "y": -2418.6,
+          "yaw": 0.0,
+          "scale_cm": 1279.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6562.5,
+          "y": -2407.1,
+          "yaw": 270.0,
+          "scale_cm": 1063.1
+        }
+      ]
+    },
+    {
+      "name": "Al-Ain",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15933.6,
+          "y": 3865.7,
+          "yaw": 0.0,
+          "scale_cm": 968.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14639.5,
+          "y": 3907.0,
+          "yaw": 0.0,
+          "scale_cm": 860.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13257.2,
+          "y": 3915.2,
+          "yaw": 180.0,
+          "scale_cm": 858.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15969.1,
+          "y": 5247.6,
+          "yaw": 270.0,
+          "scale_cm": 910.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14573.6,
+          "y": 5313.4,
+          "yaw": 90.0,
+          "scale_cm": 920.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13255.3,
+          "y": 5295.9,
+          "yaw": 90.0,
+          "scale_cm": 879.0
+        }
+      ]
+    },
+    {
+      "name": "Deira",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13188.2,
+          "y": -5210.9,
+          "yaw": 90.0,
+          "scale_cm": 971.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14530.1,
+          "y": -5313.7,
+          "yaw": 180.0,
+          "scale_cm": 904.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16046.7,
+          "y": -5266.0,
+          "yaw": 180.0,
+          "scale_cm": 953.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13221.8,
+          "y": -3879.2,
+          "yaw": 90.0,
+          "scale_cm": 1007.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14647.3,
+          "y": -3919.1,
+          "yaw": 180.0,
+          "scale_cm": 997.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16004.9,
+          "y": -3984.3,
+          "yaw": 0.0,
+          "scale_cm": 916.0
+        }
+      ]
+    },
+    {
+      "name": "Emirates Spire Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Grand Gulf Mosque",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Sheikh Zayed Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Desert Oil Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Corniche Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "King Khalid Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,497 @@
+{
+  "map_id": "gibraltar",
+  "display_name": "Rock of Gibraltar: Strait Bastion",
+  "lat": 36.14,
+  "lon": -5.35,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_rock",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_gibraltar",
+  "town_names": [
+    "El Rinconcillo",
+    "Punta Carnero",
+    "Campamento",
+    "Pío XII",
+    "Urbanización San Miguel",
+    "La Torrecilla"
+  ],
+  "districts": [
+    {
+      "name": "El Rinconcillo",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6551.1,
+          "y": 2475.4,
+          "yaw": 270.0,
+          "scale_cm": 921.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5144.5,
+          "y": 2358.2,
+          "yaw": 0.0,
+          "scale_cm": 921.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3855.4,
+          "y": 2421.3,
+          "yaw": 270.0,
+          "scale_cm": 953.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6512.4,
+          "y": 3762.5,
+          "yaw": 270.0,
+          "scale_cm": 890.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5251.0,
+          "y": 3726.1,
+          "yaw": 0.0,
+          "scale_cm": 861.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3785.7,
+          "y": 3846.0,
+          "yaw": 90.0,
+          "scale_cm": 859.3
+        }
+      ]
+    },
+    {
+      "name": "Punta Carnero",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3872.4,
+          "y": 2398.2,
+          "yaw": 90.0,
+          "scale_cm": 953.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5149.1,
+          "y": 2452.3,
+          "yaw": 90.0,
+          "scale_cm": 878.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6647.6,
+          "y": 2411.0,
+          "yaw": 90.0,
+          "scale_cm": 910.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3788.2,
+          "y": 3751.1,
+          "yaw": 180.0,
+          "scale_cm": 926.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5264.1,
+          "y": 3828.4,
+          "yaw": 0.0,
+          "scale_cm": 952.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6630.8,
+          "y": 3711.8,
+          "yaw": 180.0,
+          "scale_cm": 943.5
+        }
+      ]
+    },
+    {
+      "name": "Campamento",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6614.2,
+          "y": -3841.3,
+          "yaw": 180.0,
+          "scale_cm": 1068.0
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5228.1,
+          "y": -3813.4,
+          "yaw": 90.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3829.5,
+          "y": -3740.4,
+          "yaw": 180.0,
+          "scale_cm": 1097.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6594.7,
+          "y": -2366.4,
+          "yaw": 270.0,
+          "scale_cm": 1120.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3799.1,
+          "y": -2479.6,
+          "yaw": 0.0,
+          "scale_cm": 1174.8
+        }
+      ]
+    },
+    {
+      "name": "Pío XII",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3758.6,
+          "y": -3730.6,
+          "yaw": 270.0,
+          "scale_cm": 1275.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5177.6,
+          "y": -3751.2,
+          "yaw": 180.0,
+          "scale_cm": 960.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6605.2,
+          "y": -3823.5,
+          "yaw": 270.0,
+          "scale_cm": 1297.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3761.0,
+          "y": -2415.8,
+          "yaw": 0.0,
+          "scale_cm": 1067.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5144.0,
+          "y": -2468.2,
+          "yaw": 270.0,
+          "scale_cm": 1148.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6607.9,
+          "y": -2472.9,
+          "yaw": 90.0,
+          "scale_cm": 930.3
+        }
+      ]
+    },
+    {
+      "name": "Urbanización San Miguel",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15917.2,
+          "y": 3901.4,
+          "yaw": 90.0,
+          "scale_cm": 841.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14536.1,
+          "y": 3947.5,
+          "yaw": 180.0,
+          "scale_cm": 907.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13282.6,
+          "y": 3917.2,
+          "yaw": 0.0,
+          "scale_cm": 942.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -16016.9,
+          "y": 5306.2,
+          "yaw": 270.0,
+          "scale_cm": 883.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14538.7,
+          "y": 5275.6,
+          "yaw": 0.0,
+          "scale_cm": 938.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13266.2,
+          "y": 5266.2,
+          "yaw": 180.0,
+          "scale_cm": 869.8
+        }
+      ]
+    },
+    {
+      "name": "La Torrecilla",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13269.6,
+          "y": -5323.3,
+          "yaw": 270.0,
+          "scale_cm": 902.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14541.8,
+          "y": -5232.0,
+          "yaw": 180.0,
+          "scale_cm": 951.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15973.1,
+          "y": -5265.6,
+          "yaw": 270.0,
+          "scale_cm": 956.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13166.4,
+          "y": -3914.6,
+          "yaw": 0.0,
+          "scale_cm": 1026.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14608.1,
+          "y": -3889.8,
+          "yaw": 270.0,
+          "scale_cm": 982.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16043.4,
+          "y": -3987.2,
+          "yaw": 270.0,
+          "scale_cm": 990.4
+        }
+      ]
+    },
+    {
+      "name": "Monumento al Trabajador Transfronterizo",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Antiguo Cuartel Las Cañadas",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Winston Churchill Ave",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Europa Road",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Queensway Quay",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Dudley Ward Way",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

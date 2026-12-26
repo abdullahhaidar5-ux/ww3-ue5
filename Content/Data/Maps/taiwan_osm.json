@@ -1,0 +1,518 @@
+{
+  "map_id": "taiwan",
+  "display_name": "Taiwan Strait",
+  "lat": 25.17,
+  "lon": 121.44,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "coastal_subtropical",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_taiwan",
+  "town_names": [
+    "Tamsui",
+    "Wugu",
+    "Linkou",
+    "Beitou",
+    "Sanchong",
+    "Datong"
+  ],
+  "districts": [
+    {
+      "name": "Tamsui",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6624.7,
+          "y": 2470.7,
+          "yaw": 0.0,
+          "scale_cm": 951.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5263.6,
+          "y": 2401.4,
+          "yaw": 180.0,
+          "scale_cm": 942.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3802.9,
+          "y": 2477.9,
+          "yaw": 270.0,
+          "scale_cm": 935.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6591.1,
+          "y": 3725.8,
+          "yaw": 0.0,
+          "scale_cm": 844.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5230.3,
+          "y": 3723.4,
+          "yaw": 180.0,
+          "scale_cm": 915.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3753.4,
+          "y": 3768.4,
+          "yaw": 90.0,
+          "scale_cm": 921.1
+        }
+      ]
+    },
+    {
+      "name": "Wugu",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3782.9,
+          "y": 2466.3,
+          "yaw": 90.0,
+          "scale_cm": 853.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5158.2,
+          "y": 2437.1,
+          "yaw": 90.0,
+          "scale_cm": 976.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6577.8,
+          "y": 2467.3,
+          "yaw": 180.0,
+          "scale_cm": 942.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3756.7,
+          "y": 3794.5,
+          "yaw": 180.0,
+          "scale_cm": 903.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5133.0,
+          "y": 3824.5,
+          "yaw": 270.0,
+          "scale_cm": 966.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6640.9,
+          "y": 3759.4,
+          "yaw": 90.0,
+          "scale_cm": 943.8
+        }
+      ]
+    },
+    {
+      "name": "Linkou",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6587.2,
+          "y": -3774.7,
+          "yaw": 0.0,
+          "scale_cm": 988.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5236.2,
+          "y": -3718.2,
+          "yaw": 180.0,
+          "scale_cm": 904.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3859.2,
+          "y": -3814.4,
+          "yaw": 270.0,
+          "scale_cm": 922.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6547.5,
+          "y": -2456.2,
+          "yaw": 180.0,
+          "scale_cm": 939.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5170.5,
+          "y": -2401.3,
+          "yaw": 90.0,
+          "scale_cm": 884.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3788.3,
+          "y": -2480.0,
+          "yaw": 270.0,
+          "scale_cm": 937.9
+        }
+      ]
+    },
+    {
+      "name": "Beitou",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3865.9,
+          "y": -3762.1,
+          "yaw": 270.0,
+          "scale_cm": 1176.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5207.2,
+          "y": -3821.2,
+          "yaw": 270.0,
+          "scale_cm": 995.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6560.5,
+          "y": -3725.1,
+          "yaw": 180.0,
+          "scale_cm": 1272.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3819.3,
+          "y": -2380.0,
+          "yaw": 270.0,
+          "scale_cm": 967.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5170.4,
+          "y": -2471.2,
+          "yaw": 90.0,
+          "scale_cm": 1147.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6558.3,
+          "y": -2452.8,
+          "yaw": 180.0,
+          "scale_cm": 1054.1
+        }
+      ]
+    },
+    {
+      "name": "Sanchong",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15918.6,
+          "y": 3953.4,
+          "yaw": 0.0,
+          "scale_cm": 936.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14610.4,
+          "y": 3976.9,
+          "yaw": 0.0,
+          "scale_cm": 955.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13150.3,
+          "y": 3939.8,
+          "yaw": 90.0,
+          "scale_cm": 924.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16002.0,
+          "y": 5334.7,
+          "yaw": 90.0,
+          "scale_cm": 900.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14607.5,
+          "y": 5214.3,
+          "yaw": 180.0,
+          "scale_cm": 857.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13174.4,
+          "y": 5312.3,
+          "yaw": 0.0,
+          "scale_cm": 879.7
+        }
+      ]
+    },
+    {
+      "name": "Datong",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13183.5,
+          "y": -5225.4,
+          "yaw": 0.0,
+          "scale_cm": 939.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14618.0,
+          "y": -5215.0,
+          "yaw": 270.0,
+          "scale_cm": 1013.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16033.9,
+          "y": -5283.4,
+          "yaw": 270.0,
+          "scale_cm": 900.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13187.9,
+          "y": -3966.6,
+          "yaw": 90.0,
+          "scale_cm": 948.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14576.7,
+          "y": -3938.1,
+          "yaw": 270.0,
+          "scale_cm": 984.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16004.3,
+          "y": -3945.6,
+          "yaw": 270.0,
+          "scale_cm": 902.3
+        }
+      ]
+    },
+    {
+      "name": "Chih-Shan-Yen Gate",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Guanzong Temple",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Provincial Highway 2",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Danshui Coastal Blvd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Guandu Bridge Approach",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "West Coast Expressway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

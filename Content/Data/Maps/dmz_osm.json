@@ -1,0 +1,490 @@
+{
+  "map_id": "dmz",
+  "display_name": "Korean DMZ",
+  "lat": 37.95,
+  "lon": 126.78,
+  "terrain_archetype": "DniproUrban",
+  "biome": "fortified_valley",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_dmz",
+  "town_names": [
+    "Bongam 3 Ri",
+    "Bongam 4 Ri",
+    "Bongseo 1 Ri",
+    "Sashi-ri",
+    "Jajak-ri",
+    "Panbu-ri"
+  ],
+  "districts": [
+    {
+      "name": "Bongam 3 Ri",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6546.4,
+          "y": 2359.9,
+          "yaw": 90.0,
+          "scale_cm": 916.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5192.4,
+          "y": 2364.5,
+          "yaw": 0.0,
+          "scale_cm": 868.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3774.4,
+          "y": 2420.9,
+          "yaw": 0.0,
+          "scale_cm": 912.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6561.1,
+          "y": 3721.8,
+          "yaw": 180.0,
+          "scale_cm": 850.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5225.1,
+          "y": 3799.0,
+          "yaw": 0.0,
+          "scale_cm": 977.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3860.8,
+          "y": 3717.9,
+          "yaw": 0.0,
+          "scale_cm": 935.1
+        }
+      ]
+    },
+    {
+      "name": "Bongam 4 Ri",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3802.0,
+          "y": 2398.0,
+          "yaw": 90.0,
+          "scale_cm": 955.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5154.6,
+          "y": 2437.5,
+          "yaw": 0.0,
+          "scale_cm": 917.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6625.6,
+          "y": 2386.9,
+          "yaw": 270.0,
+          "scale_cm": 963.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3873.6,
+          "y": 3745.1,
+          "yaw": 90.0,
+          "scale_cm": 937.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5217.2,
+          "y": 3726.8,
+          "yaw": 0.0,
+          "scale_cm": 912.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6612.1,
+          "y": 3730.7,
+          "yaw": 90.0,
+          "scale_cm": 945.4
+        }
+      ]
+    },
+    {
+      "name": "Bongseo 1 Ri",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6640.0,
+          "y": -3745.6,
+          "yaw": 0.0,
+          "scale_cm": 939.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5159.3,
+          "y": -3818.8,
+          "yaw": 90.0,
+          "scale_cm": 947.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3849.3,
+          "y": -3723.9,
+          "yaw": 270.0,
+          "scale_cm": 969.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6575.8,
+          "y": -2393.4,
+          "yaw": 90.0,
+          "scale_cm": 1032.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5201.9,
+          "y": -2455.6,
+          "yaw": 0.0,
+          "scale_cm": 972.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3757.3,
+          "y": -2392.9,
+          "yaw": 270.0,
+          "scale_cm": 900.4
+        }
+      ]
+    },
+    {
+      "name": "Sashi-ri",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3831.4,
+          "y": -3842.9,
+          "yaw": 270.0,
+          "scale_cm": 1308.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5178.2,
+          "y": -3751.3,
+          "yaw": 90.0,
+          "scale_cm": 995.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6532.0,
+          "y": -3711.2,
+          "yaw": 270.0,
+          "scale_cm": 1161.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3782.4,
+          "y": -2390.4,
+          "yaw": 0.0,
+          "scale_cm": 959.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5256.4,
+          "y": -2410.4,
+          "yaw": 180.0,
+          "scale_cm": 1356.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6576.1,
+          "y": -2489.1,
+          "yaw": 180.0,
+          "scale_cm": 942.4
+        }
+      ]
+    },
+    {
+      "name": "Jajak-ri",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16032.6,
+          "y": 3919.4,
+          "yaw": 90.0,
+          "scale_cm": 896.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14595.9,
+          "y": 3877.9,
+          "yaw": 180.0,
+          "scale_cm": 890.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13176.8,
+          "y": 3907.2,
+          "yaw": 0.0,
+          "scale_cm": 918.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15931.2,
+          "y": 5248.1,
+          "yaw": 0.0,
+          "scale_cm": 883.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14629.8,
+          "y": 5326.0,
+          "yaw": 0.0,
+          "scale_cm": 854.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13284.4,
+          "y": 5233.3,
+          "yaw": 0.0,
+          "scale_cm": 903.5
+        }
+      ]
+    },
+    {
+      "name": "Panbu-ri",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13269.8,
+          "y": -5280.1,
+          "yaw": 270.0,
+          "scale_cm": 1011.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14571.3,
+          "y": -5262.6,
+          "yaw": 0.0,
+          "scale_cm": 979.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15957.9,
+          "y": -5285.0,
+          "yaw": 270.0,
+          "scale_cm": 927.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13163.3,
+          "y": -3901.9,
+          "yaw": 90.0,
+          "scale_cm": 883.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14618.3,
+          "y": -3930.7,
+          "yaw": 90.0,
+          "scale_cm": 958.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15990.1,
+          "y": -3881.0,
+          "yaw": 0.0,
+          "scale_cm": 893.2
+        }
+      ]
+    },
+    {
+      "name": "Imjingak Observatory",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Cheorwon Fortress",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Tongil-ro Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Freedom Bridge Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Imjin Patrol Road",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 37 Corridor",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,490 @@
+{
+  "map_id": "fourmills",
+  "display_name": "Four Mills",
+  "lat": 50.62,
+  "lon": 9.72,
+  "terrain_archetype": "FuldaGap",
+  "biome": "temperate_forest",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_fourmills",
+  "town_names": [
+    "Welkers",
+    "Rönshausen",
+    "Lütter",
+    "Löschenrod",
+    "Bronnzell",
+    "Hattenhof"
+  ],
+  "districts": [
+    {
+      "name": "Welkers",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6529.8,
+          "y": 2414.7,
+          "yaw": 180.0,
+          "scale_cm": 967.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5143.1,
+          "y": 2441.5,
+          "yaw": 90.0,
+          "scale_cm": 930.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3826.9,
+          "y": 2376.9,
+          "yaw": 180.0,
+          "scale_cm": 958.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6618.4,
+          "y": 3782.4,
+          "yaw": 270.0,
+          "scale_cm": 871.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5136.8,
+          "y": 3794.3,
+          "yaw": 180.0,
+          "scale_cm": 963.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3828.8,
+          "y": 3765.8,
+          "yaw": 180.0,
+          "scale_cm": 912.1
+        }
+      ]
+    },
+    {
+      "name": "Rönshausen",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3889.7,
+          "y": 2397.9,
+          "yaw": 180.0,
+          "scale_cm": 916.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5188.4,
+          "y": 2422.5,
+          "yaw": 180.0,
+          "scale_cm": 867.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6586.7,
+          "y": 2411.2,
+          "yaw": 0.0,
+          "scale_cm": 881.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3788.2,
+          "y": 3756.7,
+          "yaw": 0.0,
+          "scale_cm": 965.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5256.2,
+          "y": 3818.6,
+          "yaw": 90.0,
+          "scale_cm": 940.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6643.4,
+          "y": 3712.2,
+          "yaw": 90.0,
+          "scale_cm": 935.0
+        }
+      ]
+    },
+    {
+      "name": "Lütter",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6613.2,
+          "y": -3734.3,
+          "yaw": 0.0,
+          "scale_cm": 882.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5247.7,
+          "y": -3764.8,
+          "yaw": 90.0,
+          "scale_cm": 952.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3779.0,
+          "y": -3802.4,
+          "yaw": 270.0,
+          "scale_cm": 992.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6519.4,
+          "y": -2456.2,
+          "yaw": 180.0,
+          "scale_cm": 917.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5221.7,
+          "y": -2489.9,
+          "yaw": 180.0,
+          "scale_cm": 944.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3767.8,
+          "y": -2392.8,
+          "yaw": 90.0,
+          "scale_cm": 1037.1
+        }
+      ]
+    },
+    {
+      "name": "Löschenrod",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3847.9,
+          "y": -3782.4,
+          "yaw": 270.0,
+          "scale_cm": 1205.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5208.9,
+          "y": -3737.3,
+          "yaw": 90.0,
+          "scale_cm": 974.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6604.3,
+          "y": -3772.3,
+          "yaw": 180.0,
+          "scale_cm": 1184.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3859.9,
+          "y": -2387.5,
+          "yaw": 0.0,
+          "scale_cm": 1007.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5152.6,
+          "y": -2352.1,
+          "yaw": 270.0,
+          "scale_cm": 1293.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6538.5,
+          "y": -2361.0,
+          "yaw": 0.0,
+          "scale_cm": 968.7
+        }
+      ]
+    },
+    {
+      "name": "Bronnzell",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15911.5,
+          "y": 3886.0,
+          "yaw": 180.0,
+          "scale_cm": 963.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14588.1,
+          "y": 3864.7,
+          "yaw": 90.0,
+          "scale_cm": 864.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13159.1,
+          "y": 3943.8,
+          "yaw": 180.0,
+          "scale_cm": 863.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16047.8,
+          "y": 5257.2,
+          "yaw": 0.0,
+          "scale_cm": 928.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14606.8,
+          "y": 5219.7,
+          "yaw": 90.0,
+          "scale_cm": 918.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13178.2,
+          "y": 5264.9,
+          "yaw": 180.0,
+          "scale_cm": 944.0
+        }
+      ]
+    },
+    {
+      "name": "Hattenhof",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13285.6,
+          "y": -5345.7,
+          "yaw": 180.0,
+          "scale_cm": 1030.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14663.0,
+          "y": -5282.8,
+          "yaw": 90.0,
+          "scale_cm": 1016.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15974.7,
+          "y": -5246.5,
+          "yaw": 0.0,
+          "scale_cm": 929.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13220.6,
+          "y": -3865.4,
+          "yaw": 180.0,
+          "scale_cm": 1013.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14617.0,
+          "y": -3917.8,
+          "yaw": 180.0,
+          "scale_cm": 1017.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15922.0,
+          "y": -3909.1,
+          "yaw": 180.0,
+          "scale_cm": 920.0
+        }
+      ]
+    },
+    {
+      "name": "St. Peter und Paul",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Gemeinde Eichenzell",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "A7 Autobahn",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "B27 Fulda Valley Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "B454 Vogelsberg Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "L3143 Ridge Route",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

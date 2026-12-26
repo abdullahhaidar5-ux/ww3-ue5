@@ -1,0 +1,490 @@
+{
+  "map_id": "splitridge",
+  "display_name": "Split Ridge",
+  "lat": 43.25,
+  "lon": 42.65,
+  "terrain_archetype": "AlpineMountain",
+  "biome": "snow_ridge",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_splitridge",
+  "town_names": [
+    "Siófok",
+    "Keszthely",
+    "Balatonfüred",
+    "Tihany",
+    "Tbilisi",
+    "Gori"
+  ],
+  "districts": [
+    {
+      "name": "Siófok",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6586.7,
+          "y": 2393.0,
+          "yaw": 90.0,
+          "scale_cm": 876.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5143.9,
+          "y": 2368.5,
+          "yaw": 270.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3792.3,
+          "y": 2457.8,
+          "yaw": 270.0,
+          "scale_cm": 973.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6589.8,
+          "y": 3745.2,
+          "yaw": 270.0,
+          "scale_cm": 932.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5207.8,
+          "y": 3787.3,
+          "yaw": 180.0,
+          "scale_cm": 948.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3812.5,
+          "y": 3741.7,
+          "yaw": 180.0,
+          "scale_cm": 897.9
+        }
+      ]
+    },
+    {
+      "name": "Keszthely",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3781.3,
+          "y": 2469.5,
+          "yaw": 90.0,
+          "scale_cm": 946.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5184.9,
+          "y": 2482.9,
+          "yaw": 180.0,
+          "scale_cm": 932.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6513.7,
+          "y": 2470.6,
+          "yaw": 180.0,
+          "scale_cm": 903.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3825.4,
+          "y": 3783.2,
+          "yaw": 270.0,
+          "scale_cm": 877.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5197.1,
+          "y": 3715.9,
+          "yaw": 0.0,
+          "scale_cm": 939.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6515.4,
+          "y": 3831.5,
+          "yaw": 180.0,
+          "scale_cm": 847.3
+        }
+      ]
+    },
+    {
+      "name": "Balatonfüred",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6516.8,
+          "y": -3800.0,
+          "yaw": 270.0,
+          "scale_cm": 910.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5166.3,
+          "y": -3799.8,
+          "yaw": 0.0,
+          "scale_cm": 1014.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3834.3,
+          "y": -3826.0,
+          "yaw": 270.0,
+          "scale_cm": 1013.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6584.5,
+          "y": -2358.5,
+          "yaw": 270.0,
+          "scale_cm": 950.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5165.5,
+          "y": -2358.9,
+          "yaw": 270.0,
+          "scale_cm": 1010.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3774.2,
+          "y": -2391.5,
+          "yaw": 270.0,
+          "scale_cm": 913.4
+        }
+      ]
+    },
+    {
+      "name": "Tihany",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3772.6,
+          "y": -3845.4,
+          "yaw": 270.0,
+          "scale_cm": 1295.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5237.1,
+          "y": -3762.7,
+          "yaw": 90.0,
+          "scale_cm": 935.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6545.8,
+          "y": -3818.1,
+          "yaw": 270.0,
+          "scale_cm": 1242.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3807.4,
+          "y": -2465.6,
+          "yaw": 270.0,
+          "scale_cm": 975.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5242.3,
+          "y": -2412.2,
+          "yaw": 0.0,
+          "scale_cm": 1356.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6581.8,
+          "y": -2485.8,
+          "yaw": 0.0,
+          "scale_cm": 968.8
+        }
+      ]
+    },
+    {
+      "name": "Tbilisi",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15993.8,
+          "y": 3901.5,
+          "yaw": 180.0,
+          "scale_cm": 877.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14577.2,
+          "y": 3910.1,
+          "yaw": 0.0,
+          "scale_cm": 856.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13190.7,
+          "y": 3926.9,
+          "yaw": 90.0,
+          "scale_cm": 925.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15930.6,
+          "y": 5244.1,
+          "yaw": 0.0,
+          "scale_cm": 973.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14614.9,
+          "y": 5282.9,
+          "yaw": 90.0,
+          "scale_cm": 930.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13285.4,
+          "y": 5253.9,
+          "yaw": 90.0,
+          "scale_cm": 865.3
+        }
+      ]
+    },
+    {
+      "name": "Gori",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 13239.4,
+          "y": -5267.6,
+          "yaw": 270.0,
+          "scale_cm": 1024.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14653.6,
+          "y": -5338.0,
+          "yaw": 180.0,
+          "scale_cm": 1033.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15926.2,
+          "y": -5337.5,
+          "yaw": 0.0,
+          "scale_cm": 905.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 13237.6,
+          "y": -3971.6,
+          "yaw": 180.0,
+          "scale_cm": 991.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14616.5,
+          "y": -3903.9,
+          "yaw": 180.0,
+          "scale_cm": 888.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 16022.0,
+          "y": -3946.5,
+          "yaw": 180.0,
+          "scale_cm": 895.5
+        }
+      ]
+    },
+    {
+      "name": "Tihany Abbey Cathedral",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Narikala Fortress",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "M7 Balaton Freeway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Georgian Military Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Trans-Ural Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Mill Valley Road",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

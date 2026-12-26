@@ -1,0 +1,490 @@
+{
+  "map_id": "bushehr_port",
+  "display_name": "Bushehr Port - Iran",
+  "lat": 28.92,
+  "lon": 50.82,
+  "terrain_archetype": "HormuzStrait",
+  "biome": "coastal_desert",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_bushehr_port",
+  "town_names": [
+    "Bushehr",
+    "Shiraz",
+    "Isfahan",
+    "Ahvaz",
+    "Khorramabad",
+    "Dezful"
+  ],
+  "districts": [
+    {
+      "name": "Bushehr",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6542.6,
+          "y": 2431.9,
+          "yaw": 90.0,
+          "scale_cm": 913.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5132.2,
+          "y": 2456.7,
+          "yaw": 0.0,
+          "scale_cm": 910.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3762.7,
+          "y": 2413.2,
+          "yaw": 270.0,
+          "scale_cm": 844.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6605.8,
+          "y": 3750.4,
+          "yaw": 180.0,
+          "scale_cm": 886.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5235.1,
+          "y": 3728.3,
+          "yaw": 270.0,
+          "scale_cm": 843.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3788.4,
+          "y": 3782.8,
+          "yaw": 90.0,
+          "scale_cm": 964.1
+        }
+      ]
+    },
+    {
+      "name": "Shiraz",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3809.5,
+          "y": 2367.9,
+          "yaw": 0.0,
+          "scale_cm": 860.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5211.9,
+          "y": 2488.2,
+          "yaw": 270.0,
+          "scale_cm": 870.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6560.4,
+          "y": 2412.9,
+          "yaw": 270.0,
+          "scale_cm": 947.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3852.6,
+          "y": 3714.2,
+          "yaw": 90.0,
+          "scale_cm": 845.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5158.2,
+          "y": 3764.1,
+          "yaw": 270.0,
+          "scale_cm": 961.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6573.1,
+          "y": 3790.4,
+          "yaw": 180.0,
+          "scale_cm": 884.1
+        }
+      ]
+    },
+    {
+      "name": "Isfahan",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6599.6,
+          "y": -3789.4,
+          "yaw": 0.0,
+          "scale_cm": 1061.0
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5220.0,
+          "y": -3843.1,
+          "yaw": 90.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3883.8,
+          "y": -3788.2,
+          "yaw": 90.0,
+          "scale_cm": 1054.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6558.1,
+          "y": -2430.4,
+          "yaw": 270.0,
+          "scale_cm": 1091.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5146.1,
+          "y": -2453.0,
+          "yaw": 270.0,
+          "scale_cm": 1022.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3799.8,
+          "y": -2466.8,
+          "yaw": 180.0,
+          "scale_cm": 1176.6
+        }
+      ]
+    },
+    {
+      "name": "Ahvaz",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3815.6,
+          "y": -3757.5,
+          "yaw": 270.0,
+          "scale_cm": 1217.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5146.4,
+          "y": -3810.3,
+          "yaw": 180.0,
+          "scale_cm": 1021.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6588.0,
+          "y": -3759.4,
+          "yaw": 180.0,
+          "scale_cm": 1279.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3780.7,
+          "y": -2475.2,
+          "yaw": 90.0,
+          "scale_cm": 1016.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5214.3,
+          "y": -2436.2,
+          "yaw": 180.0,
+          "scale_cm": 1161.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6526.6,
+          "y": -2441.6,
+          "yaw": 90.0,
+          "scale_cm": 970.3
+        }
+      ]
+    },
+    {
+      "name": "Khorramabad",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -16041.3,
+          "y": 3983.9,
+          "yaw": 0.0,
+          "scale_cm": 949.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14588.0,
+          "y": 3982.3,
+          "yaw": 90.0,
+          "scale_cm": 957.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13187.3,
+          "y": 3923.5,
+          "yaw": 180.0,
+          "scale_cm": 864.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -16030.7,
+          "y": 5287.9,
+          "yaw": 90.0,
+          "scale_cm": 894.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14642.5,
+          "y": 5220.0,
+          "yaw": 270.0,
+          "scale_cm": 943.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13201.9,
+          "y": 5250.7,
+          "yaw": 270.0,
+          "scale_cm": 971.5
+        }
+      ]
+    },
+    {
+      "name": "Dezful",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13255.5,
+          "y": -5234.4,
+          "yaw": 270.0,
+          "scale_cm": 923.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14619.8,
+          "y": -5283.9,
+          "yaw": 90.0,
+          "scale_cm": 915.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16001.2,
+          "y": -5345.6,
+          "yaw": 180.0,
+          "scale_cm": 918.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13251.2,
+          "y": -3866.2,
+          "yaw": 270.0,
+          "scale_cm": 919.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14663.8,
+          "y": -3856.9,
+          "yaw": 180.0,
+          "scale_cm": 1037.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15923.5,
+          "y": -3867.2,
+          "yaw": 90.0,
+          "scale_cm": 952.7
+        }
+      ]
+    },
+    {
+      "name": "Isfahan Shah Mosque",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Arg-e Bam Citadel",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Zagros Ridge Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Persian Gulf Coastal Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Karun Crossing",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bushehr Pier Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

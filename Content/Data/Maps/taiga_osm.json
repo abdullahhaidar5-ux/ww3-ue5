@@ -1,0 +1,511 @@
+{
+  "map_id": "taiga",
+  "display_name": "Siberian Taiga",
+  "lat": 58.5,
+  "lon": 92.0,
+  "terrain_archetype": "SuwalkiGap",
+  "biome": "boreal_taiga",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_taiga",
+  "town_names": [
+    "Murmansk",
+    "Severomorsk",
+    "Polyarny",
+    "Kola",
+    "Svolvær",
+    "Narvik"
+  ],
+  "districts": [
+    {
+      "name": "Murmansk",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6645.9,
+          "y": 2468.4,
+          "yaw": 0.0,
+          "scale_cm": 859.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5266.4,
+          "y": 2396.0,
+          "yaw": 0.0,
+          "scale_cm": 922.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3795.7,
+          "y": 2435.3,
+          "yaw": 90.0,
+          "scale_cm": 961.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6606.8,
+          "y": 3784.0,
+          "yaw": 90.0,
+          "scale_cm": 865.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5149.9,
+          "y": 3743.7,
+          "yaw": 90.0,
+          "scale_cm": 961.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3799.6,
+          "y": 3749.0,
+          "yaw": 0.0,
+          "scale_cm": 863.0
+        }
+      ]
+    },
+    {
+      "name": "Severomorsk",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3840.4,
+          "y": 2428.2,
+          "yaw": 270.0,
+          "scale_cm": 884.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5149.8,
+          "y": 2459.6,
+          "yaw": 270.0,
+          "scale_cm": 889.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6619.1,
+          "y": 2371.3,
+          "yaw": 90.0,
+          "scale_cm": 969.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3766.8,
+          "y": 3724.2,
+          "yaw": 180.0,
+          "scale_cm": 903.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5177.7,
+          "y": 3765.4,
+          "yaw": 270.0,
+          "scale_cm": 966.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6555.0,
+          "y": 3767.9,
+          "yaw": 0.0,
+          "scale_cm": 869.5
+        }
+      ]
+    },
+    {
+      "name": "Polyarny",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6627.1,
+          "y": -3820.0,
+          "yaw": 180.0,
+          "scale_cm": 965.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5166.4,
+          "y": -3785.3,
+          "yaw": 0.0,
+          "scale_cm": 1003.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3821.9,
+          "y": -3719.6,
+          "yaw": 0.0,
+          "scale_cm": 928.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6581.2,
+          "y": -2483.0,
+          "yaw": 270.0,
+          "scale_cm": 895.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5140.7,
+          "y": -2391.8,
+          "yaw": 90.0,
+          "scale_cm": 954.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3772.5,
+          "y": -2433.2,
+          "yaw": 90.0,
+          "scale_cm": 970.3
+        }
+      ]
+    },
+    {
+      "name": "Kola",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3851.6,
+          "y": -3720.5,
+          "yaw": 180.0,
+          "scale_cm": 1251.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5248.5,
+          "y": -3759.9,
+          "yaw": 90.0,
+          "scale_cm": 1075.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6608.1,
+          "y": -3788.8,
+          "yaw": 180.0,
+          "scale_cm": 1302.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3826.3,
+          "y": -2464.3,
+          "yaw": 180.0,
+          "scale_cm": 1034.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6515.3,
+          "y": -2485.4,
+          "yaw": 180.0,
+          "scale_cm": 1037.8
+        }
+      ]
+    },
+    {
+      "name": "Svolvær",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15991.7,
+          "y": 3980.0,
+          "yaw": 180.0,
+          "scale_cm": 931.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14561.5,
+          "y": 3874.6,
+          "yaw": 0.0,
+          "scale_cm": 907.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13202.9,
+          "y": 3988.0,
+          "yaw": 180.0,
+          "scale_cm": 865.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15987.5,
+          "y": 5236.5,
+          "yaw": 270.0,
+          "scale_cm": 934.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14571.7,
+          "y": 5323.1,
+          "yaw": 270.0,
+          "scale_cm": 944.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13176.4,
+          "y": 5294.7,
+          "yaw": 270.0,
+          "scale_cm": 904.2
+        }
+      ]
+    },
+    {
+      "name": "Narvik",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13224.4,
+          "y": -5318.4,
+          "yaw": 0.0,
+          "scale_cm": 952.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14643.5,
+          "y": -5325.6,
+          "yaw": 90.0,
+          "scale_cm": 896.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16007.2,
+          "y": -5283.7,
+          "yaw": 180.0,
+          "scale_cm": 885.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13209.2,
+          "y": -3926.8,
+          "yaw": 180.0,
+          "scale_cm": 958.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14665.7,
+          "y": -3875.8,
+          "yaw": 0.0,
+          "scale_cm": 969.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15917.5,
+          "y": -3982.3,
+          "yaw": 90.0,
+          "scale_cm": 958.0
+        }
+      ]
+    },
+    {
+      "name": "Northern Fleet Crane",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Murmansk Comms Tower",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "R21 Kola Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Fjord Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Northern Fleet Pier Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Tundra Supply Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

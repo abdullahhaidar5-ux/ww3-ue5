@@ -1,0 +1,518 @@
+{
+  "map_id": "panama_canal",
+  "display_name": "Panama Canal: Miraflores Locks",
+  "lat": 9.0,
+  "lon": -79.59,
+  "terrain_archetype": "PanamaLocks",
+  "biome": "tropical_canal",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_panama_canal",
+  "town_names": [
+    "Punta Pacífica",
+    "Costa del Este",
+    "Villa Zaita",
+    "Punta Paitilla",
+    "Diablo Heights",
+    "Santa Elena"
+  ],
+  "districts": [
+    {
+      "name": "Punta Pacífica",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6632.3,
+          "y": 2421.4,
+          "yaw": 270.0,
+          "scale_cm": 884.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5186.7,
+          "y": 2416.9,
+          "yaw": 180.0,
+          "scale_cm": 844.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3867.7,
+          "y": 2366.0,
+          "yaw": 270.0,
+          "scale_cm": 959.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6582.2,
+          "y": 3764.6,
+          "yaw": 180.0,
+          "scale_cm": 977.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5181.2,
+          "y": 3754.8,
+          "yaw": 90.0,
+          "scale_cm": 959.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3855.9,
+          "y": 3735.7,
+          "yaw": 0.0,
+          "scale_cm": 840.0
+        }
+      ]
+    },
+    {
+      "name": "Costa del Este",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3889.0,
+          "y": 2450.5,
+          "yaw": 180.0,
+          "scale_cm": 846.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5241.3,
+          "y": 2379.9,
+          "yaw": 0.0,
+          "scale_cm": 943.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6558.1,
+          "y": 2415.7,
+          "yaw": 0.0,
+          "scale_cm": 874.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3775.5,
+          "y": 3804.9,
+          "yaw": 270.0,
+          "scale_cm": 913.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5201.4,
+          "y": 3844.9,
+          "yaw": 90.0,
+          "scale_cm": 863.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6550.1,
+          "y": 3844.7,
+          "yaw": 0.0,
+          "scale_cm": 963.0
+        }
+      ]
+    },
+    {
+      "name": "Villa Zaita",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6604.7,
+          "y": -3763.6,
+          "yaw": 0.0,
+          "scale_cm": 968.1
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5217.9,
+          "y": -3727.8,
+          "yaw": 0.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3801.6,
+          "y": -3800.6,
+          "yaw": 270.0,
+          "scale_cm": 974.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6638.4,
+          "y": -2456.0,
+          "yaw": 180.0,
+          "scale_cm": 1037.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5203.4,
+          "y": -2359.7,
+          "yaw": 270.0,
+          "scale_cm": 964.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3844.9,
+          "y": -2452.4,
+          "yaw": 270.0,
+          "scale_cm": 1072.3
+        }
+      ]
+    },
+    {
+      "name": "Punta Paitilla",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3862.5,
+          "y": -3798.6,
+          "yaw": 180.0,
+          "scale_cm": 1163.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5222.8,
+          "y": -3741.9,
+          "yaw": 0.0,
+          "scale_cm": 1063.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6521.7,
+          "y": -3775.8,
+          "yaw": 0.0,
+          "scale_cm": 1176.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3770.2,
+          "y": -2402.8,
+          "yaw": 270.0,
+          "scale_cm": 1066.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5131.0,
+          "y": -2413.0,
+          "yaw": 0.0,
+          "scale_cm": 1257.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6647.2,
+          "y": -2465.6,
+          "yaw": 180.0,
+          "scale_cm": 985.4
+        }
+      ]
+    },
+    {
+      "name": "Diablo Heights",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16016.7,
+          "y": 3956.8,
+          "yaw": 180.0,
+          "scale_cm": 974.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14600.6,
+          "y": 3966.6,
+          "yaw": 90.0,
+          "scale_cm": 930.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13186.5,
+          "y": 3896.5,
+          "yaw": 90.0,
+          "scale_cm": 936.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15969.8,
+          "y": 5210.3,
+          "yaw": 0.0,
+          "scale_cm": 922.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14562.2,
+          "y": 5316.5,
+          "yaw": 0.0,
+          "scale_cm": 861.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13188.0,
+          "y": 5248.5,
+          "yaw": 270.0,
+          "scale_cm": 891.7
+        }
+      ]
+    },
+    {
+      "name": "Santa Elena",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 13170.3,
+          "y": -5333.5,
+          "yaw": 270.0,
+          "scale_cm": 1034.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14575.7,
+          "y": -5213.0,
+          "yaw": 270.0,
+          "scale_cm": 968.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15934.8,
+          "y": -5271.6,
+          "yaw": 270.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 13287.8,
+          "y": -3917.8,
+          "yaw": 0.0,
+          "scale_cm": 952.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14636.0,
+          "y": -3886.5,
+          "yaw": 270.0,
+          "scale_cm": 967.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 16002.2,
+          "y": -3984.9,
+          "yaw": 90.0,
+          "scale_cm": 931.1
+        }
+      ]
+    },
+    {
+      "name": "Cabeza de Einstein",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Miguel de Cervantes Saavedra",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Centennial Bridge Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Gaillard Cut Service Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Amador Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Avenida Omar Torrijos",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

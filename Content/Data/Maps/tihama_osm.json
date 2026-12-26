@@ -1,0 +1,504 @@
+{
+  "map_id": "tihama",
+  "display_name": "Tihama Coast",
+  "lat": 14.8,
+  "lon": 42.95,
+  "terrain_archetype": "HormuzStrait",
+  "biome": "coastal_desert",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_tihama",
+  "town_names": [
+    "Al-Hudaydah",
+    "Mocha",
+    "Aden",
+    "Perim Island",
+    "Assab",
+    "Massawa"
+  ],
+  "districts": [
+    {
+      "name": "Al-Hudaydah",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6522.4,
+          "y": 2440.0,
+          "yaw": 0.0,
+          "scale_cm": 903.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5246.3,
+          "y": 2381.1,
+          "yaw": 0.0,
+          "scale_cm": 942.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3778.1,
+          "y": 2409.0,
+          "yaw": 180.0,
+          "scale_cm": 874.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6519.2,
+          "y": 3813.8,
+          "yaw": 180.0,
+          "scale_cm": 910.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5228.3,
+          "y": 3756.2,
+          "yaw": 270.0,
+          "scale_cm": 963.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3857.7,
+          "y": 3809.8,
+          "yaw": 180.0,
+          "scale_cm": 841.8
+        }
+      ]
+    },
+    {
+      "name": "Mocha",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3774.8,
+          "y": 2400.3,
+          "yaw": 90.0,
+          "scale_cm": 952.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5259.8,
+          "y": 2357.1,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6597.5,
+          "y": 2441.6,
+          "yaw": 90.0,
+          "scale_cm": 941.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3823.2,
+          "y": 3797.9,
+          "yaw": 180.0,
+          "scale_cm": 889.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5205.0,
+          "y": 3830.4,
+          "yaw": 90.0,
+          "scale_cm": 932.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6520.2,
+          "y": 3780.9,
+          "yaw": 180.0,
+          "scale_cm": 968.6
+        }
+      ]
+    },
+    {
+      "name": "Aden",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6619.0,
+          "y": -3816.0,
+          "yaw": 0.0,
+          "scale_cm": 929.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5224.3,
+          "y": -3778.0,
+          "yaw": 90.0,
+          "scale_cm": 1009.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3774.0,
+          "y": -3785.8,
+          "yaw": 270.0,
+          "scale_cm": 906.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6607.8,
+          "y": -2428.6,
+          "yaw": 0.0,
+          "scale_cm": 915.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5221.1,
+          "y": -2458.8,
+          "yaw": 180.0,
+          "scale_cm": 981.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3779.3,
+          "y": -2482.1,
+          "yaw": 90.0,
+          "scale_cm": 928.9
+        }
+      ]
+    },
+    {
+      "name": "Perim Island",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3813.2,
+          "y": -3748.2,
+          "yaw": 90.0,
+          "scale_cm": 1198.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5171.2,
+          "y": -3779.0,
+          "yaw": 270.0,
+          "scale_cm": 1025.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6640.1,
+          "y": -3798.2,
+          "yaw": 90.0,
+          "scale_cm": 1158.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3775.8,
+          "y": -2377.9,
+          "yaw": 180.0,
+          "scale_cm": 1045.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5181.6,
+          "y": -2411.6,
+          "yaw": 270.0,
+          "scale_cm": 1280.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6594.1,
+          "y": -2417.0,
+          "yaw": 180.0,
+          "scale_cm": 1011.5
+        }
+      ]
+    },
+    {
+      "name": "Assab",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -16025.4,
+          "y": 3896.2,
+          "yaw": 180.0,
+          "scale_cm": 959.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14665.0,
+          "y": 3971.0,
+          "yaw": 180.0,
+          "scale_cm": 967.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13276.4,
+          "y": 3920.3,
+          "yaw": 180.0,
+          "scale_cm": 858.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15966.8,
+          "y": 5286.1,
+          "yaw": 180.0,
+          "scale_cm": 968.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14569.2,
+          "y": 5337.9,
+          "yaw": 270.0,
+          "scale_cm": 970.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13196.0,
+          "y": 5328.3,
+          "yaw": 270.0,
+          "scale_cm": 869.4
+        }
+      ]
+    },
+    {
+      "name": "Massawa",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13233.6,
+          "y": -5230.3,
+          "yaw": 270.0,
+          "scale_cm": 1013.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14618.3,
+          "y": -5245.8,
+          "yaw": 0.0,
+          "scale_cm": 892.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15923.2,
+          "y": -5237.9,
+          "yaw": 180.0,
+          "scale_cm": 1024.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13233.4,
+          "y": -3960.8,
+          "yaw": 180.0,
+          "scale_cm": 988.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14555.1,
+          "y": -3952.5,
+          "yaw": 180.0,
+          "scale_cm": 1024.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15914.6,
+          "y": -3980.4,
+          "yaw": 90.0,
+          "scale_cm": 997.9
+        }
+      ]
+    },
+    {
+      "name": "Mocha Citadel",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Red Sea Port Crane",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Tihama Coastal Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bab-el-Mandeb Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Red Sea Port Blvd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Wadi Pass Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

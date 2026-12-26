@@ -1,0 +1,518 @@
+{
+  "map_id": "kashmir_lac",
+  "display_name": "Himalayan LAC: Pangong Lake",
+  "lat": 33.78,
+  "lon": 78.65,
+  "terrain_archetype": "DniproUrban",
+  "biome": "alpine_lake",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_kashmir_lac",
+  "town_names": [
+    "Merak",
+    "Pangong Tso",
+    "Chushul",
+    "Spangmik",
+    "Srinagar",
+    "Leh"
+  ],
+  "districts": [
+    {
+      "name": "Merak",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6639.6,
+          "y": 2379.9,
+          "yaw": 270.0,
+          "scale_cm": 887.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5219.4,
+          "y": 2350.6,
+          "yaw": 90.0,
+          "scale_cm": 856.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3807.6,
+          "y": 2437.2,
+          "yaw": 0.0,
+          "scale_cm": 960.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6539.6,
+          "y": 3803.0,
+          "yaw": 90.0,
+          "scale_cm": 977.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5150.9,
+          "y": 3797.1,
+          "yaw": 90.0,
+          "scale_cm": 949.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3855.8,
+          "y": 3841.9,
+          "yaw": 270.0,
+          "scale_cm": 974.9
+        }
+      ]
+    },
+    {
+      "name": "Pangong Tso",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3800.0,
+          "y": 2352.7,
+          "yaw": 180.0,
+          "scale_cm": 861.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5166.5,
+          "y": 2403.9,
+          "yaw": 180.0,
+          "scale_cm": 942.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6633.4,
+          "y": 2428.1,
+          "yaw": 270.0,
+          "scale_cm": 892.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3879.5,
+          "y": 3781.2,
+          "yaw": 270.0,
+          "scale_cm": 946.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5186.0,
+          "y": 3780.0,
+          "yaw": 270.0,
+          "scale_cm": 934.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6517.7,
+          "y": 3737.4,
+          "yaw": 0.0,
+          "scale_cm": 891.6
+        }
+      ]
+    },
+    {
+      "name": "Chushul",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6611.5,
+          "y": -3820.3,
+          "yaw": 0.0,
+          "scale_cm": 1004.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5207.9,
+          "y": -3774.4,
+          "yaw": 90.0,
+          "scale_cm": 993.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3868.3,
+          "y": -3813.9,
+          "yaw": 270.0,
+          "scale_cm": 1039.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6621.1,
+          "y": -2401.5,
+          "yaw": 180.0,
+          "scale_cm": 980.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5255.6,
+          "y": -2469.6,
+          "yaw": 0.0,
+          "scale_cm": 1034.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3824.9,
+          "y": -2402.2,
+          "yaw": 270.0,
+          "scale_cm": 899.6
+        }
+      ]
+    },
+    {
+      "name": "Spangmik",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3855.7,
+          "y": -3727.8,
+          "yaw": 270.0,
+          "scale_cm": 1316.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5234.9,
+          "y": -3817.2,
+          "yaw": 270.0,
+          "scale_cm": 979.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6519.9,
+          "y": -3798.9,
+          "yaw": 90.0,
+          "scale_cm": 1310.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3825.6,
+          "y": -2431.7,
+          "yaw": 180.0,
+          "scale_cm": 1070.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5241.7,
+          "y": -2442.2,
+          "yaw": 270.0,
+          "scale_cm": 1164.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6549.9,
+          "y": -2402.5,
+          "yaw": 0.0,
+          "scale_cm": 959.4
+        }
+      ]
+    },
+    {
+      "name": "Srinagar",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15996.9,
+          "y": 3875.5,
+          "yaw": 0.0,
+          "scale_cm": 881.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14533.5,
+          "y": 3897.9,
+          "yaw": 270.0,
+          "scale_cm": 844.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13258.5,
+          "y": 3925.4,
+          "yaw": 180.0,
+          "scale_cm": 872.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15983.0,
+          "y": 5235.8,
+          "yaw": 270.0,
+          "scale_cm": 878.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14665.0,
+          "y": 5261.5,
+          "yaw": 270.0,
+          "scale_cm": 900.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13191.2,
+          "y": 5219.4,
+          "yaw": 270.0,
+          "scale_cm": 858.1
+        }
+      ]
+    },
+    {
+      "name": "Leh",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13189.0,
+          "y": -5323.4,
+          "yaw": 180.0,
+          "scale_cm": 1008.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14647.8,
+          "y": -5322.7,
+          "yaw": 270.0,
+          "scale_cm": 966.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16024.7,
+          "y": -5232.2,
+          "yaw": 180.0,
+          "scale_cm": 911.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13254.5,
+          "y": -3972.6,
+          "yaw": 270.0,
+          "scale_cm": 928.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14651.0,
+          "y": -3883.4,
+          "yaw": 270.0,
+          "scale_cm": 911.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15946.0,
+          "y": -3940.9,
+          "yaw": 0.0,
+          "scale_cm": 923.7
+        }
+      ]
+    },
+    {
+      "name": "Gompa",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Rezang La Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Chushul-Leh Ridge Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Pangong North Finger Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "NH1 Zojila Pass",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Kargil Supply Route",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

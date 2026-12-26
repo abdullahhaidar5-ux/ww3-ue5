@@ -1,0 +1,609 @@
+{
+  "map_id": "gaza",
+  "display_name": "Gaza: Rubble Streets",
+  "lat": 31.5,
+  "lon": 34.47,
+  "terrain_archetype": "FuldaGap",
+  "biome": "urban_levant",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_gaza",
+  "town_names": [
+    "Tkuma",
+    "Shuva",
+    "Kfar Maymon",
+    "Ibbim",
+    "Kfar Azza",
+    "Gevim"
+  ],
+  "districts": [
+    {
+      "name": "Tkuma",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6605.4,
+          "y": 1708.7,
+          "yaw": 90.0,
+          "scale_cm": 1218.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5176.2,
+          "y": 1756.5,
+          "yaw": 90.0,
+          "scale_cm": 1004.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3798.6,
+          "y": 1786.4,
+          "yaw": 270.0,
+          "scale_cm": 1012.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6648.1,
+          "y": 3088.1,
+          "yaw": 270.0,
+          "scale_cm": 1157.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5230.8,
+          "y": 3042.3,
+          "yaw": 90.0,
+          "scale_cm": 982.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3823.5,
+          "y": 3074.1,
+          "yaw": 90.0,
+          "scale_cm": 1053.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6522.3,
+          "y": 4453.0,
+          "yaw": 0.0,
+          "scale_cm": 988.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5214.0,
+          "y": 4440.6,
+          "yaw": 270.0,
+          "scale_cm": 1174.4
+        }
+      ]
+    },
+    {
+      "name": "Shuva",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3808.6,
+          "y": 1746.3,
+          "yaw": 270.0,
+          "scale_cm": 1026.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5252.0,
+          "y": 1808.6,
+          "yaw": 180.0,
+          "scale_cm": 1058.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6644.8,
+          "y": 1772.2,
+          "yaw": 270.0,
+          "scale_cm": 1108.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3797.3,
+          "y": 3038.1,
+          "yaw": 270.0,
+          "scale_cm": 1178.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5268.7,
+          "y": 3098.9,
+          "yaw": 180.0,
+          "scale_cm": 1025.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6538.0,
+          "y": 3057.6,
+          "yaw": 180.0,
+          "scale_cm": 993.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3875.2,
+          "y": 4445.8,
+          "yaw": 270.0,
+          "scale_cm": 999.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5206.8,
+          "y": 4504.7,
+          "yaw": 270.0,
+          "scale_cm": 1131.8
+        }
+      ]
+    },
+    {
+      "name": "Kfar Maymon",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6585.0,
+          "y": -4396.4,
+          "yaw": 180.0,
+          "scale_cm": 976.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5209.8,
+          "y": -4439.3,
+          "yaw": 90.0,
+          "scale_cm": 916.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3846.8,
+          "y": -4405.5,
+          "yaw": 270.0,
+          "scale_cm": 921.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6615.6,
+          "y": -3103.1,
+          "yaw": 270.0,
+          "scale_cm": 931.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5155.0,
+          "y": -3148.4,
+          "yaw": 0.0,
+          "scale_cm": 928.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3824.7,
+          "y": -3139.8,
+          "yaw": 90.0,
+          "scale_cm": 890.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6637.3,
+          "y": -1748.6,
+          "yaw": 180.0,
+          "scale_cm": 1027.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5265.6,
+          "y": -1804.4,
+          "yaw": 180.0,
+          "scale_cm": 928.6
+        }
+      ]
+    },
+    {
+      "name": "Ibbim",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3820.2,
+          "y": -4429.1,
+          "yaw": 270.0,
+          "scale_cm": 1318.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5216.0,
+          "y": -4525.7,
+          "yaw": 0.0,
+          "scale_cm": 990.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6571.2,
+          "y": -4417.2,
+          "yaw": 270.0,
+          "scale_cm": 1296.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3885.5,
+          "y": -3157.3,
+          "yaw": 90.0,
+          "scale_cm": 1013.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5264.9,
+          "y": -3081.0,
+          "yaw": 180.0,
+          "scale_cm": 1326.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6521.9,
+          "y": -3069.3,
+          "yaw": 180.0,
+          "scale_cm": 980.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3862.5,
+          "y": -1803.6,
+          "yaw": 0.0,
+          "scale_cm": 1334.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5226.9,
+          "y": -1809.2,
+          "yaw": 0.0,
+          "scale_cm": 1028.4
+        }
+      ]
+    },
+    {
+      "name": "Kfar Azza",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -16015.4,
+          "y": 3189.2,
+          "yaw": 180.0,
+          "scale_cm": 904.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14537.3,
+          "y": 3201.6,
+          "yaw": 0.0,
+          "scale_cm": 888.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13178.8,
+          "y": 3282.8,
+          "yaw": 180.0,
+          "scale_cm": 951.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -16042.7,
+          "y": 4617.5,
+          "yaw": 270.0,
+          "scale_cm": 972.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14617.5,
+          "y": 4624.8,
+          "yaw": 270.0,
+          "scale_cm": 931.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13207.3,
+          "y": 4554.7,
+          "yaw": 0.0,
+          "scale_cm": 873.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15911.7,
+          "y": 5946.7,
+          "yaw": 90.0,
+          "scale_cm": 956.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14657.4,
+          "y": 5957.6,
+          "yaw": 180.0,
+          "scale_cm": 897.9
+        }
+      ]
+    },
+    {
+      "name": "Gevim",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13258.8,
+          "y": -6017.2,
+          "yaw": 180.0,
+          "scale_cm": 918.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14534.5,
+          "y": -5956.5,
+          "yaw": 180.0,
+          "scale_cm": 896.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16044.5,
+          "y": -5990.2,
+          "yaw": 180.0,
+          "scale_cm": 958.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13238.1,
+          "y": -4544.7,
+          "yaw": 270.0,
+          "scale_cm": 884.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14532.5,
+          "y": -4635.7,
+          "yaw": 90.0,
+          "scale_cm": 970.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15995.6,
+          "y": -4557.0,
+          "yaw": 270.0,
+          "scale_cm": 1029.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13274.9,
+          "y": -3306.6,
+          "yaw": 90.0,
+          "scale_cm": 892.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14634.9,
+          "y": -3243.3,
+          "yaw": 0.0,
+          "scale_cm": 919.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16040.1,
+          "y": -3282.3,
+          "yaw": 90.0,
+          "scale_cm": 929.5
+        }
+      ]
+    },
+    {
+      "name": "Subhi Al-Shawah Mosque",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Al-Taw’am Roundabout",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Salah al-Din Road",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Rashid Coastal Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Omar al-Mukhtar St",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Jalaa Avenue",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

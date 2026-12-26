@@ -1,0 +1,504 @@
+{
+  "map_id": "aegean",
+  "display_name": "Aegean Islands",
+  "lat": 37.45,
+  "lon": 25.35,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_aegean",
+  "town_names": [
+    "Rhodes",
+    "Kos",
+    "Patmos",
+    "Samos",
+    "Trabzon",
+    "Samsun"
+  ],
+  "districts": [
+    {
+      "name": "Rhodes",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6569.9,
+          "y": 2367.0,
+          "yaw": 180.0,
+          "scale_cm": 932.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5219.6,
+          "y": 2468.2,
+          "yaw": 270.0,
+          "scale_cm": 917.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3884.2,
+          "y": 2481.5,
+          "yaw": 0.0,
+          "scale_cm": 943.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6616.2,
+          "y": 3784.2,
+          "yaw": 0.0,
+          "scale_cm": 865.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5159.6,
+          "y": 3766.6,
+          "yaw": 180.0,
+          "scale_cm": 966.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3872.2,
+          "y": 3810.6,
+          "yaw": 0.0,
+          "scale_cm": 913.0
+        }
+      ]
+    },
+    {
+      "name": "Kos",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3874.8,
+          "y": 2474.1,
+          "yaw": 90.0,
+          "scale_cm": 964.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5263.0,
+          "y": 2407.6,
+          "yaw": 90.0,
+          "scale_cm": 868.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6591.4,
+          "y": 2415.6,
+          "yaw": 90.0,
+          "scale_cm": 900.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3849.4,
+          "y": 3819.6,
+          "yaw": 180.0,
+          "scale_cm": 957.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5224.4,
+          "y": 3818.9,
+          "yaw": 270.0,
+          "scale_cm": 910.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6568.9,
+          "y": 3819.5,
+          "yaw": 0.0,
+          "scale_cm": 913.2
+        }
+      ]
+    },
+    {
+      "name": "Patmos",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6555.0,
+          "y": -3846.8,
+          "yaw": 180.0,
+          "scale_cm": 970.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5201.8,
+          "y": -3727.8,
+          "yaw": 90.0,
+          "scale_cm": 949.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3799.7,
+          "y": -3731.6,
+          "yaw": 270.0,
+          "scale_cm": 914.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6559.4,
+          "y": -2352.9,
+          "yaw": 270.0,
+          "scale_cm": 1018.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5231.8,
+          "y": -2423.5,
+          "yaw": 180.0,
+          "scale_cm": 926.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3831.4,
+          "y": -2410.5,
+          "yaw": 180.0,
+          "scale_cm": 1010.4
+        }
+      ]
+    },
+    {
+      "name": "Samos",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3836.7,
+          "y": -3766.8,
+          "yaw": 270.0,
+          "scale_cm": 1209.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5138.9,
+          "y": -3754.5,
+          "yaw": 90.0,
+          "scale_cm": 957.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6642.8,
+          "y": -3843.2,
+          "yaw": 270.0,
+          "scale_cm": 1160.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3875.6,
+          "y": -2458.4,
+          "yaw": 0.0,
+          "scale_cm": 1020.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5184.6,
+          "y": -2365.0,
+          "yaw": 270.0,
+          "scale_cm": 1158.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6533.0,
+          "y": -2363.5,
+          "yaw": 180.0,
+          "scale_cm": 1035.5
+        }
+      ]
+    },
+    {
+      "name": "Trabzon",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -16042.5,
+          "y": 3905.9,
+          "yaw": 0.0,
+          "scale_cm": 970.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14626.8,
+          "y": 3879.0,
+          "yaw": 180.0,
+          "scale_cm": 926.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13170.2,
+          "y": 3985.8,
+          "yaw": 270.0,
+          "scale_cm": 956.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15990.1,
+          "y": 5266.6,
+          "yaw": 0.0,
+          "scale_cm": 910.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14611.8,
+          "y": 5307.3,
+          "yaw": 180.0,
+          "scale_cm": 913.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13260.2,
+          "y": 5261.1,
+          "yaw": 270.0,
+          "scale_cm": 970.7
+        }
+      ]
+    },
+    {
+      "name": "Samsun",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13224.8,
+          "y": -5346.9,
+          "yaw": 270.0,
+          "scale_cm": 955.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14575.4,
+          "y": -5314.2,
+          "yaw": 90.0,
+          "scale_cm": 993.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15920.3,
+          "y": -5240.5,
+          "yaw": 180.0,
+          "scale_cm": 982.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13224.3,
+          "y": -3906.0,
+          "yaw": 90.0,
+          "scale_cm": 1012.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14569.0,
+          "y": -3905.2,
+          "yaw": 90.0,
+          "scale_cm": 912.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15916.6,
+          "y": -3874.4,
+          "yaw": 270.0,
+          "scale_cm": 1013.8
+        }
+      ]
+    },
+    {
+      "name": "Palace of Grand Master",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Aegean Port Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Aegean Coastal Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "D010 Black Sea Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Harbor Mole Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Anatolian Pass Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

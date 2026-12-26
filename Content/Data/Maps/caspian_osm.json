@@ -1,0 +1,518 @@
+{
+  "map_id": "caspian",
+  "display_name": "Caspian Oil Coast",
+  "lat": 40.4,
+  "lon": 49.88,
+  "terrain_archetype": "CrimeaIsthmus",
+  "biome": "steppe_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_caspian",
+  "town_names": [
+    "Baku",
+    "Sumqayit",
+    "Alyat",
+    "Aktau",
+    "Makhachkala",
+    "Astrakhan"
+  ],
+  "districts": [
+    {
+      "name": "Baku",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6611.2,
+          "y": 2388.6,
+          "yaw": 90.0,
+          "scale_cm": 873.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5252.9,
+          "y": 2379.9,
+          "yaw": 0.0,
+          "scale_cm": 911.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3818.1,
+          "y": 2388.8,
+          "yaw": 0.0,
+          "scale_cm": 887.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6524.8,
+          "y": 3743.5,
+          "yaw": 0.0,
+          "scale_cm": 961.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5243.6,
+          "y": 3786.6,
+          "yaw": 90.0,
+          "scale_cm": 905.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3801.2,
+          "y": 3834.0,
+          "yaw": 270.0,
+          "scale_cm": 849.5
+        }
+      ]
+    },
+    {
+      "name": "Sumqayit",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3864.9,
+          "y": 2456.8,
+          "yaw": 90.0,
+          "scale_cm": 891.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5192.6,
+          "y": 2485.3,
+          "yaw": 270.0,
+          "scale_cm": 866.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6597.0,
+          "y": 2393.5,
+          "yaw": 180.0,
+          "scale_cm": 935.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3881.4,
+          "y": 3782.7,
+          "yaw": 270.0,
+          "scale_cm": 928.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5170.4,
+          "y": 3710.1,
+          "yaw": 0.0,
+          "scale_cm": 843.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6558.2,
+          "y": 3720.4,
+          "yaw": 180.0,
+          "scale_cm": 911.0
+        }
+      ]
+    },
+    {
+      "name": "Alyat",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6543.7,
+          "y": -3800.5,
+          "yaw": 270.0,
+          "scale_cm": 957.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5157.3,
+          "y": -3764.7,
+          "yaw": 180.0,
+          "scale_cm": 1011.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3829.8,
+          "y": -3803.2,
+          "yaw": 270.0,
+          "scale_cm": 1005.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6553.5,
+          "y": -2387.6,
+          "yaw": 0.0,
+          "scale_cm": 997.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5161.4,
+          "y": -2475.2,
+          "yaw": 180.0,
+          "scale_cm": 898.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3885.7,
+          "y": -2353.6,
+          "yaw": 90.0,
+          "scale_cm": 1026.2
+        }
+      ]
+    },
+    {
+      "name": "Aktau",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3811.3,
+          "y": -3743.9,
+          "yaw": 0.0,
+          "scale_cm": 1223.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5230.4,
+          "y": -3768.7,
+          "yaw": 90.0,
+          "scale_cm": 1060.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6589.2,
+          "y": -3749.0,
+          "yaw": 0.0,
+          "scale_cm": 1314.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3796.2,
+          "y": -2378.2,
+          "yaw": 180.0,
+          "scale_cm": 924.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5223.6,
+          "y": -2441.3,
+          "yaw": 0.0,
+          "scale_cm": 1237.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6644.4,
+          "y": -2396.4,
+          "yaw": 270.0,
+          "scale_cm": 987.6
+        }
+      ]
+    },
+    {
+      "name": "Makhachkala",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -15956.3,
+          "y": 3974.4,
+          "yaw": 270.0,
+          "scale_cm": 961.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14541.4,
+          "y": 3897.7,
+          "yaw": 270.0,
+          "scale_cm": 845.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13216.4,
+          "y": 3904.6,
+          "yaw": 90.0,
+          "scale_cm": 952.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -16002.8,
+          "y": 5304.8,
+          "yaw": 180.0,
+          "scale_cm": 943.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14564.6,
+          "y": 5225.8,
+          "yaw": 0.0,
+          "scale_cm": 849.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13278.7,
+          "y": 5219.1,
+          "yaw": 270.0,
+          "scale_cm": 934.1
+        }
+      ]
+    },
+    {
+      "name": "Astrakhan",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13251.5,
+          "y": -5240.5,
+          "yaw": 180.0,
+          "scale_cm": 996.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14615.1,
+          "y": -5251.3,
+          "yaw": 0.0,
+          "scale_cm": 1011.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15972.0,
+          "y": -5340.4,
+          "yaw": 180.0,
+          "scale_cm": 911.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13170.4,
+          "y": -3874.0,
+          "yaw": 270.0,
+          "scale_cm": 974.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14549.4,
+          "y": -3955.9,
+          "yaw": 180.0,
+          "scale_cm": 986.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15947.2,
+          "y": -3870.8,
+          "yaw": 0.0,
+          "scale_cm": 955.8
+        }
+      ]
+    },
+    {
+      "name": "Flame Spire Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Alyat Port Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Caspian Coastal Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Baku-Alyat Expressway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Oil Rocks Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Absheron Ring Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

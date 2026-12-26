@@ -1,0 +1,504 @@
+{
+  "map_id": "hawizeh_marshes",
+  "display_name": "Hawizeh Marshes",
+  "lat": 31.55,
+  "lon": 47.65,
+  "terrain_archetype": "SuezCanal",
+  "biome": "desert_marsh",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_hawizeh_marshes",
+  "town_names": [
+    "Basra",
+    "Al-Amarah",
+    "Nasiriyah",
+    "Qurna",
+    "Al-Faw",
+    "Hawizeh"
+  ],
+  "districts": [
+    {
+      "name": "Basra",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6540.6,
+          "y": 2420.7,
+          "yaw": 0.0,
+          "scale_cm": 924.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5266.0,
+          "y": 2418.7,
+          "yaw": 90.0,
+          "scale_cm": 901.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3789.5,
+          "y": 2390.6,
+          "yaw": 270.0,
+          "scale_cm": 973.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6518.5,
+          "y": 3824.3,
+          "yaw": 270.0,
+          "scale_cm": 854.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5267.4,
+          "y": 3757.4,
+          "yaw": 0.0,
+          "scale_cm": 915.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3843.0,
+          "y": 3765.2,
+          "yaw": 90.0,
+          "scale_cm": 958.4
+        }
+      ]
+    },
+    {
+      "name": "Al-Amarah",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3814.5,
+          "y": 2484.5,
+          "yaw": 0.0,
+          "scale_cm": 966.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5254.1,
+          "y": 2405.9,
+          "yaw": 180.0,
+          "scale_cm": 930.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6581.8,
+          "y": 2438.1,
+          "yaw": 0.0,
+          "scale_cm": 961.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3819.4,
+          "y": 3762.8,
+          "yaw": 270.0,
+          "scale_cm": 909.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5229.8,
+          "y": 3719.5,
+          "yaw": 0.0,
+          "scale_cm": 910.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6590.0,
+          "y": 3828.0,
+          "yaw": 270.0,
+          "scale_cm": 962.3
+        }
+      ]
+    },
+    {
+      "name": "Nasiriyah",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6572.8,
+          "y": -3803.6,
+          "yaw": 90.0,
+          "scale_cm": 964.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5175.9,
+          "y": -3737.1,
+          "yaw": 180.0,
+          "scale_cm": 893.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3882.4,
+          "y": -3734.9,
+          "yaw": 180.0,
+          "scale_cm": 907.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6602.4,
+          "y": -2433.9,
+          "yaw": 270.0,
+          "scale_cm": 978.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5173.2,
+          "y": -2395.9,
+          "yaw": 0.0,
+          "scale_cm": 915.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3881.7,
+          "y": -2403.1,
+          "yaw": 180.0,
+          "scale_cm": 984.9
+        }
+      ]
+    },
+    {
+      "name": "Qurna",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3826.2,
+          "y": -3763.3,
+          "yaw": 0.0,
+          "scale_cm": 1131.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5238.8,
+          "y": -3792.7,
+          "yaw": 0.0,
+          "scale_cm": 961.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6648.7,
+          "y": -3812.3,
+          "yaw": 270.0,
+          "scale_cm": 1327.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3835.4,
+          "y": -2437.0,
+          "yaw": 90.0,
+          "scale_cm": 1027.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5229.9,
+          "y": -2367.0,
+          "yaw": 270.0,
+          "scale_cm": 1247.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6585.9,
+          "y": -2413.9,
+          "yaw": 180.0,
+          "scale_cm": 947.1
+        }
+      ]
+    },
+    {
+      "name": "Al-Faw",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -16030.2,
+          "y": 3879.7,
+          "yaw": 0.0,
+          "scale_cm": 887.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14581.9,
+          "y": 3974.6,
+          "yaw": 0.0,
+          "scale_cm": 973.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13286.9,
+          "y": 3887.5,
+          "yaw": 180.0,
+          "scale_cm": 974.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15933.1,
+          "y": 5339.2,
+          "yaw": 180.0,
+          "scale_cm": 869.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14582.2,
+          "y": 5259.0,
+          "yaw": 90.0,
+          "scale_cm": 969.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13169.1,
+          "y": 5277.9,
+          "yaw": 270.0,
+          "scale_cm": 854.9
+        }
+      ]
+    },
+    {
+      "name": "Hawizeh",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13202.1,
+          "y": -5221.0,
+          "yaw": 90.0,
+          "scale_cm": 925.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14568.9,
+          "y": -5288.8,
+          "yaw": 180.0,
+          "scale_cm": 1023.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16022.3,
+          "y": -5309.7,
+          "yaw": 0.0,
+          "scale_cm": 979.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13229.9,
+          "y": -3960.6,
+          "yaw": 180.0,
+          "scale_cm": 989.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14653.6,
+          "y": -3920.6,
+          "yaw": 0.0,
+          "scale_cm": 979.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15996.3,
+          "y": -3928.7,
+          "yaw": 0.0,
+          "scale_cm": 979.6
+        }
+      ]
+    },
+    {
+      "name": "Basra Grand Mosque",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Umm Qasr Port Crane",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Tigris Highway 7",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Euphrates Bridge Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Faw Port Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Marshes Causeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+{
+  "map_id": "atoll",
+  "display_name": "Pacific Atolls",
+  "lat": 7.1,
+  "lon": 171.37,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "tropical_atoll",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_atoll",
+  "town_names": [
+    "Fiery Cross Reef",
+    "Subi Reef",
+    "Mischief Reef",
+    "Itu Aba",
+    "Thitu Island",
+    "Spratly Harbor"
+  ],
+  "districts": [
+    {
+      "name": "Fiery Cross Reef",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6632.7,
+          "y": 2423.3,
+          "yaw": 0.0,
+          "scale_cm": 863.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5153.4,
+          "y": 2376.9,
+          "yaw": 270.0,
+          "scale_cm": 949.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3802.1,
+          "y": 2386.1,
+          "yaw": 270.0,
+          "scale_cm": 849.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6614.5,
+          "y": 3781.0,
+          "yaw": 90.0,
+          "scale_cm": 844.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5170.7,
+          "y": 3830.4,
+          "yaw": 90.0,
+          "scale_cm": 964.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3786.9,
+          "y": 3822.0,
+          "yaw": 0.0,
+          "scale_cm": 905.0
+        }
+      ]
+    },
+    {
+      "name": "Subi Reef",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3784.9,
+          "y": 2405.3,
+          "yaw": 180.0,
+          "scale_cm": 915.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5241.6,
+          "y": 2406.1,
+          "yaw": 90.0,
+          "scale_cm": 969.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6529.8,
+          "y": 2453.7,
+          "yaw": 270.0,
+          "scale_cm": 865.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3863.1,
+          "y": 3734.8,
+          "yaw": 270.0,
+          "scale_cm": 931.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5140.2,
+          "y": 3772.6,
+          "yaw": 180.0,
+          "scale_cm": 906.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6620.6,
+          "y": 3832.3,
+          "yaw": 0.0,
+          "scale_cm": 964.5
+        }
+      ]
+    },
+    {
+      "name": "Mischief Reef",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6570.3,
+          "y": -3832.9,
+          "yaw": 0.0,
+          "scale_cm": 890.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5142.9,
+          "y": -3775.5,
+          "yaw": 90.0,
+          "scale_cm": 1029.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3789.7,
+          "y": -3805.8,
+          "yaw": 90.0,
+          "scale_cm": 958.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6552.0,
+          "y": -2358.5,
+          "yaw": 0.0,
+          "scale_cm": 985.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5266.7,
+          "y": -2396.2,
+          "yaw": 180.0,
+          "scale_cm": 906.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3823.5,
+          "y": -2452.4,
+          "yaw": 270.0,
+          "scale_cm": 908.7
+        }
+      ]
+    },
+    {
+      "name": "Itu Aba",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3815.3,
+          "y": -3736.0,
+          "yaw": 90.0,
+          "scale_cm": 1206.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5194.4,
+          "y": -3715.9,
+          "yaw": 180.0,
+          "scale_cm": 965.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6628.4,
+          "y": -3725.6,
+          "yaw": 270.0,
+          "scale_cm": 1241.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3827.6,
+          "y": -2485.8,
+          "yaw": 180.0,
+          "scale_cm": 996.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5247.1,
+          "y": -2400.6,
+          "yaw": 0.0,
+          "scale_cm": 1326.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6580.9,
+          "y": -2456.0,
+          "yaw": 180.0,
+          "scale_cm": 973.1
+        }
+      ]
+    },
+    {
+      "name": "Thitu Island",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16044.8,
+          "y": 3959.0,
+          "yaw": 270.0,
+          "scale_cm": 900.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14592.3,
+          "y": 3948.7,
+          "yaw": 90.0,
+          "scale_cm": 920.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13215.9,
+          "y": 3937.7,
+          "yaw": 90.0,
+          "scale_cm": 939.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15961.0,
+          "y": 5247.8,
+          "yaw": 180.0,
+          "scale_cm": 885.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14543.7,
+          "y": 5250.3,
+          "yaw": 0.0,
+          "scale_cm": 844.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13263.7,
+          "y": 5216.3,
+          "yaw": 90.0,
+          "scale_cm": 901.4
+        }
+      ]
+    },
+    {
+      "name": "Spratly Harbor",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 13173.2,
+          "y": -5333.7,
+          "yaw": 90.0,
+          "scale_cm": 1033.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14654.3,
+          "y": -5230.3,
+          "yaw": 0.0,
+          "scale_cm": 993.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15911.8,
+          "y": -5326.1,
+          "yaw": 270.0,
+          "scale_cm": 998.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 13236.9,
+          "y": -3882.9,
+          "yaw": 270.0,
+          "scale_cm": 908.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14629.2,
+          "y": -3926.4,
+          "yaw": 0.0,
+          "scale_cm": 988.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15999.1,
+          "y": -3850.9,
+          "yaw": 90.0,
+          "scale_cm": 970.9
+        }
+      ]
+    },
+    {
+      "name": "Reef Radar Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Deepwater Fleet Crane",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Coral Causeway East",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Main Airstrip Apron",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Reef Ring Road",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "North Pier Approach",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

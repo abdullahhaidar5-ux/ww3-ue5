@@ -1,0 +1,497 @@
+{
+  "map_id": "golanplateau",
+  "display_name": "Golan Plateau",
+  "lat": 33.12,
+  "lon": 35.78,
+  "terrain_archetype": "AlpineMountain",
+  "biome": "levant_mountain",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_golanplateau",
+  "town_names": [
+    "Kfar HaNasi",
+    "Mishmar HaYarden",
+    "Maale Gamla",
+    "Shaal",
+    "Ortal",
+    "Aniam"
+  ],
+  "districts": [
+    {
+      "name": "Kfar HaNasi",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6600.0,
+          "y": 2472.0,
+          "yaw": 0.0,
+          "scale_cm": 971.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5153.9,
+          "y": 2406.2,
+          "yaw": 0.0,
+          "scale_cm": 936.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3840.3,
+          "y": 2480.6,
+          "yaw": 270.0,
+          "scale_cm": 922.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6512.5,
+          "y": 3724.8,
+          "yaw": 180.0,
+          "scale_cm": 931.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5194.7,
+          "y": 3774.2,
+          "yaw": 180.0,
+          "scale_cm": 940.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3844.7,
+          "y": 3830.7,
+          "yaw": 0.0,
+          "scale_cm": 842.4
+        }
+      ]
+    },
+    {
+      "name": "Mishmar HaYarden",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3824.6,
+          "y": 2423.8,
+          "yaw": 90.0,
+          "scale_cm": 968.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5240.5,
+          "y": 2355.4,
+          "yaw": 90.0,
+          "scale_cm": 888.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6630.7,
+          "y": 2384.8,
+          "yaw": 0.0,
+          "scale_cm": 853.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3802.4,
+          "y": 3785.0,
+          "yaw": 90.0,
+          "scale_cm": 915.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5152.2,
+          "y": 3849.7,
+          "yaw": 180.0,
+          "scale_cm": 921.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6575.0,
+          "y": 3772.7,
+          "yaw": 0.0,
+          "scale_cm": 944.6
+        }
+      ]
+    },
+    {
+      "name": "Maale Gamla",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6540.6,
+          "y": -3783.4,
+          "yaw": 270.0,
+          "scale_cm": 962.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5182.1,
+          "y": -3782.2,
+          "yaw": 180.0,
+          "scale_cm": 1039.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3765.3,
+          "y": -3844.9,
+          "yaw": 90.0,
+          "scale_cm": 884.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6576.0,
+          "y": -2364.2,
+          "yaw": 0.0,
+          "scale_cm": 995.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5213.4,
+          "y": -2371.4,
+          "yaw": 180.0,
+          "scale_cm": 980.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3863.0,
+          "y": -2388.3,
+          "yaw": 180.0,
+          "scale_cm": 1005.1
+        }
+      ]
+    },
+    {
+      "name": "Shaal",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3874.9,
+          "y": -3742.7,
+          "yaw": 90.0,
+          "scale_cm": 1254.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5223.6,
+          "y": -3841.1,
+          "yaw": 0.0,
+          "scale_cm": 972.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6581.0,
+          "y": -3733.5,
+          "yaw": 270.0,
+          "scale_cm": 1327.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3858.2,
+          "y": -2399.1,
+          "yaw": 270.0,
+          "scale_cm": 1070.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5165.1,
+          "y": -2382.7,
+          "yaw": 270.0,
+          "scale_cm": 1215.0
+        }
+      ]
+    },
+    {
+      "name": "Ortal",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15928.5,
+          "y": 3918.8,
+          "yaw": 180.0,
+          "scale_cm": 840.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14584.0,
+          "y": 3886.8,
+          "yaw": 0.0,
+          "scale_cm": 912.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13159.1,
+          "y": 3961.7,
+          "yaw": 0.0,
+          "scale_cm": 934.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15949.1,
+          "y": 5279.6,
+          "yaw": 90.0,
+          "scale_cm": 853.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14546.6,
+          "y": 5235.6,
+          "yaw": 270.0,
+          "scale_cm": 907.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13186.4,
+          "y": 5274.6,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        }
+      ]
+    },
+    {
+      "name": "Aniam",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13233.1,
+          "y": -5213.9,
+          "yaw": 0.0,
+          "scale_cm": 997.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14608.3,
+          "y": -5288.4,
+          "yaw": 90.0,
+          "scale_cm": 941.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16025.2,
+          "y": -5253.9,
+          "yaw": 90.0,
+          "scale_cm": 896.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13159.1,
+          "y": -3871.2,
+          "yaw": 180.0,
+          "scale_cm": 1023.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14575.3,
+          "y": -3897.4,
+          "yaw": 270.0,
+          "scale_cm": 923.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15940.6,
+          "y": -3905.2,
+          "yaw": 90.0,
+          "scale_cm": 964.1
+        }
+      ]
+    },
+    {
+      "name": "Old Mishmar Hayarden",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Municipality of Katsrin",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Bnot Ya'akov Bridge",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 98 Hermon Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 91 Basalt Ridge",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Jordan Crossing Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Galilee Shore Hwy",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

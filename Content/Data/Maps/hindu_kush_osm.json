@@ -1,0 +1,490 @@
+{
+  "map_id": "hindu_kush",
+  "display_name": "Hindu Kush",
+  "lat": 35.85,
+  "lon": 71.2,
+  "terrain_archetype": "SalangPass",
+  "biome": "alpine_mountain",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_hindu_kush",
+  "town_names": [
+    "Salang",
+    "Jabal Saraj",
+    "Charikar",
+    "Khinjan",
+    "Doshi",
+    "Panjshir"
+  ],
+  "districts": [
+    {
+      "name": "Salang",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6621.0,
+          "y": 2378.8,
+          "yaw": 0.0,
+          "scale_cm": 879.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5226.6,
+          "y": 2459.9,
+          "yaw": 90.0,
+          "scale_cm": 867.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3757.4,
+          "y": 2471.5,
+          "yaw": 270.0,
+          "scale_cm": 879.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6606.4,
+          "y": 3810.4,
+          "yaw": 90.0,
+          "scale_cm": 913.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5232.4,
+          "y": 3841.6,
+          "yaw": 180.0,
+          "scale_cm": 977.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3871.0,
+          "y": 3847.3,
+          "yaw": 90.0,
+          "scale_cm": 932.6
+        }
+      ]
+    },
+    {
+      "name": "Jabal Saraj",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3888.7,
+          "y": 2368.6,
+          "yaw": 180.0,
+          "scale_cm": 893.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5168.0,
+          "y": 2358.6,
+          "yaw": 90.0,
+          "scale_cm": 941.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6562.9,
+          "y": 2396.5,
+          "yaw": 180.0,
+          "scale_cm": 967.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3886.5,
+          "y": 3800.7,
+          "yaw": 0.0,
+          "scale_cm": 858.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5205.0,
+          "y": 3801.8,
+          "yaw": 270.0,
+          "scale_cm": 871.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6510.2,
+          "y": 3779.9,
+          "yaw": 90.0,
+          "scale_cm": 915.9
+        }
+      ]
+    },
+    {
+      "name": "Charikar",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6619.1,
+          "y": -3733.6,
+          "yaw": 90.0,
+          "scale_cm": 941.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5133.1,
+          "y": -3819.8,
+          "yaw": 180.0,
+          "scale_cm": 884.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3835.9,
+          "y": -3738.3,
+          "yaw": 270.0,
+          "scale_cm": 945.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6515.4,
+          "y": -2414.6,
+          "yaw": 270.0,
+          "scale_cm": 941.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5182.9,
+          "y": -2440.2,
+          "yaw": 180.0,
+          "scale_cm": 942.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3809.0,
+          "y": -2472.5,
+          "yaw": 180.0,
+          "scale_cm": 885.7
+        }
+      ]
+    },
+    {
+      "name": "Khinjan",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3881.9,
+          "y": -3795.3,
+          "yaw": 0.0,
+          "scale_cm": 1259.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5209.2,
+          "y": -3822.1,
+          "yaw": 90.0,
+          "scale_cm": 963.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6629.3,
+          "y": -3837.0,
+          "yaw": 180.0,
+          "scale_cm": 1241.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3878.6,
+          "y": -2452.5,
+          "yaw": 0.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5231.7,
+          "y": -2416.3,
+          "yaw": 90.0,
+          "scale_cm": 1160.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6582.5,
+          "y": -2405.6,
+          "yaw": 180.0,
+          "scale_cm": 945.3
+        }
+      ]
+    },
+    {
+      "name": "Doshi",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16047.1,
+          "y": 3864.1,
+          "yaw": 90.0,
+          "scale_cm": 859.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14569.2,
+          "y": 3884.0,
+          "yaw": 270.0,
+          "scale_cm": 957.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13155.5,
+          "y": 3944.4,
+          "yaw": 90.0,
+          "scale_cm": 971.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15995.0,
+          "y": 5264.1,
+          "yaw": 90.0,
+          "scale_cm": 890.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14620.5,
+          "y": 5258.8,
+          "yaw": 0.0,
+          "scale_cm": 934.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13258.9,
+          "y": 5212.9,
+          "yaw": 90.0,
+          "scale_cm": 922.7
+        }
+      ]
+    },
+    {
+      "name": "Panjshir",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13265.9,
+          "y": -5268.7,
+          "yaw": 270.0,
+          "scale_cm": 901.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14562.3,
+          "y": -5249.5,
+          "yaw": 270.0,
+          "scale_cm": 965.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15978.0,
+          "y": -5273.5,
+          "yaw": 0.0,
+          "scale_cm": 1030.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13259.8,
+          "y": -3917.6,
+          "yaw": 0.0,
+          "scale_cm": 928.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14650.2,
+          "y": -3863.4,
+          "yaw": 180.0,
+          "scale_cm": 900.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16046.6,
+          "y": -3912.4,
+          "yaw": 90.0,
+          "scale_cm": 924.0
+        }
+      ]
+    },
+    {
+      "name": "Salang Pass Citadel",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    },
+    {
+      "name": "Jabal Saraj Fort",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Kabul Mazar Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Salang Highway AH76",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "North Portal Switchback",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Panjshir Valley Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Khinjan Gorge Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

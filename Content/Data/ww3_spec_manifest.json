@@ -58652,6 +58652,69 @@
       "desc": "Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "suwalki_gap",
+      "name": "Suwalki Gap: NATO Corridor",
+      "theme": "temperate",
+      "tag": "corridor · forests · rolling hills",
+      "desc": "The narrow Baltic land bridge between Poland and Lithuania, flanked by dense forests, lakes, and armored highway corridors.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "south_china_sea",
+      "name": "South China Sea: Spratly Reefs",
+      "theme": "coastal",
+      "tag": "atolls · reefs · naval-heavy",
+      "desc": "Contested coral atolls, fortified airstrip islands, and deep shipping lanes where carrier groups and amphibious landings decide control.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "panama_canal",
+      "name": "Panama Canal: Miraflores Locks",
+      "theme": "coastal",
+      "tag": "canal locks · jungle · bridges",
+      "desc": "Twin lock chambers and high concrete causeways linking Pacific approaches through tropical hills and port terminals.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "gibraltar",
+      "name": "Rock of Gibraltar: Strait Bastion",
+      "theme": "coastal",
+      "tag": "limestone massif · strait · harbor",
+      "desc": "A towering limestone fortress overlooking the Mediterranean narrows, with harbor moles, coastal batteries, and urban terraces.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "kashmir_lac",
+      "name": "Himalayan LAC: Pangong Lake",
+      "theme": "mountain",
+      "tag": "high altitude lake · finger ridges",
+      "desc": "Glacial mountain spurs plunge into an alpine salt lake along the Line of Actual Control, forcing armor through narrow lakeside shelves.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "alcatraz_rock",
+      "name": "Alcatraz Island Fortress",
+      "theme": "coastal",
+      "tag": "island citadel · bay · causeways",
+      "desc": "A fortified rock island prison bastion in the center of a contested bay, ringed by docks, sea walls, and mainland bridgeheads.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "downtown_metro",
+      "name": "Megacity Downtown Grid",
+      "theme": "urban",
+      "tag": "skyscrapers · avenues · plazas",
+      "desc": "Dense high-rise canyon avenues, transit plazas, and suburban rings built for close-quarters urban armor and infantry combat.",
+      "status": "pending",
+      "has_water": false
     }
   ]
 }

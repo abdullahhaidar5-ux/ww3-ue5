@@ -1,0 +1,497 @@
+{
+  "map_id": "alcatraz_rock",
+  "display_name": "Alcatraz Island Fortress",
+  "lat": 37.83,
+  "lon": -122.42,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "coastal_bay",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_alcatraz_rock",
+  "town_names": [
+    "Seacliff",
+    "Richmond District",
+    "Marina District",
+    "Haight-Ashbury",
+    "Crocker-Amazon",
+    "Presidio Terrace"
+  ],
+  "districts": [
+    {
+      "name": "Seacliff",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6565.5,
+          "y": 2382.8,
+          "yaw": 0.0,
+          "scale_cm": 935.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5162.8,
+          "y": 2387.9,
+          "yaw": 0.0,
+          "scale_cm": 868.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3864.0,
+          "y": 2442.1,
+          "yaw": 90.0,
+          "scale_cm": 963.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6532.7,
+          "y": 3726.8,
+          "yaw": 90.0,
+          "scale_cm": 925.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5132.9,
+          "y": 3742.8,
+          "yaw": 90.0,
+          "scale_cm": 970.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3840.1,
+          "y": 3726.9,
+          "yaw": 180.0,
+          "scale_cm": 894.5
+        }
+      ]
+    },
+    {
+      "name": "Richmond District",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3856.3,
+          "y": 2413.1,
+          "yaw": 270.0,
+          "scale_cm": 960.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5222.0,
+          "y": 2366.2,
+          "yaw": 180.0,
+          "scale_cm": 920.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6540.6,
+          "y": 2457.0,
+          "yaw": 180.0,
+          "scale_cm": 860.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3767.9,
+          "y": 3760.6,
+          "yaw": 90.0,
+          "scale_cm": 894.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5264.7,
+          "y": 3731.5,
+          "yaw": 90.0,
+          "scale_cm": 922.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6582.0,
+          "y": 3828.9,
+          "yaw": 90.0,
+          "scale_cm": 861.1
+        }
+      ]
+    },
+    {
+      "name": "Marina District",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6532.4,
+          "y": -3763.7,
+          "yaw": 180.0,
+          "scale_cm": 1041.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3764.2,
+          "y": -3751.2,
+          "yaw": 270.0,
+          "scale_cm": 1118.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6554.1,
+          "y": -2389.7,
+          "yaw": 90.0,
+          "scale_cm": 1047.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5267.5,
+          "y": -2397.8,
+          "yaw": 0.0,
+          "scale_cm": 1084.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3835.0,
+          "y": -2388.0,
+          "yaw": 90.0,
+          "scale_cm": 1035.9
+        }
+      ]
+    },
+    {
+      "name": "Haight-Ashbury",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3857.0,
+          "y": -3839.8,
+          "yaw": 180.0,
+          "scale_cm": 1172.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5144.0,
+          "y": -3846.2,
+          "yaw": 0.0,
+          "scale_cm": 973.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6641.8,
+          "y": -3808.8,
+          "yaw": 0.0,
+          "scale_cm": 1182.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3858.8,
+          "y": -2467.4,
+          "yaw": 180.0,
+          "scale_cm": 959.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5260.0,
+          "y": -2428.9,
+          "yaw": 0.0,
+          "scale_cm": 1205.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6578.3,
+          "y": -2360.3,
+          "yaw": 90.0,
+          "scale_cm": 1039.3
+        }
+      ]
+    },
+    {
+      "name": "Crocker-Amazon",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15937.0,
+          "y": 3949.6,
+          "yaw": 270.0,
+          "scale_cm": 964.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14547.9,
+          "y": 3903.7,
+          "yaw": 180.0,
+          "scale_cm": 965.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13188.8,
+          "y": 3864.9,
+          "yaw": 0.0,
+          "scale_cm": 914.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16029.3,
+          "y": 5330.1,
+          "yaw": 180.0,
+          "scale_cm": 856.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14552.3,
+          "y": 5334.4,
+          "yaw": 90.0,
+          "scale_cm": 854.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13252.3,
+          "y": 5321.9,
+          "yaw": 270.0,
+          "scale_cm": 960.7
+        }
+      ]
+    },
+    {
+      "name": "Presidio Terrace",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13212.6,
+          "y": -5213.9,
+          "yaw": 270.0,
+          "scale_cm": 985.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14646.7,
+          "y": -5286.5,
+          "yaw": 270.0,
+          "scale_cm": 903.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16010.5,
+          "y": -5240.7,
+          "yaw": 0.0,
+          "scale_cm": 892.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13232.6,
+          "y": -3881.5,
+          "yaw": 180.0,
+          "scale_cm": 900.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14580.7,
+          "y": -3943.3,
+          "yaw": 180.0,
+          "scale_cm": 966.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16029.5,
+          "y": -3951.7,
+          "yaw": 180.0,
+          "scale_cm": 1003.1
+        }
+      ]
+    },
+    {
+      "name": "Fort Winfield Scott",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ]
+    },
+    {
+      "name": "Phillip Burton",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ]
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Embarcadero Waterfront Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Golden Gate Approach",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bay Causeway Bridge",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Lombard Street Grid",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ]
+}

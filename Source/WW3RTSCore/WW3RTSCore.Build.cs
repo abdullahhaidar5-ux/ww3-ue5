@@ -11,37 +11,19 @@ public class WW3RTSCore : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "InputCore",
-            "EnhancedInput",
-            "AIModule",
-            "NavigationSystem",
             "MassCore",
             "MassEntity",
             "MassCommon",
-            "MassMovement",
-            "MassNavigation",
-            "MassRepresentation",
-            "MassLOD",
-            "MassSimulation",
-            "MassCrowd",
-            "ZoneGraph",
-            "StructUtils",
             "Json",
             "JsonUtilities",
-            "Niagara",
             "TactixCore",
-            "TactixSystems",
-            "TactixUE"
+            "TactixSystems"
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "RenderCore",
-            "RHI",
-            "Slate",
-            "SlateCore",
-            "WebBrowser",
-            "HTTPServer"
+            "RHI"
         });
     }
 }

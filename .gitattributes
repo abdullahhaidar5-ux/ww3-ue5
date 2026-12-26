@@ -1,3 +1,26 @@
+# Explicit text/EOL normalization (keeps Windows scripts CRLF and source/config/docs LF)
+* text=auto
+*.h text eol=lf
+*.cpp text eol=lf
+*.cs text eol=lf
+*.uproject text eol=lf
+*.uplugin text eol=lf
+*.ini text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ico binary
+*.zip binary
+*.gz binary
+*.ogg binary
+*.mp3 binary
+*.mp4 binary
+
+# Git LFS binary assets (preserved)
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 *.tga filter=lfs diff=lfs merge=lfs -text

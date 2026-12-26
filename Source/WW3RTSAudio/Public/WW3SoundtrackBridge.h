@@ -15,7 +15,7 @@ class IHttpRouter;
 /** UObject bound into the embedded Chromium SWebBrowser as window.ue.ww3ytbridge.
  *  All UFUNCTION names are lowercased on the JS side by UE's WebBrowser JS bridge. */
 UCLASS()
-class WW3RTSCORE_API UWW3SoundtrackJSBridge : public UObject
+class WW3RTSAUDIO_API UWW3SoundtrackJSBridge : public UObject
 {
     GENERATED_BODY()
 

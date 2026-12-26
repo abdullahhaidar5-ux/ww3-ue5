@@ -73,7 +73,7 @@ enum class EWW3SoundtrackEvent : uint8
 };
 
 /** Screen-projected battlefield telemetry fed every 0.5s from AWW3GameMode (1:1 ww3rts.pages.dev ytAnalyzeScreen + ytFactionLosing). */
-struct WW3RTSCORE_API FWW3BattleSceneSnapshot
+struct WW3RTSAUDIO_API FWW3BattleSceneSnapshot
 {
     float ScrFire = 0.f;       // weighted firing units on screen (1.8x heavy/air/defenses, 1.0x light)
     int32 ScrHit = 0;          // units taking damage on screen
@@ -99,7 +99,7 @@ struct WW3RTSCORE_API FWW3BattleSceneSnapshot
 };
 
 /** Live soundtrack state snapshot exposed to AWW3HUD and UWW3CommonMenuWidget. */
-struct WW3RTSCORE_API FWW3SoundtrackUIState
+struct WW3RTSAUDIO_API FWW3SoundtrackUIState
 {
     EWW3SoundtrackPhase Phase = EWW3SoundtrackPhase::Menu;
     EWW3SoundtrackMood Mood = EWW3SoundtrackMood::Menu;
@@ -124,6 +124,25 @@ struct WW3RTSCORE_API FWW3SoundtrackUIState
     float Energy = 1.f;
 };
 
+/** GC-rooted built-in orchestral soundtrack deck (eliminates untracked UAudioComponent GC crash hazard). */
+USTRUCT()
+struct WW3RTSAUDIO_API FBuiltinDeck
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    TObjectPtr<UAudioComponent> Comp = nullptr;
+
+    FString TrackId;
+    FString Pool;
+    float ElapsedSec = 0.f;
+    float DurationSec = 0.f;
+    float Gain = 0.f;
+    float TargetGain = 0.f;
+    float FadeRate = 1.f;
+    bool bActive = false;
+};
+
 /** ww3rts.pages.dev Intelligent Soundtrack & Military Audio Subsystem:
  *  - Full 22-faction curated YouTube soundtrack catalog (309 tracks + Main Menu Mix RDGUDgc5_MJj0)
  *    with Mix / Orchestral / Cultural 3-way toggle, Last Stand pool, smart mood-aware opener selection,
@@ -135,7 +154,7 @@ struct WW3RTSCORE_API FWW3SoundtrackUIState
  *    and the embedded YouTube IFrame Player (with instant automatic offline fallback)
  *  - Layered battlefield ambience, 23 real combat SFX, and time-sliced 23-nation VO/radio callouts. */
 UCLASS()
-class WW3RTSCORE_API UWW3AudioSubsystem : public UWorldSubsystem
+class WW3RTSAUDIO_API UWW3AudioSubsystem : public UWorldSubsystem
 {
     GENERATED_BODY()
 
@@ -182,6 +201,7 @@ public:
 
     /** VoiceKind: "select", "move", "attack", "ready", "base_attack", "underfire", "lost", "build_ready",
      *  "hero", "hsel", "hmove", "hatk", "hab", "town_taken", "town_lost", "msl", "contact", "tank", "manDown". */
+    void PreloadFactionVoiceSheets(FName FactionKey);
     void PlayFactionVO(FName FactionKey, FName VoiceKind, float Volume = 0.85f);
     void PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc, float Volume = 0.65f);
     void PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy = false, float Volume = 0.85f);
@@ -265,19 +285,6 @@ private:
         }
     };
 
-    struct FBuiltinDeck
-    {
-        TObjectPtr<UAudioComponent> Comp = nullptr;
-        FString TrackId;
-        FString Pool;
-        float ElapsedSec = 0.f;
-        float DurationSec = 0.f;
-        float Gain = 0.f;
-        float TargetGain = 0.f;
-        float FadeRate = 1.f;
-        bool bActive = false;
-    };
-
     // Catalog & Sound loading
     void LoadSoundtrackCatalog();
     void PreloadCoreAudioAssets();
@@ -338,7 +345,7 @@ private:
     int32 TotalCuratedTrackCount = 0;
 
     // Dual-deck built-in orchestral soundtrack + ambience + VO components
-    FBuiltinDeck BuiltinDecks[2];
+    UPROPERTY() TArray<FBuiltinDeck> BuiltinDecks;
     int32 ActiveBuiltinDeck = -1;
     FString CurrentBuiltinPool;
     FString CurrentBuiltinTrackId;

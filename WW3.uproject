@@ -10,6 +10,11 @@
       "LoadingPhase": "Default"
     },
     {
+      "Name": "WW3RTSAudio",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
       "Name": "WW3RTSUnits",
       "Type": "Runtime",
       "LoadingPhase": "Default"

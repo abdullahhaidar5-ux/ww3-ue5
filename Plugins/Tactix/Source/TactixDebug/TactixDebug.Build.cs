@@ -27,7 +27,6 @@ public class TactixDebug : ModuleRules
 			"SlateCore",
 			"InputCore",
 			"UnrealEd",
-			"EditorStyle",
 			"EditorFramework",
 			"ToolMenus",
 		});

@@ -20,7 +20,7 @@ public class WW3RTSUI : ModuleRules
             "Json",
             "JsonUtilities",
             "WW3RTSCore",
-            "WW3RTSUnits"
+            "WW3RTSAudio"
         });
     }
 }

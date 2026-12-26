@@ -10,9 +10,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Project   = "C:\WW3_Build\WW3.uproject"
-$BuildBat  = "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat"
-$EditorExe = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+$Project   = Join-Path $PSScriptRoot "WW3.uproject"
+$UeRoot    = if ($env:UE58_ROOT) { $env:UE58_ROOT } else { "C:\Program Files\Epic Games\UE_5.8" }
+$BuildBat  = Join-Path $UeRoot "Engine\Build\BatchFiles\Build.bat"
+$EditorExe = Join-Path $UeRoot "Engine\Binaries\Win64\UnrealEditor.exe"
 
 if (-not $SkipBuild) {
     Write-Host "[1/2] Fast incremental C++ build (WW3Editor Win64 Development)..." -ForegroundColor Cyan

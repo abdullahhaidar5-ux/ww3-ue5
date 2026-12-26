@@ -1,6 +1,6 @@
 #include "WW3AudioSubsystem.h"
 #include "WW3SoundtrackBridge.h"
-#include "WW3RTSCoreModule.h"
+#include "WW3RTSAudioModule.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundConcurrency.h"
@@ -64,6 +64,8 @@ void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     CurrentMood = EWW3MusicMood::None;
     Phase = EWW3SoundtrackPhase::Menu;
     LiveMood = EWW3SoundtrackMood::Menu;
+    BuiltinDecks.Reset();
+    BuiltinDecks.SetNum(2);
     ActiveBuiltinDeck = -1;
     bHasInitializedMusic = false;
     bHasSceneSnapshot = false;
@@ -152,7 +154,7 @@ void UWW3AudioSubsystem::Deinitialize()
 
     auto ReleaseComp = [](TObjectPtr<UAudioComponent>& Comp)
     {
-        if (Comp)
+        if (IsValid(Comp.Get()))
         {
             Comp->SetPaused(false);
             Comp->Stop();
@@ -161,14 +163,16 @@ void UWW3AudioSubsystem::Deinitialize()
                 Comp->UnregisterComponent();
             }
             Comp->DestroyComponent();
-            Comp = nullptr;
         }
+        Comp = nullptr;
     };
-    for (int32 i = 0; i < 2; ++i)
+    for (FBuiltinDeck& Deck : BuiltinDecks)
     {
-        ReleaseComp(BuiltinDecks[i].Comp);
-        BuiltinDecks[i] = FBuiltinDeck();
+        ReleaseComp(Deck.Comp);
+        Deck = FBuiltinDeck();
     }
+    BuiltinDecks.Empty();
+    ActiveBuiltinDeck = -1;
     ReleaseComp(WindComponent);
     ReleaseComp(RumbleComponent);
     ReleaseComp(RainComponent);
@@ -480,6 +484,24 @@ const UWW3AudioSubsystem::FVoiceSheetData* UWW3AudioSubsystem::GetOrLoadVoiceShe
     return Stored.bLoaded ? &Stored : nullptr;
 }
 
+void UWW3AudioSubsystem::PreloadFactionVoiceSheets(FName FactionKey)
+{
+    const FString FK = FactionKey.ToString().ToUpper();
+    if (FK.IsEmpty() || FK == TEXT("NONE"))
+    {
+        return;
+    }
+
+    const FString SheetKeys[3] = { FK, FK + TEXT("_h"), FK + TEXT("_s") };
+    for (const FString& SheetKey : SheetKeys)
+    {
+        if (GetOrLoadVoiceSheet(SheetKey) != nullptr && !IsRunningCommandlet())
+        {
+            LoadSoundCached(FString::Printf(TEXT("/Game/Audio/Music/%s"), *SheetKey));
+        }
+    }
+}
+
 // ============================================================================
 // Dynamic Mix, Energy Riding, Scene Swells & Voice Ducking
 // ============================================================================
@@ -583,11 +605,11 @@ void UWW3AudioSubsystem::ApplyAmbienceVolumes(bool bInMainMenu)
 void UWW3AudioSubsystem::ApplyMixVolumes()
 {
     const float BuiltinMaster = ComputeBuiltinMusicGain();
-    for (int32 i = 0; i < 2; ++i)
+    for (FBuiltinDeck& Deck : BuiltinDecks)
     {
-        if (BuiltinDecks[i].Comp && BuiltinDecks[i].Comp->IsPlaying())
+        if (IsValid(Deck.Comp.Get()) && Deck.Comp->IsPlaying())
         {
-            BuiltinDecks[i].Comp->SetVolumeMultiplier(FMath::Max(0.0001f, BuiltinDecks[i].Gain * BuiltinMaster));
+            Deck.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, Deck.Gain * BuiltinMaster));
         }
     }
 
@@ -670,10 +692,15 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
     USoundBase* TrackSound = LoadSoundCached(TrackInfo.AssetPath);
     if (!TrackSound) return;
 
+    if (BuiltinDecks.Num() < 2)
+    {
+        BuiltinDecks.SetNum(2);
+    }
+
     const float SafeFade = FMath::Max(0.15f, FadeSec);
     const int32 OldIdx = ActiveBuiltinDeck;
     const int32 NewIdx = (OldIdx == 0) ? 1 : 0;
-    const bool bHadActiveOld = (OldIdx >= 0 && BuiltinDecks[OldIdx].bActive);
+    const bool bHadActiveOld = (BuiltinDecks.IsValidIndex(OldIdx) && BuiltinDecks[OldIdx].bActive);
 
     // Fade out old deck smoothly
     if (bHadActiveOld)
@@ -683,7 +710,7 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
     }
 
     // Stop and release any residual audio component on target deck before reusing
-    if (BuiltinDecks[NewIdx].Comp)
+    if (IsValid(BuiltinDecks[NewIdx].Comp.Get()))
     {
         BuiltinDecks[NewIdx].Comp->SetPaused(false);
         BuiltinDecks[NewIdx].Comp->Stop();
@@ -692,8 +719,8 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
             BuiltinDecks[NewIdx].Comp->UnregisterComponent();
         }
         BuiltinDecks[NewIdx].Comp->DestroyComponent();
-        BuiltinDecks[NewIdx].Comp = nullptr;
     }
+    BuiltinDecks[NewIdx].Comp = nullptr;
 
     const float InitialGain = bHadActiveOld ? 0.02f : 0.35f;
     const float BuiltinMaster = ComputeBuiltinMusicGain();
@@ -761,12 +788,12 @@ void UWW3AudioSubsystem::PlayBuiltinPoolStep(const FString& PoolName, int32 Step
 void UWW3AudioSubsystem::FadeOutBuiltinAll(float FadeSec)
 {
     const float SafeFade = FMath::Max(0.15f, FadeSec);
-    for (int32 i = 0; i < 2; ++i)
+    for (FBuiltinDeck& Deck : BuiltinDecks)
     {
-        if (BuiltinDecks[i].bActive)
+        if (Deck.bActive)
         {
-            BuiltinDecks[i].TargetGain = 0.f;
-            BuiltinDecks[i].FadeRate = FMath::Max(0.05f, BuiltinDecks[i].Gain) / SafeFade;
+            Deck.TargetGain = 0.f;
+            Deck.FadeRate = FMath::Max(0.05f, Deck.Gain) / SafeFade;
         }
     }
 }
@@ -775,12 +802,12 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
 {
     const float BuiltinMaster = ComputeBuiltinMusicGain();
 
-    for (int32 i = 0; i < 2; ++i)
+    for (int32 i = 0; i < BuiltinDecks.Num(); ++i)
     {
         FBuiltinDeck& D = BuiltinDecks[i];
         if (!D.bActive) continue;
 
-        if (D.Comp && D.Comp->bIsPaused)
+        if (IsValid(D.Comp.Get()) && D.Comp->bIsPaused)
         {
             continue;
         }
@@ -794,7 +821,7 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
 
         if (D.Gain <= 0.001f && D.TargetGain <= 0.001f)
         {
-            if (D.Comp)
+            if (IsValid(D.Comp.Get()))
             {
                 D.Comp->SetPaused(false);
                 D.Comp->Stop();
@@ -803,8 +830,8 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
                     D.Comp->UnregisterComponent();
                 }
                 D.Comp->DestroyComponent();
-                D.Comp = nullptr;
             }
+            D.Comp = nullptr;
             D.bActive = false;
             if (ActiveBuiltinDeck == i)
             {
@@ -813,21 +840,21 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
             continue;
         }
 
-        if (D.Comp && D.Comp->IsPlaying())
+        if (IsValid(D.Comp.Get()) && D.Comp->IsPlaying())
         {
             D.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, D.Gain * BuiltinMaster));
         }
         else
         {
-            if (D.Comp)
+            if (IsValid(D.Comp.Get()))
             {
                 if (D.Comp->IsRegistered())
                 {
                     D.Comp->UnregisterComponent();
                 }
                 D.Comp->DestroyComponent();
-                D.Comp = nullptr;
             }
+            D.Comp = nullptr;
             D.bActive = false;
             if (ActiveBuiltinDeck == i)
             {
@@ -1101,7 +1128,7 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
 
     if (LoadedYouTubeSlotKey == SlotKey && LoadedYouTubeSig == ModeSig && bYouTubePlayerReady)
     {
-        bYouTubeCrossfadeInPending = (bWithCrossfade || (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].bActive));
+        bYouTubeCrossfadeInPending = (bWithCrossfade || (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive));
         if (bYouTubeCrossfadeInPending)
         {
             YouTubeFade = 0.05f;
@@ -1122,7 +1149,7 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
 
     // NEVER silence or fade out built-in orchestral music until YouTube ACTUALLY reaches State == 1 (PLAYING).
     // If no built-in deck is currently playing, immediately start the matching orchestral pool as a seamless bed!
-    if (ActiveBuiltinDeck < 0 || !BuiltinDecks[ActiveBuiltinDeck].bActive)
+    if (!BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) || !BuiltinDecks[ActiveBuiltinDeck].bActive)
     {
         PlayBuiltinPool(bForMenu ? TEXT("menu") : GetBuiltinPoolForCurrentPhase(), 0.9f);
     }
@@ -1229,7 +1256,7 @@ void UWW3AudioSubsystem::EnterPhaseCalm(bool bFromCombatCrossfade)
 
 void UWW3AudioSubsystem::EnterPhaseCombat(bool bManual)
 {
-    const bool bBuiltinWasOn = (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].bActive);
+    const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
     const bool bWasLosingYT = (Phase == EWW3SoundtrackPhase::Losing && bYouTubePlaying && !bYouTubeStandby);
 
     Phase = EWW3SoundtrackPhase::Combat;
@@ -1268,7 +1295,7 @@ void UWW3AudioSubsystem::EnterPhaseCombat(bool bManual)
 
 void UWW3AudioSubsystem::EnterPhaseLosing()
 {
-    const bool bBuiltinWasOn = (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].bActive);
+    const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
     const bool bWasCombatYT = (Phase == EWW3SoundtrackPhase::Combat && bYouTubePlaying && !bYouTubeStandby);
 
     Phase = EWW3SoundtrackPhase::Losing;
@@ -1343,9 +1370,9 @@ void UWW3AudioSubsystem::FallbackToBuiltin(const FString& Reason)
         : (Phase == EWW3SoundtrackPhase::Menu ? 1.2f : 2.2f);
 
     // If the desired orchestral pool is already playing seamlessly as the bed track, keep it running cleanly!
-    if (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].bActive &&
+    if (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive &&
         BuiltinDecks[ActiveBuiltinDeck].Pool == TargetPool &&
-        BuiltinDecks[ActiveBuiltinDeck].Comp && BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying())
+        IsValid(BuiltinDecks[ActiveBuiltinDeck].Comp.Get()) && BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying())
     {
         BuiltinDecks[ActiveBuiltinDeck].TargetGain = 1.0f;
         BuiltinDecks[ActiveBuiltinDeck].FadeRate = 1.0f / 0.8f;
@@ -1542,6 +1569,7 @@ void UWW3AudioSubsystem::SetActiveFaction(FName InFactionKey)
     const FName Upper(*InFactionKey.ToString().ToUpper());
     if (Upper.IsNone() || Upper == ActiveFaction) return;
     ActiveFaction = Upper;
+    PreloadFactionVoiceSheets(ActiveFaction);
 
     // If currently in an active battle combat/losing YouTube track, switch smoothly to the new faction's soundtrack
     if (Phase == EWW3SoundtrackPhase::Combat && bYouTubeWant && !bYouTubeStandby)
@@ -1564,6 +1592,8 @@ void UWW3AudioSubsystem::SetActiveFaction(FName InFactionKey)
 void UWW3AudioSubsystem::NotifyMatchStarted(FName PlayerFactionKey, bool bIsSandbox)
 {
     ActiveFaction = FName(*PlayerFactionKey.ToString().ToUpper());
+    // Preload active faction voice JSON sheets (and audio banks) at match start so combat never blocks GameThread on disk I/O
+    PreloadFactionVoiceSheets(ActiveFaction);
     CombatIntensity = 0.f;
     ScreenHeat = 0.f;
     ImpStrike = ImpSiege = ImpPush = ImpLoss = 0.f;
@@ -1601,11 +1631,11 @@ void UWW3AudioSubsystem::NotifyBattlePaused(bool bPaused)
     }
 
     // Keep battle music alive cleanly ducked to 35% (or paused only if user manually paused)
-    for (int32 i = 0; i < 2; ++i)
+    for (FBuiltinDeck& Deck : BuiltinDecks)
     {
-        if (BuiltinDecks[i].Comp)
+        if (IsValid(Deck.Comp.Get()))
         {
-            BuiltinDecks[i].Comp->SetPaused(bYouTubeUserPaused);
+            Deck.Comp->SetPaused(bYouTubeUserPaused);
         }
     }
 
@@ -2059,14 +2089,14 @@ void UWW3AudioSubsystem::SoundtrackTogglePlayPause()
     }
 
     // Built-in deck play/pause toggle
-    if (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].Comp)
+    if (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && IsValid(BuiltinDecks[ActiveBuiltinDeck].Comp.Get()))
     {
         const bool bNewPaused = !BuiltinDecks[ActiveBuiltinDeck].Comp->bIsPaused;
-        for (int32 i = 0; i < 2; ++i)
+        for (FBuiltinDeck& Deck : BuiltinDecks)
         {
-            if (BuiltinDecks[i].Comp)
+            if (IsValid(Deck.Comp.Get()))
             {
-                BuiltinDecks[i].Comp->SetPaused(bNewPaused);
+                Deck.Comp->SetPaused(bNewPaused);
             }
         }
         bYouTubeUserPaused = bNewPaused;
@@ -2220,7 +2250,7 @@ FString UWW3AudioSubsystem::MoodToDisplayTag(EWW3SoundtrackMood M)
 FWW3SoundtrackUIState UWW3AudioSubsystem::GetSoundtrackUIState() const
 {
     const bool bYtLive = bYouTubePlaying && !bYouTubeStandby;
-    const bool bBuiltinActive = (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].Comp &&
+    const bool bBuiltinActive = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && IsValid(BuiltinDecks[ActiveBuiltinDeck].Comp.Get()) &&
         BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying() && !BuiltinDecks[ActiveBuiltinDeck].Comp->bIsPaused);
 
     FWW3SoundtrackUIState Out;
@@ -2613,7 +2643,7 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
 
 FString UWW3AudioSubsystem::GetDiagnosticSummary() const
 {
-    const bool bBuiltinPlaying = (ActiveBuiltinDeck >= 0 && BuiltinDecks[ActiveBuiltinDeck].Comp && BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying());
+    const bool bBuiltinPlaying = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && IsValid(BuiltinDecks[ActiveBuiltinDeck].Comp.Get()) && BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying());
     return FString::Printf(
         TEXT("Phase=%d Mood=%s Mode=%s Fac=%s YTOn=%d YTPlay=%d YTStandby=%d BuiltinPlay=%d CatalogFac=%d CatalogTrk=%d Heat=%.2f ScrHeat=%.2f Energy=%.2f Duck=%.2f Swell=%.2f Cached=%d Missing=%d"),
         (int32)Phase,

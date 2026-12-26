@@ -176,7 +176,20 @@ namespace
     {
         if (!Mesh) return false;
         const FString PathName = Mesh->GetPathName();
-        return PathName.Contains(TEXT("/Assets/Infantry/SM_WW3_Inf_")) || Mesh->GetName().StartsWith(TEXT("SM_WW3_Inf_"));
+        const FString Name = Mesh->GetName();
+        return PathName.Contains(TEXT("/Assets/Infantry/SM_WW3_Inf_"))
+            || Name.StartsWith(TEXT("SM_WW3_Inf_"))
+            || PathName.Contains(TEXT("/Assets/Cycle1/SM_WW3_Leader_"))
+            || Name.StartsWith(TEXT("SM_WW3_Leader_"));
+    }
+
+    bool IsRealHumanOrLeaderMesh(const UStaticMesh* Mesh, FName SoldierArchKey)
+    {
+        if (!SoldierArchKey.IsNone()) return true;
+        if (!Mesh) return false;
+        if (IsWave5RoleSilhouetteMesh(Mesh)) return true;
+        const FString Low = Mesh->GetPathName().ToLower();
+        return Low.Contains(TEXT("sol_w")) || Low.Contains(TEXT("sol_e")) || Low.Contains(TEXT("sol_m"));
     }
 }
 
@@ -252,16 +265,22 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
 
     // Cache aircraft subtype once at init (eliminates per-tick FString::ToLower() heap allocations!)
     CachedAirKind = 0;
+    bIsLoiteringMunition = false;
     if (Def.Category == EWW3Category::Aircraft)
     {
         const FString KeyLower = Def.Key.ToString().ToLower();
         const FString MeshLower = Def.MeshKey.ToLower();
         const bool bDrone = (Def.Cls == TEXT("drone")
+            || KeyLower == TEXT("tb2") || KeyLower == TEXT("fpvt") || KeyLower.Contains(TEXT("fpv")) || KeyLower.Contains(TEXT("quad"))
             || KeyLower.Contains(TEXT("drone")) || KeyLower.Contains(TEXT("uav")) || KeyLower.Contains(TEXT("shahed")) || KeyLower.Contains(TEXT("loiter"))
-            || MeshLower.Contains(TEXT("drone")) || MeshLower.Contains(TEXT("shahed")) || MeshLower.Contains(TEXT("reaper")) || MeshLower.Contains(TEXT("tb2")) || MeshLower.Contains(TEXT("uav")));
+            || MeshLower.Contains(TEXT("drone")) || MeshLower.Contains(TEXT("shahed")) || MeshLower.Contains(TEXT("reaper")) || MeshLower.Contains(TEXT("tb2")) || MeshLower.Contains(TEXT("uav")) || MeshLower.Contains(TEXT("fpv")));
         if (bDrone)
         {
             CachedAirKind = 3;
+            const EWW3VisualBloc AirBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+            bIsLoiteringMunition = KeyLower.Contains(TEXT("shahed")) || KeyLower.Contains(TEXT("loiter")) || KeyLower.Contains(TEXT("fpv"))
+                || MeshLower.Contains(TEXT("shahed")) || MeshLower.Contains(TEXT("loiter"))
+                || (KeyLower == TEXT("drone") && (AirBloc == EWW3VisualBloc::AxisResistance || AirBloc == EWW3VisualBloc::EasternEurasian));
         }
         else
         {
@@ -329,6 +348,9 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
         // Unified aircraft tactical altitudes: Jets 1680 UU, Helis 1040 UU, Drones 780 UU
         BaseZ = IsJetAircraft() ? 1680.f : (IsDroneAircraft() ? 780.f : 1040.f);
         SetActorLocation(FVector(GetActorLocation().X, GetActorLocation().Y, BaseZ));
+        DroneOrbitCenter = FVector2D(GetActorLocation().X, GetActorLocation().Y);
+        bHasDroneOrbitCenter = true;
+        DroneDiveAltitudeOffset = 0.f;
     }
     else if (Def.Category == EWW3Category::Naval)
     {
@@ -428,8 +450,35 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 LoadedMeshes.Add(BlocMesh);
             }
         }
+        // Cycle-1 Hyper-Realistic Drones (Reaper UCAV, Shahed Loitering Munition, FPV Quadrotor)
+        else if (Def.Category == EWW3Category::Aircraft && IsDroneAircraft())
+        {
+            const FString UK = Def.Key.ToString().ToLower();
+            const FString MK = Def.MeshKey.ToLower();
+            const EWW3VisualBloc DroneBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+            FString Cycle1DronePath;
+            if (UK == TEXT("fpvt") || UK.Contains(TEXT("fpv")) || UK.Contains(TEXT("quad")) || UK.Contains(TEXT("recon")) || MK.Contains(TEXT("fpv")) || MK.Contains(TEXT("quad")))
+            {
+                Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_FPV");
+            }
+            else if (UK == TEXT("tb2") || MK.Contains(TEXT("reaper")) || MK.Contains(TEXT("tb2"))
+                || ((DroneBloc == EWW3VisualBloc::WesternNATO || DroneBloc == EWW3VisualBloc::IndoPacific) && !UK.Contains(TEXT("shahed")) && !MK.Contains(TEXT("shahed"))))
+            {
+                Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Reaper");
+            }
+            else
+            {
+                Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Shahed");
+            }
+            if (UStaticMesh* DroneMesh = ResolveWave5Mesh(Cycle1DronePath))
+            {
+                SeenKeys.Add(Cycle1DronePath.ToLower());
+                SeenMeshes.Add(DroneMesh);
+                LoadedMeshes.Add(DroneMesh);
+            }
+        }
         // Wave 5 Broken Unit Replacements (Vehicles, Naval, Aircraft): prefer realistic replacement meshes over legacy toontank/m_cbat/m_spb/m_frw/m_subm/m_sube/technical
-        else if (Def.Category != EWW3Category::Infantry)
+        if (Def.Category != EWW3Category::Building && Def.Category != EWW3Category::Infantry && LoadedMeshes.Num() == 0)
         {
             const FString RawUnitMeshKey = !Def.MeshKey.IsEmpty()
                 ? Def.MeshKey
@@ -492,10 +541,28 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
 
         // CoH3 Infantry: standard Rifleman squads prefer articulated human GSoldierPoseCache (sol_w/e/m idle+run0..5+crouch) FIRST;
-        // specialized roles (ATGM, Sniper, Engineer, Commander) use real-human kitbashed SM_WW3_Inf_* meshes FIRST!
+        // Bloc Leaders resolve Cycle-1 SM_WW3_Leader_{West,East,Axis,Pac} FIRST (fallback SM_WW3_Inf_Commander);
+        // specialized roles (ATGM, Sniper, Engineer) use real-human kitbashed SM_WW3_Inf_* meshes FIRST!
         if (Def.Category == EWW3Category::Infantry)
         {
+            const bool bIsHeroLeader = (Def.Key == TEXT("hero") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
             const EWW3InfantryRole InfRole = FWW3FactionVisualRegistry::ResolveInfantryRole(Def.Key, Def.Cls, Def.bLeader, Def.bForceCommander);
+
+            auto TryLoadBlocLeaderMesh = [&]() -> bool
+            {
+                if (!bIsHeroLeader && InfRole != EWW3InfantryRole::Commander) return false;
+                const EWW3VisualBloc Bloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+                const FString LeaderPath = FString::Printf(TEXT("/Game/Assets/Cycle1/SM_WW3_Leader_%s"), FWW3FactionVisualRegistry::GetBlocFolder(Bloc));
+                if (UStaticMesh* LeaderMesh = ResolveWave5Mesh(LeaderPath))
+                {
+                    SoldierArchetypeKey = NAME_None;
+                    SeenKeys.Add(LeaderPath.ToLower());
+                    SeenMeshes.Add(LeaderMesh);
+                    LoadedMeshes.Add(LeaderMesh);
+                    return true;
+                }
+                return false;
+            };
 
             auto TryLoadArticulatedSoldier = [&]() -> bool
             {
@@ -542,7 +609,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 return false;
             };
 
-            if (InfRole == EWW3InfantryRole::Rifleman)
+            if (bIsHeroLeader || InfRole == EWW3InfantryRole::Commander)
+            {
+                if (!TryLoadBlocLeaderMesh())
+                {
+                    if (!TryLoadRoleMesh(EWW3InfantryRole::Commander))
+                    {
+                        TryLoadArticulatedSoldier();
+                    }
+                }
+            }
+            else if (InfRole == EWW3InfantryRole::Rifleman)
             {
                 if (!TryLoadArticulatedSoldier())
                 {
@@ -680,7 +757,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             const int32 NumM = Comp->GetNumMaterials();
             const bool bIsPrimitiveFallback = GM && (LoadedMeshes[i] == GM->CubeMesh || LoadedMeshes[i] == GM->CylinderMesh);
             const bool bIsRealHumanSoldier = (Def.Category == EWW3Category::Infantry)
-                && (IsWave5RoleSilhouetteMesh(LoadedMeshes[i]) || !SoldierArchetypeKey.IsNone());
+                && IsRealHumanOrLeaderMesh(LoadedMeshes[i], SoldierArchetypeKey);
             auto IsDefaultOrMissingSlotMat = [](const UMaterialInterface* M) -> bool
             {
                 if (!M) return true;
@@ -688,8 +765,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 return MatPath.Contains(TEXT("/Engine/BasicShapes/")) || MatPath.Contains(TEXT("WorldGridMaterial"));
             };
 
-            // Preserve real multi-textured PBR materials on ALL buildings & real human soldiers;
+            // Preserve real multi-textured PBR materials on ALL buildings, Bloc Leaders & real human soldiers;
             // ONLY apply MilContainerMat to a building slot if it is nullptr, an /Engine/BasicShapes/ default, or a primitive fallback!
+            // NEVER overwrite real human skin / officer uniform / camo materials with MilContainerMat or flat grey!
             const FLinearColor RawFacCol(
                 FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
                 FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
@@ -704,11 +782,25 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             for (int32 mi = 0; mi < SlotCount; ++mi)
             {
                 UMaterialInterface* BaseM = (mi < NumM) ? Comp->GetMaterial(mi) : nullptr;
-                if (MilContainerMat && !bIsRealHumanSoldier && (bIsPrimitiveFallback || IsDefaultOrMissingSlotMat(BaseM)))
+                if (bIsRealHumanSoldier)
+                {
+                    // Preserve authentic human skin, officer uniform, and camo PBR materials untouched;
+                    // replace ONLY missing/WorldGridMaterial flat grey fallback slots with warm tactical camo olive!
+                    if (IsDefaultOrMissingSlotMat(BaseM) && GM && GM->BaseMaterial)
+                    {
+                        if (UMaterialInstanceDynamic* SafeClothMID = UMaterialInstanceDynamic::Create(GM->BaseMaterial, this))
+                        {
+                            const FLinearColor UniformCol = FMath::Lerp(BlocAccentCol, FLinearColor(0.32f, 0.34f, 0.25f, 1.f), 0.55f);
+                            SafeClothMID->SetVectorParameterValue(TEXT("Color"), UniformCol);
+                            Comp->SetMaterial(mi, SafeClothMID);
+                        }
+                    }
+                }
+                else if (MilContainerMat && (bIsPrimitiveFallback || IsDefaultOrMissingSlotMat(BaseM)))
                 {
                     Comp->SetMaterial(mi, MilContainerMat);
                 }
-                else if (BaseM && !bIsRealHumanSoldier)
+                else if (BaseM)
                 {
                     // Preserve authentic multi-textured building & vehicle PBR materials (only set optional FactionColor parameter if exposed)
                     if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
@@ -830,6 +922,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
         TurretMesh->SetRelativeRotation(bTurretAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator);
         TurretMesh->SetRelativeScale3D(MeshScale);
+        TurretMeshBaseRelLoc = TurretMesh->GetRelativeLocation();
         TurretMesh->SetVisibility(true);
         bHasIndependentTurret = true;
         TurretYawDeg = 0.f;
@@ -840,56 +933,122 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     {
         BuildCompoundDressing(Faction);
     }
-    // 3c. Sleek ultra-thin spinning helicopter main rotor + translucent blur disc + tail rotor (NO chunky floating boxes!)
-    else if (IsHeliAircraft() && GM && GM->CylinderMesh)
+    // 3c. Hyper-realistic Cycle-1 SM_WW3_HeliRotorBlades spinning main & tail rotors + translucent blur disc (safe fallback to sleek rotors!)
+    else if (IsHeliAircraft() && GM)
     {
         RotorPivot = NewObject<USceneComponent>(this);
         RotorPivot->SetupAttachment(ModelPivot);
         RotorPivot->SetRelativeLocation(FVector(VisualRadius * 0.04f, 0.f, VisualHeight * 0.90f));
         RotorPivot->RegisterComponent();
 
-        UMaterialInterface* RotorMat = GM->GetMilContainerMaterial() ? GM->GetMilContainerMaterial() : GM->BaseMaterial.Get();
-        UMaterialInstanceDynamic* DarkRotorMID = nullptr;
-        if (RotorMat)
+        const float TargetRotorSpanUU = FMath::Clamp(VisualRadius * 1.55f, 400.f, 880.f);
+        const float Span = TargetRotorSpanUU / 100.f;
+
+        UStaticMesh* Cycle1RotorMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_HeliRotorBlades"), NAME_None);
+        if (!Cycle1RotorMesh)
         {
-            DarkRotorMID = UMaterialInstanceDynamic::Create(RotorMat, this);
-            if (DarkRotorMID)
+            Cycle1RotorMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_HeliRotorBlades/StaticMeshes/SM_WW3_HeliRotorBlades"), NAME_None);
+        }
+
+        if (Cycle1RotorMesh)
+        {
+            const FVector RBox = Cycle1RotorMesh->GetBounds().GetBox().GetSize();
+            const float RMaxHoriz = FMath::Max3<float>(static_cast<float>(RBox.X), static_cast<float>(RBox.Y), 1.f);
+            const float MainScale = FMath::Clamp(TargetRotorSpanUU / RMaxHoriz, 0.05f, 40.f);
+
+            UStaticMeshComponent* MainRotorComp = NewObject<UStaticMeshComponent>(this);
+            MainRotorComp->SetupAttachment(RotorPivot);
+            MainRotorComp->SetStaticMesh(Cycle1RotorMesh);
+            MainRotorComp->SetRelativeScale3D(FVector(MainScale));
+            MainRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            MainRotorComp->CastShadow = false;
+            MainRotorComp->RegisterComponent();
+            CompoundProps.Add(MainRotorComp);
+
+            // Tail rotor using scaled Cycle-1 rotor mesh rotated onto tail boom vertical plane
+            TailRotorPivot = NewObject<USceneComponent>(this);
+            TailRotorPivot->SetupAttachment(ModelPivot);
+            TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, VisualHeight * 0.68f));
+            TailRotorPivot->RegisterComponent();
+
+            UStaticMeshComponent* TailRotorComp = NewObject<UStaticMeshComponent>(this);
+            TailRotorComp->SetupAttachment(TailRotorPivot);
+            TailRotorComp->SetStaticMesh(Cycle1RotorMesh);
+            TailRotorComp->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+            TailRotorComp->SetRelativeScale3D(FVector(MainScale * 0.24f));
+            TailRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            TailRotorComp->CastShadow = false;
+            TailRotorComp->RegisterComponent();
+            CompoundProps.Add(TailRotorComp);
+        }
+        else if (GM->CylinderMesh)
+        {
+            UMaterialInterface* RotorMat = GM->GetMilContainerMaterial() ? GM->GetMilContainerMaterial() : GM->BaseMaterial.Get();
+            UMaterialInstanceDynamic* DarkRotorMID = nullptr;
+            if (RotorMat)
             {
-                DarkRotorMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.06f, 0.07f, 0.07f, 1.f));
-                DarkRotorMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor(0.06f, 0.07f, 0.07f, 1.f));
-                DarkRotorMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.85f);
+                DarkRotorMID = UMaterialInstanceDynamic::Create(RotorMat, this);
+                if (DarkRotorMID)
+                {
+                    DarkRotorMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.06f, 0.07f, 0.07f, 1.f));
+                    DarkRotorMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor(0.06f, 0.07f, 0.07f, 1.f));
+                    DarkRotorMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.85f);
+                }
             }
-        }
 
-        // Compact rotor mast cap
-        {
-            UStaticMeshComponent* Hub = NewObject<UStaticMeshComponent>(this);
-            Hub->SetupAttachment(RotorPivot);
-            Hub->SetStaticMesh(GM->CylinderMesh);
-            Hub->SetRelativeScale3D(FVector(0.24f, 0.24f, 0.14f));
-            Hub->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Hub->CastShadow = false;
-            if (DarkRotorMID) Hub->SetMaterial(0, DarkRotorMID);
-            Hub->RegisterComponent();
-            CompoundProps.Add(Hub);
-        }
-
-        // Ultra-thin dark swept rotor blades (0.025 thickness, clean profile)
-        const float Span = FMath::Clamp(VisualRadius * 1.55f / 100.f, 4.0f, 8.8f);
-        if (GM->CubeMesh)
-        {
-            for (int32 b = 0; b < 2; ++b)
+            // Compact rotor mast cap
             {
-                UStaticMeshComponent* Blade = NewObject<UStaticMeshComponent>(this);
-                Blade->SetupAttachment(RotorPivot);
-                Blade->SetStaticMesh(GM->CubeMesh);
-                Blade->SetRelativeRotation(FRotator(0.f, b * 90.f, 0.f));
-                Blade->SetRelativeScale3D(FVector(Span, 0.055f, 0.025f));
-                Blade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                Blade->CastShadow = false;
-                if (DarkRotorMID) Blade->SetMaterial(0, DarkRotorMID);
-                Blade->RegisterComponent();
-                CompoundProps.Add(Blade);
+                UStaticMeshComponent* Hub = NewObject<UStaticMeshComponent>(this);
+                Hub->SetupAttachment(RotorPivot);
+                Hub->SetStaticMesh(GM->CylinderMesh);
+                Hub->SetRelativeScale3D(FVector(0.24f, 0.24f, 0.14f));
+                Hub->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Hub->CastShadow = false;
+                if (DarkRotorMID) Hub->SetMaterial(0, DarkRotorMID);
+                Hub->RegisterComponent();
+                CompoundProps.Add(Hub);
+            }
+
+            // Ultra-thin dark swept rotor blades fallback
+            if (GM->CubeMesh)
+            {
+                for (int32 b = 0; b < 2; ++b)
+                {
+                    UStaticMeshComponent* Blade = NewObject<UStaticMeshComponent>(this);
+                    Blade->SetupAttachment(RotorPivot);
+                    Blade->SetStaticMesh(GM->CubeMesh);
+                    Blade->SetRelativeRotation(FRotator(0.f, b * 90.f, 0.f));
+                    Blade->SetRelativeScale3D(FVector(Span, 0.055f, 0.025f));
+                    Blade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Blade->CastShadow = false;
+                    if (DarkRotorMID) Blade->SetMaterial(0, DarkRotorMID);
+                    Blade->RegisterComponent();
+                    CompoundProps.Add(Blade);
+                }
+            }
+
+            // Small spinning tail rotor fallback
+            if (GM->CubeMesh)
+            {
+                TailRotorPivot = NewObject<USceneComponent>(this);
+                TailRotorPivot->SetupAttachment(ModelPivot);
+                TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, VisualHeight * 0.68f));
+                TailRotorPivot->RegisterComponent();
+
+                const float TailSpan = FMath::Clamp(Span * 0.22f, 0.9f, 1.8f);
+                for (int32 tb = 0; tb < 2; ++tb)
+                {
+                    UStaticMeshComponent* TBlade = NewObject<UStaticMeshComponent>(this);
+                    TBlade->SetupAttachment(TailRotorPivot);
+                    TBlade->SetStaticMesh(GM->CubeMesh);
+                    TBlade->SetRelativeRotation(FRotator(tb * 90.f, 0.f, 0.f));
+                    TBlade->SetRelativeScale3D(FVector(TailSpan, 0.020f, 0.040f));
+                    TBlade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    TBlade->CastShadow = false;
+                    if (DarkRotorMID) TBlade->SetMaterial(0, DarkRotorMID);
+                    TBlade->RegisterComponent();
+                    CompoundProps.Add(TBlade);
+                }
             }
         }
 
@@ -910,30 +1069,6 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             BlurDisc->RegisterComponent();
             CompoundProps.Add(BlurDisc);
-        }
-
-        // Small spinning tail rotor on tail boom
-        if (GM->CubeMesh)
-        {
-            TailRotorPivot = NewObject<USceneComponent>(this);
-            TailRotorPivot->SetupAttachment(ModelPivot);
-            TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, VisualHeight * 0.68f));
-            TailRotorPivot->RegisterComponent();
-
-            const float TailSpan = FMath::Clamp(Span * 0.22f, 0.9f, 1.8f);
-            for (int32 tb = 0; tb < 2; ++tb)
-            {
-                UStaticMeshComponent* TBlade = NewObject<UStaticMeshComponent>(this);
-                TBlade->SetupAttachment(TailRotorPivot);
-                TBlade->SetStaticMesh(GM->CubeMesh);
-                TBlade->SetRelativeRotation(FRotator(tb * 90.f, 0.f, 0.f));
-                TBlade->SetRelativeScale3D(FVector(TailSpan, 0.020f, 0.040f));
-                TBlade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                TBlade->CastShadow = false;
-                if (DarkRotorMID) TBlade->SetMaterial(0, DarkRotorMID);
-                TBlade->RegisterComponent();
-                CompoundProps.Add(TBlade);
-            }
         }
     }
 
@@ -999,6 +1134,7 @@ void AWW3Entity::UpdateDeathCollapse(float Dt)
 void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
 {
     RecoilAlpha = FMath::Max(0.f, RecoilAlpha - Dt * 4.8f);
+    TurretRecoilAlpha = FMath::Max(0.f, TurretRecoilAlpha - Dt * 5.2f);
     UWorld* W = GetWorld();
 
     if (Def.Category == EWW3Category::Infantry && SquadPivots.Num() > 0)
@@ -1295,15 +1431,21 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
     }
     else if (Def.Category == EWW3Category::Vehicle && ModelPivot)
     {
-        // Hyper-Realistic 4-Point Spring-Damper Vehicle Suspension + Cannon Recoil + Engine Vibration + Throttled Exhaust & Track Dust!
+        // Hyper-Realistic 4-Point Spring-Damper Vehicle Suspension + Cannon Recoil + Turret Barrel Kickback + Engine Vibration!
         AnimPhase += Dt * FMath::Lerp(5.4f, 15.0f, FMath::Clamp(EngineThrottle, bIsCurrentlyMoving ? 0.65f : 0.f, 1.f));
         const float EngineHumZ = FMath::Sin(AnimPhase) * FMath::Lerp(0.45f, 1.65f, EngineThrottle);
-        const float RecoilSlide = -RecoilAlpha * (bHasIndependentTurret ? 8.f : 20.f);
+        const float RecoilSlide = -RecoilAlpha * (bHasIndependentTurret ? 11.f : 26.f);
         ModelPivot->SetRelativeLocation(FVector(RecoilSlide, 0.f, EngineHumZ + Suspension.HeaveUU));
         ModelPivot->SetRelativeRotation(FRotator(Suspension.PitchDeg, 0.f, Suspension.RollDeg));
         if (bHasIndependentTurret && TurretPivot)
         {
-            TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
+            const float TurretJumpPitch = TurretRecoilAlpha * 2.8f;
+            TurretPivot->SetRelativeRotation(FRotator(TurretJumpPitch, TurretYawDeg, 0.f));
+            if (TurretMesh)
+            {
+                // Crisp axial barrel/turret recoil kickback along -X in TurretPivot space!
+                TurretMesh->SetRelativeLocation(TurretMeshBaseRelLoc + FVector(-TurretRecoilAlpha * 28.f, 0.f, 0.f));
+            }
         }
 
         // Subtle moving-only vehicle tread dust (skip idle exhaust Niagara dust spam!)
@@ -1516,6 +1658,11 @@ void AWW3Entity::ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bo
     bForceFireGround = false;
     if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; }
     MoveTarget = FVector(Dest.X, Dest.Y, BaseZ);
+    if (IsDroneAircraft())
+    {
+        DroneOrbitCenter = FVector2D(Dest.X, Dest.Y);
+        bHasDroneOrbitCenter = true;
+    }
     bHasMove = true;
     bAttackMove = bInAttackMove;
     bExplicitAttackOrder = false;
@@ -1727,6 +1874,16 @@ void AWW3Entity::OrderStop()
     AttackTarget = nullptr;
     BuildSite = nullptr;
     EngineThrottle = 0.f;
+    if (Def.Category == EWW3Category::Vehicle)
+    {
+        // Crisp visible braking nose-dive impulse when halting a moving vehicle!
+        const FVector2D Fwd2D(GetActorForwardVector().X, GetActorForwardVector().Y);
+        const float CurFwdSpd = static_cast<float>(FVector2D::DotProduct(CurrentVel2D, Fwd2D.GetSafeNormal()));
+        if (FMath::Abs(CurFwdSpd) > 35.f)
+        {
+            Suspension.PitchVel -= FMath::Clamp(CurFwdSpd * 0.12f, -45.f, 52.f);
+        }
+    }
     if (!IsHeliAircraft())
     {
         CurrentVel2D = FVector2D::ZeroVector;
@@ -2921,7 +3078,7 @@ void AWW3Entity::TickMovement(float Dt)
     }
     else if ((bIsJet || bIsDrone) && MaxSpeed > 1.f && !bTestRange)
     {
-        // Jets & drones NEVER hover stationary — fly smooth sweeping attack runs or banked loiter orbits!
+        // Jets & drones NEVER hover stationary — fly smooth sweeping attack runs or banked circular loiter orbits!
         const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
         const FVector Right = GetActorRightVector().GetSafeNormal2D();
         if (AWW3Entity* T = AttackTarget.Get(); T && T->IsAlive())
@@ -2929,8 +3086,13 @@ void AWW3Entity::TickMovement(float Dt)
             const FVector2D ToT(T->GetActorLocation().X - MyLoc.X, T->GetActorLocation().Y - MyLoc.Y);
             const float DistT = FMath::Max(1.f, ToT.Size());
             const FVector2D DirT = ToT / DistT;
-            // Sweep toward target when far, bank smoothly into tangential pass when close
-            const float OrbitR = bIsJet ? 1550.f : 950.f;
+            if (bIsDrone)
+            {
+                DroneOrbitCenter = FVector2D(T->GetActorLocation().X, T->GetActorLocation().Y);
+                bHasDroneOrbitCenter = true;
+            }
+            // Loitering munitions dive directly toward target; UCAVs/Jets sweep smoothly into banked attack passes
+            const float OrbitR = bIsJet ? 1550.f : (bIsLoiteringMunition ? 380.f : 920.f);
             FVector2D SweptDir;
             if (DistT > OrbitR)
             {
@@ -2941,7 +3103,19 @@ void AWW3Entity::TickMovement(float Dt)
                 const FVector2D Tang(-DirT.Y, DirT.X);
                 SweptDir = (Tang * 0.85f + DirT * 0.22f).GetSafeNormal();
             }
-            PrefVel = SweptDir * (MaxSpeed * (bIsJet ? 0.88f : 0.72f));
+            PrefVel = SweptDir * (MaxSpeed * (bIsJet ? 0.88f : (bIsLoiteringMunition ? 0.96f : 0.76f)));
+        }
+        else if (bIsDrone && bHasDroneOrbitCenter)
+        {
+            // Authentic circular loiter orbit around DroneOrbitCenter (radius ~820 UU) with smooth centripetal banking!
+            const float OrbitR = bIsLoiteringMunition ? 720.f : 920.f;
+            const FVector2D FromCenter(static_cast<float>(MyLoc.X) - DroneOrbitCenter.X, static_cast<float>(MyLoc.Y) - DroneOrbitCenter.Y);
+            const float CurR = FromCenter.Size();
+            const FVector2D RadDir = (CurR > 15.f) ? (FromCenter / CurR) : FVector2D(1.f, 0.f);
+            const FVector2D TangDir(-RadDir.Y, RadDir.X);
+            const float RadialCorr = FMath::Clamp((OrbitR - CurR) / OrbitR, -0.75f, 0.75f);
+            const FVector2D OrbitVelDir = (TangDir + RadDir * RadialCorr).GetSafeNormal();
+            PrefVel = OrbitVelDir * (MaxSpeed * 0.66f);
         }
         else
         {
@@ -3075,13 +3249,14 @@ void AWW3Entity::TickMovement(float Dt)
 
         // Compute aerodynamic BankAngle & Pitch ONCE per tick from actual YawRate & flight phase (zero fighting!)
         const float ActualYawRate = FRotator::NormalizeAxis(NewYawDeg - PrevRot.Yaw) / ClampedDt;
-        const float MaxBank = bIsJet ? 32.f : (bIsDrone ? 24.f : 18.f);
-        const float BankGain = bIsJet ? 0.42f : (bIsDrone ? 0.28f : 0.22f);
+        const float MaxBank = bIsJet ? 34.f : (bIsDrone ? 30.f : 18.f);
+        const float BankGain = bIsJet ? 0.44f : (bIsDrone ? 0.34f : 0.22f);
         const float TargetBank = FMath::Clamp(ActualYawRate * BankGain, -MaxBank, MaxBank);
-        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, 4.2f);
+        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, 4.4f);
 
         const float FwdSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(200.f, MaxSpeed), 0.f, 1.f);
         float TargetAirPitch = 0.f;
+        float TargetDiveAltOffset = 0.f;
         if (bIsHeli)
         {
             // Longitudinal acceleration along helicopter forward axis -> cyclic nose-down dive (-10..-14 deg) & authentic nose-up braking flare (+10..+15 deg)!
@@ -3113,14 +3288,28 @@ void AWW3Entity::TickMovement(float Dt)
         else if (bIsJet || bIsDrone)
         {
             bool bAttackPass = false;
+            float TargetDist2D = 99999.f;
             if (AWW3Entity* T = AttackTarget.Get(); T && T->IsAlive())
             {
-                const FVector ToT = (T->GetActorLocation() - MyLoc).GetSafeNormal2D();
+                const FVector DeltaT = T->GetActorLocation() - MyLoc;
+                TargetDist2D = static_cast<float>(DeltaT.Size2D());
+                const FVector ToT = DeltaT.GetSafeNormal2D();
                 bAttackPass = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToT) > 0.35f;
             }
-            TargetAirPitch = bAttackPass ? -8.f : (bIsJet ? -2.5f : -5.f);
+            if (bIsDrone && bIsLoiteringMunition && bAttackPass && TargetDist2D < 2600.f)
+            {
+                // Authentic Shahed/FPV steep dive-attack pitch (-22 to -34 deg) + terminal altitude dip!
+                const float DiveT = FMath::Clamp(1.f - (TargetDist2D / 2600.f), 0.f, 1.f);
+                TargetAirPitch = FMath::Lerp(-18.f, -34.f, DiveT);
+                TargetDiveAltOffset = -FMath::Lerp(80.f, 340.f, DiveT);
+            }
+            else
+            {
+                TargetAirPitch = bAttackPass ? (bIsDrone ? -12.f : -9.f) : (bIsJet ? -2.5f : -5.f);
+            }
         }
-        AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, TargetAirPitch, ClampedDt, bIsHeli ? 4.4f : 4.0f);
+        DroneDiveAltitudeOffset = FMath::FInterpTo(DroneDiveAltitudeOffset, TargetDiveAltOffset, ClampedDt, 3.2f);
+        AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, TargetAirPitch, ClampedDt, bIsHeli ? 4.4f : 4.2f);
     }
     else
     {
@@ -3151,36 +3340,36 @@ void AWW3Entity::TickMovement(float Dt)
         PathSys->ClampPositionToBridgeOrLand(Loc, VisualRadius * 0.82f, NavDom, bOnBridge);
     }
 
-    // 7. Fast Bilinear NavGrid Ground Suspension Solver (zero per-tick raycasts; raycast fallback ONLY if NavGrid unbuilt!)
+    // 7. True 4-Point Raycast Ground Suspension Solver for ALL ground vehicles on slopes & bridges (with NavGrid fallback!)
     if (Def.Category == EWW3Category::Vehicle && PhysSys)
     {
         GroundTraceTimer -= Dt;
         if (GroundTraceTimer <= 0.f)
         {
-            GroundTraceTimer = 0.05f;
+            GroundTraceTimer = 0.055f;
             float AvgZ = BaseZ;
-            FVector SurfNormal = FVector::UpVector;
-            if (SampleTerrainHeightAndSlopeFast(PathSys, static_cast<float>(Loc.X), static_cast<float>(Loc.Y), AvgZ, SurfNormal, true))
+            float SPitch = 0.f, SRoll = 0.f;
+            if (PhysSys->Sample4PointTerrainPlane(Loc, GetActorForwardVector(), GetActorRightVector(),
+                VehiclePhys.HalfLengthUU, VehiclePhys.HalfWidthUU, this, AvgZ, SPitch, SRoll))
             {
-                const FVector Fwd3 = GetActorForwardVector().GetSafeNormal2D();
-                const FVector Right3 = GetActorRightVector().GetSafeNormal2D();
-                const float FwdSin = FMath::Clamp(static_cast<float>(-FVector::DotProduct(Fwd3, SurfNormal)), -0.95f, 0.95f);
-                const float RightSin = FMath::Clamp(static_cast<float>(FVector::DotProduct(Right3, SurfNormal)), -0.95f, 0.95f);
-                const float SPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FwdSin)), -22.f, 22.f);
-                const float SRoll  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(RightSin)), -22.f, 22.f);
                 Suspension.GroundZ     = bOnBridge ? FMath::Max(AvgZ, static_cast<float>(Loc.Z)) : AvgZ;
-                Suspension.TargetPitch = bOnBridge ? 0.f : SPitch;
-                Suspension.TargetRoll  = bOnBridge ? 0.f : SRoll;
+                Suspension.TargetPitch = SPitch;
+                Suspension.TargetRoll  = SRoll;
             }
             else
             {
-                float SPitch = 0.f, SRoll = 0.f;
-                if (PhysSys->Sample4PointTerrainPlane(Loc, GetActorForwardVector(), GetActorRightVector(),
-                    VehiclePhys.HalfLengthUU, VehiclePhys.HalfWidthUU, this, AvgZ, SPitch, SRoll))
+                FVector SurfNormal = FVector::UpVector;
+                if (SampleTerrainHeightAndSlopeFast(PathSys, static_cast<float>(Loc.X), static_cast<float>(Loc.Y), AvgZ, SurfNormal, true))
                 {
+                    const FVector Fwd3 = GetActorForwardVector().GetSafeNormal2D();
+                    const FVector Right3 = GetActorRightVector().GetSafeNormal2D();
+                    const float FwdSin = FMath::Clamp(static_cast<float>(-FVector::DotProduct(Fwd3, SurfNormal)), -0.95f, 0.95f);
+                    const float RightSin = FMath::Clamp(static_cast<float>(FVector::DotProduct(Right3, SurfNormal)), -0.95f, 0.95f);
+                    SPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FwdSin)), -22.f, 22.f);
+                    SRoll  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(RightSin)), -22.f, 22.f);
                     Suspension.GroundZ     = bOnBridge ? FMath::Max(AvgZ, static_cast<float>(Loc.Z)) : AvgZ;
-                    Suspension.TargetPitch = SPitch;
-                    Suspension.TargetRoll  = SRoll;
+                    Suspension.TargetPitch = bOnBridge ? 0.f : SPitch;
+                    Suspension.TargetRoll  = bOnBridge ? 0.f : SRoll;
                 }
             }
         }
@@ -3206,8 +3395,8 @@ void AWW3Entity::TickMovement(float Dt)
     }
     else if (Def.Category == EWW3Category::Aircraft)
     {
-        // Unique per-unit hover/bob phase so squadrons never bob in synchronized lockstep!
-        Loc.Z = BaseZ + FMath::Sin(TimeSec * 1.65f + UnitPhase) * (bIsJet ? 16.f : (bIsDrone ? 14.f : 22.f));
+        // Unique per-unit hover/bob phase + smooth loitering-munition dive altitude dip!
+        Loc.Z = BaseZ + DroneDiveAltitudeOffset + FMath::Sin(TimeSec * 1.65f + UnitPhase) * (bIsJet ? 16.f : (bIsDrone ? 14.f : 22.f));
     }
     else
     {
@@ -3564,15 +3753,16 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     const float FireRateK = UWW3CombatSubsystem::GetSuppressionFireRateMultiplier(GetSuppressionState());
     Cooldown = FMath::Max(0.15f, Def.Weapon.CooldownSec) / FMath::Max(0.25f, FireRateK);
     RecoilAlpha = 1.f;
+    TurretRecoilAlpha = 1.f;
     // Inject physically accurate cannon recoil pitch & roll proportional to shot bearing relative to vehicle hull!
     if (Def.Category == EWW3Category::Vehicle)
     {
         const FVector ShotDir2D = (T->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
         const float FwdDot = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ShotDir2D);
         const float RightDot = FVector::DotProduct(GetActorRightVector().GetSafeNormal2D(), ShotDir2D);
-        Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 8.2f;
-        Suspension.RollVel  += -RightDot * VehiclePhys.CannonRecoilPitch * 6.8f;
-        Suspension.HeaveVel -= 26.f;
+        Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 9.8f;
+        Suspension.RollVel  += -RightDot * VehiclePhys.CannonRecoilPitch * 8.0f;
+        Suspension.HeaveVel -= 32.f;
     }
 
     // Shoot & Scoot stance: after firing, pop defensive smoke if available & reverse 650 UU!
@@ -3676,7 +3866,8 @@ void AWW3Entity::FireAt(AWW3Entity* T)
         Aud->PlayWeaponSFX(WepType, GetActorLocation(), bHeavy ? 0.72f : 0.42f);
     }
 
-    // Launch TRUE Newtonian ballistic projectile: damage, armor ricochet & explosive blast impulse trigger on PHYSICAL IMPACT!
+    // Launch TRUE Newtonian ballistic / guided projectile: damage, armor ricochet & explosive blast impulse trigger on PHYSICAL IMPACT!
+    const bool bFireAntiAir = (Def.Weapon.AntiAir >= 2 || Def.Cls == TEXT("aa") || Def.Key == TEXT("sam") || (T && T->Def.Category == EWW3Category::Aircraft));
     GM->SpawnBallisticProjectile(Muzzle, HitLoc, WepType, SplashSim >= 22.f,
         [WeakSelf, WeakTarget, WeakGM, Dmg, WepType, SplashSim, bHeavy, MyTeam](AWW3ProjectileActor* Proj, const FVector& ImpactPos, const FVector& ImpactDir, bool bHitTerrain)
         {
@@ -3695,7 +3886,7 @@ void AWW3Entity::FireAt(AWW3Entity* T)
                 if (ArmRes.bRicochet)
                 {
                     if (Proj) Proj->DeflectRicochet(ImpactPos, ArmRes.ReflectDir);
-                    LocalGM->SpawnRicochetFX(ImpactPos, (-ImpactDir).GetSafeNormal());
+                    LocalGM->SpawnRicochetFX(ImpactPos, ArmRes.ReflectDir);
                     LocalGM->PushFloatingCombatText(TEXT("RICOCHET!"), ImpactPos + FVector(0.f, 0.f, 110.f), FLinearColor(1.f, 0.90f, 0.32f, 1.f), 1.35f);
                     Vic->ApplyHitInternal(Dmg * ArmRes.DamageMult, Att, WepType, ImpactDir, true, TEXT("RICOCHET"));
                     return;
@@ -3705,10 +3896,13 @@ void AWW3Entity::FireAt(AWW3Entity* T)
 
             // Physical explosion FX, scorch crater, blast shockwave impulse & splash damage on arrival!
             LocalGM->SpawnImpactFX(ImpactPos, bHeavy ? 190.f + SplashSim * 3.2f : 72.f, FLinearColor(1.f, 0.56f, 0.14f), bHeavy ? 0.90f : 0.36f);
+            if (bHeavy)
+            {
+                LocalGM->ApplyExplosionShockwaveToNearby(ImpactPos, FMath::Max(380.f, SplashSim * LocalGM->UUPerSimPx * 1.4f), FMath::Clamp(Dmg * 0.25f, 8.f, 65.f));
+            }
             if (bHeavy && SplashSim >= 18.f)
             {
                 LocalGM->SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.f), 260.f + SplashSim * 4.f);
-                LocalGM->ApplyExplosionShockwaveToNearby(ImpactPos, FMath::Max(420.f, SplashSim * LocalGM->UUPerSimPx * 1.4f), FMath::Clamp(Dmg * 0.25f, 8.f, 60.f));
                 if (UWorld* LW = LocalGM->GetWorld())
                 {
                     if (UWW3AudioSubsystem* LAud = LW->GetSubsystem<UWW3AudioSubsystem>())
@@ -3762,7 +3956,8 @@ void AWW3Entity::FireAt(AWW3Entity* T)
                     }
                 }
             }
-        });
+        },
+        T, bFireAntiAir);
 }
 
 void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverProps)
@@ -3791,15 +3986,16 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     const float FireRateK = UWW3CombatSubsystem::GetSuppressionFireRateMultiplier(GetSuppressionState());
     Cooldown = FMath::Max(0.15f, Def.Weapon.CooldownSec) / FMath::Max(0.25f, FireRateK);
     RecoilAlpha = 1.f;
+    TurretRecoilAlpha = 1.f;
 
     if (Def.Category == EWW3Category::Vehicle)
     {
         const FVector ShotDir2D = (TargetWorldPos - GetActorLocation()).GetSafeNormal2D();
         const float FwdDot = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ShotDir2D);
         const float RightDot = FVector::DotProduct(GetActorRightVector().GetSafeNormal2D(), ShotDir2D);
-        Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 8.2f;
-        Suspension.RollVel  += -RightDot * VehiclePhys.CannonRecoilPitch * 6.8f;
-        Suspension.HeaveVel -= 26.f;
+        Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 9.8f;
+        Suspension.RollVel  += -RightDot * VehiclePhys.CannonRecoilPitch * 8.0f;
+        Suspension.HeaveVel -= 32.f;
     }
 
     const float Dmg = Def.Weapon.Damage * (F ? F->DamageMod : 1.f) * UpgDmg * VetDmg * GM->CurrentWeather.Acc;
@@ -4024,6 +4220,23 @@ void AWW3Entity::ApplyHitInternal(float Damage, AWW3Entity* Attacker, FName Weap
         if (VehicleKit == EWW3VehicleKit::SlatCage && (WeaponType == TEXT("at") || WeaponType == TEXT("rocket") || WeaponType == TEXT("boom") || WeaponType == TEXT("missile")))
         {
             FinalDamage *= 0.75f;
+        }
+
+        // Direct hit physical chassis rock along impact direction (makes heavy hits visibly rock tank suspension!)
+        FVector HitRockDir = ImpactDir;
+        if (HitRockDir.IsNearlyZero() && Attacker)
+        {
+            HitRockDir = (GetActorLocation() - Attacker->GetActorLocation()).GetSafeNormal2D();
+        }
+        if (!HitRockDir.IsNearlyZero() && FinalDamage >= 12.f)
+        {
+            const float MassK = 35.f / FMath::Max(4.f, VehiclePhys.MassTons);
+            const float HitScale = FMath::Clamp((FinalDamage / 65.f) * MassK, 0.35f, 3.2f);
+            const float FwdDot = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), HitRockDir.GetSafeNormal2D());
+            const float RightDot = FVector::DotProduct(GetActorRightVector().GetSafeNormal2D(), HitRockDir.GetSafeNormal2D());
+            Suspension.PitchVel += FwdDot * 18.f * HitScale;
+            Suspension.RollVel  += -RightDot * 22.f * HitScale;
+            Suspension.HeaveVel -= FMath::Clamp(12.f * HitScale, 4.f, 28.f);
         }
     }
 

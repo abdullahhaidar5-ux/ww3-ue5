@@ -26,33 +26,33 @@ FWW3VehiclePhysicsParams UWW3PhysicsSubsystem::GetVehiclePhysicsParams(FName Uni
 
     if (UnitCls == TEXT("tank") || ArmorClass == TEXT("heavy"))
     {
-        // Main Battle Tank (~55 tons, neutral-steer tracks, heavy recoil squat)
+        // Main Battle Tank (~55 tons, neutral-steer tracks, heavy recoil squat & crisp brake dive)
         P.MassTons            = 56.f;
         P.MaxAccelUU          = 310.f;
         P.MaxBrakeUU          = 640.f;
         P.TurnRateDegSec      = 92.f;
         P.LateralGrip         = 8.5f;
         P.bTrackedNeutralTurn = true;
-        P.SuspensionK         = 28.f;
-        P.SuspensionC         = 6.2f;
-        P.AccelSquatGain      = 0.0085f;
-        P.TurnRollGain        = 0.032f;
-        P.CannonRecoilPitch   = 7.2f;
+        P.SuspensionK         = 26.f;
+        P.SuspensionC         = 5.6f;
+        P.AccelSquatGain      = 0.0125f;
+        P.TurnRollGain        = 0.052f;
+        P.CannonRecoilPitch   = 9.2f;
     }
     else if (UnitCls == TEXT("arty") || UnitCls == TEXT("aa"))
     {
-        // Self-propelled artillery / heavy SAM (~38 tons)
+        // Self-propelled artillery / heavy SAM (~38 tons, dramatic recoil rock)
         P.MassTons            = 38.f;
         P.MaxAccelUU          = 260.f;
         P.MaxBrakeUU          = 520.f;
         P.TurnRateDegSec      = 78.f;
         P.LateralGrip         = 7.5f;
         P.bTrackedNeutralTurn = true;
-        P.SuspensionK         = 24.f;
-        P.SuspensionC         = 5.6f;
-        P.AccelSquatGain      = 0.010f;
-        P.TurnRollGain        = 0.045f;
-        P.CannonRecoilPitch   = 9.5f;
+        P.SuspensionK         = 22.f;
+        P.SuspensionC         = 5.0f;
+        P.AccelSquatGain      = 0.014f;
+        P.TurnRollGain        = 0.068f;
+        P.CannonRecoilPitch   = 11.8f;
     }
     else if (UnitCls == TEXT("dozer"))
     {
@@ -106,11 +106,11 @@ FWW3VehiclePhysicsParams UWW3PhysicsSubsystem::GetVehiclePhysicsParams(FName Uni
         P.TurnRateDegSec      = 122.f;
         P.LateralGrip         = 6.4f;
         P.bTrackedNeutralTurn = true;
-        P.SuspensionK         = 34.f;
-        P.SuspensionC         = 6.2f;
-        P.AccelSquatGain      = 0.011f;
-        P.TurnRollGain        = 0.062f;
-        P.CannonRecoilPitch   = 4.8f;
+        P.SuspensionK         = 30.f;
+        P.SuspensionC         = 5.6f;
+        P.AccelSquatGain      = 0.015f;
+        P.TurnRollGain        = 0.088f;
+        P.CannonRecoilPitch   = 6.4f;
     }
     return P;
 }
@@ -123,24 +123,45 @@ void UWW3PhysicsSubsystem::GetWeaponBallisticProfile(
     if (WeaponType == TEXT("arty") || WeaponType == TEXT("mortar"))
     {
         OutMuzzleSpeedUU = 3600.f;
-        OutDragCoeff     = 0.000018f;
-        OutGravityScale  = 1.45f;
+        OutDragCoeff     = 0.000016f;
+        OutGravityScale  = 1.40f;
         bOutHighArc      = true;
     }
-    else if (WeaponType == TEXT("missile") || WeaponType == TEXT("bb"))
+    else if (WeaponType == TEXT("bb") || WeaponType == TEXT("super") || WeaponType == TEXT("ballistic"))
+    {
+        OutMuzzleSpeedUU = 4400.f;
+        OutDragCoeff     = 0.000006f;
+        OutGravityScale  = 0.95f;
+        bOutHighArc      = true;
+    }
+    else if (WeaponType == TEXT("sam") || WeaponType == TEXT("aa"))
+    {
+        // Supersonic interceptor SAM (booster ramps to Mach 2.5+ in flight)
+        OutMuzzleSpeedUU = 6200.f;
+        OutDragCoeff     = 0.000005f;
+        OutGravityScale  = 0.12f;
+    }
+    else if (WeaponType == TEXT("missile") || WeaponType == TEXT("cruise"))
     {
         OutMuzzleSpeedUU = 4600.f;
-        OutDragCoeff     = 0.000010f;
-        OutGravityScale  = 0.65f;
+        OutDragCoeff     = 0.000007f;
+        OutGravityScale  = 0.35f;
         bOutHighArc      = true;
     }
-    else if (WeaponType == TEXT("rocket") || WeaponType == TEXT("at") || WeaponType == TEXT("boom"))
+    else if (WeaponType == TEXT("at") || WeaponType == TEXT("atgm") || WeaponType == TEXT("javelin"))
+    {
+        // Javelin/Kornet top-attack ATGM (lofted cruise then steep roof dive)
+        OutMuzzleSpeedUU = 4200.f;
+        OutDragCoeff     = 0.000010f;
+        OutGravityScale  = 0.28f;
+    }
+    else if (WeaponType == TEXT("rocket") || WeaponType == TEXT("boom") || WeaponType == TEXT("mlrs"))
     {
         OutMuzzleSpeedUU = 4800.f;
-        OutDragCoeff     = 0.000022f;
+        OutDragCoeff     = 0.000018f;
         OutGravityScale  = 0.42f;
     }
-    else if (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || bHeavySplash)
+    else if (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || WeaponType == TEXT("shell") || bHeavySplash)
     {
         // High-velocity APFSDS / HEAT tank shell (~1400 m/s scaled for crisp readable RTS flight!)
         OutMuzzleSpeedUU = 9200.f;
@@ -402,8 +423,9 @@ void UWW3PhysicsSubsystem::StepSuspension(
     // Dynamic squat/dive from longitudinal acceleration & outward body roll from centrifugal turn force:
     // +ForwardAccelUU -> weight shifts rearward -> nose lifts UP (+Pitch); braking -> nose dives DOWN (-Pitch).
     // +YawRateDegSec (right turn) -> centrifugal force rolls body outward to the LEFT (-Roll).
-    const float SquatPitch = FMath::Clamp(ForwardAccelUU * Params.AccelSquatGain, -6.5f, 6.5f);
-    const float CentrifugalRoll = FMath::Clamp(-YawRateDegSec * (SpeedUU * 0.0022f) * Params.TurnRollGain, -9.f, 9.f);
+    const float BrakeBoost = (ForwardAccelUU < -60.f) ? 1.38f : 1.0f;
+    const float SquatPitch = FMath::Clamp(ForwardAccelUU * Params.AccelSquatGain * BrakeBoost, -9.5f, 8.5f);
+    const float CentrifugalRoll = FMath::Clamp(-YawRateDegSec * (SpeedUU * 0.0028f) * Params.TurnRollGain, -12.f, 12.f);
 
     // Physically-damped multi-frequency terrain roughness chatter scaled by ForwardSpeed01,
     // attenuated by 75% on smooth paved bridge decks (bOnBridge or GroundZ near bridge deck Z=16 UU)

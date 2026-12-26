@@ -12,6 +12,7 @@
 #include "WW3AISubsystem.h"
 #include "WW3AudioSubsystem.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -21,6 +22,10 @@
 #include "Misc/Parse.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonWriter.h"
+#include "Serialization/JsonSerializer.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3MassBattleSubsystem.h"
@@ -102,6 +107,21 @@ void AWW3PlayerController::BeginPlay()
         PlaytestStage = 0;
         PlaytestTimer = 0.f;
         PlaytestLog = TEXT("=== WW3 LIVE PLAYTEST DIAGNOSTIC LOG ===\n");
+    }
+
+    bAuditAllFactions = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditAllFactions"));
+    bAuditWorldMaps   = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditWorldMaps"));
+    bAuditExitOnDone  = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditExit"));
+    if (bAuditAllFactions || bAuditWorldMaps)
+    {
+        AuditIndex = 0;
+        AuditSubStage = 0;
+        AuditTimer = 0.f;
+        AuditFrameSum = 0.f;
+        AuditFrames = 0;
+        bAuditResApplied = false;
+        AuditFactionJsonEntries.Reset();
+        AuditMapJsonEntries.Reset();
     }
 
     if (UWorld* W = GetWorld())
@@ -284,6 +304,8 @@ void AWW3PlayerController::Tick(float Dt)
     UpdateCursorModeSync();
     UpdateGhost();
     if (bAutoPlaytest) TickAutoPlaytest(Dt);
+    else if (bAuditAllFactions) TickAuditAllFactions(Dt);
+    else if (bAuditWorldMaps) TickAuditWorldMaps(Dt);
 }
 
 void AWW3PlayerController::UpdateCamera(float Dt)
@@ -3009,5 +3031,464 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         FFileHelper::SaveStringToFile(PlaytestLog, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("WW3_Playtest_Report.txt")));
         PlaytestStage = 10;
         UKismetSystemLibrary::QuitGame(W, this, EQuitPreference::Quit, false);
+    }
+}
+
+void AWW3PlayerController::FinalizeAuditAndMaybeExit(bool bFinishedFactions)
+{
+    UWorld* W = GetWorld();
+    const FString LogsDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"));
+    IFileManager::Get().MakeDirectory(*LogsDir, true);
+
+    if (bFinishedFactions)
+    {
+        FString JsonOut = TEXT("{\n  \"audit_type\": \"WW3_AllFactionsAudit\",\n  \"faction_count\": ")
+            + FString::FromInt(AuditFactionJsonEntries.Num())
+            + TEXT(",\n  \"factions\": [\n");
+        for (int32 i = 0; i < AuditFactionJsonEntries.Num(); ++i)
+        {
+            JsonOut += AuditFactionJsonEntries[i];
+            if (i + 1 < AuditFactionJsonEntries.Num()) JsonOut += TEXT(",");
+            JsonOut += TEXT("\n");
+        }
+        JsonOut += TEXT("  ]\n}\n");
+        const FString OutPath = FPaths::Combine(LogsDir, TEXT("WW3_AllFactionsAudit.json"));
+        FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+        UE_LOG(LogTemp, Display, TEXT("[WW3Audit] Wrote All-Factions Audit (%d factions) to %s"), AuditFactionJsonEntries.Num(), *OutPath);
+
+        bAuditAllFactions = false;
+        if (bAuditWorldMaps)
+        {
+            AuditIndex = 0;
+            AuditSubStage = 0;
+            AuditTimer = 0.f;
+            AuditFrameSum = 0.f;
+            AuditFrames = 0;
+            return;
+        }
+    }
+    else
+    {
+        FString JsonOut = TEXT("{\n  \"audit_type\": \"WW3_WorldMapsAudit\",\n  \"map_count\": ")
+            + FString::FromInt(AuditMapJsonEntries.Num())
+            + TEXT(",\n  \"maps\": [\n");
+        for (int32 i = 0; i < AuditMapJsonEntries.Num(); ++i)
+        {
+            JsonOut += AuditMapJsonEntries[i];
+            if (i + 1 < AuditMapJsonEntries.Num()) JsonOut += TEXT(",");
+            JsonOut += TEXT("\n");
+        }
+        JsonOut += TEXT("  ]\n}\n");
+        const FString OutPath = FPaths::Combine(LogsDir, TEXT("WW3_WorldMapsAudit.json"));
+        FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+        UE_LOG(LogTemp, Display, TEXT("[WW3Audit] Wrote World-Maps Audit (%d maps) to %s"), AuditMapJsonEntries.Num(), *OutPath);
+        bAuditWorldMaps = false;
+    }
+
+    if (bAuditExitOnDone && W)
+    {
+        UKismetSystemLibrary::QuitGame(W, this, EQuitPreference::Quit, false);
+    }
+}
+
+void AWW3PlayerController::TickAuditAllFactions(float Dt)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD());
+    UWorld* W = GetWorld();
+    if (!GM || !W) return;
+
+    if (!bAuditResApplied)
+    {
+        bAuditResApplied = true;
+        int32 VX = 0, VY = 0;
+        GetViewportSize(VX, VY);
+        if (VX != 1600 || VY != 900)
+        {
+            ConsoleCommand(TEXT("r.SetRes 1600x900w"), false);
+        }
+        ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
+    }
+
+    if (GM->FactionOrder.Num() == 0)
+    {
+        FinalizeAuditAndMaybeExit(true);
+        return;
+    }
+
+    if (AuditIndex >= GM->FactionOrder.Num())
+    {
+        FinalizeAuditAndMaybeExit(true);
+        return;
+    }
+
+    const FName FacKey = GM->FactionOrder[AuditIndex];
+    const FName EnemyKey = GM->FactionOrder[(AuditIndex + 1) % GM->FactionOrder.Num()];
+    const FWW3FactionDef* FacDef = GM->GetFaction(FacKey);
+
+    AuditTimer += Dt;
+
+    // SubStage 0: Restart match as FacKey, dismiss menu, spawn full inspection parade + live skirmish & missiles!
+    if (AuditSubStage == 0)
+    {
+        // Wait 0.4s on very first entry so BeginPlay finishes initializing
+        if (AuditIndex == 0 && AuditTimer < 0.4f) return;
+
+        GM->RestartMatch(EWW3MatchMode::Battle, FacKey, EnemyKey, 0);
+        GM->bInMainMenu = false;
+        if (Hud)
+        {
+            Hud->MenuSubPage = 0;
+            if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+            {
+                MenuW->SetPauseMenuMode(true);
+                MenuW->ResetToRootScreen();
+            }
+        }
+
+        // Clean inspection parade & skirmish zone west of central strait (dry flat ground + water nearby)
+        const FVector ParadeOrigin(-6600.f, -2200.f, 0.f);
+        auto FindUnitKeyByCandidates = [&](const TArray<const TCHAR*>& Keys, FName FallbackCls = NAME_None, EWW3Category FallbackCat = EWW3Category::Infantry, bool bUseCatFallback = false) -> FName
+        {
+            if (!FacDef) return NAME_None;
+            for (const TCHAR* Cand : Keys)
+            {
+                const FName K(Cand);
+                if (FacDef->Units.Contains(K)) return K;
+            }
+            if (!FallbackCls.IsNone())
+            {
+                for (const auto& KV : FacDef->Units)
+                {
+                    if (KV.Value.Cls == FallbackCls) return KV.Key;
+                }
+            }
+            if (bUseCatFallback)
+            {
+                for (const auto& KV : FacDef->Units)
+                {
+                    if (KV.Value.Category == FallbackCat) return KV.Key;
+                }
+            }
+            return NAME_None;
+        };
+
+        // 1. Back Row: Core Faction Buildings (HQ, Barracks, War Factory, Airfield)
+        const TCHAR* BldKeys[4] = { TEXT("hq"), TEXT("barracks"), TEXT("factory"), TEXT("airfield") };
+        for (int32 bi = 0; bi < 4; ++bi)
+        {
+            if (FacDef && FacDef->Buildings.Contains(FName(BldKeys[bi])))
+            {
+                GM->SpawnEntity(0, FName(BldKeys[bi]), true, ParadeOrigin + FVector(-1500.f, -1800.f + bi * 1200.f, 0.f), true, 0.f);
+            }
+        }
+
+        // 2. Front Rows: All Unit Archetypes (Leader, Infantry, ATGM, Sniper, Engineer, Dozer, Tank, IFV, Arty, AA, Drone, Heli, Jet, Naval)
+        struct FParadeSlot { FName Key; FVector Offset; };
+        TArray<FParadeSlot> Slots;
+        const FName HeroK   = (FacDef && !FacDef->HeroUnitKey.IsNone() && FacDef->Units.Contains(FacDef->HeroUnitKey))
+            ? FacDef->HeroUnitKey : FindUnitKeyByCandidates({ TEXT("hero") }, TEXT("hero"));
+        const FName InfK    = FindUnitKeyByCandidates({ TEXT("inf"), TEXT("rifle") }, TEXT("inf"), EWW3Category::Infantry, true);
+        const FName AtgmK   = FindUnitKeyByCandidates({ TEXT("at"), TEXT("atgm"), TEXT("rpg"), TEXT("javelin") }, TEXT("at"));
+        const FName SniperK = FindUnitKeyByCandidates({ TEXT("sniper"), TEXT("recon"), TEXT("spy"), TEXT("scout") }, TEXT("sniper"));
+        const FName EngK    = FindUnitKeyByCandidates({ TEXT("eng"), TEXT("medic"), TEXT("sapper") }, TEXT("eng"));
+        const FName DozerK  = FindUnitKeyByCandidates({ TEXT("dozer") }, TEXT("dozer"));
+        const FName TankK   = FindUnitKeyByCandidates({ TEXT("tank"), TEXT("mbt"), TEXT("super_tank") }, TEXT("tank"), EWW3Category::Vehicle, true);
+        const FName IfvK    = FindUnitKeyByCandidates({ TEXT("ifv"), TEXT("apc"), TEXT("jeep"), TEXT("technical") }, TEXT("ifv"));
+        const FName ArtyK   = FindUnitKeyByCandidates({ TEXT("arty"), TEXT("mlrs"), TEXT("mortar") }, TEXT("arty"));
+        const FName AaK     = FindUnitKeyByCandidates({ TEXT("aa"), TEXT("sam"), TEXT("idome"), TEXT("dsam") }, TEXT("aa"));
+        const FName DroneK  = FindUnitKeyByCandidates({ TEXT("drone"), TEXT("tb2"), TEXT("fpvt"), TEXT("uav"), TEXT("shahed") }, TEXT("drone"));
+        const FName HeliK   = FindUnitKeyByCandidates({ TEXT("heli"), TEXT("gunship"), TEXT("airlift") }, TEXT("heli"));
+        const FName JetK    = FindUnitKeyByCandidates({ TEXT("jet"), TEXT("fighter"), TEXT("bomber") }, TEXT("jet"), EWW3Category::Aircraft, true);
+        const FName NavalK  = FindUnitKeyByCandidates({ TEXT("ship"), TEXT("boat"), TEXT("sub"), TEXT("carrier") }, NAME_None, EWW3Category::Naval, true);
+
+        Slots.Add({ HeroK,   FVector(-250.f, -1200.f, 0.f) });
+        Slots.Add({ InfK,    FVector(-250.f,  -720.f, 0.f) });
+        Slots.Add({ AtgmK,   FVector(-250.f,  -240.f, 0.f) });
+        Slots.Add({ SniperK, FVector(-250.f,   240.f, 0.f) });
+        Slots.Add({ EngK,    FVector(-250.f,   720.f, 0.f) });
+        Slots.Add({ DozerK,  FVector(-250.f,  1200.f, 0.f) });
+        Slots.Add({ TankK,   FVector( 380.f,  -950.f, 0.f) });
+        Slots.Add({ IfvK,    FVector( 380.f,  -320.f, 0.f) });
+        Slots.Add({ ArtyK,   FVector( 380.f,   320.f, 0.f) });
+        Slots.Add({ AaK,     FVector( 380.f,   950.f, 0.f) });
+        Slots.Add({ DroneK,  FVector( 200.f,  -650.f, 0.f) });
+        Slots.Add({ HeliK,   FVector( 200.f,    50.f, 0.f) });
+        Slots.Add({ JetK,    FVector( 200.f,   750.f, 0.f) });
+
+        TArray<AWW3Entity*> ParadeCombat;
+        for (const FParadeSlot& Sl : Slots)
+        {
+            if (Sl.Key.IsNone()) continue;
+            if (AWW3Entity* Spawned = GM->SpawnEntity(0, Sl.Key, false, ParadeOrigin + Sl.Offset, true, 0.f))
+            {
+                if (Spawned->IsCombatUnit()) ParadeCombat.Add(Spawned);
+            }
+        }
+        // Spawn naval unit in sea channel when map has water
+        if (!NavalK.IsNone() && GM->GetActiveTheaterProfile().bHasSeaChannel)
+        {
+            GM->SpawnEntity(0, NavalK, false, FVector(0.f, -2200.f, -65.f), true, 0.f);
+        }
+
+        // 3. Opposing Skirmish Target Group ~1750 UU ahead so cannons, ATGMs, recoil & explosions fire LIVE!
+        const FVector EnemyAnchor = ParadeOrigin + FVector(1750.f, 0.f, 0.f);
+        AWW3Entity* PrimaryTarget = GM->SpawnEntity(1, TEXT("tank"), false, EnemyAnchor + FVector(0.f, -350.f, 0.f), true, 180.f);
+        AWW3Entity* SecondTarget  = GM->SpawnEntity(1, TEXT("tank"), false, EnemyAnchor + FVector(0.f,  350.f, 0.f), true, 180.f);
+        GM->SpawnEntity(1, TEXT("inf"), false, EnemyAnchor + FVector(-280.f, -160.f, 0.f), true, 180.f);
+        GM->SpawnEntity(1, TEXT("inf"), false, EnemyAnchor + FVector(-280.f,  240.f, 0.f), true, 180.f);
+        for (AWW3Entity* Friendly : ParadeCombat)
+        {
+            if (Friendly && PrimaryTarget)
+            {
+                Friendly->OrderAttack(PrimaryTarget);
+            }
+        }
+
+        // Launch visible ATGM top-attack + Cruise missile across frame to verify missile mesh, exhaust & contrails!
+        GM->SpawnBallisticProjectile(
+            ParadeOrigin + FVector(-150.f, -220.f, 150.f),
+            EnemyAnchor + FVector(0.f, -350.f, 60.f),
+            TEXT("atgm"), true, nullptr, PrimaryTarget, false);
+        GM->SpawnOffMapBallisticStrike(
+            ParadeOrigin + FVector(-2400.f, 600.f, 1650.f),
+            EnemyAnchor + FVector(0.f, 350.f, 60.f),
+            TEXT("cruise"), 2.4f, 1200.f, true, false, nullptr, SecondTarget);
+
+        // Frame camera over parade + live skirmish
+        CameraYaw = 0.f;
+        DesiredArmLength = 3550.f;
+        JumpCameraToWorld(ParadeOrigin + FVector(650.f, -60.f, 0.f));
+
+        AuditTimer = 0.f;
+        AuditFrameSum = 0.f;
+        AuditFrames = 0;
+        AuditSubStage = 1;
+        return;
+    }
+
+    // SubStage 1: Let combat, missiles, contrails & vehicle recoil run for 2.2s while measuring FPS
+    if (AuditSubStage == 1)
+    {
+        AuditFrameSum += Dt;
+        AuditFrames++;
+        if (AuditTimer < 2.2f) return;
+
+        int32 TotalUnits = 0;
+        int32 ValidMeshCount = 0;
+        int32 NullMeshCount = 0;
+        int32 FallbackMeshCount = 0;
+
+        TArray<TSharedPtr<FJsonValue>> UnitArr;
+        for (AWW3Entity* E : GM->Entities)
+        {
+            if (!IsValid(E) || E->Team != 0) continue;
+            ++TotalUnits;
+            UStaticMesh* M = E->Body ? E->Body->GetStaticMesh() : nullptr;
+            const bool bNull = (M == nullptr);
+            const bool bFallback = !bNull && (M == GM->CubeMesh || M == GM->CylinderMesh || M == GM->SphereMesh || M == GM->PlaneMesh);
+            if (bNull) ++NullMeshCount;
+            else if (bFallback) ++FallbackMeshCount;
+            else ++ValidMeshCount;
+
+            TSharedRef<FJsonObject> UO = MakeShared<FJsonObject>();
+            UO->SetStringField(TEXT("key"), E->Def.Key.ToString());
+            UO->SetStringField(TEXT("name"), E->Def.Name);
+            UO->SetBoolField(TEXT("is_building"), E->IsBuilding());
+            UO->SetStringField(TEXT("mesh_path"), M ? M->GetPathName() : TEXT("NULL"));
+            UO->SetBoolField(TEXT("is_fallback"), bFallback || bNull);
+            UnitArr.Add(MakeShared<FJsonValueObject>(UO));
+        }
+
+        const float AvgFPS = AuditFrameSum > 0.f ? (static_cast<float>(AuditFrames) / AuditFrameSum) : 0.f;
+        TSharedRef<FJsonObject> FacObj = MakeShared<FJsonObject>();
+        FacObj->SetStringField(TEXT("faction_key"), FacKey.ToString());
+        FacObj->SetStringField(TEXT("faction_name"), FacDef ? FacDef->Name : FacKey.ToString());
+        FacObj->SetNumberField(TEXT("total_entities"), TotalUnits);
+        FacObj->SetNumberField(TEXT("valid_mesh_count"), ValidMeshCount);
+        FacObj->SetNumberField(TEXT("null_mesh_count"), NullMeshCount);
+        FacObj->SetNumberField(TEXT("fallback_mesh_count"), FallbackMeshCount);
+        FacObj->SetNumberField(TEXT("avg_fps"), AvgFPS);
+        FacObj->SetStringField(TEXT("screenshot"), FString::Printf(TEXT("audit_fac_%s.png"), *FacKey.ToString()));
+        FacObj->SetArrayField(TEXT("entities"), UnitArr);
+
+        FString EntryJson;
+        FJsonSerializer::Serialize(FacObj, TJsonWriterFactory<>::Create(&EntryJson));
+        AuditFactionJsonEntries.Add(EntryJson);
+
+        ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=audit_fac_%s"), *FacKey.ToString()), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3AuditAllFactions] [%d/%d] %s: Valid=%d Fallback=%d Null=%d FPS=%.1f"),
+            AuditIndex + 1, GM->FactionOrder.Num(), *FacKey.ToString(), ValidMeshCount, FallbackMeshCount, NullMeshCount, AvgFPS);
+
+        AuditTimer = 0.f;
+        AuditSubStage = 2;
+        return;
+    }
+
+    // SubStage 2: Wait 0.55s for async DX12 screenshot flush before moving to next faction
+    if (AuditSubStage == 2 && AuditTimer >= 0.55f)
+    {
+        AuditIndex++;
+        AuditSubStage = 0;
+        AuditTimer = 0.f;
+    }
+}
+
+void AWW3PlayerController::TickAuditWorldMaps(float Dt)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD());
+    UWorld* W = GetWorld();
+    if (!GM || !W) return;
+
+    if (!bAuditResApplied)
+    {
+        bAuditResApplied = true;
+        int32 VX = 0, VY = 0;
+        GetViewportSize(VX, VY);
+        if (VX != 1600 || VY != 900)
+        {
+            ConsoleCommand(TEXT("r.SetRes 1600x900w"), false);
+        }
+        ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
+    }
+
+    static const TCHAR* AuditMapIds[10] = {
+        TEXT("strait"),
+        TEXT("fulda_gap"),
+        TEXT("dnipro"),
+        TEXT("gaza"),
+        TEXT("taiwan"),
+        TEXT("korean_dmz"),
+        TEXT("suwalki_gap"),
+        TEXT("panama_canal"),
+        TEXT("gibraltar"),
+        TEXT("downtown_metro")
+    };
+    constexpr int32 NumAuditMaps = 10;
+
+    if (AuditIndex >= NumAuditMaps)
+    {
+        FinalizeAuditAndMaybeExit(false);
+        return;
+    }
+
+    const FString TargetId(AuditMapIds[AuditIndex]);
+    AuditTimer += Dt;
+
+    if (AuditSubStage == 0)
+    {
+        if (AuditIndex == 0 && AuditTimer < 0.4f) return;
+
+        // Resolve map index cleanly (exact match first, then alias fallback)
+        int32 MapIdx = INDEX_NONE;
+        const FString TargetL = TargetId.ToLower();
+        for (int32 i = 0; i < GM->Maps.Num(); ++i)
+        {
+            if (GM->Maps[i].Id.ToString().ToLower() == TargetL)
+            {
+                MapIdx = i;
+                break;
+            }
+        }
+        if (MapIdx == INDEX_NONE)
+        {
+            for (int32 i = 0; i < GM->Maps.Num(); ++i)
+            {
+                const FString CandL = GM->Maps[i].Id.ToString().ToLower();
+                if (CandL.Contains(TargetL) || TargetL.Contains(CandL))
+                {
+                    MapIdx = i;
+                    break;
+                }
+            }
+        }
+        if (MapIdx == INDEX_NONE) MapIdx = 0;
+
+        GM->RestartMatch(EWW3MatchMode::Battle, TEXT("US"), TEXT("RU"), MapIdx);
+        GM->bInMainMenu = false;
+        if (Hud)
+        {
+            Hud->MenuSubPage = 0;
+            if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+            {
+                MenuW->SetPauseMenuMode(true);
+                MenuW->ResetToRootScreen();
+            }
+        }
+
+        // Frame camera overlooking midfield + neighborhoods/landmarks
+        FVector FocusPt(-2400.f, 1800.f, 0.f);
+        const FWW3OsmMapData& Osm = GM->GetActiveOsmMapData();
+        if (Osm.Districts.Num() > 0)
+        {
+            FocusPt = FVector(Osm.Districts[0].Center.X * 0.65f, Osm.Districts[0].Center.Y * 0.65f, 0.f);
+        }
+        CameraYaw = 0.f;
+        DesiredArmLength = 5200.f;
+        JumpCameraToWorld(FocusPt);
+
+        AuditTimer = 0.f;
+        AuditFrameSum = 0.f;
+        AuditFrames = 0;
+        AuditSubStage = 1;
+        return;
+    }
+
+    if (AuditSubStage == 1)
+    {
+        AuditFrameSum += Dt;
+        AuditFrames++;
+        if (AuditTimer < 2.0f) return;
+
+        const FWW3MapDef* CurMap = GM->GetCurrentMap();
+        const FWW3TheaterTerrainProfile& Prof = GM->GetActiveTheaterProfile();
+        const FWW3OsmMapData& Osm = GM->GetActiveOsmMapData();
+        const float AvgFPS = AuditFrameSum > 0.f ? (static_cast<float>(AuditFrames) / AuditFrameSum) : 0.f;
+
+        TArray<TSharedPtr<FJsonValue>> TownNameArr;
+        for (const FString& TN : Osm.TownNames)
+        {
+            TownNameArr.Add(MakeShared<FJsonValueString>(TN));
+        }
+
+        TSharedRef<FJsonObject> MapObj = MakeShared<FJsonObject>();
+        MapObj->SetStringField(TEXT("requested_map_id"), TargetId);
+        MapObj->SetStringField(TEXT("resolved_map_id"), CurMap ? CurMap->Id.ToString() : TEXT("NONE"));
+        MapObj->SetStringField(TEXT("map_name"), CurMap ? CurMap->Name : TEXT("Unknown"));
+        MapObj->SetStringField(TEXT("theme"), CurMap ? CurMap->Theme.ToString() : TEXT("unknown"));
+        MapObj->SetStringField(TEXT("dem_archetype"), Prof.DemArchetype.ToString());
+        MapObj->SetStringField(TEXT("theater_archetype"), Prof.TheaterArchetype.ToString());
+        MapObj->SetStringField(TEXT("biome"), !Osm.Biome.IsEmpty() ? Osm.Biome : Prof.BiomeKey.ToString());
+        MapObj->SetBoolField(TEXT("has_water"), Prof.bHasSeaChannel);
+        MapObj->SetStringField(TEXT("terrain_mesh"), Prof.TerrainMeshAssetPath);
+        MapObj->SetStringField(TEXT("minimap_texture"), Prof.MinimapTexturePath);
+        MapObj->SetBoolField(TEXT("osm_json_loaded"), Osm.bLoadedFromJson);
+        MapObj->SetArrayField(TEXT("osm_town_names"), TownNameArr);
+        MapObj->SetNumberField(TEXT("osm_district_entries"), Osm.Districts.Num());
+        MapObj->SetNumberField(TEXT("spawned_district_buildings"), Osm.SpawnedDistrictBuildings);
+        MapObj->SetNumberField(TEXT("spawned_landmarks"), Osm.SpawnedLandmarks);
+        MapObj->SetNumberField(TEXT("avg_fps"), AvgFPS);
+        MapObj->SetStringField(TEXT("screenshot"), FString::Printf(TEXT("audit_map_%s.png"), *TargetId));
+
+        FString EntryJson;
+        FJsonSerializer::Serialize(MapObj, TJsonWriterFactory<>::Create(&EntryJson));
+        AuditMapJsonEntries.Add(EntryJson);
+
+        ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=audit_map_%s"), *TargetId), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3AuditWorldMaps] [%d/%d] %s -> Arch=%s Biome=%s OSM=%d Blds=%d Landmarks=%d FPS=%.1f"),
+            AuditIndex + 1, NumAuditMaps, *TargetId, *Prof.DemArchetype.ToString(), *Prof.BiomeKey.ToString(),
+            Osm.bLoadedFromJson ? 1 : 0, Osm.SpawnedDistrictBuildings, Osm.SpawnedLandmarks, AvgFPS);
+
+        AuditTimer = 0.f;
+        AuditSubStage = 2;
+        return;
+    }
+
+    if (AuditSubStage == 2 && AuditTimer >= 0.55f)
+    {
+        AuditIndex++;
+        AuditSubStage = 0;
+        AuditTimer = 0.f;
     }
 }

@@ -614,7 +614,10 @@ void AWW3HUD::DrawDoctrinePanel()
         RegisterClickRect(PX + 22.f + TW, Y, TW, 36.f, TEXT("BlocEcon"), 0);
     }
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), FString::Printf(TEXT("$%d"), F->BlocSignatureCost), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, false, T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost, FLinearColor(0.98f, 0.58f, 0.18f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("strike")));
+    const float SigCdFrac = (T->BlocSignatureCooldown > 0.f) ? FMath::Clamp(T->BlocSignatureCooldown / 75.f, 0.f, 1.f) : 0.f;
+    const bool bSigReady = (T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost);
+    const FString SigSub = (T->BlocSignatureCooldown > 0.f) ? FString::Printf(TEXT("%.0fs"), T->BlocSignatureCooldown) : FString::Printf(TEXT("$%d"), F->BlocSignatureCost);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), SigSub, PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, false, bSigReady, FLinearColor(0.98f, 0.58f, 0.18f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("strike")), FString(), FLinearColor::White, FString(), SigCdFrac, bSigReady);
     RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 36.f, TEXT("BlocSig"), 0);
 
     // Asymmetric Commander Perks (up to 6 visible compact buttons from UWW3TechAndPerkSubsystem)
@@ -662,7 +665,9 @@ void AWW3HUD::DrawDoctrinePanel()
             const float BX = PX + 16.f + pi * (PerkW + PerkGap);
             const FLinearColor PerkCol = Perk.bPassive ? FLinearColor(0.36f, 0.90f, 0.56f) : FLinearColor(0.98f, 0.64f, 0.24f);
             const FString PerkTierTag = (!bUnlocked && CurTechTier < Perk.RequiredTechTier) ? FString::Printf(TEXT("[T%d]"), Perk.RequiredTechTier) : FString();
-            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Perk.DisplayName.Left(14), StateLbl, BX, Y, PerkW, 42.f, MousePos, bHi, bEn, PerkCol, TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("perk")), FString(), FLinearColor::White, PerkTierTag))
+            const float PerkCdFrac = (bUnlocked && !Perk.bPassive && CdRem > 0.1f) ? FMath::Clamp(CdRem / FMath::Max(1.f, Perk.CooldownSec), 0.f, 1.f) : 0.f;
+            const bool bPerkPulseReady = (bUnlocked && !Perk.bPassive && CdRem <= 0.1f && bEn);
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Perk.DisplayName.Left(14), StateLbl, BX, Y, PerkW, 42.f, MousePos, bHi, bEn, PerkCol, TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("perk")), FString(), FLinearColor::White, PerkTierTag, PerkCdFrac, bPerkPulseReady))
             {
                 HoverTooltipTitle = FString::Printf(TEXT("%s  [T%d · GP:%d]"), *Perk.DisplayName.ToUpper(), Perk.RequiredTechTier, Perk.GeneralPointCost);
                 HoverTooltipLine1 = Perk.Description;
@@ -705,15 +710,20 @@ void AWW3HUD::DrawDoctrinePanel()
     RegisterClickRect(PX + 16.f, Y, GW, 34.f, TEXT("HighStakes"), 0);
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("+$2000"), TEXT("-50% 60s"), PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, MousePos, T->EmergencyFundPenaltyTimer > 0.f, T->EmergencyFundPenaltyTimer <= 0.f, FLinearColor(0.32f, 0.94f, 0.48f), TEXT(""), 0.f, GetRootedCommandIcon(GM, TEXT("econ")));
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, TEXT("HighStakes"), 1);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f), TEXT("C"), 0.f, GetRootedCommandIcon(GM, TEXT("airlift")));
+    const float AirborneCdFrac = (T->AirborneCooldown > 0.f) ? FMath::Clamp(T->AirborneCooldown / 95.f, 0.f, 1.f) : 0.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f), TEXT("C"), 0.f, GetRootedCommandIcon(GM, TEXT("airlift")), FString(), FLinearColor::White, FString(), AirborneCdFrac, T->AirborneCooldown <= 0.f);
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, TEXT("Airborne"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f), TEXT("B"), 0.f, GetRootedCommandIcon(GM, TEXT("barrage")));
+    const float DocBarrageCdFrac = (T->GeneralPowerCooldown > 0.f) ? FMath::Clamp(T->GeneralPowerCooldown / 70.f, 0.f, 1.f) : 0.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f), TEXT("B"), 0.f, GetRootedCommandIcon(GM, TEXT("barrage")), FString(), FLinearColor::White, FString(), DocBarrageCdFrac, T->GeneralPowerCooldown <= 0.f);
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, TEXT("GenPower"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f), TEXT("Y"), 0.f, GetRootedCommandIcon(GM, TEXT("repair")));
+    const float RepairCdFrac = (T->RepairPowerCooldown > 0.f) ? FMath::Clamp(T->RepairPowerCooldown / 80.f, 0.f, 1.f) : 0.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f), TEXT("Y"), 0.f, GetRootedCommandIcon(GM, TEXT("repair")), FString(), FLinearColor::White, FString(), RepairCdFrac, T->RepairPowerCooldown <= 0.f);
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, TEXT("AreaRepair"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f), TEXT("N"), 0.f, GetRootedCommandIcon(GM, TEXT("strike")));
+    const float BusterCdFrac = (T->BunkerBusterCooldown > 0.f) ? FMath::Clamp(T->BunkerBusterCooldown / 120.f, 0.f, 1.f) : 0.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f), TEXT("N"), 0.f, GetRootedCommandIcon(GM, TEXT("strike")), FString(), FLinearColor::White, FString(), BusterCdFrac, T->BunkerBusterCooldown <= 0.f);
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, TEXT("BunkerBuster"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color, TEXT("J"), 0.f, GetRootedCommandIcon(GM, TEXT("hero")));
+    const float NationCdFrac = (T->NationPowerCooldown > 0.f) ? FMath::Clamp(T->NationPowerCooldown / 110.f, 0.f, 1.f) : 0.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color, TEXT("J"), 0.f, GetRootedCommandIcon(GM, TEXT("hero")), FString(), FLinearColor::White, FString(), NationCdFrac, T->NationPowerCooldown <= 0.f);
     RegisterClickRect(PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, TEXT("NationPower"), 0);
 }
 

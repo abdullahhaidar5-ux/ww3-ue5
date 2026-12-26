@@ -165,6 +165,7 @@ private:
     void DrawTownBadges();
     void DrawUnitBars();
     void DrawFloatingCombatTexts();
+    void DrawSelectedOrderReticles();
     void DrawMarqueeAndMarkers();
     void DrawVisionAndCameraOverlays();
     void DrawSoundtrackBar();

@@ -4,6 +4,7 @@
 #include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 #include "CanvasItem.h"
+#include "HAL/PlatformTime.h"
 
 void FWW3TacticalHUDHelper::DrawRectFill(UCanvas* Canvas, float X, float Y, float W, float H, const FLinearColor& Color)
 {
@@ -702,11 +703,18 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
                                               const FVector2D& MousePos, bool bHighlighted, bool bEnabled, const FLinearColor& AccentColor,
                                               const FString& HotkeyBadge, float CooldownRatio01, UTexture2D* IconTex,
                                               const FString& RightMetaBadge, const FLinearColor& RightMetaColor,
-                                              const FString& LockTierTag)
+                                              const FString& LockTierTag,
+                                              float CooldownFrac01, bool bPulseReady)
 {
     if (!Canvas || W <= 1.f || H <= 1.f) return false;
     const bool bHover = (MousePos.X >= X && MousePos.X <= X + W && MousePos.Y >= Y && MousePos.Y <= Y + H);
     const bool bActiveLook = bHighlighted || (bHover && bEnabled);
+    const float PowerCdFrac = FMath::Clamp(CooldownFrac01, 0.f, 1.f);
+    const bool bShowPowerCooldown = (PowerCdFrac > 0.001f);
+    const bool bShowReadyPulse = bPulseReady && bEnabled && !bShowPowerCooldown;
+    const float ReadyPulse01 = bShowReadyPulse
+        ? (0.5f + 0.5f * FMath::Sin(static_cast<float>(FPlatformTime::Seconds()) * 3.5f))
+        : 0.f;
 
     // AAA CoD MW + CoH3 + Zero Hour translucent gunmetal-slate fill (#0E1319 @ 0.92)
     FLinearColor Bg(0.055f, 0.075f, 0.098f, 0.92f);
@@ -799,6 +807,92 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         return PW;
     };
 
+    // Helper: Zero Hour General's Power cooldown sweep curtain, glowing bottom amber-brass progress bar & crisp readout
+    auto DrawPowerCooldownOverlay = [&](bool bDrawReadoutPill, float ReadoutCenterX, float ReadoutCenterY, float ReadoutMaxRightX)
+    {
+        if (!bShowPowerCooldown) return;
+
+        const float InnerW = FMath::Max(2.f, W - 2.f);
+        const float InnerH = FMath::Max(2.f, H - 2.f);
+        const float SweepH = InnerH * PowerCdFrac;
+        DrawRectFill(Canvas, X + 1.f, Y + 1.f, InnerW, SweepH, FLinearColor(0.012f, 0.018f, 0.028f, 0.56f));
+        if (PowerCdFrac < 0.99f && SweepH >= 2.f)
+        {
+            const float EdgeY = Y + 1.f + SweepH;
+            DrawLine2D(Canvas, X + 2.f, EdgeY, X + W - 2.f, EdgeY, FLinearColor(1.0f, 0.78f, 0.24f, 0.86f), 1.25f);
+        }
+
+        // Glowing amber-brass horizontal progress bar along bottom edge (fills left-to-right as recharge completes)
+        const float BarH = FMath::Clamp(H * 0.09f, 2.5f, 4.5f);
+        const float BarX = X + 2.5f;
+        const float BarW = FMath::Max(4.f, W - 4.f);
+        const float BarY = Y + H - BarH - 1.f;
+        const float Charge01 = FMath::Clamp(1.f - PowerCdFrac, 0.f, 1.f);
+        DrawRectFill(Canvas, BarX, BarY, BarW, BarH, FLinearColor(0.018f, 0.024f, 0.034f, 0.96f));
+        DrawLine2D(Canvas, BarX, BarY, BarX + BarW, BarY, FLinearColor(0.44f, 0.34f, 0.14f, 0.74f), 0.8f);
+        if (Charge01 > 0.005f)
+        {
+            const float FillW = BarW * Charge01;
+            DrawRectFill(Canvas, BarX, BarY, FillW, BarH, FLinearColor(0.98f, 0.74f, 0.18f, 0.98f));
+            DrawRectFill(Canvas, BarX, BarY, FillW, FMath::Max(1.f, BarH * 0.42f), FLinearColor(1.0f, 0.94f, 0.62f, 0.64f));
+            DrawRectFill(Canvas, FMath::Max(BarX, BarX + FillW - 2.f), BarY, FMath::Min(2.f, FillW), BarH, FLinearColor(1.0f, 0.98f, 0.82f, 0.98f));
+        }
+
+        // Crisp remaining seconds readout badge (clamped strictly left of HotkeyBadge for zero overlap across 720p..4K)
+        if (bDrawReadoutPill && !SubLabel.IsEmpty())
+        {
+            const float ReadScale = FMath::Clamp(H / 64.f, 0.48f, 0.74f);
+            const FVector2D RdSz = MeasureText(Canvas, SubLabel, ReadScale);
+            const float PillW = FMath::Clamp(RdSz.X + 7.f, 18.f, FMath::Max(18.f, W - 6.f));
+            const float PillH = FMath::Clamp(RdSz.Y + 3.f, 10.f, FMath::Max(10.f, H * 0.36f));
+            const float MaxPillX = FMath::Max(X + 3.f, ReadoutMaxRightX - PillW);
+            const float PillX = FMath::Clamp(ReadoutCenterX - PillW * 0.5f, X + 3.f, MaxPillX);
+            const float PillY = FMath::Clamp(ReadoutCenterY - PillH * 0.5f, Y + 1.5f, FMath::Max(Y + 1.5f, BarY - PillH - 1.f));
+            DrawRectFill(Canvas, PillX, PillY, PillW, PillH, FLinearColor(0.020f, 0.028f, 0.042f, 0.92f));
+            DrawLine2D(Canvas, PillX, PillY, PillX + PillW, PillY, FLinearColor(0.98f, 0.78f, 0.24f, 0.94f), 1.1f);
+            DrawLine2D(Canvas, PillX, PillY + PillH, PillX + PillW, PillY + PillH, FLinearColor(0.70f, 0.52f, 0.14f, 0.82f), 0.9f);
+            DrawTextStyled(Canvas, SubLabel, PillX + PillW * 0.5f, PillY + FMath::Max(0.f, (PillH - RdSz.Y) * 0.42f), FLinearColor(1.0f, 0.90f, 0.44f, 1.f), ReadScale, false, true);
+        }
+    };
+
+    // Helper: Zero Hour 100% READY subtle animated golden-brass corner pulse (sin(Time * 3.5f))
+    auto DrawReadyPulseOverlay = [&]()
+    {
+        if (!bShowReadyPulse) return;
+
+        DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, FMath::Max(2.f, H * 0.24f),
+            FLinearColor(1.0f, 0.86f, 0.30f, FMath::Lerp(0.025f, 0.105f, ReadyPulse01)));
+
+        const FLinearColor PulseRim(
+            1.0f,
+            FMath::Lerp(0.76f, 0.92f, ReadyPulse01),
+            FMath::Lerp(0.20f, 0.46f, ReadyPulse01),
+            FMath::Lerp(0.36f, 0.88f, ReadyPulse01));
+        DrawLine2D(Canvas, X, Y, X + W, Y, PulseRim, 1.35f);
+        DrawLine2D(Canvas, X + W, Y, X + W, Y + H, PulseRim, 1.25f);
+        DrawLine2D(Canvas, X + W, Y + H, X, Y + H, PulseRim, 1.35f);
+        DrawLine2D(Canvas, X, Y + H, X, Y, PulseRim, 1.25f);
+
+        const float BrkLen = FMath::Clamp(FMath::Min(W, H) * 0.22f, 4.5f, 9.f);
+        const float BrkThick = FMath::Lerp(1.6f, 2.4f, ReadyPulse01);
+        const FLinearColor BrkCol(
+            1.0f,
+            FMath::Lerp(0.80f, 0.96f, ReadyPulse01),
+            FMath::Lerp(0.24f, 0.58f, ReadyPulse01),
+            FMath::Lerp(0.60f, 1.0f, ReadyPulse01));
+        DrawLine2D(Canvas, X, Y, X + BrkLen, Y, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X, Y, X, Y + BrkLen, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X + W, Y, X + W - BrkLen, Y, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X + W, Y, X + W, Y + BrkLen, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X, Y + H, X + BrkLen, Y + H, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X, Y + H, X, Y + H - BrkLen, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X + W, Y + H, X + W - BrkLen, Y + H, BrkCol, BrkThick);
+        DrawLine2D(Canvas, X + W, Y + H, X + W, Y + H - BrkLen, BrkCol, BrkThick);
+
+        DrawRectFill(Canvas, X + 2.5f, Y + H - 2.f, FMath::Max(2.f, W - 4.f), 2.f,
+            FLinearColor(1.0f, 0.84f, 0.28f, FMath::Lerp(0.42f, 0.92f, ReadyPulse01)));
+    };
+
     // Helper: draw bottom metadata row ($Cost left-amber + PowerDelta right-emerald/coral) with zero overlap
     auto DrawMetaRow = [&](float RowX, float RowY, float RowW, float RowH, float BaseScale)
     {
@@ -864,7 +958,7 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         IconTile.BlendMode = SE_BLEND_Translucent;
         Canvas->DrawItem(IconTile);
 
-        if (CooldownRatio01 > 0.01f)
+        if (!bShowPowerCooldown && CooldownRatio01 > 0.01f)
         {
             DrawRadialCooldown(Canvas, SockX + SockDim * 0.5f, SockY + SockDim * 0.5f, IconDim * 0.50f, CooldownRatio01);
         }
@@ -886,12 +980,15 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
             const float MetaY = Y + H - MetaH;
             DrawRectFill(Canvas, X + 2.5f, MetaY, W - 3.5f, MetaH - 0.5f, FLinearColor(0.018f, 0.024f, 0.035f, 0.92f));
             DrawLine2D(Canvas, X + 3.f, MetaY, X + W - 1.f, MetaY, FLinearColor(0.20f, 0.25f, 0.30f, 0.65f), 0.8f);
-            const float MetaScale = bCompactCard ? FMath::Clamp(H / 88.f, 0.44f, 0.50f) : FMath::Clamp(H / 106.f, 0.48f, 0.60f);
-            DrawMetaRow(X + 4.f, MetaY, W - 7.f, MetaH - 0.5f, MetaScale);
+            if (!bShowPowerCooldown)
+            {
+                const float MetaScale = bCompactCard ? FMath::Clamp(H / 88.f, 0.44f, 0.50f) : FMath::Clamp(H / 106.f, 0.48f, 0.60f);
+                DrawMetaRow(X + 4.f, MetaY, W - 7.f, MetaH - 0.5f, MetaScale);
+            }
         }
 
-        // Disabled dark veil (drawn before LockTierTag so the lock pill pops crisply)
-        if (!bEnabled)
+        // Disabled dark veil (drawn before LockTierTag & Power Cooldown overlay so pills & readout pop crisply)
+        if (!bEnabled && !bShowPowerCooldown)
         {
             DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.012f, 0.016f, 0.024f, 0.30f));
         }
@@ -899,6 +996,17 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         // Top-left Lock/Tier tag ([T2]/[T3]) cleanly in corner flanking the centered-top icon
         const float CornerPillH = bCompactCard ? 10.f : 11.5f;
         const float CornerPillScale = bCompactCard ? 0.44f : 0.50f;
+        float HotkeyLeftX = X + W - 3.f;
+        if (!HotkeyBadge.IsEmpty())
+        {
+            const float HKScale = bCompactCard ? 0.46f : 0.52f;
+            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 5.f, 13.f, 26.f);
+            HotkeyLeftX = X + W - HKW - 3.5f;
+        }
+
+        DrawPowerCooldownOverlay(true, SockX + SockDim * 0.5f, SockY + SockDim * 0.5f, HotkeyLeftX);
+        DrawReadyPulseOverlay();
+
         if (!LockTierTag.IsEmpty())
         {
             DrawCornerPill(LockTierTag, X + 3.5f, Y + 1.5f, CornerPillH, FLinearColor(0.96f, 0.32f, 0.24f, 0.96f), FLinearColor(1.0f, 0.56f, 0.42f, 1.f), CornerPillScale);
@@ -919,7 +1027,7 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     // =========================================================================
     if (bHasValidIcon && W >= 26.f)
     {
-        if (CooldownRatio01 > 0.01f)
+        if (!bShowPowerCooldown && CooldownRatio01 > 0.01f)
         {
             const float CH = H * FMath::Clamp(CooldownRatio01, 0.f, 1.f);
             DrawRectFill(Canvas, X, Y + H - CH, W, CH, FLinearColor(0.02f, 0.02f, 0.03f, 0.55f));
@@ -946,13 +1054,15 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
             const FLinearColor TxtCol = bEnabled ? FLinearColor(0.96f, 0.96f, 0.93f, 1.f) : FLinearColor(0.50f, 0.53f, 0.56f, 0.88f);
             DrawTextStyled(Canvas, CleanLbl, TextX, Y + FMath::Max(1.f, (H - LblH) * 0.45f), TxtCol, LblScale, false, false);
         }
+        DrawPowerCooldownOverlay(true, X + W * 0.5f, Y + H * 0.46f, X + W - 3.f);
+        DrawReadyPulseOverlay();
         return bHover;
     }
 
     // =========================================================================
     // MODE 4: TEXT-ONLY TACTICAL BUTTON (menus, mini controls, modal tabs)
     // =========================================================================
-    if (CooldownRatio01 > 0.01f)
+    if (!bShowPowerCooldown && CooldownRatio01 > 0.01f)
     {
         const float CH = H * FMath::Clamp(CooldownRatio01, 0.f, 1.f);
         DrawRectFill(Canvas, X, Y + H - CH, W, CH, FLinearColor(0.02f, 0.02f, 0.03f, 0.55f));
@@ -982,12 +1092,17 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     if (bHasMetaRow)
     {
         DrawTextStyled(Canvas, CleanLbl, X + 7.f, Y + 4.f, TxtCol, MainScale, false, false);
-        DrawMetaRow(X + 7.f, Y + H - 15.f, FMath::Max(16.f, W - 12.f), 13.f, (W < 120.f) ? 0.56f : 0.64f);
+        if (!bShowPowerCooldown)
+        {
+            DrawMetaRow(X + 7.f, Y + H - 15.f, FMath::Max(16.f, W - 12.f), 13.f, (W < 120.f) ? 0.56f : 0.64f);
+        }
     }
     else
     {
         DrawTextStyled(Canvas, CleanLbl, X + 7.f, Y + FMath::Max(1.f, (H - LblH) * 0.46f), TxtCol, MainScale, false, false);
     }
+    DrawPowerCooldownOverlay(true, X + W * 0.5f, Y + H * 0.54f, X + W - TopRightReserve - 3.f);
+    DrawReadyPulseOverlay();
     return bHover;
 }
 

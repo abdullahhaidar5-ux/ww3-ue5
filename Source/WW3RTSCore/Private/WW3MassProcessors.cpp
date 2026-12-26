@@ -188,12 +188,26 @@ void FWW3MassProcessorPipeline::ExecuteChunkedCommandPhase(FMassExecutionContext
         const int64 RootFloor = FWW3FixedVec2::ISqrt64(static_cast<int64>(N));
         const int32 Cols = FMath::Max(1, static_cast<int32>((RootFloor * RootFloor < N) ? (RootFloor + 1) : RootFloor));
 
+        const bool bUseFormationOffset =
+            Cmd.OrderType == EWW3MassOrderType::Move ||
+            Cmd.OrderType == EWW3MassOrderType::AttackMove ||
+            Cmd.OrderType == EWW3MassOrderType::Guard ||
+            Cmd.OrderType == EWW3MassOrderType::Retreat ||
+            Cmd.OrderType == EWW3MassOrderType::ReverseMove ||
+            Cmd.OrderType == EWW3MassOrderType::Patrol ||
+            Cmd.OrderType == EWW3MassOrderType::Scatter;
+
         for (int32 k = 0; k < N; ++k)
         {
-            const int32 Row = k / Cols;
-            const int32 Col = k % Cols;
-            const int64 OffsetXmm = static_cast<int64>((Row - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
-            const int64 OffsetYmm = static_cast<int64>((Col - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
+            int64 OffsetXmm = 0;
+            int64 OffsetYmm = 0;
+            if (bUseFormationOffset && N > 1)
+            {
+                const int32 Row = k / Cols;
+                const int32 Col = k % Cols;
+                OffsetXmm = static_cast<int64>((Row - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
+                OffsetYmm = static_cast<int64>((Col - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
+            }
 
             FWW3UnitCommandAssignment Assign;
             Assign.OrderType = Cmd.OrderType;
@@ -272,7 +286,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedCommandPhase(FMassExecutionContext
                 }
             }
 
-            if (Assign->bAppendToQueue && Order.OrderType != EWW3MassOrderType::Idle && Order.OrderType != EWW3MassOrderType::Dugout)
+            if (Assign->bAppendToQueue && Order.OrderType != EWW3MassOrderType::Idle && Order.OrderType != EWW3MassOrderType::Dugout && !Order.bGoalReached)
             {
                 FWW3QueuedOrder Q;
                 Q.OrderType = Assign->OrderType;
@@ -287,7 +301,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedCommandPhase(FMassExecutionContext
             Order.TargetDeterministicId = Assign->TargetDeterministicId;
             Order.GoalFixedPos = Assign->GoalFixedPos;
             Order.GoalWorldPos = Assign->GoalFixedPos.ToWorld(0.f);
-            Order.bGoalReached = (Assign->OrderType == EWW3MassOrderType::Idle || Assign->OrderType == EWW3MassOrderType::ForceFireGround) ? 1 : 0;
+            Order.bGoalReached = (Assign->OrderType == EWW3MassOrderType::Idle) ? 1 : 0;
         }
     });
 }
@@ -388,6 +402,8 @@ void FWW3MassProcessorPipeline::ExecuteChunkedTargetAndFirePhase(FMassExecutionC
     const uint32 TickNum = SimCtx.TickNum;
     const float FixedDt = SimCtx.FixedDt;
     const bool bHeadless = SimCtx.bHeadlessBenchmarkMode;
+    UWW3MassBattleSubsystem* MassBattle = SimCtx.World ? SimCtx.World->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    const TArray<FWW3ExternalCombatTarget>* ExtTargets = MassBattle ? &MassBattle->GetExternalStructureTargets() : nullptr;
 
     TargetAndFireQuery.ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
     {
@@ -431,6 +447,12 @@ void FWW3MassProcessorPipeline::ExecuteChunkedTargetAndFirePhase(FMassExecutionC
             const int64 RangeMm = FMath::Max<int64>(100, FMath::RoundToInt64(static_cast<double>(Combat.RangeUU) * 10.0));
             const int64 RangeMmSq = RangeMm * RangeMm;
 
+            // Retreating units prioritize escape and do not stop to fire
+            if (Order.OrderType == EWW3MassOrderType::Retreat)
+            {
+                continue;
+            }
+
             // ForceFireGround: direct ground bombardment without requiring a unit target
             if (Order.OrderType == EWW3MassOrderType::ForceFireGround)
             {
@@ -473,6 +495,30 @@ void FWW3MassProcessorPipeline::ExecuteChunkedTargetAndFirePhase(FMassExecutionC
                         return true;
                     });
 
+                    // Also splash enemy external structures caught inside the ForceFireGround zone
+                    if (MassBattle && ExtTargets && !ExtTargets->IsEmpty())
+                    {
+                        for (const FWW3ExternalCombatTarget& Ext : *ExtTargets)
+                        {
+                            if (Ext.ProxyId == 0 || Ext.TeamId == Fac.TeamId || Ext.HP <= 0.f) continue;
+                            const FWW3FixedVec2 ExtFixed = FWW3FixedVec2::FromWorld(Ext.WorldPos);
+                            const int64 ExtSplashMm = SplashMm + FMath::RoundToInt64(static_cast<double>(Ext.RadiusUU) * 10.0);
+                            if (Order.GoalFixedPos.DistSqMm(ExtFixed) <= ExtSplashMm * ExtSplashMm)
+                            {
+                                const float ExtDmg = WW3CombatRules::EvaluateDamage(
+                                    Combat.Damage * 0.65f,
+                                    Combat.WeaponClass,
+                                    1,
+                                    EWW3ArmorArc::Front,
+                                    EWW3CoverLevel::None,
+                                    Morale.VeterancyRank,
+                                    Morale.FervorDamageBonus,
+                                    1.0f);
+                                MassBattle->AccumulateExternalStructureDamage(Ext.ProxyId, ExtDmg);
+                            }
+                        }
+                    }
+
                     Combat.Ammo = FMath::Max(0, Combat.Ammo - 1);
                     Combat.CooldownRemaining = Combat.FireCooldownSec * WW3CombatRules::GetSuppressionCooldownMultiplier(Morale.Suppression01);
                     Combat.MuzzleFlashTimer = 0.12f;
@@ -480,7 +526,9 @@ void FWW3MassProcessorPipeline::ExecuteChunkedTargetAndFirePhase(FMassExecutionC
                     if (!bHeadless && CombatEvents && CombatEvents->Num() < 96)
                     {
                         FWW3MassCombatEvent Ev;
-                        Ev.Kind = (Combat.WeaponClass >= 2) ? FWW3MassCombatEvent::EKind::Explosion : FWW3MassCombatEvent::EKind::Tracer;
+                        Ev.Kind = (Combat.WeaponClass == 3)
+                            ? FWW3MassCombatEvent::EKind::ArtilleryCrater
+                            : ((Combat.WeaponClass >= 2) ? FWW3MassCombatEvent::EKind::Explosion : FWW3MassCombatEvent::EKind::Tracer);
                         Ev.StartWorld = Xf.WorldPos + FVector(0.f, 0.f, 75.f);
                         Ev.EndWorld = FVector(GoalX, GoalY, 45.f);
                         Ev.WeaponClass = Combat.WeaponClass;
@@ -550,6 +598,79 @@ void FWW3MassProcessorPipeline::ExecuteChunkedTargetAndFirePhase(FMassExecutionC
                 {
                     TargetIdx = BestIdx;
                     Combat.TargetDeterministicId = BestDetId;
+                }
+            }
+
+            const bool bMassTargetInRange = (TargetIdx != INDEX_NONE) && (Xf.FixedPos.DistSqMm(Proxies[TargetIdx].FixedPos) <= RangeMmSq);
+
+            // Cross-Universe Mass -> Structure Combat: if no nearer enemy Mass unit is in range, engage enemy structures within RangeUU + RadiusUU
+            if (!bMassTargetInRange && MassBattle && ExtTargets && !ExtTargets->IsEmpty())
+            {
+                const FWW3ExternalCombatTarget* BestExt = nullptr;
+                int64 BestExtDistSqMm = TNumericLimits<int64>::Max();
+                FWW3FixedVec2 BestExtFixed;
+
+                const bool bPreferExplicitStruct = (Order.OrderType == EWW3MassOrderType::AttackTarget && Order.TargetDeterministicId != 0);
+                for (const FWW3ExternalCombatTarget& Ext : *ExtTargets)
+                {
+                    if (Ext.ProxyId == 0 || Ext.TeamId == Fac.TeamId || Ext.HP <= 0.f) continue;
+                    const FWW3FixedVec2 ExtFixed = FWW3FixedVec2::FromWorld(Ext.WorldPos);
+                    const int64 EffRangeMm = RangeMm + FMath::Max<int64>(0, FMath::RoundToInt64(static_cast<double>(Ext.RadiusUU) * 10.0));
+                    const int64 D2Mm = Xf.FixedPos.DistSqMm(ExtFixed);
+                    if (D2Mm > EffRangeMm * EffRangeMm) continue;
+
+                    if (bPreferExplicitStruct && Ext.ProxyId == Order.TargetDeterministicId)
+                    {
+                        BestExt = &Ext;
+                        BestExtDistSqMm = D2Mm;
+                        BestExtFixed = ExtFixed;
+                        break;
+                    }
+                    if (D2Mm < BestExtDistSqMm || (D2Mm == BestExtDistSqMm && (!BestExt || Ext.ProxyId < BestExt->ProxyId)))
+                    {
+                        BestExt = &Ext;
+                        BestExtDistSqMm = D2Mm;
+                        BestExtFixed = ExtFixed;
+                    }
+                }
+
+                if (BestExt)
+                {
+                    const int64 DxMm = BestExtFixed.Xmm - Xf.FixedPos.Xmm;
+                    const int64 DyMm = BestExtFixed.Ymm - Xf.FixedPos.Ymm;
+                    Xf.TurretYaw4096 = WW3SimMath::Atan2_4096(DyMm, DxMm);
+                    Xf.TurretYawDeg = WW3SimMath::Angle4096ToDegrees(Xf.TurretYaw4096);
+
+                    if (Combat.Ammo > 0 && !Morale.bRouting && Combat.CooldownRemaining <= 0.f)
+                    {
+                        const float FinalDmg = WW3CombatRules::EvaluateDamage(
+                            Combat.Damage,
+                            Combat.WeaponClass,
+                            1,
+                            EWW3ArmorArc::Front,
+                            EWW3CoverLevel::None,
+                            Morale.VeterancyRank,
+                            Morale.FervorDamageBonus,
+                            1.0f);
+                        MassBattle->AccumulateExternalStructureDamage(BestExt->ProxyId, FinalDmg);
+
+                        if (!bHeadless && CombatEvents && CombatEvents->Num() < 96)
+                        {
+                            FWW3MassCombatEvent Ev;
+                            Ev.Kind = (Combat.WeaponClass >= 2) ? FWW3MassCombatEvent::EKind::Explosion : FWW3MassCombatEvent::EKind::Tracer;
+                            Ev.StartWorld = Xf.WorldPos + FVector(0.f, 0.f, 75.f);
+                            Ev.EndWorld = BestExt->WorldPos + FVector(0.f, 0.f, 80.f);
+                            Ev.WeaponClass = Combat.WeaponClass;
+                            Ev.TeamId = Fac.TeamId;
+                            Ev.Scale = (Combat.WeaponClass == 3) ? 2.2f : (Combat.WeaponClass == 2 ? 1.4f : 0.8f);
+                            CombatEvents->Add(Ev);
+                        }
+
+                        Combat.Ammo = FMath::Max(0, Combat.Ammo - 1);
+                        Combat.CooldownRemaining = Combat.FireCooldownSec * WW3CombatRules::GetSuppressionCooldownMultiplier(Morale.Suppression01);
+                        Combat.MuzzleFlashTimer = 0.12f;
+                    }
+                    continue;
                 }
             }
 
@@ -898,6 +1019,8 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
     const int64 MaxXmm = MapBounds ? MapBounds->MaxXmm :  210000LL;
     const int64 MinYmm = MapBounds ? MapBounds->MinYmm : -210000LL;
     const int64 MaxYmm = MapBounds ? MapBounds->MaxYmm :  210000LL;
+    const UWW3MassBattleSubsystem* MassBattle = SimCtx.World ? SimCtx.World->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    const TArray<FWW3ExternalCombatTarget>* ExtTargets = MassBattle ? &MassBattle->GetExternalStructureTargets() : nullptr;
 
     MovementQuery.ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
     {
@@ -934,7 +1057,25 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 ? EWW3NavDomain::Aircraft
                 : (IdFrag.UnitClass == EWW3MassUnitClass::Infantry ? EWW3NavDomain::Infantry : EWW3NavDomain::GroundVehicle);
 
-            // Check if currently in weapon range of a live target
+            // Auto-pop next queued waypoint whenever current non-persistent order is already marked reached
+            if (Order.bGoalReached && !Queue.IsEmpty() &&
+                Order.OrderType != EWW3MassOrderType::ForceFireGround &&
+                Order.OrderType != EWW3MassOrderType::Dugout)
+            {
+                FWW3QueuedOrder NextQueued;
+                if (Queue.Pop(NextQueued))
+                {
+                    Order.OrderType = NextQueued.OrderType;
+                    Order.GoalFixedPos = NextQueued.GoalFixedPos;
+                    Order.GoalWorldPos = NextQueued.GoalFixedPos.ToWorld(0.f);
+                    Order.TargetDeterministicId = NextQueued.TargetDeterministicId;
+                    Order.bGoalReached = 0;
+                }
+            }
+
+            // Check if currently in weapon range of a live Mass or external structure target
+            const int64 RangeMm = FMath::Max<int64>(100, FMath::RoundToInt64(static_cast<double>(Combat.RangeUU) * 10.0));
+            const int64 RangeMmSq = RangeMm * RangeMm;
             bool bInRangeToFire = false;
             int32 TargetIdx = INDEX_NONE;
             if (Combat.TargetDeterministicId != 0)
@@ -944,8 +1085,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     if (Proxies.IsValidIndex(*Found) && Proxies[*Found].bAlive)
                     {
                         TargetIdx = *Found;
-                        const int64 RangeMm = FMath::Max<int64>(100, FMath::RoundToInt64(static_cast<double>(Combat.RangeUU) * 10.0));
-                        if (Xf.FixedPos.DistSqMm(Proxies[TargetIdx].FixedPos) <= RangeMm * RangeMm && Combat.Ammo > 0 && !Morale.bRouting)
+                        if (Xf.FixedPos.DistSqMm(Proxies[TargetIdx].FixedPos) <= RangeMmSq && Combat.Ammo > 0 && !Morale.bRouting)
                         {
                             bInRangeToFire = true;
                         }
@@ -953,9 +1093,46 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 }
             }
 
+            const FWW3ExternalCombatTarget* ExplicitExtTarget = nullptr;
+            if (TargetIdx == INDEX_NONE && ExtTargets && !ExtTargets->IsEmpty() && Combat.Ammo > 0 && !Morale.bRouting)
+            {
+                if (Order.OrderType == EWW3MassOrderType::AttackTarget && Order.TargetDeterministicId != 0)
+                {
+                    for (const FWW3ExternalCombatTarget& Ext : *ExtTargets)
+                    {
+                        if (Ext.ProxyId == Order.TargetDeterministicId && Ext.TeamId != Fac.TeamId && Ext.HP > 0.f)
+                        {
+                            ExplicitExtTarget = &Ext;
+                            const FWW3FixedVec2 ExtFixed = FWW3FixedVec2::FromWorld(Ext.WorldPos);
+                            const int64 EffRangeMm = RangeMm + FMath::Max<int64>(0, FMath::RoundToInt64(static_cast<double>(Ext.RadiusUU) * 10.0));
+                            if (Xf.FixedPos.DistSqMm(ExtFixed) <= EffRangeMm * EffRangeMm)
+                            {
+                                bInRangeToFire = true;
+                            }
+                            break;
+                        }
+                    }
+                }
+                else if (Order.OrderType == EWW3MassOrderType::AttackMove || Order.OrderType == EWW3MassOrderType::Guard)
+                {
+                    for (const FWW3ExternalCombatTarget& Ext : *ExtTargets)
+                    {
+                        if (Ext.ProxyId == 0 || Ext.TeamId == Fac.TeamId || Ext.HP <= 0.f) continue;
+                        const FWW3FixedVec2 ExtFixed = FWW3FixedVec2::FromWorld(Ext.WorldPos);
+                        const int64 EffRangeMm = RangeMm + FMath::Max<int64>(0, FMath::RoundToInt64(static_cast<double>(Ext.RadiusUU) * 10.0));
+                        if (Xf.FixedPos.DistSqMm(ExtFixed) <= EffRangeMm * EffRangeMm)
+                        {
+                            bInRangeToFire = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
             FWW3FixedVec2 ActiveGoalFixed = Order.GoalFixedPos;
             bool bWantsMove = false;
-            bool bReverseMove = (Order.OrderType == EWW3MassOrderType::ReverseMove);
+            const bool bReverseMove = (Order.OrderType == EWW3MassOrderType::ReverseMove);
+            constexpr int64 ArrivalDistSqMm = 1800LL * 1800LL; // 180 UU = 1800 mm
 
             if (Morale.bRouting)
             {
@@ -968,6 +1145,41 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     Morale.bRouting = 0;
                 }
             }
+            else if (Order.OrderType == EWW3MassOrderType::ForceFireGround)
+            {
+                const int64 StopRangeMm = FMath::Max<int64>(100, (RangeMm * 92LL) / 100LL);
+                if (Xf.FixedPos.DistSqMm(Order.GoalFixedPos) > StopRangeMm * StopRangeMm)
+                {
+                    ActiveGoalFixed = Order.GoalFixedPos;
+                    bWantsMove = true;
+                    Order.bGoalReached = 0;
+                }
+                else
+                {
+                    bWantsMove = false;
+                    Order.bGoalReached = 1;
+                }
+            }
+            else if (Order.OrderType == EWW3MassOrderType::Guard)
+            {
+                const int64 LeashMm = FMath::Max<int64>((RangeMm * 140LL) / 100LL, 18000LL);
+                const int64 LeashMmSq = LeashMm * LeashMm;
+                if (TargetIdx != INDEX_NONE && !bInRangeToFire && Order.GoalFixedPos.DistSqMm(Proxies[TargetIdx].FixedPos) <= LeashMmSq)
+                {
+                    ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
+                    bWantsMove = true;
+                }
+                else if (!bInRangeToFire && Xf.FixedPos.DistSqMm(Order.GoalFixedPos) > ArrivalDistSqMm)
+                {
+                    ActiveGoalFixed = Order.GoalFixedPos;
+                    bWantsMove = true;
+                    Order.bGoalReached = 0;
+                }
+                else
+                {
+                    Order.bGoalReached = 1;
+                }
+            }
             else if (Order.OrderType == EWW3MassOrderType::Move ||
                      Order.OrderType == EWW3MassOrderType::ReverseMove ||
                      Order.OrderType == EWW3MassOrderType::Retreat ||
@@ -975,15 +1187,30 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                      Order.OrderType == EWW3MassOrderType::Scatter ||
                      (!bInRangeToFire && (Order.OrderType == EWW3MassOrderType::AttackMove || Order.OrderType == EWW3MassOrderType::AttackTarget)))
             {
-                if (TargetIdx != INDEX_NONE && (Order.OrderType == EWW3MassOrderType::AttackMove || Order.OrderType == EWW3MassOrderType::AttackTarget))
+                bool bTargetDeadOrMissing = false;
+                if (Order.OrderType == EWW3MassOrderType::AttackTarget)
+                {
+                    if (TargetIdx != INDEX_NONE)
+                    {
+                        ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
+                    }
+                    else if (ExplicitExtTarget)
+                    {
+                        ActiveGoalFixed = FWW3FixedVec2::FromWorld(ExplicitExtTarget->WorldPos);
+                    }
+                    else if (Order.TargetDeterministicId != 0)
+                    {
+                        bTargetDeadOrMissing = true;
+                    }
+                }
+                else if (TargetIdx != INDEX_NONE && Order.OrderType == EWW3MassOrderType::AttackMove)
                 {
                     ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
                 }
 
                 const int64 DistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
-                constexpr int64 ArrivalDistSqMm = 1800LL * 1800LL; // 180 UU = 1800 mm
 
-                if (DistToGoalSqMm > ArrivalDistSqMm)
+                if (!bTargetDeadOrMissing && DistToGoalSqMm > ArrivalDistSqMm)
                 {
                     bWantsMove = true;
                 }
@@ -1000,13 +1227,17 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                         ActiveGoalFixed = Order.GoalFixedPos;
                         bWantsMove = (Xf.FixedPos.DistSqMm(ActiveGoalFixed) > ArrivalDistSqMm);
                     }
-                    else if (Order.OrderType == EWW3MassOrderType::Move ||
-                             Order.OrderType == EWW3MassOrderType::ReverseMove ||
-                             Order.OrderType == EWW3MassOrderType::Retreat ||
-                             Order.OrderType == EWW3MassOrderType::Scatter)
+                    else
                     {
                         Order.bGoalReached = 1;
-                        Order.OrderType = EWW3MassOrderType::Idle;
+                        if (Order.OrderType == EWW3MassOrderType::Move ||
+                            Order.OrderType == EWW3MassOrderType::ReverseMove ||
+                            Order.OrderType == EWW3MassOrderType::Retreat ||
+                            Order.OrderType == EWW3MassOrderType::Scatter ||
+                            bTargetDeadOrMissing)
+                        {
+                            Order.OrderType = EWW3MassOrderType::Idle;
+                        }
                     }
                 }
             }
@@ -1185,6 +1416,24 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 Xf.YawDeg = WW3SimMath::Angle4096ToDegrees(Xf.Yaw4096);
                 Xf.AnimPhase += FixedDt * 5.0f;
             }
+
+            // Slew idle turrets back toward hull heading when not engaging a target or force-firing
+            if (TargetIdx == INDEX_NONE && !bInRangeToFire && Order.OrderType != EWW3MassOrderType::ForceFireGround)
+            {
+                const int32 MaxTurretReturn = FMath::Max(1, (2200 * FixedDtMs) / 1000);
+                Xf.TurretYaw4096 = WW3SimMath::MoveAngleToward4096(Xf.TurretYaw4096, Xf.Yaw4096, MaxTurretReturn);
+                Xf.TurretYawDeg = WW3SimMath::Angle4096ToDegrees(Xf.TurretYaw4096);
+            }
+
+            // Congestion stuck recovery: stamp temporary penalty if ground unit is blocked in a choke/bridge
+            if (PathSys && NavDom != EWW3NavDomain::Aircraft && bWantsMove && !bInRangeToFire &&
+                Morale.Suppression01 < 0.75f && MaxStepMm >= 40LL && ((TickNum + IdFrag.DeterministicId) & 15u) == 0u)
+            {
+                if (NextFixed.DistSqMm(OldFixedPos) < 16LL)
+                {
+                    PathSys->StampTemporaryCongestion(Xf.WorldPos, 420.f, 3.5f);
+                }
+            }
         }
     });
 }
@@ -1204,6 +1453,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedVisualSyncPhase(FMassExecutionCont
     const UWW3FogOfWarSubsystem* FoW = SimCtx.FoW;
     const int32 LocalTeam = SimCtx.LocalPlayerTeam;
     const bool bFoWActive = (FoW != nullptr && !FoW->bFogDisabled);
+    UWW3MassBattleSubsystem* MassBattle = SimCtx.World ? SimCtx.World->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
 
     Candidates.Reset();
 
@@ -1286,6 +1536,11 @@ void FWW3MassProcessorPipeline::ExecuteChunkedVisualSyncPhase(FMassExecutionCont
             Cand.WorldPos         = Xf.WorldPos;
             Cand.YawDeg           = Xf.YawDeg;
             Candidates.Add(Cand);
+
+            if (MassBattle && Vis.TurretISM != nullptr)
+            {
+                MassBattle->RecordVisualTurretYaw(IdFrag.DeterministicId, Xf.TurretYawDeg);
+            }
         }
     });
 }

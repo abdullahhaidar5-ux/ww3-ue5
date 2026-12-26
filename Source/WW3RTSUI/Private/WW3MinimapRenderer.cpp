@@ -4,6 +4,7 @@
 #include "WW3FogOfWarSubsystem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
+#include "TextureResource.h"
 #include "CanvasItem.h"
 
 void FWW3MinimapRenderer::ComputeRect(float ViewportW, float ViewportH)
@@ -52,36 +53,40 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("RADAR"), RectPos.X + 2.f, RectPos.Y - 18.f, FLinearColor(0.88f, 0.82f, 0.64f, 0.95f), 0.70f);
 
     // 2. Real Orthographic Textured Landscape Backdrop rotated 90 deg CCW so North (+X) is UP and South (-X) is DOWN
-    if (IsValid(TerrainMapTex) && TerrainMapTex->GetResource())
+    if (IsTextureReadyForCanvas(TerrainMapTex))
     {
-        const FLinearColor MapTint(0.95f, 0.95f, 0.94f, 1.f);
-        const FVector2D TL(RectPos.X, RectPos.Y);
-        const FVector2D TR(RectPos.X + RectSize.X, RectPos.Y);
-        const FVector2D BR(RectPos.X + RectSize.X, RectPos.Y + RectSize.Y);
-        const FVector2D BL(RectPos.X, RectPos.Y + RectSize.Y);
-        // Texture U = World.X (North=1, South=0), Texture V = World.Y (West=0, East=1)
-        const FVector2D UV_TL(1.f, 0.f); // North-West
-        const FVector2D UV_TR(1.f, 1.f); // North-East
-        const FVector2D UV_BR(0.f, 1.f); // South-East
-        const FVector2D UV_BL(0.f, 0.f); // South-West
+        if (const FTextureResource* TerrainRes = TerrainMapTex->GetResource())
+        {
+            const FLinearColor MapTint(0.95f, 0.95f, 0.94f, 1.f);
+            const FVector2D TL(RectPos.X, RectPos.Y);
+            const FVector2D TR(RectPos.X + RectSize.X, RectPos.Y);
+            const FVector2D BR(RectPos.X + RectSize.X, RectPos.Y + RectSize.Y);
+            const FVector2D BL(RectPos.X, RectPos.Y + RectSize.Y);
+            // Texture U = World.X (North=1, South=0), Texture V = World.Y (West=0, East=1)
+            const FVector2D UV_TL(1.f, 0.f); // North-West
+            const FVector2D UV_TR(1.f, 1.f); // North-East
+            const FVector2D UV_BR(0.f, 1.f); // South-East
+            const FVector2D UV_BL(0.f, 0.f); // South-West
 
-        TArray<FCanvasUVTri> Tris;
-        Tris.Reserve(2);
-        FCanvasUVTri T1;
-        T1.V0_Pos = TL; T1.V0_UV = UV_TL; T1.V0_Color = MapTint;
-        T1.V1_Pos = TR; T1.V1_UV = UV_TR; T1.V1_Color = MapTint;
-        T1.V2_Pos = BR; T1.V2_UV = UV_BR; T1.V2_Color = MapTint;
-        Tris.Add(T1);
+            CachedTerrainTris.Reset(2);
+            FCanvasUVTri& T1 = CachedTerrainTris.AddDefaulted_GetRef();
+            T1.V0_Pos = TL; T1.V0_UV = UV_TL; T1.V0_Color = MapTint;
+            T1.V1_Pos = TR; T1.V1_UV = UV_TR; T1.V1_Color = MapTint;
+            T1.V2_Pos = BR; T1.V2_UV = UV_BR; T1.V2_Color = MapTint;
 
-        FCanvasUVTri T2;
-        T2.V0_Pos = TL; T2.V0_UV = UV_TL; T2.V0_Color = MapTint;
-        T2.V1_Pos = BR; T2.V1_UV = UV_BR; T2.V1_Color = MapTint;
-        T2.V2_Pos = BL; T2.V2_UV = UV_BL; T2.V2_Color = MapTint;
-        Tris.Add(T2);
+            FCanvasUVTri& T2 = CachedTerrainTris.AddDefaulted_GetRef();
+            T2.V0_Pos = TL; T2.V0_UV = UV_TL; T2.V0_Color = MapTint;
+            T2.V1_Pos = BR; T2.V1_UV = UV_BR; T2.V1_Color = MapTint;
+            T2.V2_Pos = BL; T2.V2_UV = UV_BL; T2.V2_Color = MapTint;
 
-        FCanvasTriangleItem MapItem(Tris, TerrainMapTex->GetResource());
-        MapItem.BlendMode = SE_BLEND_Opaque;
-        Canvas->DrawItem(MapItem);
+            FCanvasTriangleItem MapItem(CachedTerrainTris, TerrainRes);
+            MapItem.BlendMode = SE_BLEND_Opaque;
+            Canvas->DrawItem(MapItem);
+        }
+        else
+        {
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X, RectPos.Y, RectSize.X, RectSize.Y, FLinearColor(0.24f, 0.22f, 0.16f, 0.98f));
+        }
     }
     else
     {

@@ -3,8 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "WW3MinimapRenderer.h"
+#include "WW3Types.h"
+#include "WW3MassBattleSubsystem.h"
 #include "WW3HUD.generated.h"
 
+class AWW3GameMode;
+class UTexture2D;
 class UWW3CommonMenuWidget;
 
 /** Company of Heroes 3-grade Tactical HUD & Command War Room Menu:
@@ -20,10 +24,12 @@ class WW3_API AWW3HUD : public AHUD
     GENERATED_BODY()
 
 public:
+    AWW3HUD();
     virtual void DrawHUD() override;
 
     bool HandleLeftClick(const FVector2D& ScreenPos);
     bool HandleMinimapRightClick(const FVector2D& ScreenPos, FVector& OutWorld) const;
+    bool IsPointOverHUD(const FVector2D& ScreenPos) const;
     const FWW3MinimapRenderer& GetMinimap() const { return Minimap; }
 
     /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
@@ -33,10 +39,28 @@ public:
 
 private:
     UPROPERTY(Transient) TObjectPtr<UWW3CommonMenuWidget> CommonMenuWidget = nullptr;
+
+    // GC-rooted HUD texture caches (prevents RenderThread CanvasRenderThreadScope dangling texture crash P0-TOOL-04)
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> MinimapTerrainTex = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> WorldMapTex = nullptr;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedCommandIcons;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedPortraits;
+    FString CachedMinimapTerrainKey;
+    TSet<FName> MissingCommandIconKeys;
+    TSet<FName> MissingPortraitKeys;
+    bool bMinimapTerrainChecked = false;
+    bool bWorldMapTexChecked = false;
+
     bool bCommonMenuVisible = false;
     bool bShowExtraToolsRow = false;
     float FloatingBarTopY = 530.f;
+    float TopCenterBannerY = 58.f;
     void SyncCommonMenuVisibility(bool bShouldShow);
+    UTexture2D* GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath);
+    UTexture2D* GetRootedWorldMapTexture(AWW3GameMode* GM);
+    UTexture2D* GetRootedPortraitTexture(AWW3GameMode* GM, FName FactionKey, const FString& PortraitPath);
+    UTexture2D* GetRootedCommandIcon(AWW3GameMode* GM, FName Key, EWW3Category Cat = EWW3Category::Building);
+
     struct FClickableRect
     {
         FVector2D Pos;
@@ -48,6 +72,13 @@ private:
 
     FWW3MinimapRenderer Minimap;
     TArray<FClickableRect> ClickRects;
+    TArray<FBox2D> PanelBlockerRects;
+
+    // Reusable per-frame HUD buffers (zero per-frame heap allocations)
+    TArray<FWW3MinimapBlip> CachedMinimapBlips;
+    TArray<UWW3MassBattleSubsystem::FUnitSummary> CachedMassSnap;
+    TArray<FWW3MinimapPing> CachedMinimapPings;
+    TArray<const FWW3EntityDef*> CachedEncyItems;
 
     FString HoverTooltipTitle;
     FString HoverTooltipLine1;
@@ -62,6 +93,7 @@ private:
     void DrawVisionAndCameraOverlays();
     void DrawSoundtrackBar();
     void DrawTopBar();
+    void DrawStatusToast();
     void DrawTacticalMinimap();
     void DrawTacticalAlertFeed();
     void DrawFloatingTacticalBar();
@@ -78,4 +110,5 @@ private:
     void DrawVictoryOverlay();
     void DrawMainMenuOverlay();
     void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector);
+    void RegisterPanelBlocker(float X, float Y, float W, float H);
 };

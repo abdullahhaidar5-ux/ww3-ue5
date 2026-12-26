@@ -18,6 +18,18 @@ public:
     FWW3SpatialHashGrid()
     {
         CellHead.Init(INDEX_NONE, TotalCells);
+        ConfigureBounds(WorldMinUU, WorldMaxUU, WorldMinUU, WorldMaxUU);
+    }
+
+    /** Reconfigures dynamic spatial hash bounds (defaults to -24000..+24000 on both axes). Zero heap allocations. */
+    void ConfigureBounds(float InMinX, float InMaxX, float InMinY, float InMaxY)
+    {
+        BoundsMinXUU = FMath::Min(InMinX, InMaxX - 1.f);
+        BoundsMaxXUU = FMath::Max(InMaxX, BoundsMinXUU + 1.f);
+        BoundsMinYUU = FMath::Min(InMinY, InMaxY - 1.f);
+        BoundsMaxYUU = FMath::Max(InMaxY, BoundsMinYUU + 1.f);
+        InvCellSizeX = static_cast<float>(GridDim) / (BoundsMaxXUU - BoundsMinXUU);
+        InvCellSizeY = static_cast<float>(GridDim) / (BoundsMaxYUU - BoundsMinYUU);
     }
 
     void Reset(int32 ExpectedCapacity)
@@ -30,10 +42,21 @@ public:
         EntryCount = 0;
     }
 
+    FORCEINLINE int32 ClampCoordX(float WorldX) const
+    {
+        const int32 C = FMath::FloorToInt((WorldX - BoundsMinXUU) * InvCellSizeX);
+        return FMath::Clamp(C, 0, GridDim - 1);
+    }
+
+    FORCEINLINE int32 ClampCoordY(float WorldY) const
+    {
+        const int32 C = FMath::FloorToInt((WorldY - BoundsMinYUU) * InvCellSizeY);
+        return FMath::Clamp(C, 0, GridDim - 1);
+    }
+
     FORCEINLINE int32 ClampCoord(float WorldCoord) const
     {
-        const int32 C = FMath::FloorToInt((WorldCoord - WorldMinUU) * InvCellSize);
-        return FMath::Clamp(C, 0, GridDim - 1);
+        return ClampCoordX(WorldCoord);
     }
 
     FORCEINLINE void Insert(int32 EntryIndex, float WorldX, float WorldY)
@@ -42,8 +65,8 @@ public:
         {
             NextInCell.SetNumUninitialized(EntryIndex + 256);
         }
-        const int32 CX = ClampCoord(WorldX);
-        const int32 CY = ClampCoord(WorldY);
+        const int32 CX = ClampCoordX(WorldX);
+        const int32 CY = ClampCoordY(WorldY);
         const int32 CellIdx = CY * GridDim + CX;
         NextInCell[EntryIndex] = CellHead[CellIdx];
         CellHead[CellIdx] = EntryIndex;
@@ -55,10 +78,10 @@ public:
     template <typename TVisitor>
     FORCEINLINE void QueryRadius(float WorldX, float WorldY, float RadiusUU, TVisitor&& Visitor) const
     {
-        const int32 MinX = ClampCoord(WorldX - RadiusUU);
-        const int32 MaxX = ClampCoord(WorldX + RadiusUU);
-        const int32 MinY = ClampCoord(WorldY - RadiusUU);
-        const int32 MaxY = ClampCoord(WorldY + RadiusUU);
+        const int32 MinX = ClampCoordX(WorldX - RadiusUU);
+        const int32 MaxX = ClampCoordX(WorldX + RadiusUU);
+        const int32 MinY = ClampCoordY(WorldY - RadiusUU);
+        const int32 MaxY = ClampCoordY(WorldY + RadiusUU);
 
         for (int32 CY = MinY; CY <= MaxY; ++CY)
         {
@@ -79,9 +102,19 @@ public:
     }
 
     int32 GetEntryCount() const { return EntryCount; }
+    float GetBoundsMinX() const { return BoundsMinXUU; }
+    float GetBoundsMaxX() const { return BoundsMaxXUU; }
+    float GetBoundsMinY() const { return BoundsMinYUU; }
+    float GetBoundsMaxY() const { return BoundsMaxYUU; }
 
 private:
     TArray<int32> CellHead;
     TArray<int32> NextInCell;
     int32 EntryCount = 0;
+    float BoundsMinXUU = WorldMinUU;
+    float BoundsMaxXUU = WorldMaxUU;
+    float BoundsMinYUU = WorldMinUU;
+    float BoundsMaxYUU = WorldMaxUU;
+    float InvCellSizeX = InvCellSize;
+    float InvCellSizeY = InvCellSize;
 };

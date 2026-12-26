@@ -1,10 +1,13 @@
 #include "WW3PathfindingSubsystem.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3AISubsystem.h"
+#include "WW3LockstepSubsystem.h"
 #include "WW3RTSCoreModule.h"
 #include "Algo/Reverse.h"
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -17,6 +20,21 @@ namespace
         if (OutT) *OutT = T;
         return FVector2D::Distance(P, A + AB * T);
     }
+
+    static constexpr uint32 WW3BakedNavMagic = 0x57334E56u; // 'W3NV'
+    static constexpr uint32 WW3BakedNavVersion = 1u;
+
+    struct FWW3BakedNavHeader
+    {
+        uint32 Magic = WW3BakedNavMagic;
+        uint32 Version = WW3BakedNavVersion;
+        int32 GridW = 0;
+        int32 GridH = 0;
+        float MinX = 0.f;
+        float MaxX = 0.f;
+        float MinY = 0.f;
+        float MaxY = 0.f;
+    };
 }
 
 void UWW3PathfindingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -30,9 +48,17 @@ void UWW3PathfindingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     ScratchClosedStamp.SetNumZeroed(TotalCells);
     ScratchFlowDist.SetNumUninitialized(TotalCells);
     ScratchOpenHeap.Reserve(1024);
+    FlowCache.Reserve(MaxFlowCacheEntries);
     AStarSearchStamp = 1;
     bGridBuilt = false;
     NavGeneration = 1;
+    BoundsMinX = MinX;
+    BoundsMaxX = MaxX;
+    BoundsMinY = MinY;
+    BoundsMaxY = MaxY;
+    DynCellSizeX = CellSizeX;
+    DynCellSizeY = CellSizeY;
+    ResetFlowFieldCache();
 }
 
 void UWW3PathfindingSubsystem::Deinitialize()
@@ -41,25 +67,103 @@ void UWW3PathfindingSubsystem::Deinitialize()
     Super::Deinitialize();
 }
 
+void UWW3PathfindingSubsystem::ConfigureBounds(const FWW3MapBounds& InBounds)
+{
+    const FVector2D MinU = InBounds.MinUU();
+    const FVector2D MaxU = InBounds.MaxUU();
+    BoundsMinX = FMath::Min(MinU.X, MaxU.X - 100.f);
+    BoundsMaxX = FMath::Max(MaxU.X, BoundsMinX + 100.f);
+    BoundsMinY = FMath::Min(MinU.Y, MaxU.Y - 100.f);
+    BoundsMaxY = FMath::Max(MaxU.Y, BoundsMinY + 100.f);
+    DynCellSizeX = (BoundsMaxX - BoundsMinX) / static_cast<float>(GridW);
+    DynCellSizeY = (BoundsMaxY - BoundsMinY) / static_cast<float>(GridH);
+
+    if (!InBounds.Bridges.IsEmpty())
+    {
+        Bridges = InBounds.Bridges;
+    }
+    ++NavGeneration;
+    ResetFlowFieldCache();
+}
+
+bool UWW3PathfindingSubsystem::LoadBakedNavGrid(const FString& MapId)
+{
+    if (MapId.IsEmpty())
+    {
+        return false;
+    }
+
+    const FString FilePath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("NavGrids"), MapId + TEXT(".ww3nav"));
+    TArray<uint8> Bytes;
+    if (!FFileHelper::LoadFileToArray(Bytes, *FilePath))
+    {
+        return false;
+    }
+
+    const int32 TotalCells = GridW * GridH;
+    const int64 ExpectedSize = static_cast<int64>(sizeof(FWW3BakedNavHeader)) + static_cast<int64>(TotalCells) * static_cast<int64>(sizeof(FNavCell));
+    if (Bytes.Num() != ExpectedSize)
+    {
+        UE_LOG(LogWW3Core, Warning, TEXT("Pathfinding: Baked navgrid '%s' size mismatch (%d vs %lld). Falling back to live trace."), *FilePath, Bytes.Num(), ExpectedSize);
+        return false;
+    }
+
+    FWW3BakedNavHeader Header;
+    FMemory::Memcpy(&Header, Bytes.GetData(), sizeof(FWW3BakedNavHeader));
+    if (Header.Magic != WW3BakedNavMagic || Header.Version != WW3BakedNavVersion || Header.GridW != GridW || Header.GridH != GridH)
+    {
+        UE_LOG(LogWW3Core, Warning, TEXT("Pathfinding: Baked navgrid '%s' header invalid. Falling back to live trace."), *FilePath);
+        return false;
+    }
+
+    BoundsMinX = Header.MinX;
+    BoundsMaxX = Header.MaxX;
+    BoundsMinY = Header.MinY;
+    BoundsMaxY = Header.MaxY;
+    DynCellSizeX = FMath::Max(1.f, (BoundsMaxX - BoundsMinX) / static_cast<float>(GridW));
+    DynCellSizeY = FMath::Max(1.f, (BoundsMaxY - BoundsMinY) / static_cast<float>(GridH));
+
+    Cells.SetNumUninitialized(TotalCells);
+    FMemory::Memcpy(Cells.GetData(), Bytes.GetData() + sizeof(FWW3BakedNavHeader), TotalCells * sizeof(FNavCell));
+    bGridBuilt = true;
+    ++NavGeneration;
+    ResetFlowFieldCache();
+
+    UE_LOG(LogWW3Core, Log, TEXT("Pathfinding: Loaded baked %dx%d NavGrid '%s' (0 startup raycasts)."), GridW, GridH, *MapId);
+    return true;
+}
+
 void UWW3PathfindingSubsystem::ResetNavigation()
 {
     Cells.SetNumZeroed(GridW * GridH);
     Bridges.Reset();
-    FlowCache.Reset();
     bGridBuilt = false;
     ++NavGeneration;
+    ResetFlowFieldCache();
+}
+
+void UWW3PathfindingSubsystem::ResetFlowFieldCache()
+{
+    FlowCache.Reset();
+    LastBudgetTick = TNumericLimits<uint32>::Max();
+    RebuildsUsedThisTick = 0;
+    ActiveMaxRebuildsPerTick = MaxFlowFieldRebuildsPerTick;
+    FallbackMonotonicTick = 0;
+    FlowCacheHits = 0;
+    FlowCacheMisses = 0;
+    FlowCacheBudgetDeferrals = 0;
 }
 
 void UWW3PathfindingSubsystem::WorldToCell(const FVector& W, int32& OutGX, int32& OutGY) const
 {
-    OutGX = FMath::Clamp(FMath::FloorToInt((W.X - MinX) / CellSizeX), 0, GridW - 1);
-    OutGY = FMath::Clamp(FMath::FloorToInt((W.Y - MinY) / CellSizeY), 0, GridH - 1);
+    OutGX = FMath::Clamp(FMath::FloorToInt((W.X - BoundsMinX) / DynCellSizeX), 0, GridW - 1);
+    OutGY = FMath::Clamp(FMath::FloorToInt((W.Y - BoundsMinY) / DynCellSizeY), 0, GridH - 1);
 }
 
 FVector UWW3PathfindingSubsystem::CellToWorld(int32 GX, int32 GY) const
 {
-    const float X = MinX + (GX + 0.5f) * CellSizeX;
-    const float Y = MinY + (GY + 0.5f) * CellSizeY;
+    const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
+    const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
     const float Z = (InBounds(GX, GY) && Cells.Num() == GridW * GridH) ? Cells[CellIdx(GX, GY)].HeightZ : 0.f;
     return FVector(X, Y, Z);
 }
@@ -67,25 +171,27 @@ FVector UWW3PathfindingSubsystem::CellToWorld(int32 GX, int32 GY) const
 void UWW3PathfindingSubsystem::RegisterBridgeCorridor(const FVector2D& StartXY, const FVector2D& EndXY, float HalfWidthUU, float DeckZ)
 {
     FWW3BridgeCorridor B;
-    B.StartXY = StartXY;
-    B.EndXY = EndXY;
-    B.HalfWidthUU = FMath::Max(260.f, HalfWidthUU);
-    B.DeckZ = DeckZ;
+    B.CorridorId = FName(*FString::Printf(TEXT("Bridge_%d"), Bridges.Num()));
+    B.StartMm = FWW3FixedVec2::FromWorld(FVector(StartXY.X, StartXY.Y, 0.f));
+    B.EndMm = FWW3FixedVec2::FromWorld(FVector(EndXY.X, EndXY.Y, 0.f));
+    B.HalfWidthMm = FMath::RoundToInt(FMath::Max(260.f, HalfWidthUU) * static_cast<float>(FWW3FixedVec2::MmPerUU));
+    B.DeckHeightMm = FMath::RoundToInt(DeckZ * static_cast<float>(FWW3FixedVec2::MmPerUU));
     Bridges.Add(B);
 
+    const float EffHalfW = B.HalfWidthUU();
     if (Cells.Num() == GridW * GridH)
     {
         for (int32 GY = 0; GY < GridH; ++GY)
         {
-            const float Y = MinY + (GY + 0.5f) * CellSizeY;
+            const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
             for (int32 GX = 0; GX < GridW; ++GX)
             {
-                const float X = MinX + (GX + 0.5f) * CellSizeX;
+                const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
                 const float D = PointToSegDist2D(FVector2D(X, Y), StartXY, EndXY);
-                if (D <= B.HalfWidthUU)
+                if (D <= EffHalfW)
                 {
                     FNavCell& C = Cells[CellIdx(GX, GY)];
-                    // Preserve FLAG_WATER underneath bridges so Naval units can sail cleanly under bridge spans!
+                    // Preserve FLAG_WATER underneath bridges so Naval units can sail cleanly under bridge spans
                     C.Flags |= (FLAG_BRIDGE | FLAG_ROAD);
                     C.HeightZ = FMath::Max(C.HeightZ, DeckZ);
                     C.SlopeDeg = 0.f;
@@ -104,19 +210,19 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
 
     const double StartSec = FPlatformTime::Seconds();
     Cells.SetNumZeroed(GridW * GridH);
-    FlowCache.Reset();
+    ResetFlowFieldCache();
     ++NavGeneration;
 
-    // 1. Sample exact terrain elevation, slope normal, and water channels across the entire 256x200 grid
+    // 1. Sample terrain elevation, slope normal, and water channels across the 256x200 grid
     FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3NavGridBuild), false);
     const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
 
     for (int32 GY = 0; GY < GridH; ++GY)
     {
-        const float Y = MinY + (GY + 0.5f) * CellSizeY;
+        const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
         for (int32 GX = 0; GX < GridW; ++GX)
         {
-            const float X = MinX + (GX + 0.5f) * CellSizeX;
+            const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
             FNavCell& C = Cells[CellIdx(GX, GY)];
             FHitResult Hit;
             if (World->LineTraceSingleByObjectType(Hit, FVector(X, Y, 4500.f), FVector(X, Y, -1800.f), ObjParams, QP))
@@ -124,12 +230,10 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
                 C.HeightZ = Hit.ImpactPoint.Z;
                 const float CosA = FMath::Clamp(Hit.ImpactNormal.Z, -1.f, 1.f);
                 C.SlopeDeg = FMath::RadiansToDegrees(FMath::Acos(CosA));
-                // Check if hit actor is a bridge deck!
                 if (Hit.GetActor() && Hit.GetActor()->GetName().Contains(TEXT("Bridge")))
                 {
                     C.Flags |= (FLAG_BRIDGE | FLAG_ROAD);
                     C.SlopeDeg = 0.f;
-                    // Also check underneath bridge deck so Naval pathfinding knows deep water passes below!
                     if (bMapHasWater)
                     {
                         FHitResult UnderHit;
@@ -157,10 +261,9 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
         }
     }
 
-    // 2. Register Straits of Thunder 3 bridge corridors (North +4800, Center 0, South -4800) if water exists
+    // 2. Register Straits of Thunder 3 bridge corridors if water exists and none were pre-configured
     if (bMapHasWater && Bridges.IsEmpty())
     {
-        // Straits channel center X(y) = 1150*sin(y/4600) + 520*cos(y/9500) - 0.14*y
         const float BridgeYs[3] = { -4800.f, 0.f, 4800.f };
         for (float BY : BridgeYs)
         {
@@ -170,20 +273,23 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
     }
     else
     {
-        // Re-apply any pre-registered bridges (preserving FLAG_WATER underneath for Naval passage!)
         for (const FWW3BridgeCorridor& B : Bridges)
         {
+            const FVector2D StartXY = B.StartUU();
+            const FVector2D EndXY   = B.EndUU();
+            const float HalfW       = B.HalfWidthUU();
+            const float DeckZ       = B.DeckZUU();
             for (int32 GY = 0; GY < GridH; ++GY)
             {
-                const float Y = MinY + (GY + 0.5f) * CellSizeY;
+                const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
                 for (int32 GX = 0; GX < GridW; ++GX)
                 {
-                    const float X = MinX + (GX + 0.5f) * CellSizeX;
-                    if (PointToSegDist2D(FVector2D(X, Y), B.StartXY, B.EndXY) <= B.HalfWidthUU)
+                    const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
+                    if (PointToSegDist2D(FVector2D(X, Y), StartXY, EndXY) <= HalfW)
                     {
                         FNavCell& C = Cells[CellIdx(GX, GY)];
                         C.Flags |= (FLAG_BRIDGE | FLAG_ROAD);
-                        C.HeightZ = FMath::Max(C.HeightZ, B.DeckZ);
+                        C.HeightZ = FMath::Max(C.HeightZ, DeckZ);
                         C.SlopeDeg = 0.f;
                     }
                 }
@@ -217,7 +323,7 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
         }
     }
 
-    // 3. Stamp paved road network from UWW3TerritorySubsystem so vehicles prefer roads naturally!
+    // 3. Stamp paved road network from UWW3TerritorySubsystem so vehicles prefer roads naturally
     if (UWW3TerritorySubsystem* Terr = World->GetSubsystem<UWW3TerritorySubsystem>())
     {
         const TArray<FWW3SupplyNode>& Nodes = Terr->GetRoadNodes();
@@ -237,10 +343,10 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
                 WorldToCell(FVector(MaxRX, MaxRY, 0.f), X1, Y1);
                 for (int32 GY = Y0; GY <= Y1; ++GY)
                 {
-                    const float Y = MinY + (GY + 0.5f) * CellSizeY;
+                    const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
                     for (int32 GX = X0; GX <= X1; ++GX)
                     {
-                        const float X = MinX + (GX + 0.5f) * CellSizeX;
+                        const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
                         if (PointToSegDist2D(FVector2D(X, Y), A, B) <= 460.f)
                         {
                             FNavCell& C = Cells[CellIdx(GX, GY)];
@@ -255,7 +361,7 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
         }
     }
 
-    // 4. Add a 1-cell shoreline safety margin around deep water so wide tanks never dangle off riverbanks!
+    // 4. Add a 1-cell shoreline safety margin around deep water so wide tanks never dangle off riverbanks
     if (bMapHasWater)
     {
         TArray<int32> ShoreCells;
@@ -306,10 +412,10 @@ void UWW3PathfindingSubsystem::SetBuildingObstacle(const FVector& WorldLoc, floa
 
     for (int32 GY = Y0; GY <= Y1; ++GY)
     {
-        const float Y = MinY + (GY + 0.5f) * CellSizeY;
+        const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
         for (int32 GX = X0; GX <= X1; ++GX)
         {
-            const float X = MinX + (GX + 0.5f) * CellSizeX;
+            const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
             const float DX = X - WorldLoc.X;
             const float DY = Y - WorldLoc.Y;
             if (DX * DX + DY * DY <= R2)
@@ -341,15 +447,47 @@ void UWW3PathfindingSubsystem::StampCraterPenalty(const FVector& WorldLoc, float
     const float R2 = RadiusUU * RadiusUU;
     for (int32 GY = Y0; GY <= Y1; ++GY)
     {
-        const float Y = MinY + (GY + 0.5f) * CellSizeY;
+        const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
         for (int32 GX = X0; GX <= X1; ++GX)
         {
-            const float X = MinX + (GX + 0.5f) * CellSizeX;
+            const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
             if (FMath::Square(X - WorldLoc.X) + FMath::Square(Y - WorldLoc.Y) <= R2)
             {
                 Cells[CellIdx(GX, GY)].Flags |= FLAG_CRATER;
             }
         }
+    }
+}
+
+void UWW3PathfindingSubsystem::ClearCraterPenalty(const FVector& WorldPos, float RadiusUU)
+{
+    if (!bGridBuilt || Cells.Num() != GridW * GridH) return;
+    int32 X0, Y0, X1, Y1;
+    WorldToCell(WorldPos - FVector(RadiusUU, RadiusUU, 0.f), X0, Y0);
+    WorldToCell(WorldPos + FVector(RadiusUU, RadiusUU, 0.f), X1, Y1);
+    const float R2 = RadiusUU * RadiusUU;
+    bool bChanged = false;
+    for (int32 GY = Y0; GY <= Y1; ++GY)
+    {
+        const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
+        for (int32 GX = X0; GX <= X1; ++GX)
+        {
+            const float X = BoundsMinX + (GX + 0.5f) * DynCellSizeX;
+            if (FMath::Square(X - WorldPos.X) + FMath::Square(Y - WorldPos.Y) <= R2)
+            {
+                FNavCell& C = Cells[CellIdx(GX, GY)];
+                if (C.Flags & FLAG_CRATER)
+                {
+                    C.Flags &= ~FLAG_CRATER;
+                    bChanged = true;
+                }
+            }
+        }
+    }
+    if (bChanged)
+    {
+        ++NavGeneration;
+        FlowCache.Reset();
     }
 }
 
@@ -362,11 +500,9 @@ bool UWW3PathfindingSubsystem::IsCellPassable(int32 GX, int32 GY, EWW3NavDomain 
     const FNavCell& C = Cells[CellIdx(GX, GY)];
     if (Domain == EWW3NavDomain::Naval)
     {
-        // Naval vessels can sail cleanly under bridges over deep channel water!
         return (C.Flags & FLAG_WATER) != 0 && (C.Flags & FLAG_BLOCKED) == 0;
     }
 
-    // GroundVehicle & Infantry:
     if (C.Flags & FLAG_BLOCKED) return false;
     if ((C.Flags & FLAG_WATER) && !(C.Flags & FLAG_BRIDGE)) return false;
     if (Domain == EWW3NavDomain::GroundVehicle && C.SlopeDeg > 33.f && !(C.Flags & FLAG_BRIDGE)) return false;
@@ -374,7 +510,7 @@ bool UWW3PathfindingSubsystem::IsCellPassable(int32 GX, int32 GY, EWW3NavDomain 
     return true;
 }
 
-float UWW3PathfindingSubsystem::GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat) const
+float UWW3PathfindingSubsystem::GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat, const UWW3AISubsystem* CachedAI) const
 {
     if (Domain == EWW3NavDomain::Aircraft) return 1.0f;
     const FNavCell& C = Cells[CellIdx(GX, GY)];
@@ -395,24 +531,17 @@ float UWW3PathfindingSubsystem::GetCellTraversalCost(int32 GX, int32 GY, EWW3Nav
         if (C.Flags & FLAG_BRIDGE) Cost = 0.70f;
         else if (C.Flags & FLAG_ROAD) Cost = 0.85f;
         else Cost = 1.0f + FMath::Max(0.f, (C.SlopeDeg - 16.f) * 0.04f);
-        // Infantry actually likes craters slightly less slowdown (uses them as cover!)
         if (C.Flags & FLAG_CRATER) Cost += 0.20f;
     }
     else if (Domain == EWW3NavDomain::Naval)
     {
-        Cost = (C.HeightZ < -90.f) ? 0.85f : 1.35f; // Prefer deeper channel center
+        Cost = (C.HeightZ < -90.f) ? 0.85f : 1.35f;
     }
 
-    if (bAvoidThreat && ThreatTeam >= 0)
+    if (bAvoidThreat && ThreatTeam >= 0 && CachedAI)
     {
-        if (UWorld* W = GetWorld())
-        {
-            if (UWW3AISubsystem* AI = W->GetSubsystem<UWW3AISubsystem>())
-            {
-                const float Threat = AI->SampleEnemyThreat(ThreatTeam, CellToWorld(GX, GY));
-                Cost += FMath::Clamp(Threat * 0.65f, 0.f, 4.5f);
-            }
-        }
+        const float Threat = CachedAI->SampleEnemyThreat(ThreatTeam, CellToWorld(GX, GY));
+        Cost += FMath::Clamp(Threat * 0.65f, 0.f, 4.5f);
     }
     return Cost;
 }
@@ -481,7 +610,6 @@ bool UWW3PathfindingSubsystem::HasClearGridLineOfSight(int32 X0, int32 Y0, int32
         const int32 PrevX = X, PrevY = Y;
         if (E2 > -DY) { Err -= DY; X += SX; }
         if (E2 <  DX) { Err += DX; Y += SY; }
-        // Supercover corner safety check (never clip past water/building corner!)
         if (X != PrevX && Y != PrevY)
         {
             if (!IsCellPassable(PrevX, Y, Domain) || !IsCellPassable(X, PrevY, Domain))
@@ -516,10 +644,8 @@ bool UWW3PathfindingSubsystem::FindPath(
         return true;
     }
 
-    // Fast path: if completely clear straight-line LOS and not avoiding threat, return direct!
     if (!bAvoidThreat && HasClearGridLineOfSight(SX, SY, GX, GY, Domain))
     {
-        // Only shortcut if it doesn't skip a much faster nearby road or cross water
         if (FVector::DistSquared2D(SafeStart, SafeGoal) < FMath::Square(3200.f))
         {
             OutWaypoints.Add(SafeGoal);
@@ -531,7 +657,6 @@ bool UWW3PathfindingSubsystem::FindPath(
     const int32 StartIdx = CellIdx(SX, SY);
     const int32 GoalIdx  = CellIdx(GX, GY);
 
-    // Zero-allocation A* scratch buffers via generation stamp (avoids 460KB alloc/clear per FindPath call!)
     if (ScratchGScore.Num() != TotalCells)
     {
         ScratchGScore.SetNumUninitialized(TotalCells);
@@ -549,11 +674,15 @@ bool UWW3PathfindingSubsystem::FindPath(
     }
     const uint32 Stamp = AStarSearchStamp;
 
+    // Cache UWW3AISubsystem* ONCE before A* expansion loop (eliminates up to 96,000 GetSubsystem calls!)
+    const UWW3AISubsystem* CachedAI = (bAvoidThreat && FriendlyTeamForThreat >= 0 && GetWorld())
+        ? GetWorld()->GetSubsystem<UWW3AISubsystem>()
+        : nullptr;
+
     auto Heuristic = [GX, GY](int32 X, int32 Y) -> float
     {
         const float DX = static_cast<float>(FMath::Abs(X - GX));
         const float DY = static_cast<float>(FMath::Abs(Y - GY));
-        // Octile distance scaled by minimum possible cell cost (0.58 on bridge) so heuristic stays admissible!
         return ((DX + DY) + (1.41421356f - 2.f) * FMath::Min(DX, DY)) * 0.58f;
     };
 
@@ -607,7 +736,6 @@ bool UWW3PathfindingSubsystem::FindPath(
             const int32 NX = CX + Dirs[d][0];
             const int32 NY = CY + Dirs[d][1];
             if (!IsCellPassable(NX, NY, Domain)) continue;
-            // Prevent diagonal corner cutting around buildings or water edges!
             if (d >= 4)
             {
                 if (!IsCellPassable(CX + Dirs[d][0], CY, Domain) || !IsCellPassable(CX, CY + Dirs[d][1], Domain))
@@ -618,7 +746,7 @@ bool UWW3PathfindingSubsystem::FindPath(
             const int32 NIdx = CellIdx(NX, NY);
             if (ScratchClosedStamp[NIdx] == Stamp) continue;
 
-            const float StepCost = DirCost[d] * GetCellTraversalCost(NX, NY, Domain, FriendlyTeamForThreat, bAvoidThreat);
+            const float StepCost = DirCost[d] * GetCellTraversalCost(NX, NY, Domain, FriendlyTeamForThreat, bAvoidThreat, CachedAI);
             const float TentG = CurG + StepCost;
             const bool bVisited = (ScratchVisitStamp[NIdx] == Stamp);
             if (!bVisited || TentG < ScratchGScore[NIdx])
@@ -638,7 +766,6 @@ bool UWW3PathfindingSubsystem::FindPath(
         return false;
     }
 
-    // Reconstruct raw grid cells
     TArray<FIntPoint> RawCells;
     for (int32 C = EndIdx; C != INDEX_NONE && C != StartIdx && ScratchVisitStamp[C] == Stamp; C = ScratchCameFrom[C])
     {
@@ -648,7 +775,6 @@ bool UWW3PathfindingSubsystem::FindPath(
     RawCells.Add(FIntPoint(SX, SY));
     Algo::Reverse(RawCells);
 
-    // String-pull smoothing (LOS visibility funneling -> clean natural RTS waypoints!)
     TArray<FIntPoint> SmoothCells;
     int32 Anchor = 0;
     SmoothCells.Add(RawCells[0]);
@@ -667,7 +793,6 @@ bool UWW3PathfindingSubsystem::FindPath(
         Anchor = Furthest;
     }
 
-    // Convert smoothed cells (skipping start cell) to world waypoints
     for (int32 i = 1; i < SmoothCells.Num(); ++i)
     {
         FVector WP = CellToWorld(SmoothCells[i].X, SmoothCells[i].Y);
@@ -680,7 +805,7 @@ bool UWW3PathfindingSubsystem::FindPath(
     return bReached;
 }
 
-void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3NavDomain Domain, FCachedFlowField& OutField) const
+void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, int32 GoalMacroKey, EWW3NavDomain Domain, uint32 CurrentSimTick, FCachedFlowField& OutField) const
 {
     const int32 Total = GridW * GridH;
     if (ScratchFlowDist.Num() != Total)
@@ -694,10 +819,10 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3Na
     }
 
     const int32 GoalIdx = CellIdx(GoalGX, GoalGY);
-    OutField.GoalCellIdx = GoalIdx;
+    OutField.GoalMacroKey = GoalMacroKey;
     OutField.Domain = Domain;
     OutField.Generation = NavGeneration;
-    OutField.LastUsedTime = FPlatformTime::Seconds();
+    OutField.LastUsedSimTick = CurrentSimTick;
     OutField.DirGrid.SetNumZeroed(Total);
 
     ScratchOpenHeap.Reset();
@@ -706,7 +831,6 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3Na
 
     static constexpr int32 Dirs4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
-    // Fast Dijkstra integration field from Goal outward
     while (!ScratchOpenHeap.IsEmpty())
     {
         FAStarHeapNode Cur;
@@ -722,7 +846,7 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3Na
             const int32 NY = CY + Dirs4[d][1];
             if (!IsCellPassable(NX, NY, Domain)) continue;
             const int32 NIdx = CellIdx(NX, NY);
-            const float Cost = GetCellTraversalCost(NX, NY, Domain, -1, false);
+            const float Cost = GetCellTraversalCost(NX, NY, Domain, -1, false, nullptr);
             const float ND = Cur.FScore + Cost;
             if (ND < ScratchFlowDist[NIdx])
             {
@@ -732,7 +856,6 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3Na
         }
     }
 
-    // Compute smooth 8-neighbor gradient vectors pointing downhill to Goal
     static constexpr int32 Dirs8[8][2] = {
         { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
         { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 }
@@ -767,49 +890,81 @@ void UWW3PathfindingSubsystem::BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3Na
     }
 }
 
-FVector2D UWW3PathfindingSubsystem::SampleFlowFieldDirection(const FVector& FromWorld, const FVector& GoalWorld, EWW3NavDomain Domain)
+void UWW3PathfindingSubsystem::AdvanceFlowFieldBudget(uint32 CurrentSimTick, int32 MaxRebuildsThisTick)
 {
+    LastBudgetTick = CurrentSimTick;
+    RebuildsUsedThisTick = 0;
+    ActiveMaxRebuildsPerTick = FMath::Max(1, MaxRebuildsThisTick);
+}
+
+FWW3FlowFieldQueryResult UWW3PathfindingSubsystem::SampleMacroFlowField(
+    const FWW3FixedVec2& UnitPos,
+    const FWW3FixedVec2& GoalPos,
+    uint8 DomainRaw,
+    uint32 CurrentSimTick)
+{
+    FWW3FlowFieldQueryResult Result;
+    const EWW3NavDomain Domain = static_cast<EWW3NavDomain>(FMath::Clamp<uint8>(DomainRaw, 0, static_cast<uint8>(EWW3NavDomain::Aircraft)));
+    const FVector FromWorld = UnitPos.ToWorld(0.f);
+    const FVector GoalWorld = GoalPos.ToWorld(0.f);
+
     if (Domain == EWW3NavDomain::Aircraft || !bGridBuilt)
     {
-        return FVector2D(GoalWorld.X - FromWorld.X, GoalWorld.Y - FromWorld.Y).GetSafeNormal();
+        Result.Direction = FVector2D(GoalWorld.X - FromWorld.X, GoalWorld.Y - FromWorld.Y).GetSafeNormal();
+        Result.bFromCachedField = false;
+        return Result;
+    }
+
+    if (CurrentSimTick != LastBudgetTick)
+    {
+        LastBudgetTick = CurrentSimTick;
+        RebuildsUsedThisTick = 0;
     }
 
     const FVector SafeGoal = ClampToNearestTraversable(GoalWorld, Domain, 16);
-    int32 GGX, GGY;
-    WorldToCell(SafeGoal, GGX, GGY);
-    // Bucket goal cell to 2x2 macro tiles so nearby orders share ONE cached flow field!
-    GGX = FMath::Clamp((GGX & ~1), 0, GridW - 1);
-    GGY = FMath::Clamp((GGY & ~1), 0, GridH - 1);
-    if (!IsCellPassable(GGX, GGY, Domain))
-    {
-        WorldToCell(SafeGoal, GGX, GGY);
-    }
-    const int32 GoalIdx = CellIdx(GGX, GGY);
-    const double Now = FPlatformTime::Seconds();
+    int32 RawGGX, RawGGY;
+    WorldToCell(SafeGoal, RawGGX, RawGGY);
+
+    // Coarse 8x8 macro-sector quantization so regiments attacking the same zone share 1 cached field
+    const int32 GoalMacroX = RawGGX >> 3;
+    const int32 GoalMacroY = RawGGY >> 3;
+    const int32 MacroKey = (GoalMacroY << 5) | GoalMacroX;
 
     FCachedFlowField* Found = nullptr;
     for (FCachedFlowField& CF : FlowCache)
     {
-        if (CF.GoalCellIdx == GoalIdx && CF.Domain == Domain && CF.Generation == NavGeneration)
+        if (CF.GoalMacroKey == MacroKey && CF.Domain == Domain && CF.Generation == NavGeneration)
         {
-            CF.LastUsedTime = Now;
+            CF.LastUsedSimTick = CurrentSimTick;
             Found = &CF;
+            ++FlowCacheHits;
             break;
         }
     }
 
     if (!Found)
     {
-        constexpr int32 MaxCache = 14;
-        if (FlowCache.Num() >= MaxCache)
+        ++FlowCacheMisses;
+        if (RebuildsUsedThisTick >= ActiveMaxRebuildsPerTick)
         {
+            // Beyond per-tick rebuild budget: return clean direct normalized direction without stalling Game Thread
+            ++FlowCacheBudgetDeferrals;
+            Result.Direction = FVector2D(SafeGoal.X - FromWorld.X, SafeGoal.Y - FromWorld.Y).GetSafeNormal();
+            Result.bFromCachedField = false;
+            return Result;
+        }
+
+        ++RebuildsUsedThisTick;
+        if (FlowCache.Num() >= MaxFlowCacheEntries)
+        {
+            // Deterministic tick-based LRU eviction (lowest LastUsedSimTick, tie-break lowest slot index)
             int32 OldestIdx = 0;
-            double OldestT = FlowCache[0].LastUsedTime;
+            uint32 OldestTick = FlowCache[0].LastUsedSimTick;
             for (int32 i = 1; i < FlowCache.Num(); ++i)
             {
-                if (FlowCache[i].LastUsedTime < OldestT)
+                if (FlowCache[i].LastUsedSimTick < OldestTick)
                 {
-                    OldestT = FlowCache[i].LastUsedTime;
+                    OldestTick = FlowCache[i].LastUsedSimTick;
                     OldestIdx = i;
                 }
             }
@@ -819,7 +974,15 @@ FVector2D UWW3PathfindingSubsystem::SampleFlowFieldDirection(const FVector& From
         {
             Found = &FlowCache.AddDefaulted_GetRef();
         }
-        BuildFlowField(GGX, GGY, Domain, *Found);
+
+        int32 SeedGX = FMath::Clamp((GoalMacroX << 3) + 4, 0, GridW - 1);
+        int32 SeedGY = FMath::Clamp((GoalMacroY << 3) + 4, 0, GridH - 1);
+        if (!IsCellPassable(SeedGX, SeedGY, Domain))
+        {
+            SeedGX = RawGGX;
+            SeedGY = RawGGY;
+        }
+        BuildFlowField(SeedGX, SeedGY, MacroKey, Domain, CurrentSimTick, *Found);
     }
 
     int32 FX, FY;
@@ -827,39 +990,73 @@ FVector2D UWW3PathfindingSubsystem::SampleFlowFieldDirection(const FVector& From
     const FVector2f DirF = Found->DirGrid[CellIdx(FX, FY)];
     if (!DirF.IsNearlyZero())
     {
-        return FVector2D(DirF.X, DirF.Y);
+        Result.Direction = FVector2D(DirF.X, DirF.Y);
+        Result.bFromCachedField = true;
+        return Result;
     }
-    return FVector2D(SafeGoal.X - FromWorld.X, SafeGoal.Y - FromWorld.Y).GetSafeNormal();
+
+    Result.Direction = FVector2D(SafeGoal.X - FromWorld.X, SafeGoal.Y - FromWorld.Y).GetSafeNormal();
+    Result.bFromCachedField = false;
+    return Result;
+}
+
+FVector2D UWW3PathfindingSubsystem::SampleFlowFieldDirection(const FVector& FromWorld, const FVector& GoalWorld, EWW3NavDomain Domain)
+{
+    uint32 SimTick = 0;
+    if (UWorld* W = GetWorld())
+    {
+        if (const UWW3LockstepSubsystem* Lockstep = W->GetSubsystem<UWW3LockstepSubsystem>())
+        {
+            SimTick = Lockstep->GetCurrentTick();
+        }
+        else
+        {
+            SimTick = ++FallbackMonotonicTick;
+        }
+    }
+    else
+    {
+        SimTick = ++FallbackMonotonicTick;
+    }
+
+    const FWW3FlowFieldQueryResult Res = SampleMacroFlowField(
+        FWW3FixedVec2::FromWorld(FromWorld),
+        FWW3FixedVec2::FromWorld(GoalWorld),
+        static_cast<uint8>(Domain),
+        SimTick);
+    return Res.Direction;
 }
 
 bool UWW3PathfindingSubsystem::FindBridgeCorridorAt(const FVector2D& Pos, FVector2D& OutAxisDir, float& OutHalfWidth) const
 {
     for (const FWW3BridgeCorridor& B : Bridges)
     {
+        const FVector2D StartXY = B.StartUU();
+        const FVector2D EndXY   = B.EndUU();
+        const float HalfW       = B.HalfWidthUU();
         float T = 0.f;
-        const float Dist = PointToSegDist2D(Pos, B.StartXY, B.EndXY, &T);
-        if (T > 0.02f && T < 0.98f && Dist <= B.HalfWidthUU + 260.f)
+        const float Dist = PointToSegDist2D(Pos, StartXY, EndXY, &T);
+        if (T > 0.02f && T < 0.98f && Dist <= HalfW + 260.f)
         {
-            OutAxisDir = (B.EndXY - B.StartXY).GetSafeNormal();
-            OutHalfWidth = B.HalfWidthUU;
+            OutAxisDir = (EndXY - StartXY).GetSafeNormal();
+            OutHalfWidth = HalfW;
             return true;
         }
     }
     return false;
 }
 
-FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
+FVector2D UWW3PathfindingSubsystem::ComputeSteeringInternal(
     const FWW3NavAgentState& Self,
     const FVector2D& PreferredVel,
     float MaxSpeedUU,
     EWW3NavDomain Domain,
-    const TArray<FWW3NavAgentState>& Neighbors,
+    TArrayView<const FWW3NavAgentState> Neighbors,
     FVector2D& OutHardPush) const
 {
     OutHardPush = FVector2D::ZeroVector;
     if (Domain == EWW3NavDomain::Aircraft)
     {
-        // Aircraft only keep gentle horizontal air-separation so squadrons fly in neat formation
         FVector2D Sep = FVector2D::ZeroVector;
         for (const FWW3NavAgentState& N : Neighbors)
         {
@@ -875,7 +1072,6 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
         return (PreferredVel + Sep).GetClampedToMaxSize(MaxSpeedUU);
     }
 
-    // Predictive RVO / Time-To-Collision Steering + Mass-Weighted Hard Separation + Bridge Convoy Discipline
     FVector2D AvoidForce = FVector2D::ZeroVector;
     float ForwardBrakeMult = 1.0f;
     constexpr float HorizonSec = 1.45f;
@@ -893,8 +1089,6 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
         const float SafeR = CombR * (N.bIsBuilding ? 1.08f : 1.05f);
         const float DistSq = RelPos.SizeSquared();
 
-        // 0. Bridge corridor longitudinal convoy spacing: when two ground units exceed comfortable 2-lane bridge width,
-        //    space them LONGITUDINALLY along the bridge axis instead of crushing them laterally into the guardrails!
         if (bInBridge && !N.bIsBuilding && (CombR * 2.0f > BridgeHalfW * 1.65f))
         {
             const float ConvoySpacingR = CombR * 1.32f;
@@ -905,7 +1099,6 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
                 const float TravelAxisSign = bHasPrefDir ? (FVector2D::DotProduct(PrefDir, BridgeAxis) >= 0.f ? 1.f : -1.f) : (AlongAxis >= 0.f ? 1.f : -1.f);
                 const float AheadAlongTravel = AlongAxis * TravelAxisSign;
 
-                // If N is ahead of us in our travel direction on the bridge, yield longitudinally & queue cleanly behind!
                 if (AheadAlongTravel > -20.f)
                 {
                     const FVector2D BackAxisDir = -BridgeAxis * TravelAxisSign;
@@ -922,17 +1115,14 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
             }
         }
 
-        // 1. Hard non-penetration solver (ZERO overlapping tanks, infantry plow-throughs, or clipping through buildings!)
         if (DistSq < SafeR * SafeR)
         {
             const float Dist = FMath::Max(1.f, FMath::Sqrt(DistSq));
             const FVector2D PushDir = (Dist > 1.5f) ? (-RelPos / Dist) : FVector2D(1.f, 0.f);
             const float Overlap = SafeR - Dist;
-            // Raised minimum yield share (0.45) so heavy tanks yield/steer around infantry instead of plowing straight through!
             const float MyShare = N.bIsBuilding ? 1.0f : FMath::Clamp(N.MassTons / FMath::Max(0.5f, Self.MassTons + N.MassTons), 0.45f, 0.88f);
             OutHardPush += PushDir * (Overlap * MyShare * 0.78f);
 
-            // Apply lateral slide tangent so units glide around each other cleanly
             const FVector2D RightTang(-PushDir.Y, PushDir.X);
             AvoidForce += (PushDir * 1.25f + RightTang * 0.75f) * MaxSpeedUU;
             if (bHasPrefDir && FVector2D::DotProduct(RelPos / Dist, PrefDir) > 0.35f)
@@ -942,7 +1132,6 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
             continue;
         }
 
-        // 1b. Immediate forward proximity braking & strong tangential steering when a friendly/blocking unit is directly ahead
         const float ProxAheadR = CombR * 1.38f;
         if (bHasPrefDir && DistSq < ProxAheadR * ProxAheadR)
         {
@@ -953,14 +1142,12 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
             {
                 const float ProxT = FMath::Clamp((Dist - SafeR) / FMath::Max(25.f, ProxAheadR - SafeR), 0.f, 1.f);
                 ForwardBrakeMult = FMath::Min(ForwardBrakeMult, FMath::Lerp(0.18f, 0.92f, ProxT));
-                // Right-hand tangential steer around the blocking unit
                 const FVector2D RightOfPref(-PrefDir.Y, PrefDir.X);
                 const float SideSign = (FVector2D::DotProduct(DirToN, RightOfPref) >= 0.f) ? -1.f : 1.f;
                 AvoidForce += RightOfPref * (SideSign * MaxSpeedUU * (1.f - ProxT) * 1.35f);
             }
         }
 
-        // 2. Predictive Velocity Obstacle (looks 1.45s ahead to steer smoothly around oncoming columns!)
         const float LookR = SafeR + MaxSpeedUU * HorizonSec;
         if (DistSq > LookR * LookR) continue;
 
@@ -978,7 +1165,6 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
             const float FutureDist = FMath::Max(1.f, FMath::Sqrt(FutureDistSq));
             const float Urgency = (1.f - TClosest / HorizonSec) * ((PredictR - FutureDist) / PredictR);
             FVector2D EvadeDir = -FutureDelta / FutureDist;
-            // Enforce consistent right-hand passing rule to prevent symmetrical head-on deadlocks!
             const FVector2D Right(-PrefDir.Y, PrefDir.X);
             if (bHasPrefDir && FVector2D::DotProduct(EvadeDir, Right) < -0.15f && !N.bIsBuilding)
             {
@@ -990,12 +1176,32 @@ FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
     }
 
     FVector2D ResultVel = PreferredVel * ForwardBrakeMult + AvoidForce;
-    // Clamp final speed cleanly
     if (ResultVel.SizeSquared() > MaxSpeedUU * MaxSpeedUU)
     {
         ResultVel = ResultVel.GetSafeNormal() * MaxSpeedUU;
     }
     return ResultVel;
+}
+
+FVector2D UWW3PathfindingSubsystem::ComputeIntelligentSteering(
+    const FWW3NavAgentState& Self,
+    const FVector2D& PreferredVel,
+    float MaxSpeedUU,
+    EWW3NavDomain Domain,
+    const TArray<FWW3NavAgentState>& Neighbors,
+    FVector2D& OutHardPush) const
+{
+    return ComputeSteeringInternal(Self, PreferredVel, MaxSpeedUU, Domain, TArrayView<const FWW3NavAgentState>(Neighbors), OutHardPush);
+}
+
+FVector2D UWW3PathfindingSubsystem::ComputeSteeringZeroAlloc(
+    const FWW3NavAgentState& Self,
+    TArrayView<const FWW3NavAgentState> Neighbors,
+    const FVector2D& DesiredDir) const
+{
+    FVector2D UnusedHardPush = FVector2D::ZeroVector;
+    const float MaxSpeed = FMath::Max(120.f, static_cast<float>(Self.Vel.Size()));
+    return ComputeSteeringInternal(Self, DesiredDir.GetSafeNormal() * MaxSpeed, MaxSpeed, EWW3NavDomain::GroundVehicle, Neighbors, UnusedHardPush);
 }
 
 bool UWW3PathfindingSubsystem::ClampPositionToBridgeOrLand(FVector& InOutWorldPos, float AgentRadiusUU, EWW3NavDomain Domain, bool& bOutOnBridge) const
@@ -1005,33 +1211,34 @@ bool UWW3PathfindingSubsystem::ClampPositionToBridgeOrLand(FVector& InOutWorldPo
 
     const FVector2D P(InOutWorldPos.X, InOutWorldPos.Y);
 
-    // 1. Check if inside or entering a bridge corridor -> keep ground units strictly inside guardrails!
-    //    CRITICAL: NEVER clamp Naval vessels onto bridges — ships sail UNDER bridges on water!
     if (Domain != EWW3NavDomain::Naval)
     {
         for (const FWW3BridgeCorridor& B : Bridges)
         {
+            const FVector2D StartXY = B.StartUU();
+            const FVector2D EndXY   = B.EndUU();
+            const float HalfW       = B.HalfWidthUU();
+            const float DeckZ       = B.DeckZUU();
             float T = 0.f;
-            const float Dist = PointToSegDist2D(P, B.StartXY, B.EndXY, &T);
-            if (T > 0.04f && T < 0.96f && Dist <= B.HalfWidthUU + 260.f)
+            const float Dist = PointToSegDist2D(P, StartXY, EndXY, &T);
+            if (T > 0.04f && T < 0.96f && Dist <= HalfW + 260.f)
             {
                 bOutOnBridge = true;
-                const float MaxLat = FMath::Max(120.f, B.HalfWidthUU - AgentRadiusUU * 0.62f);
+                const float MaxLat = FMath::Max(120.f, HalfW - AgentRadiusUU * 0.62f);
                 if (Dist > MaxLat)
                 {
-                    const FVector2D OnAxis = FMath::Lerp(B.StartXY, B.EndXY, T);
+                    const FVector2D OnAxis = FMath::Lerp(StartXY, EndXY, T);
                     const FVector2D OutDir = (P - OnAxis).GetSafeNormal();
                     const FVector2D Clamped = OnAxis + OutDir * MaxLat;
                     InOutWorldPos.X = Clamped.X;
                     InOutWorldPos.Y = Clamped.Y;
                 }
-                InOutWorldPos.Z = FMath::Max(InOutWorldPos.Z, B.DeckZ);
+                InOutWorldPos.Z = FMath::Max(InOutWorldPos.Z, DeckZ);
                 return true;
             }
         }
     }
 
-    // 2. Otherwise verify cell is passable; if pushed out of domain (ground into water / ship onto land), push gently back!
     int32 GX, GY;
     WorldToCell(InOutWorldPos, GX, GY);
     if (!IsCellPassable(GX, GY, Domain))
@@ -1068,8 +1275,8 @@ float UWW3PathfindingSubsystem::SampleTerrainHeightZ(const FVector& WorldLoc, bo
 {
     if (!bGridBuilt || Cells.Num() != GridW * GridH) return 0.f;
 
-    const float FX = (WorldLoc.X - MinX) / CellSizeX - 0.5f;
-    const float FY = (WorldLoc.Y - MinY) / CellSizeY - 0.5f;
+    const float FX = (WorldLoc.X - BoundsMinX) / DynCellSizeX - 0.5f;
+    const float FY = (WorldLoc.Y - BoundsMinY) / DynCellSizeY - 0.5f;
     const int32 X0 = FMath::Clamp(FMath::FloorToInt(FX), 0, GridW - 1);
     const int32 Y0 = FMath::Clamp(FMath::FloorToInt(FY), 0, GridH - 1);
     const int32 X1 = FMath::Clamp(X0 + 1, 0, GridW - 1);
@@ -1094,4 +1301,28 @@ float UWW3PathfindingSubsystem::SampleTerrainHeightZ(const FVector& WorldLoc, bo
     const float Z0 = FMath::Lerp(Z00, Z10, Tx);
     const float Z1 = FMath::Lerp(Z01, Z11, Tx);
     return FMath::Lerp(Z0, Z1, Ty);
+}
+
+bool UWW3PathfindingSubsystem::SampleTerrainHeightAndNormal(float WorldX, float WorldY, float& OutZ, FVector& OutNormal) const
+{
+    if (!bGridBuilt || Cells.Num() != GridW * GridH)
+    {
+        OutZ = 0.f;
+        OutNormal = FVector::UpVector;
+        return false;
+    }
+
+    OutZ = SampleTerrainHeightZ(FVector(WorldX, WorldY, 0.f), true);
+
+    const float StepX = FMath::Max(1.f, DynCellSizeX);
+    const float StepY = FMath::Max(1.f, DynCellSizeY);
+    const float ZLeft  = SampleTerrainHeightZ(FVector(WorldX - StepX, WorldY, 0.f), true);
+    const float ZRight = SampleTerrainHeightZ(FVector(WorldX + StepX, WorldY, 0.f), true);
+    const float ZDown  = SampleTerrainHeightZ(FVector(WorldX, WorldY - StepY, 0.f), true);
+    const float ZUp    = SampleTerrainHeightZ(FVector(WorldX, WorldY + StepY, 0.f), true);
+
+    const float dZdX = (ZRight - ZLeft) / (2.f * StepX);
+    const float dZdY = (ZUp - ZDown) / (2.f * StepY);
+    OutNormal = FVector(-dZdX, -dZdY, 1.f).GetSafeNormal();
+    return true;
 }

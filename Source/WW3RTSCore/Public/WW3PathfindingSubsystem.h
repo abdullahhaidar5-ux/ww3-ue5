@@ -2,7 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "WW3MapBounds.h"
 #include "WW3PathfindingSubsystem.generated.h"
+
+class UWW3AISubsystem;
 
 UENUM(BlueprintType)
 enum class EWW3NavDomain : uint8
@@ -13,15 +16,7 @@ enum class EWW3NavDomain : uint8
     Aircraft      = 3
 };
 
-struct FWW3BridgeCorridor
-{
-    FVector2D StartXY = FVector2D::ZeroVector;
-    FVector2D EndXY   = FVector2D::ZeroVector;
-    float HalfWidthUU = 540.f;
-    float DeckZ       = 12.f;
-};
-
-struct FWW3NavAgentState
+struct WW3RTSCORE_API FWW3NavAgentState
 {
     FVector2D Pos      = FVector2D::ZeroVector;
     FVector2D Vel      = FVector2D::ZeroVector;
@@ -32,11 +27,17 @@ struct FWW3NavAgentState
     bool bIsMoving     = false;
 };
 
+struct WW3RTSCORE_API FWW3FlowFieldQueryResult
+{
+    FVector2D Direction = FVector2D::ZeroVector;
+    bool bFromCachedField = false; // false = direct fallback while macro field is deferred by per-tick budget
+};
+
 /** Super-Intelligent Hierarchical RTS Pathfinding Subsystem:
  *  - 256x200 terrain/water/bridge/slope/road/building/crater Navigation Grid
  *  - Domain-aware A* (GroundVehicle, Infantry, Naval, Aircraft) with corner-cutting prevention
  *  - Supercover LOS string-pulling & bridge-entry alignment
- *  - Cached O(1) shared Dijkstra Flow Fields for large formations & 500v500 Mass Battles
+ *  - 64-slot 8x8 macro-sector Dijkstra Flow Fields with deterministic tick LRU & per-tick rebuild budget
  *  - Predictive RVO velocity-obstacle avoidance, mass-weighted non-penetration & bridge guardrail clamping. */
 UCLASS()
 class WW3RTSCORE_API UWW3PathfindingSubsystem : public UWorldSubsystem
@@ -52,9 +53,17 @@ public:
     static constexpr float MaxY =  16000.f;
     static constexpr float CellSizeX = (MaxX - MinX) / GridW; // 175 UU
     static constexpr float CellSizeY = (MaxY - MinY) / GridH; // 160 UU
+    static constexpr int32 MaxFlowCacheEntries = 64;
+    static constexpr int32 MaxFlowFieldRebuildsPerTick = 2;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
+
+    /** Configures dynamic map bounds & canonical bridge corridors from FWW3MapBounds. */
+    void ConfigureBounds(const FWW3MapBounds& InBounds);
+
+    /** Loads a pre-baked binary navgrid from Content/NavGrids/<MapId>.ww3nav if present (avoids startup traces). */
+    bool LoadBakedNavGrid(const FString& MapId);
 
     /** Builds / rebuilds the terrain, water, slope, bridge & road navgrid by tracing world geometry. */
     void BuildNavigationGridFromWorld(bool bMapHasWater = true);
@@ -68,14 +77,26 @@ public:
     /** Dynamically stamps rough-terrain artillery crater penalty. */
     void StampCraterPenalty(const FVector& WorldLoc, float RadiusUU);
 
+    /** Clears crater penalty when repaired by a Construction Vehicle / Dozer. */
+    void ClearCraterPenalty(const FVector& WorldPos, float RadiusUU);
+
     /** Clears all dynamic obstacles & cached flow fields (called on match reset). */
     void ResetNavigation();
+
+    /** Clears only the flow-field cache and telemetry counters (preserves baked/built NavGrid). */
+    void ResetFlowFieldCache();
 
     /** Computes a smooth, string-pulled, bridge-aware path from Start to Goal. Returns true if reachable. */
     bool FindPath(const FVector& StartWorld, const FVector& GoalWorld, EWW3NavDomain Domain,
                   TArray<FVector>& OutWaypoints, int32 FriendlyTeamForThreat = -1, bool bAvoidThreat = false) const;
 
-    /** Samples the shared cached Dijkstra Flow Field toward GoalWorld in O(1) (builds & caches on first query). */
+    /** Resets per-tick flow-field rebuild budget for CurrentSimTick. */
+    void AdvanceFlowFieldBudget(uint32 CurrentSimTick, int32 MaxRebuildsThisTick = MaxFlowFieldRebuildsPerTick);
+
+    /** Samples the 64-slot 8x8 macro-sector Dijkstra Flow Field with deterministic tick LRU & rebuild budget. */
+    FWW3FlowFieldQueryResult SampleMacroFlowField(const FWW3FixedVec2& UnitPos, const FWW3FixedVec2& GoalPos, uint8 Domain, uint32 CurrentSimTick);
+
+    /** Samples the shared cached Dijkstra Flow Field toward GoalWorld in O(1) (delegates to budgeted macro cache). */
     FVector2D SampleFlowFieldDirection(const FVector& FromWorld, const FVector& GoalWorld, EWW3NavDomain Domain);
 
     /** Predictive RVO2 velocity-obstacle + mass-weighted non-penetration + bridge guardrail containment. */
@@ -87,6 +108,12 @@ public:
         const TArray<FWW3NavAgentState>& Neighbors,
         FVector2D& OutHardPush) const;
 
+    /** Zero-allocation TArrayView steering variant (CONTRACTS.md 4.3). */
+    FVector2D ComputeSteeringZeroAlloc(
+        const FWW3NavAgentState& Self,
+        TArrayView<const FWW3NavAgentState> Neighbors,
+        const FVector2D& DesiredDir) const;
+
     /** Returns true if a world point is safely traversable for the given domain. */
     bool IsTraversable(const FVector& WorldLoc, EWW3NavDomain Domain) const;
 
@@ -96,7 +123,7 @@ public:
     /** Checks if world XY lies on a bridge deck and returns lateral guardrail clamp if needed. */
     bool ClampPositionToBridgeOrLand(FVector& InOutWorldPos, float AgentRadiusUU, EWW3NavDomain Domain, bool& bOutOnBridge) const;
 
-    /** Returns road speed multiplier (1.18 on paved roads/bridges, 0.78 in craters/steep slopes, 1.0 normal). */
+    /** Returns road speed multiplier (1.18 on paved roads/bridges, 0.68 in craters, 1.0 normal). */
     float GetTerrainSpeedMultiplier(const FVector& WorldLoc, EWW3NavDomain Domain) const;
 
     /** Returns true if world XY is on a paved road or bridge deck. */
@@ -105,7 +132,21 @@ public:
     /** Fast O(1) bilinear terrain height lookup from the cached NavGrid (zero raycasts per frame). */
     float SampleTerrainHeightZ(const FVector& WorldLoc, bool bIncludeBridge = true) const;
 
+    /** Fast O(1) bilinear terrain height + finite-difference surface normal (zero raycasts). */
+    bool SampleTerrainHeightAndNormal(float WorldX, float WorldY, float& OutZ, FVector& OutNormal) const;
+
     bool IsGridBuilt() const { return bGridBuilt; }
+
+    /** Flow-field cache telemetry for stress benchmarks & profiling. */
+    float GetFlowCacheHitRate() const
+    {
+        const uint64 Total = FlowCacheHits + FlowCacheMisses;
+        return (Total > 0ULL) ? static_cast<float>(static_cast<double>(FlowCacheHits) / static_cast<double>(Total)) : 1.0f;
+    }
+    uint64 GetFlowCacheHits() const { return FlowCacheHits; }
+    uint64 GetFlowCacheMisses() const { return FlowCacheMisses; }
+    uint64 GetFlowCacheBudgetDeferrals() const { return FlowCacheBudgetDeferrals; }
+    int32 GetCachedFlowFieldCount() const { return FlowCache.Num(); }
 
 private:
     struct FNavCell
@@ -124,10 +165,10 @@ private:
 
     struct FCachedFlowField
     {
-        int32 GoalCellIdx = INDEX_NONE;
+        int32 GoalMacroKey = INDEX_NONE; // (GoalMacroY << 5) | GoalMacroX (8x8 coarse macro-sector)
         EWW3NavDomain Domain = EWW3NavDomain::GroundVehicle;
         uint32 Generation = 0;
-        double LastUsedTime = 0.0;
+        uint32 LastUsedSimTick = 0;
         TArray<FVector2f> DirGrid; // GridW * GridH unit flow vectors
     };
 
@@ -143,6 +184,23 @@ private:
     TArray<FCachedFlowField> FlowCache;
     bool bGridBuilt = false;
     uint32 NavGeneration = 1;
+
+    // Dynamic world bounds (defaulting to legacy static extents for full backward compatibility)
+    float BoundsMinX = MinX;
+    float BoundsMaxX = MaxX;
+    float BoundsMinY = MinY;
+    float BoundsMaxY = MaxY;
+    float DynCellSizeX = CellSizeX;
+    float DynCellSizeY = CellSizeY;
+
+    // Deterministic flow-field budget & telemetry state
+    uint32 LastBudgetTick = TNumericLimits<uint32>::Max();
+    int32 RebuildsUsedThisTick = 0;
+    int32 ActiveMaxRebuildsPerTick = MaxFlowFieldRebuildsPerTick;
+    uint32 FallbackMonotonicTick = 0;
+    uint64 FlowCacheHits = 0;
+    uint64 FlowCacheMisses = 0;
+    uint64 FlowCacheBudgetDeferrals = 0;
 
     // Preallocated zero-churn scratch buffers for A* & Dijkstra Flow Fields
     mutable TArray<float> ScratchGScore;
@@ -160,7 +218,14 @@ private:
     bool FindBridgeCorridorAt(const FVector2D& Pos, FVector2D& OutAxisDir, float& OutHalfWidth) const;
 
     bool IsCellPassable(int32 GX, int32 GY, EWW3NavDomain Domain) const;
-    float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat) const;
+    float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat, const UWW3AISubsystem* CachedAI = nullptr) const;
     bool HasClearGridLineOfSight(int32 X0, int32 Y0, int32 X1, int32 Y1, EWW3NavDomain Domain) const;
-    void BuildFlowField(int32 GoalGX, int32 GoalGY, EWW3NavDomain Domain, FCachedFlowField& OutField) const;
+    void BuildFlowField(int32 GoalGX, int32 GoalGY, int32 GoalMacroKey, EWW3NavDomain Domain, uint32 CurrentSimTick, FCachedFlowField& OutField) const;
+    FVector2D ComputeSteeringInternal(
+        const FWW3NavAgentState& Self,
+        const FVector2D& PreferredVel,
+        float MaxSpeedUU,
+        EWW3NavDomain Domain,
+        TArrayView<const FWW3NavAgentState> Neighbors,
+        FVector2D& OutHardPush) const;
 };

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WW3CoreTypes.h"
+#include "WW3MapBounds.h"
 #include "WW3FogOfWarSubsystem.generated.h"
 
 class UTexture2D;
@@ -25,6 +26,7 @@ public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
 
+    void ConfigureBounds(const FWW3MapBounds& InBounds);
     void ResetFog(bool bRevealAll = false);
     void BeginVisionFrame();
     void StampVision(const FVector& WorldLoc, float SightRadiusUU);
@@ -53,11 +55,23 @@ private:
     TArray<float> SmoothVis;   // Temporally smoothed 0..1 shroud factor per texel
     TArray<FColor> UploadBuf;  // BGRA8 staging buffer
 
+    // Per-instance double-buffered RHI staging pools (zero file-scope static globals)
+    TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe> StagingBuffers[2];
+    int32 StagingSlot = 0;
+
+    // World bounds covered by the FoW texture (default matches 560m x 440m battlefield)
+    FVector2D BoundsMinXY = FVector2D(-28000.f, -22000.f);
+    FVector2D BoundsExtentXY = FVector2D(56000.f, 44000.f);
+    bool bHasVerifiedPPParams = false;
+    bool bMaterialHasFoWTexture = false;
+    bool bMaterialHasLegacyFogTex = false;
+
     UPROPERTY(Transient) TObjectPtr<UTexture2D> FogGPUStreamTexture = nullptr;
     UPROPERTY(Transient) TObjectPtr<UTextureRenderTarget2D> FogRenderTarget = nullptr;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FogPostProcessMID = nullptr;
     UPROPERTY(Transient) TObjectPtr<APostProcessVolume> FogPostProcessVolume = nullptr;
 
     void EnsureGPUResources();
+    void VerifyAndBindPostProcessParameters(const UMaterialInterface* SourceMaterial);
     bool WorldToCell(const FVector& WorldLoc, int32& OutX, int32& OutY) const;
 };

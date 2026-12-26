@@ -1,4 +1,6 @@
 #include "WW3PhysicsSubsystem.h"
+#include "WW3CombatRules.h"
+#include "WW3LockstepSubsystem.h"
 #include "Engine/World.h"
 
 void UWW3PhysicsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -214,7 +216,8 @@ FWW3ArmorImpactResult UWW3PhysicsSubsystem::EvaluateArmorImpact(
     const FVector& TargetRight2D,
     FName WeaponType,
     FName TargetArmorClass,
-    bool bTargetIsVehicle)
+    bool bTargetIsVehicle,
+    UWW3LockstepSubsystem* Lockstep)
 {
     FWW3ArmorImpactResult R;
     R.ImpulseDir = IncomingDirNorm;
@@ -230,48 +233,75 @@ FWW3ArmorImpactResult UWW3PhysicsSubsystem::EvaluateArmorImpact(
     const float DotFwd   = FVector::DotProduct(TargetFwd2D.GetSafeNormal2D(), ToAttacker2D);
     const float DotRight = FVector::DotProduct(TargetRight2D.GetSafeNormal2D(), ToAttacker2D);
 
+    const bool bHeavyArmor = (TargetArmorClass == TEXT("heavy"));
+    const EWW3ArmorArc Arc = WW3CombatRules::ClassifyArmorArcFromToAttackerDot(DotFwd);
+    R.HitZone = WW3CombatRules::GetArmorArcHitZoneName(Arc);
+    R.DamageMult = WW3CombatRules::GetArmorArcMultiplier(Arc, bHeavyArmor);
+
     FVector FaceNormal;
-    if (DotFwd > 0.50f)
+    if (Arc == EWW3ArmorArc::Front)
     {
-        // Sloped front glacis (~38° upward slope on modern MBTs!)
-        R.HitZone = TEXT("FRONT");
+        // Sloped front glacis (~38 deg upward slope on modern MBTs)
         FaceNormal = (TargetFwd2D.GetSafeNormal2D() * 0.78f + FVector(0.f, 0.f, 0.62f)).GetSafeNormal();
-        R.DamageMult = 0.88f;
     }
-    else if (DotFwd < -0.50f)
+    else if (Arc == EWW3ArmorArc::Rear)
     {
         // Vulnerable thin rear engine deck
-        R.HitZone = TEXT("REAR");
         FaceNormal = (-TargetFwd2D.GetSafeNormal2D() * 0.94f + FVector(0.f, 0.f, 0.34f)).GetSafeNormal();
-        R.DamageMult = 1.60f;
     }
     else
     {
         // Flank side hull
-        R.HitZone = TEXT("FLANK");
         const float SideSign = (DotRight >= 0.f) ? 1.f : -1.f;
         FaceNormal = (TargetRight2D.GetSafeNormal2D() * SideSign * 0.95f + FVector(0.f, 0.f, 0.31f)).GetSafeNormal();
-        R.DamageMult = 1.22f;
     }
 
-    // Incidence angle relative to surface normal (0° = dead perpendicular penetration, 90° = parallel graze)
+    // Incidence angle relative to surface normal (0 deg = perpendicular penetration, 90 deg = parallel graze)
     const float CosInc = FMath::Clamp(FVector::DotProduct(-IncomingDirNorm, FaceNormal), 0.05f, 1.0f);
     R.IncidenceDeg = FMath::RadiansToDegrees(FMath::Acos(CosInc));
     R.ReflectDir = (IncomingDirNorm - 2.f * FVector::DotProduct(IncomingDirNorm, FaceNormal) * FaceNormal).GetSafeNormal();
 
-    // Real glancing ricochet check for kinetic shells hitting heavy sloped frontal armor at oblique angle!
+    // Deterministic glancing ricochet check for kinetic shells hitting heavy sloped frontal armor at oblique angle
     const bool bIsKinetic = (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("auto") || WeaponType == TEXT("gun") || WeaponType == TEXT("ap"));
-    const bool bHeavyArmor = (TargetArmorClass == TEXT("heavy"));
-    if (bIsKinetic && bHeavyArmor && R.HitZone == TEXT("FRONT") && R.IncidenceDeg > 58.f)
+    if (bIsKinetic && bHeavyArmor && Arc == EWW3ArmorArc::Front && R.IncidenceDeg > 58.f)
     {
         const float RicoChance = FMath::Clamp((R.IncidenceDeg - 58.f) / 36.f, 0.08f, 0.55f);
-        if (FMath::FRand() < RicoChance)
+        float RicoRoll = 0.5f;
+        if (Lockstep)
+        {
+            RicoRoll = Lockstep->NextRandFloat01();
+        }
+        else
+        {
+            // Safe deterministic fallback when called statically without a Lockstep pointer (zero FMath::FRand)
+            uint64 H = UWW3LockstepSubsystem::FnvOffsetBasis;
+            H = UWW3LockstepSubsystem::HashMix64(H, static_cast<uint64>(FMath::RoundToInt(IncomingDirNorm.X * 10000.f)));
+            H = UWW3LockstepSubsystem::HashMix64(H, static_cast<uint64>(FMath::RoundToInt(IncomingDirNorm.Y * 10000.f)));
+            H = UWW3LockstepSubsystem::HashMix64(H, static_cast<uint64>(FMath::RoundToInt(TargetFwd2D.X * 10000.f)));
+            H = UWW3LockstepSubsystem::HashMix64(H, static_cast<uint64>(FMath::RoundToInt(R.IncidenceDeg * 1000.f)));
+            const uint32 Bits = static_cast<uint32>(H >> 40) & 0x00FFFFFFu;
+            RicoRoll = static_cast<float>(Bits) / static_cast<float>(0x01000000u);
+        }
+
+        if (RicoRoll < RicoChance)
         {
             R.bRicochet = true;
-            R.DamageMult = 0.12f; // Glancing deflection!
+            R.DamageMult = 0.12f; // Glancing deflection
         }
     }
     return R;
+}
+
+FWW3ArmorImpactResult UWW3PhysicsSubsystem::EvaluateArmorImpactDeterministic(
+    const FVector& IncomingDirNorm,
+    const FVector& TargetFwd2D,
+    const FVector& TargetRight2D,
+    FName WeaponType,
+    FName TargetArmorClass,
+    bool bTargetIsVehicle) const
+{
+    UWW3LockstepSubsystem* Lockstep = GetWorld() ? GetWorld()->GetSubsystem<UWW3LockstepSubsystem>() : nullptr;
+    return EvaluateArmorImpact(IncomingDirNorm, TargetFwd2D, TargetRight2D, WeaponType, TargetArmorClass, bTargetIsVehicle, Lockstep);
 }
 
 void UWW3PhysicsSubsystem::ComputeBlastShockwave(

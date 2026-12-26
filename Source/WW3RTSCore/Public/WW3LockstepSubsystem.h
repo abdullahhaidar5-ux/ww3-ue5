@@ -18,7 +18,22 @@ struct WW3RTSCORE_API FWW3LockstepCommand
     UPROPERTY() FWW3FixedVec2 TargetFixedPos;
     UPROPERTY() uint32 TargetUnitId = 0;
     UPROPERTY() TArray<uint32> UnitIds;
+    UPROPERTY() bool bAppendToQueue = false;
 };
+
+class UWW3LockstepSubsystem;
+
+/** Implemented by every deterministic world subsystem ticked by UWW3LockstepSubsystem at fixed 20Hz (50ms). */
+class WW3RTSCORE_API IWW3SimTickable
+{
+public:
+    virtual ~IWW3SimTickable() = default;
+    virtual void OnSimTick(uint32 TickNumber, int32 FixedDtMs, UWW3LockstepSubsystem& Lockstep) = 0;
+    virtual uint64 ComputeSimChecksum(uint64 RunningHash) const = 0;
+};
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnWW3FixedSimTick, uint32 /*TickNumber*/, int32 /*FixedDtMs*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnWW3LockstepChecksum, uint32 /*TickNumber*/, uint64 /*StateChecksum*/);
 
 /** 8-Player Deterministic Lockstep Simulation Coordinator:
  *  - Owns the canonical XorShift64* deterministic PRNG (zero FMath::Rand usage)
@@ -31,7 +46,11 @@ class WW3RTSCORE_API UWW3LockstepSubsystem : public UWorldSubsystem
 
 public:
     static constexpr double FixedStepSec = 1.0 / 20.0; // 20 Hz deterministic lockstep ticks
+    static constexpr int32 FixedStepMs = 50;
     static constexpr int32 MaxSubstepsPerFrame = 4;
+
+    FOnWW3FixedSimTick OnFixedSimTick;
+    FOnWW3LockstepChecksum OnLockstepChecksum;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
@@ -45,6 +64,12 @@ public:
     uint32 NextRandU32() { return static_cast<uint32>(NextRandU64() >> 32); }
     int32 NextRandRange(int32 MinInclusive, int32 MaxInclusive);
     float NextRandFloat01();
+    float NextRandFloatRange(float Min, float Max);
+
+    void RegisterSimTickable(IWW3SimTickable* Tickable);
+    void UnregisterSimTickable(IWW3SimTickable* Tickable);
+    void DispatchFixedSimTick(uint32 TickNumber, int32 FixedDtMs = FixedStepMs);
+    void PublishChecksum(uint32 TickNumber, uint64 InChecksum);
 
     /** Enqueues a lockstep order to execute on TargetTick (defaults to CurrentTick + InputDelayTicks). */
     void EnqueueCommand(const FWW3LockstepCommand& Cmd);
@@ -81,4 +106,5 @@ private:
     uint64 LastStateChecksum = 0;
 
     TArray<FWW3LockstepCommand> PendingCommands;
+    TArray<IWW3SimTickable*> RegisteredTickables;
 };

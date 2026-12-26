@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "WW3Types.h"
 #include "WW3SpatialHashGrid.h"
+#include "WW3MassBattleSubsystem.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -202,6 +203,7 @@ public:
     int32 ActiveFXCount = 0;
     void RegisterEntity(AWW3Entity* E);
     void OnEntityDied(AWW3Entity* E, AWW3Entity* Killer);
+    AWW3Entity* FindEntityByUniqueId(uint32 UniqueId) const;
 
     // ---- Shared O(k) Spatial Hash Grid queries (rebuilt at most once per frame; auto-resets on World transitions)
     void EnsureEntitySpatialGrid() const;
@@ -229,7 +231,9 @@ public:
     bool HasBuilding(int32 TeamId, FName Key, bool bRequireComplete = true) const;
     bool CanBuild(int32 TeamId, FName BuildingKey, FString* OutReason = nullptr) const;
     bool IsPlacementClear(const FVector& Loc, float RadiusUU) const;
-    AWW3Entity* TryPlaceBuilding(int32 TeamId, FName BuildingKey, const FVector& Loc, AWW3Entity* Dozer);
+    bool ValidateBuildingPlacement(int32 TeamId, FName BuildingKey, const FVector& WorldLoc, float YawDeg, FString& OutFailReason) const;
+    AWW3Entity* TryPlaceBuildingRotated(int32 TeamId, FName BuildingKey, const FVector& WorldLoc, float YawDeg);
+    AWW3Entity* TryPlaceBuilding(int32 TeamId, FName BuildingKey, const FVector& Loc, AWW3Entity* Dozer = nullptr);
     bool TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* OutReason = nullptr);
     void OnProductionComplete(AWW3Entity* Building, FName UnitKey);
     bool TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* OutReason = nullptr);
@@ -314,6 +318,8 @@ public:
     bool FireSuperweapon(int32 TeamId, const FVector& Target);
     AWW3ProjectileActor* SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam = false);
     AWW3ProjectileActor* SpawnBallisticProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn);
+    AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn);
+    void ApplyDeferredBallisticExplosion(int32 AttackerTeam, AWW3Entity* InstigatorEnt, const FVector& ImpactPos, const FVector& ImpactDir, float RadiusUU, float UnitDamage, float BuildingDamage, FName WeaponType, uint8 MassWeaponClass, float CraterRadiusUU, float FXScaleUU, float ShakeIntensity);
     void SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding);
     void ApplyExplosionShockwaveToNearby(const FVector& Center, float RadiusUU, float YieldKg);
     AWW3Entity* FindHQ(int32 TeamId) const;
@@ -379,6 +385,15 @@ private:
     bool TryUpgradeTownWithReason(int32 TeamId, int32 TownId, FString* OutReason);
     bool ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc, FString* OutMsg = nullptr);
     void RunWave2SelfTest();
+    void RunWave3SelfTest();
+
+    // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
+    uint32 NextEntityUniqueId = 1000000u;
+    TMap<uint32, TWeakObjectPtr<AWW3Entity>> EntityByUniqueId;
+    float MassBridgeSyncAccum = 0.f;
+    TArray<FWW3ExternalCombatTarget> ExternalTargetsScratch;
+    TArray<TPair<uint32, float>> ExternalDamageScratch;
+    void SyncMassExternalCombatBridge(UWW3MassBattleSubsystem* MassSys);
 
     bool LoadManifest();
     void LoadBuiltinFallback();

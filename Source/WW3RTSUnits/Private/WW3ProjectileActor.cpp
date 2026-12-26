@@ -113,6 +113,7 @@ void AWW3ProjectileActor::LaunchBallistic(
     DragCoefficient = FMath::Max(0.f, DragCoeff);
     GravScale       = FMath::Max(0.f, GravityScale);
     bSpawnCrater    = bCreatesCraterOnImpact;
+    bOffMapStrike   = false;
     bRicocheted     = false;
     bImpactFired    = false;
     OnImpact        = InImpactDelegate;
@@ -126,6 +127,7 @@ void AWW3ProjectileActor::LaunchBallistic(
     const float LaunchSpeed = InitialVelocityUU.Size();
     const float PitchSin = (LaunchSpeed > 1.f) ? (FMath::Abs(InitialVelocityUU.Z) / LaunchSpeed) : 0.f;
     const bool bIsOrdnance =
+        (ScaleUU >= 56.f && bCreatesCraterOnImpact) ||
         (LaunchSpeed <= 6500.f && (bCreatesCraterOnImpact || ScaleUU >= 46.f || DragCoeff >= 0.0000095f || PitchSin >= 0.28f)) ||
         (PitchSin >= 0.34f && (bCreatesCraterOnImpact || ScaleUU >= 46.f));
     const bool bIsTankCannon = !bIsOrdnance &&
@@ -181,6 +183,31 @@ void AWW3ProjectileActor::LaunchBallistic(
         TracerLight->SetIntensity(bIsOrdnance ? (bCreatesCraterOnImpact ? 11000.f : 4200.f) : 7200.f);
         TracerLight->SetAttenuationRadius(bIsOrdnance ? (bCreatesCraterOnImpact ? 820.f : 460.f) : 620.f);
     }
+}
+
+void AWW3ProjectileActor::LaunchOffMapStrike(
+    const FVector& Start, const FVector& TargetPos, float FlightTimeSec, float ApexHeightUU,
+    UStaticMesh* Mesh, UMaterialInterface* TracerMat, const FLinearColor& Color,
+    float ScaleUU, bool bCreatesCraterOnImpact, FWW3OnProjectileImpact InImpactDelegate)
+{
+    const float Dur = FMath::Clamp(FlightTimeSec, 0.45f, 6.0f);
+    const float ApexZ = FMath::Max(static_cast<float>(Start.Z), static_cast<float>(TargetPos.Z)) + FMath::Max(600.f, ApexHeightUU);
+    const float H0 = FMath::Max(100.f, ApexZ - static_cast<float>(Start.Z));
+    const float H1 = FMath::Max(100.f, ApexZ - static_cast<float>(TargetPos.Z));
+    const float SqrtSum = FMath::Sqrt(2.f * H0) + FMath::Sqrt(2.f * H1);
+    const float DesiredG = (SqrtSum * SqrtSum) / (Dur * Dur);
+    const float GScale = FMath::Clamp(DesiredG / UWW3PhysicsSubsystem::GravityUU, 0.35f, 8.0f);
+    const float EffG = UWW3PhysicsSubsystem::GravityUU * GScale;
+
+    const FVector Delta = TargetPos - Start;
+    const FVector InitVel(
+        Delta.X / Dur,
+        Delta.Y / Dur,
+        (Delta.Z + 0.5f * EffG * Dur * Dur) / Dur);
+
+    LaunchBallistic(Start, TargetPos, InitVel, Dur, 0.f, GScale, Mesh, TracerMat, Color,
+        FMath::Max(ScaleUU, 58.f), bCreatesCraterOnImpact, InImpactDelegate);
+    bOffMapStrike = true;
 }
 
 void AWW3ProjectileActor::DeflectRicochet(const FVector& HitPos, const FVector& ReflectedDirNorm)
@@ -260,7 +287,8 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
     }
 
     // Real terrain/bridge swept collision check (prevents shells passing through hills or buildings!)
-    if (!bRicocheted && Elapsed > 0.035f && W)
+    const bool bAllowTerrainTrace = !bOffMapStrike || (Elapsed > MaxDuration * 0.45f && Velocity.Z < 0.f);
+    if (!bRicocheted && bAllowTerrainTrace && Elapsed > 0.035f && W)
     {
         FHitResult Hit;
         FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3BallisticTrace), false);
@@ -282,7 +310,8 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
     }
 
     // Arrive at target zone
-    if (Elapsed >= MaxDuration || FVector::DistSquared(NextPos, AimTargetPos) <= FMath::Square(130.f))
+    const float ArriveRadiusUU = bOffMapStrike ? 180.f : 130.f;
+    if (Elapsed >= MaxDuration || FVector::DistSquared(NextPos, AimTargetPos) <= FMath::Square(ArriveRadiusUU))
     {
         TriggerImpact(AimTargetPos, false);
     }

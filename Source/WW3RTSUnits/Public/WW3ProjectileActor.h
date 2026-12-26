@@ -44,6 +44,19 @@ public:
         bool bCreatesCraterOnImpact,
         FWW3OnProjectileImpact InImpactDelegate);
 
+    /** High-arc off-map ballistic strike trajectory (exact apex + deferred physical impact). */
+    void LaunchOffMapStrike(
+        const FVector& Start,
+        const FVector& TargetPos,
+        float FlightTimeSec,
+        float ApexHeightUU,
+        UStaticMesh* Mesh,
+        UMaterialInterface* TracerMat,
+        const FLinearColor& Color,
+        float ScaleUU,
+        bool bCreatesCraterOnImpact,
+        FWW3OnProjectileImpact InImpactDelegate);
+
     /** Triggers a physical glancing ricochet deflection off sloped armor! */
     void DeflectRicochet(const FVector& HitPos, const FVector& ReflectedDirNorm);
 
@@ -60,6 +73,7 @@ private:
     float DragCoefficient = 0.00001f;
     float GravScale       = 1.0f;
     bool bSpawnCrater     = false;
+    bool bOffMapStrike    = false;
     bool bRicocheted      = false;
     bool bImpactFired     = false;
     FWW3OnProjectileImpact OnImpact;

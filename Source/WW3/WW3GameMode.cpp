@@ -12,6 +12,7 @@
 #include "WW3FogOfWarSubsystem.h"
 #include "WW3AudioSubsystem.h"
 #include "WW3MassBattleSubsystem.h"
+#include "WW3CommandRouterSubsystem.h"
 #include "WW3LockstepSubsystem.h"
 #include "WW3PathfindingSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
@@ -665,6 +666,15 @@ void AWW3GameMode::BeginPlay()
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave3")))
+    {
+        RunWave3SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupEnvironment()
@@ -985,6 +995,11 @@ void AWW3GameMode::ClearMatchActors()
 {
     for (AWW3Entity* E : Entities) { if (IsValid(E)) E->Destroy(); }
     Entities.Reset();
+    EntityByUniqueId.Reset();
+    NextEntityUniqueId = 1000000u;
+    MassBridgeSyncAccum = 0.f;
+    ExternalTargetsScratch.Reset();
+    ExternalDamageScratch.Reset();
     for (AWW3CapturableActor* C : CapturableActors) { if (IsValid(C)) C->Destroy(); }
     CapturableActors.Reset();
     for (AWW3TownSectorActor* TA : TownActors) { if (IsValid(TA)) TA->Destroy(); }
@@ -1022,7 +1037,15 @@ void AWW3GameMode::ClearMatchActors()
         {
             if (IsValid(*It)) It->Destroy();
         }
+        for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It)
+        {
+            if (IsValid(*It)) It->Destroy();
+        }
         ActiveFXCount = 0;
+        if (UWW3CommandRouterSubsystem* Router = W->GetSubsystem<UWW3CommandRouterSubsystem>())
+        {
+            Router->ResetSession();
+        }
         if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
         {
             MassSys->ClearAllUnits();
@@ -1099,6 +1122,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave2")))
     {
         RunWave2SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave3")))
+    {
+        RunWave3SelfTest();
         if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -1914,6 +1946,11 @@ void AWW3GameMode::QueryEntitiesInRadius(const FVector& Center, float RadiusUU, 
 void AWW3GameMode::RegisterEntity(AWW3Entity* E)
 {
     if (!E) return;
+    if (E->UniqueEntityId == 0)
+    {
+        E->UniqueEntityId = ++NextEntityUniqueId;
+    }
+    EntityByUniqueId.Add(E->UniqueEntityId, E);
     Entities.Add(E);
     if (!E->IsBuilding() && E->Def.IsForceCommanderUnit() && E->Team >= 0 && E->Team < 2)
     {
@@ -1947,6 +1984,50 @@ void AWW3GameMode::RegisterEntity(AWW3Entity* E)
     else
     {
         bEntitySpatialDirty = true;
+    }
+}
+
+AWW3Entity* AWW3GameMode::FindEntityByUniqueId(uint32 UniqueId) const
+{
+    if (UniqueId == 0) return nullptr;
+    if (const TWeakObjectPtr<AWW3Entity>* Found = EntityByUniqueId.Find(UniqueId))
+    {
+        if (AWW3Entity* E = Found->Get(); IsValid(E) && E->IsAlive())
+        {
+            return E;
+        }
+    }
+    return nullptr;
+}
+
+void AWW3GameMode::SyncMassExternalCombatBridge(UWW3MassBattleSubsystem* MassSys)
+{
+    if (!MassSys) return;
+
+    ExternalTargetsScratch.Reset();
+    ExternalTargetsScratch.Reserve(Entities.Num());
+    for (AWW3Entity* E : Entities)
+    {
+        if (!IsValid(E) || !E->IsAlive() || E->UniqueEntityId == 0) continue;
+        FWW3ExternalCombatTarget Target;
+        Target.ProxyId  = E->UniqueEntityId;
+        Target.TeamId   = E->Team;
+        Target.WorldPos = E->GetActorLocation();
+        Target.RadiusUU = E->GetSelectRadius();
+        Target.HP       = E->Health;
+        ExternalTargetsScratch.Add(Target);
+    }
+    MassSys->SetExternalStructureTargets(ExternalTargetsScratch);
+
+    ExternalDamageScratch.Reset();
+    MassSys->DrainExternalStructureDamage(ExternalDamageScratch);
+    for (const TPair<uint32, float>& Entry : ExternalDamageScratch)
+    {
+        if (Entry.Value <= 0.f) continue;
+        if (AWW3Entity* Victim = FindEntityByUniqueId(Entry.Key))
+        {
+            Victim->ApplyHit(Entry.Value, nullptr, TEXT("auto"));
+        }
     }
 }
 
@@ -2024,6 +2105,13 @@ void AWW3GameMode::Tick(float Dt)
         {
             const FVector CamFocus = WPC ? WPC->GetCameraFocusWorld() : FVector::ZeroVector;
             MassSys->TickMassBattle(Dt, CamFocus);
+
+            MassBridgeSyncAccum += Dt;
+            if (MassBridgeSyncAccum >= 0.25f)
+            {
+                MassBridgeSyncAccum = 0.f;
+                SyncMassExternalCombatBridge(MassSys);
+            }
 
             TArray<FWW3MassCombatEvent> MassEvents;
             MassSys->ConsumeCombatEvents(MassEvents);
@@ -2616,16 +2704,209 @@ bool AWW3GameMode::IsPlacementClear(const FVector& Loc, float R) const
     return true;
 }
 
+bool AWW3GameMode::ValidateBuildingPlacement(int32 TeamId, FName BuildingKey, const FVector& WorldLoc, float YawDeg, FString& OutFailReason) const
+{
+    OutFailReason.Reset();
+    const FWW3TeamState* T = GetTeamConst(TeamId);
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!T || !F)
+    {
+        OutFailReason = TEXT("Invalid team or faction");
+        return false;
+    }
+    const FWW3EntityDef* D = F->Buildings.Find(BuildingKey);
+    if (!D)
+    {
+        OutFailReason = TEXT("Building unavailable for faction");
+        return false;
+    }
+
+    const float FootprintR = FMath::Clamp(D->Footprint * UUPerSimPx, 400.f, 1400.f) * 0.56f;
+
+    // 1. Playable map bounds check
+    if (WorldLoc.X < UWW3PathfindingSubsystem::MinX + FootprintR
+        || WorldLoc.X > UWW3PathfindingSubsystem::MaxX - FootprintR
+        || WorldLoc.Y < UWW3PathfindingSubsystem::MinY + FootprintR
+        || WorldLoc.Y > UWW3PathfindingSubsystem::MaxY - FootprintR)
+    {
+        OutFailReason = TEXT("Out of map bounds");
+        return false;
+    }
+
+    UWorld* W = GetWorld();
+    const FWW3MapDef* CurMap = GetCurrentMap();
+
+    // 2. NavGrid traversability, water/bridge rejection, and terrain slope < 15 deg (bilinear 4-point gradient)
+    if (const UWW3PathfindingSubsystem* PathSys = W ? W->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr)
+    {
+        if (PathSys->IsGridBuilt())
+        {
+            if (!PathSys->IsTraversable(WorldLoc, EWW3NavDomain::GroundVehicle))
+            {
+                OutFailReason = TEXT("Blocked terrain or water");
+                return false;
+            }
+
+            // Check 4 rotated footprint corners so building never overhangs water/cliffs
+            const float Rad = FMath::DegreesToRadians(YawDeg);
+            const FVector2D Fwd2D(FMath::Cos(Rad), FMath::Sin(Rad));
+            const FVector2D Right2D(-Fwd2D.Y, Fwd2D.X);
+            const float CornerOff = FootprintR * 0.65f;
+            const FVector2D CornerSigns[4] = { {1.f, 1.f}, {1.f, -1.f}, {-1.f, 1.f}, {-1.f, -1.f} };
+            for (const FVector2D& S : CornerSigns)
+            {
+                const FVector CornerPt(
+                    WorldLoc.X + (Fwd2D.X * S.X + Right2D.X * S.Y) * CornerOff,
+                    WorldLoc.Y + (Fwd2D.Y * S.X + Right2D.Y * S.Y) * CornerOff,
+                    WorldLoc.Z);
+                if (!PathSys->IsTraversable(CornerPt, EWW3NavDomain::GroundVehicle))
+                {
+                    OutFailReason = TEXT("Footprint overhangs blocked terrain or water");
+                    return false;
+                }
+            }
+
+            // Reject bridges and water elevation
+            FVector BridgeProbe = WorldLoc;
+            bool bOnBridge = false;
+            PathSys->ClampPositionToBridgeOrLand(BridgeProbe, FootprintR, EWW3NavDomain::GroundVehicle, bOnBridge);
+            if (bOnBridge)
+            {
+                OutFailReason = TEXT("Cannot build on bridge");
+                return false;
+            }
+            const float ZNoBridge   = PathSys->SampleTerrainHeightZ(WorldLoc, false);
+            const float ZWithBridge = PathSys->SampleTerrainHeightZ(WorldLoc, true);
+            if ((ZWithBridge - ZNoBridge) > 25.f)
+            {
+                OutFailReason = TEXT("Cannot build on bridge");
+                return false;
+            }
+            if (CurMap && CurMap->bHasWater && ZNoBridge < -25.f)
+            {
+                OutFailReason = TEXT("Cannot build on water");
+                return false;
+            }
+
+            // Bilinear 4-point slope check (< 15 deg)
+            constexpr float StepUU = 180.f;
+            const float ZPx = PathSys->SampleTerrainHeightZ(WorldLoc + FVector(StepUU, 0.f, 0.f), false);
+            const float ZNx = PathSys->SampleTerrainHeightZ(WorldLoc - FVector(StepUU, 0.f, 0.f), false);
+            const float ZPy = PathSys->SampleTerrainHeightZ(WorldLoc + FVector(0.f, StepUU, 0.f), false);
+            const float ZNy = PathSys->SampleTerrainHeightZ(WorldLoc - FVector(0.f, StepUU, 0.f), false);
+            const float DzDx = (ZPx - ZNx) / (2.f * StepUU);
+            const float DzDy = (ZPy - ZNy) / (2.f * StepUU);
+            const float SlopeDeg = FMath::RadiansToDegrees(FMath::Atan(FMath::Sqrt(DzDx * DzDx + DzDy * DzDy)));
+            if (SlopeDeg >= 15.f)
+            {
+                OutFailReason = FString::Printf(TEXT("Terrain slope too steep (%.0f deg)"), SlopeDeg);
+                return false;
+            }
+        }
+    }
+
+    // 3. Minimum clearance from existing buildings
+    for (AWW3Entity* E : Entities)
+    {
+        if (!IsValid(E) || !E->IsAlive() || !E->IsBuilding()) continue;
+        if (FVector::Dist2D(E->GetActorLocation(), WorldLoc) < E->GetSelectRadius() + FootprintR + 120.f)
+        {
+            OutFailReason = TEXT("Too close to existing building");
+            return false;
+        }
+    }
+
+    // 4. Minimum clearance from Towns
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (TownSys && TownSys->FindTownNear(WorldLoc, FootprintR + 520.f) != INDEX_NONE)
+    {
+        OutFailReason = TEXT("Too close to Town sector");
+        return false;
+    }
+
+    // 5. Minimum clearance from Capturable sites
+    for (AWW3CapturableActor* Cap : CapturableActors)
+    {
+        if (IsValid(Cap) && FVector::Dist2D(Cap->GetActorLocation(), WorldLoc) < FootprintR + 420.f)
+        {
+            OutFailReason = TEXT("Too close to capturable site");
+            return false;
+        }
+    }
+
+    // 6. Friendly territory / supply check (with 2800 UU base/town grace radius; skipped in TestRange sandbox)
+    if (MatchMode != EWW3MatchMode::TestRange)
+    {
+        bool bHasFriendlyAnchor = false;
+        bool bInFriendlyGrace = false;
+        constexpr float BaseGraceR2 = 2800.f * 2800.f;
+
+        for (AWW3Entity* E : Entities)
+        {
+            if (!IsValid(E) || !E->IsAlive() || !E->IsBuilding() || E->Team != TeamId) continue;
+            bHasFriendlyAnchor = true;
+            if (FVector::DistSquared2D(E->GetActorLocation(), WorldLoc) <= BaseGraceR2)
+            {
+                bInFriendlyGrace = true;
+                break;
+            }
+        }
+        if (!bInFriendlyGrace && TownSys)
+        {
+            for (const FWW3TownRecord& TR : TownSys->GetTowns())
+            {
+                if (TR.OwnerTeam != TeamId || TR.bRazed) continue;
+                bHasFriendlyAnchor = true;
+                if (FVector::DistSquared2D(TR.Location, WorldLoc) <= BaseGraceR2)
+                {
+                    bInFriendlyGrace = true;
+                    break;
+                }
+            }
+        }
+        bool bInSupply = bInFriendlyGrace;
+        if (!bInSupply && W)
+        {
+            if (const UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+            {
+                bInSupply = Terr->IsInSupplyArea(TeamId, WorldLoc);
+            }
+        }
+        if (bHasFriendlyAnchor && !bInSupply)
+        {
+            OutFailReason = TEXT("Outside friendly supply/base territory");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+AWW3Entity* AWW3GameMode::TryPlaceBuildingRotated(int32 TeamId, FName BuildingKey, const FVector& WorldLoc, float YawDeg)
+{
+    if (!Teams.IsValidIndex(TeamId) || !CanBuild(TeamId, BuildingKey)) return nullptr;
+    const FWW3FactionDef* F = GetTeamFaction(TeamId);
+    if (!F || !F->Buildings.Contains(BuildingKey)) return nullptr;
+
+    const FVector SnappedLoc(
+        FMath::RoundToFloat(static_cast<float>(WorldLoc.X) / 100.f) * 100.f,
+        FMath::RoundToFloat(static_cast<float>(WorldLoc.Y) / 100.f) * 100.f,
+        WorldLoc.Z);
+
+    FString FailReason;
+    if (!ValidateBuildingPlacement(TeamId, BuildingKey, SnappedLoc, YawDeg, FailReason))
+    {
+        return nullptr;
+    }
+
+    const FWW3EntityDef& D = F->Buildings[BuildingKey];
+    Teams[TeamId].Funds -= D.CostFunds * F->CostMod;
+    return SpawnEntity(TeamId, BuildingKey, true, SnappedLoc, false, YawDeg);
+}
+
 AWW3Entity* AWW3GameMode::TryPlaceBuilding(int32 TeamId, FName Key, const FVector& Loc, AWW3Entity* Dozer)
 {
-    if (!Teams.IsValidIndex(TeamId) || !CanBuild(TeamId, Key)) return nullptr;
-    const FWW3FactionDef* F = GetTeamFaction(TeamId);
-    if (!F || !F->Buildings.Contains(Key)) return nullptr;
-    const FWW3EntityDef& D = F->Buildings[Key];
-    const float R = FMath::Clamp(D.Footprint * UUPerSimPx, 400.f, 1400.f) * 0.6f;
-    if (!IsPlacementClear(Loc, R)) return nullptr;
-    Teams[TeamId].Funds -= D.CostFunds * F->CostMod;
-    AWW3Entity* Site = SpawnEntity(TeamId, Key, true, Loc, false, TeamId == 0 ? 0.f : 180.f);
+    AWW3Entity* Site = TryPlaceBuildingRotated(TeamId, Key, Loc, TeamId == 0 ? 0.f : 180.f);
     if (Site && Dozer && Dozer->IsAlive()) Dozer->OrderBuild(Site);
     return Site;
 }
@@ -2773,39 +3054,38 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
     if (!T || T->GeneralPowerCooldown > 0.f) return false;
     T->GeneralPowerCooldown = 70.f;
 
-    // Off-map saturation rocket/artillery barrage (8 arcing rockets + craters!)
+    // Off-map saturation rocket/artillery barrage: 100% deferred ballistic impacts (ZERO Frame-0 instant damage!)
     UWorld* W = GetWorld();
-    const FVector LaunchOrigin = Target + FVector((TeamId == 0 ? -7500.f : 7500.f), 0.f, 2600.f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
+    const FVector LaunchOrigin = Target + FVector((TeamId == 0 ? -7500.f : 7500.f), 0.f, 2800.f);
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
     for (int32 i = 0; i < 8; ++i)
     {
         const float Dx = SimRandRange(W, -950.f, 950.f);
         const float Dy = SimRandRange(W, -950.f, 950.f);
         const FVector Impact = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(LaunchOrigin, Impact, TEXT("arty"), true);
-        SpawnImpactFX(Impact + FVector(0, 0, 80.f), 580.f, FLinearColor(1.f, 0.45f, 0.08f), 1.1f);
-        QueryEntitiesInRadius(Impact, 680.f, Nearby);
-        for (AWW3Entity* E : Nearby)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
+        const float FlightSec = 1.65f + static_cast<float>(i) * 0.14f;
+        SpawnOffMapBallisticStrike(
+            LaunchOrigin + FVector(0.f, (static_cast<float>(i) - 3.5f) * 260.f, 0.f),
+            Impact, TEXT("arty"), FlightSec, 1850.f, true, false,
+            [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
             {
-                E->ApplyHit(210.f, nullptr, TEXT("arty"));
-                ++Hits;
-            }
-        }
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->ApplyDeferredBallisticExplosion(
+                        TeamId, nullptr, HitPos, HitDir,
+                        680.f, 210.f, 210.f, TEXT("arty"), 3,
+                        380.f, 580.f, 0.65f);
+                }
+            });
     }
     RecordSoundtrackStrike(Target);
-    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        Aud->PlayExplosionSFX(Target, true, 0.95f);
         Aud->PlayFactionVO(T->Faction, TEXT("msl"), 0.85f);
         Aud->ReportCombatEvent(0.35f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
-    SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 780.f);
-    TriggerCameraShake(Target, 0.85f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("GENERAL POWER: Off-Map Saturation Barrage (%d hits)!"), Hits);
+    if (OutMsg) *OutMsg = TEXT("GENERAL POWER: 8-rocket Off-Map Barrage inbound!");
     return true;
 }
 
@@ -2836,37 +3116,39 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     const FVector Origin = Target + FVector((TeamId == 0 ? -9000.f : 9000.f), 0.f, 4500.f);
     const float SpreadUU = SW.Spread * UUPerSimPx;
     const float ImpactRadiusUU = SW.Radius * UUPerSimPx;
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Victims;
+    const float SWDamage = SW.Damage;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
     for (int32 i = 0; i < SW.SalvoCount; ++i)
     {
         const float Dx = SimRandRange(W, -SpreadUU, SpreadUU);
         const float Dy = SimRandRange(W, -SpreadUU, SpreadUU);
         const FVector Impact = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(Origin, Impact, TEXT("arty"), true, i == 0 && bRideMissileArmed);
-        SpawnImpactFX(Impact + FVector(0, 0, 100.f), ImpactRadiusUU * 1.4f, FLinearColor(1.f, 0.35f, 0.05f), 1.6f);
-        QueryEntitiesInRadius(Impact, ImpactRadiusUU, Victims);
-        for (AWW3Entity* E : Victims)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
+        const bool bTrackRide = (i == 0 && bRideMissileArmed);
+        const float FlightSec = bTrackRide ? 3.8f : (2.35f + static_cast<float>(i) * 0.22f);
+        SpawnOffMapBallisticStrike(
+            Origin + FVector(0.f, (static_cast<float>(i) - 0.5f * static_cast<float>(SW.SalvoCount)) * 340.f, 0.f),
+            Impact, TEXT("arty"), FlightSec, 3200.f, true, bTrackRide,
+            [WeakGM, TeamId, ImpactRadiusUU, SWDamage](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
             {
-                E->ApplyHit(SW.Damage, nullptr, TEXT("arty"));
-                ++Hits;
-            }
-        }
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->ApplyDeferredBallisticExplosion(
+                        TeamId, nullptr, HitPos, HitDir,
+                        ImpactRadiusUU, SWDamage, SWDamage, TEXT("arty"), 3,
+                        FMath::Clamp(ImpactRadiusUU * 0.75f, 450.f, 1150.f),
+                        ImpactRadiusUU * 1.4f, 1.35f);
+                }
+            });
     }
     RecordSoundtrackStrike(Target);
-    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        Aud->PlayExplosionSFX(Target, true, 1.f);
         Aud->PlayFactionVO(F->Key, TEXT("msl"), 0.95f);
         Aud->PlayUISFX(TEXT("alert"), 0.85f);
         Aud->ReportCombatEvent(0.50f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
-    SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 1150.f);
-    TriggerCameraShake(Target, 1.35f);
-    PushTacticalAlert(TEXT("SUPERWEAPON DETONATION"), SW.Name, Target, FLinearColor(1.f, 0.25f, 0.14f, 1.f), 10.f);
+    PushTacticalAlert(TEXT("SUPERWEAPON LAUNCHED"), SW.Name, Target, FLinearColor(1.f, 0.25f, 0.14f, 1.f), 10.f);
     return true;
 }
 
@@ -3283,10 +3565,137 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
                 OnImpactFn(WeakProj.Get(), HitPos, HitDir, bHitTerr);
             });
         }
-        Proj->LaunchBallistic(Start, End, LaunchVel, EstSec, DragC, GravS, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del);
+        const float HorizDist = FVector::Dist2D(Start, End);
+        if (bHighArc && (Start.Z - End.Z > 1200.f || HorizDist > 4500.f))
+        {
+            const float StrikeDur = FMath::Clamp(HorizDist / 4200.f, 1.15f, 3.2f);
+            const float ApexH = FMath::Clamp(HorizDist * 0.24f, 1200.f, 2800.f);
+            Proj->LaunchOffMapStrike(Start, End, StrikeDur, ApexH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del);
+        }
+        else
+        {
+            Proj->LaunchBallistic(Start, End, LaunchVel, EstSec, DragC, GravS, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Del);
+        }
         return Proj;
     }
     return nullptr;
+}
+
+AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
+    const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU,
+    bool bCreatesCrater, bool bTrackForRideCam,
+    TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn)
+{
+    UWorld* W = GetWorld();
+    if (!W) return nullptr;
+    FActorSpawnParameters P;
+    P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (AWW3ProjectileActor* Proj = W->SpawnActor<AWW3ProjectileActor>(AWW3ProjectileActor::StaticClass(), Start, FRotator::ZeroRotator, P))
+    {
+        const FLinearColor Col(1.0f, 0.46f, 0.12f);
+        TWeakObjectPtr<AWW3ProjectileActor> WeakProj(Proj);
+        FWW3OnProjectileImpact Del;
+        if (OnImpactFn)
+        {
+            Del.BindLambda([WeakProj, OnImpactFn](const FVector& HitPos, const FVector& HitDir, bool bHitTerr)
+            {
+                OnImpactFn(WeakProj.Get(), HitPos, HitDir, bHitTerr);
+            });
+        }
+        Proj->LaunchOffMapStrike(Start, End, FlightTimeSec, ApexHeightUU, SphereMesh, GetTracerMaterial(), Col, 62.f, bCreatesCrater, Del);
+        if (bTrackForRideCam)
+        {
+            ActiveRideMissile = Proj;
+        }
+        return Proj;
+    }
+    return nullptr;
+}
+
+void AWW3GameMode::ApplyDeferredBallisticExplosion(
+    int32 AttackerTeam, AWW3Entity* InstigatorEnt, const FVector& ImpactPos, const FVector& ImpactDir,
+    float RadiusUU, float UnitDamage, float BuildingDamage, FName WeaponType, uint8 MassWeaponClass,
+    float CraterRadiusUU, float FXScaleUU, float ShakeIntensity)
+{
+    // 1. Iron Dome / Mobile Iron Dome intercept check on arrival!
+    if (TryIronDomeIntercept(AttackerTeam, ImpactPos, WeaponType))
+    {
+        return;
+    }
+
+    // 2. AWW3Entity splash damage
+    TArray<AWW3Entity*> Victims;
+    QueryEntitiesInRadius(ImpactPos, RadiusUU, Victims);
+    for (AWW3Entity* E : Victims)
+    {
+        if (IsValid(E) && E->IsAlive() && AreEnemies(AttackerTeam, E->Team))
+        {
+            const float Dmg = E->IsBuilding() ? BuildingDamage : UnitDamage;
+            E->ApplyHit(Dmg, InstigatorEnt, WeaponType, ImpactDir);
+        }
+    }
+
+    // 3. Cross-Universe Mass unit splash damage
+    UWorld* W = GetWorld();
+    if (W)
+    {
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            MassSys->ApplyExternalDamageInRadius(ImpactPos, RadiusUU, UnitDamage, AttackerTeam, MassWeaponClass);
+        }
+    }
+
+    // 4. Destructible CoverProps splash damage
+    if (CoverProps.Num() > 0)
+    {
+        const float R2 = RadiusUU * RadiusUU;
+        TArray<AWW3CoverPropActor*, TInlineAllocator<16>> HitProps;
+        for (AWW3CoverPropActor* Prop : CoverProps)
+        {
+            if (IsValid(Prop) && FVector::DistSquared2D(Prop->GetActorLocation(), ImpactPos) < R2)
+            {
+                HitProps.Add(Prop);
+            }
+        }
+        for (AWW3CoverPropActor* Prop : HitProps)
+        {
+            if (IsValid(Prop)) Prop->ApplyExplosiveDamage(UnitDamage * 0.55f);
+        }
+    }
+
+    // 5. Crater stamp & scorch mark
+    if (CraterRadiusUU > 10.f)
+    {
+        SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.2f), FMath::Max(CraterRadiusUU * 1.4f, 340.f));
+        if (W)
+        {
+            if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+            {
+                Terr->RegisterCrater(ImpactPos, CraterRadiusUU);
+            }
+        }
+    }
+
+    // 6. Explosion shockwave physics impulse
+    ApplyExplosionShockwaveToNearby(ImpactPos, FMath::Max(RadiusUU * 1.25f, 480.f), FMath::Clamp(UnitDamage * 0.25f, 12.f, 95.f));
+
+    // 7. Explosion FX, audio, combat heat & camera shake
+    SpawnImpactFX(ImpactPos + FVector(0.f, 0.f, 70.f), FMath::Max(FXScaleUU, 280.f), FLinearColor(1.f, 0.42f, 0.10f, 1.f), 1.25f);
+    if (ShakeIntensity > 0.05f)
+    {
+        TriggerCameraShake(ImpactPos, ShakeIntensity);
+    }
+    if (W)
+    {
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayExplosionSFX(ImpactPos, RadiusUU >= 500.f, FMath::Clamp(0.65f + ShakeIntensity * 0.25f, 0.5f, 1.0f));
+        }
+        if (UWW3AISubsystem* AI = W->GetSubsystem<UWW3AISubsystem>())
+        {
+            AI->StampCombatHeat(ImpactPos, 2.0f);
+        }
+    }
 }
 
 void AWW3GameMode::SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding)
@@ -3371,6 +3780,10 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
 void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
 {
     if (!E) return;
+    if (E->UniqueEntityId != 0)
+    {
+        EntityByUniqueId.Remove(E->UniqueEntityId);
+    }
     const bool bWasForceCommander = E->Def.IsForceCommanderUnit();
     if (E->Team >= 0 && E->Team < 2 && (bWasForceCommander || CachedLeaders[E->Team].Get() == E))
     {
@@ -3468,6 +3881,8 @@ FVector AWW3GameMode::FindBuildSpot(int32 TeamId, float R) const
     const FVector C = HQ ? HQ->GetActorLocation() : FVector((TeamId == 0 ? -1.f : 1.f) * BaseSeparation * 0.5f, 0.f, 0.f);
     const float Toward = TeamId == 0 ? 0.f : 180.f;
     UWorld* W = GetWorld();
+    const UWW3PathfindingSubsystem* PathSys = W ? W->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr;
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
     for (int32 Ring = 0; Ring < 6; ++Ring)
     {
         const float Dist = 2400.f + Ring * 900.f;
@@ -3475,7 +3890,10 @@ FVector AWW3GameMode::FindBuildSpot(int32 TeamId, float R) const
         {
             const float Ang = FMath::DegreesToRadians(Toward + SimRandRange(W, -150.f, 150.f));
             const FVector P = C + FVector(FMath::Cos(Ang), FMath::Sin(Ang), 0.f) * Dist;
-            if (IsPlacementClear(P, R)) return P;
+            if (!IsPlacementClear(P, R)) continue;
+            if (TownSys && TownSys->FindTownNear(P, R + 520.f) != INDEX_NONE) continue;
+            if (PathSys && PathSys->IsGridBuilt() && !PathSys->IsTraversable(P, EWW3NavDomain::GroundVehicle)) continue;
+            return P;
         }
     }
     return FVector::ZeroVector;
@@ -4055,5 +4473,196 @@ void AWW3GameMode::RunWave2SelfTest()
         GPBefore, GPAfter,
         bPerksSpentGP ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave2Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RunWave3SelfTest()
+{
+    UWorld* W = GetWorld();
+    UWW3CommandRouterSubsystem* Router = W ? W->GetSubsystem<UWW3CommandRouterSubsystem>() : nullptr;
+    UWW3MassBattleSubsystem* MassSys = W ? W->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    UWW3PathfindingSubsystem* PathSys = W ? W->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr;
+
+    bool bRouterGroupsAndTabOk = false;
+    bool bWaypointsAndForceFireOk = false;
+    bool bPlacementValidationOk = false;
+    bool bDeferredStrikeZeroFrame0Ok = false;
+    bool bCrossCombatBridgeOk = false;
+
+    int32 AirborneProjectilesAfterStrike = 0;
+    float StrikeTargetHPBefore = 0.f;
+    float StrikeTargetHPFrame0 = 0.f;
+
+    // 1) CommandRouterSubsystem: 0..9 Control Groups + Tab Subgroup cycling across mixed Mass + Entity handles
+    if (Router)
+    {
+        Router->ResetSession();
+        FWW3UnitHandle HMass1; HMass1.DeterministicId = 101u; HMass1.Kind = EWW3SimEntityKind::MassUnit; HMass1.Domain = EWW3UnitDomain::Ground; HMass1.TeamId = 0;
+        FWW3UnitHandle HMass2; HMass2.DeterministicId = 102u; HMass2.Kind = EWW3SimEntityKind::MassUnit; HMass2.Domain = EWW3UnitDomain::Infantry; HMass2.TeamId = 0;
+        FWW3UnitHandle HEnt1;  HEnt1.DeterministicId  = 1000010u; HEnt1.Kind = EWW3SimEntityKind::Building; HEnt1.Domain = EWW3UnitDomain::Structure; HEnt1.TeamId = 0;
+
+        TArray<FWW3UnitHandle> Mixed = { HMass1, HMass2, HEnt1 };
+        TArray<FName> Types = { TEXT("tank"), TEXT("inf"), TEXT("barr") };
+        Router->SetSelection(Mixed, Types);
+        Router->AssignControlGroup(1, false);
+        Router->AssignControlGroup(9, false);
+
+        TArray<FWW3UnitHandle> Recalled1, Recalled9;
+        const bool bRec1 = Router->RecallControlGroup(1, Recalled1) && Recalled1.Num() == 3;
+        const bool bRec9 = Router->RecallControlGroup(9, Recalled9) && Recalled9.Num() == 3;
+
+        const int32 SubCount = Router->GetDistinctSubgroupCount();
+        const FName SubA = Router->GetActiveSubgroupKey();
+        const FName SubB = Router->CycleActiveSubgroup();
+        const FName SubC = Router->CycleActiveSubgroup();
+        bRouterGroupsAndTabOk = bRec1 && bRec9 && (SubCount == 3) && (SubA != SubB) && (SubB != SubC);
+    }
+
+    // 2) Multi-Waypoint queue (3 waypoints) & OrderForceFireGround on AWW3Entity
+    AWW3Entity* HQ0 = FindHQ(0);
+    const FVector Base0Pos = HQ0 ? HQ0->GetActorLocation() : FVector(-11000.f, 0.f, 0.f);
+    if (AWW3Entity* TestUnit = SpawnEntity(0, TEXT("tank"), false, Base0Pos + FVector(1200.f, 600.f, 0.f), true, 0.f))
+    {
+        TestUnit->OrderStop();
+        TestUnit->QueueWaypointOrder(EWW3MassOrderType::Move, Base0Pos + FVector(1800.f, 600.f, 0.f));
+        TestUnit->QueueWaypointOrder(EWW3MassOrderType::AttackMove, Base0Pos + FVector(2400.f, 900.f, 0.f));
+        TestUnit->QueueWaypointOrder(EWW3MassOrderType::Move, Base0Pos + FVector(3000.f, 600.f, 0.f));
+        const bool bWPOk = TestUnit->HasMoveOrder() && (TestUnit->GetWaypointQueue().Num() == 2);
+
+        const FVector FFPos = Base0Pos + FVector(2000.f, 600.f, 0.f);
+        TestUnit->OrderForceFireGround(FFPos);
+        const bool bFFOk = TestUnit->bForceFireGround && (FVector::Dist2D(TestUnit->ForceFireLocation, FFPos) < 5.f) && TestUnit->GetWaypointQueue().IsEmpty();
+        bWaypointsAndForceFireOk = bWPOk && bFFOk;
+    }
+
+    // 3) Unified ValidateBuildingPlacement: reject OOB, reject overlap, reject water/untraversable, accept valid dry base spot
+    {
+        const FWW3FactionDef* F0 = GetTeamFaction(0);
+        FName TestBldKey = TEXT("barr");
+        if (F0 && !F0->Buildings.Contains(TestBldKey) && F0->Buildings.Num() > 0)
+        {
+            for (const auto& KV : F0->Buildings) { TestBldKey = KV.Key; break; }
+        }
+        FString Reason;
+        const bool bRejectOOB = !ValidateBuildingPlacement(0, TestBldKey, FVector(99999.f, 0.f, 0.f), 0.f, Reason);
+        const bool bRejectOverlap = HQ0 ? !ValidateBuildingPlacement(0, TestBldKey, HQ0->GetActorLocation(), 0.f, Reason) : true;
+
+        bool bRejectWaterOrBlocked = false;
+        if (PathSys && PathSys->IsGridBuilt())
+        {
+            FVector BadSpot(0.f, 0.f, 0.f);
+            bool bFoundBad = false;
+            for (float X = -12000.f; X <= 12000.f && !bFoundBad; X += 600.f)
+            {
+                for (float Y = -8000.f; Y <= 8000.f && !bFoundBad; Y += 600.f)
+                {
+                    const FVector Probe(X, Y, 0.f);
+                    if (!PathSys->IsTraversable(Probe, EWW3NavDomain::GroundVehicle)
+                        || PathSys->SampleTerrainHeightZ(Probe, false) < -25.f)
+                    {
+                        BadSpot = Probe;
+                        bFoundBad = true;
+                    }
+                }
+            }
+            bRejectWaterOrBlocked = bFoundBad
+                ? !ValidateBuildingPlacement(0, TestBldKey, BadSpot, 0.f, Reason)
+                : !ValidateBuildingPlacement(0, TestBldKey, FVector(0.f, -15950.f, 0.f), 0.f, Reason);
+        }
+        else
+        {
+            bRejectWaterOrBlocked = !ValidateBuildingPlacement(0, TestBldKey, FVector(0.f, -15950.f, 0.f), 0.f, Reason);
+        }
+
+        bool bAcceptValidSpot = false;
+        for (int32 Ring = 0; Ring < 5 && !bAcceptValidSpot; ++Ring)
+        {
+            const float Dist = 1400.f + Ring * 350.f;
+            for (int32 k = 0; k < 16 && !bAcceptValidSpot; ++k)
+            {
+                const float Ang = (2.f * PI * static_cast<float>(k)) / 16.f;
+                const FVector Cand(
+                    FMath::RoundToFloat((static_cast<float>(Base0Pos.X) + FMath::Cos(Ang) * Dist) / 100.f) * 100.f,
+                    FMath::RoundToFloat((static_cast<float>(Base0Pos.Y) + FMath::Sin(Ang) * Dist) / 100.f) * 100.f,
+                    0.f);
+                if (ValidateBuildingPlacement(0, TestBldKey, Cand, 45.f, Reason))
+                {
+                    bAcceptValidSpot = true;
+                }
+            }
+        }
+        bPlacementValidationOk = bRejectOOB && bRejectOverlap && bRejectWaterOrBlocked && bAcceptValidSpot;
+    }
+
+    // 4) Deferred ballistic strike deals ZERO damage on Frame 0 and spawns live airborne AWW3ProjectileActors!
+    if (W && Teams.IsValidIndex(0))
+    {
+        const FVector StrikePos = Base0Pos + FVector(3800.f, -1200.f, 0.f);
+        if (AWW3Entity* TargetTank = SpawnEntity(1, TEXT("tank"), false, StrikePos, true, 180.f))
+        {
+            StrikeTargetHPBefore = TargetTank->Health;
+            int32 ProjBefore = 0;
+            for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It) { if (IsValid(*It)) ++ProjBefore; }
+
+            Teams[0].GeneralPowerCooldown = 0.f;
+            FString GPMsg;
+            const bool bLaunched = TryUseGeneralPower(0, StrikePos, &GPMsg);
+
+            int32 ProjAfter = 0;
+            for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It) { if (IsValid(*It)) ++ProjAfter; }
+            AirborneProjectilesAfterStrike = ProjAfter - ProjBefore;
+            StrikeTargetHPFrame0 = TargetTank->Health;
+
+            bDeferredStrikeZeroFrame0Ok = bLaunched
+                && TargetTank->IsAlive()
+                && FMath::IsNearlyEqual(StrikeTargetHPFrame0, StrikeTargetHPBefore, 0.01f)
+                && (AirborneProjectilesAfterStrike >= 8);
+        }
+    }
+
+    // 5) Cross-combat Mass <-> Entity bridge (SetExternalStructureTargets + FindNearestEnemyMassUnit + ApplyExternalDamageInRadius)
+    if (MassSys)
+    {
+        const FVector MassPos = Base0Pos + FVector(2600.f, 1400.f, 0.f);
+        const uint32 SpawnedMassId = MassSys->SpawnMassUnit(
+            1, EnemyFaction, TEXT("tank"), EWW3MassUnitClass::HeavyArmor,
+            MassPos, 180.f, 180.f, 18.f, 2200.f, 400.f, 1.0f, 16, 2, 2, 0.f);
+
+        SyncMassExternalCombatBridge(MassSys);
+        MassSys->ExecuteDeterministicTick(0.05f);
+
+        uint32 FoundMassId = 0;
+        FVector FoundMassPos = FVector::ZeroVector;
+        const bool bFoundEnemyMass = MassSys->FindNearestEnemyMassUnit(MassPos + FVector(-600.f, 0.f, 0.f), 0, 1800.f, FoundMassId, FoundMassPos);
+        const int32 Team1Before = MassSys->GetAliveCount(1);
+        MassSys->ApplyExternalDamageInRadius(MassPos, 650.f, 500.f, 0, 3);
+        MassSys->ExecuteDeterministicTick(0.05f);
+        const int32 Team1After = MassSys->GetAliveCount(1);
+
+        bCrossCombatBridgeOk = (SpawnedMassId != 0) && bFoundEnemyMass && (FoundMassId != 0) && (Team1After < Team1Before);
+    }
+
+    const bool bPass = bRouterGroupsAndTabOk && bWaypointsAndForceFireOk && bPlacementValidationOk && bDeferredStrikeZeroFrame0Ok && bCrossCombatBridgeOk;
+    UE_LOG(LogTemp, Display, TEXT("WW3_WAVE3_VERIFY=%s Router=%d WaypointFF=%d Placement=%d DeferredStrike=%d (Proj=%d HP=%.1f->%.1f) CrossCombat=%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bRouterGroupsAndTabOk ? 1 : 0,
+        bWaypointsAndForceFireOk ? 1 : 0,
+        bPlacementValidationOk ? 1 : 0,
+        bDeferredStrikeZeroFrame0Ok ? 1 : 0,
+        AirborneProjectilesAfterStrike, StrikeTargetHPBefore, StrikeTargetHPFrame0,
+        bCrossCombatBridgeOk ? 1 : 0);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"router_groups_and_tab_ok\": %s,\n  \"waypoints_and_force_fire_ok\": %s,\n  \"placement_validation_ok\": %s,\n  \"deferred_strike_zero_frame0_ok\": %s,\n  \"airborne_projectiles_launched\": %d,\n  \"strike_target_hp_before\": %.2f,\n  \"strike_target_hp_frame0\": %.2f,\n  \"cross_combat_bridge_ok\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bRouterGroupsAndTabOk ? TEXT("true") : TEXT("false"),
+        bWaypointsAndForceFireOk ? TEXT("true") : TEXT("false"),
+        bPlacementValidationOk ? TEXT("true") : TEXT("false"),
+        bDeferredStrikeZeroFrame0Ok ? TEXT("true") : TEXT("false"),
+        AirborneProjectilesAfterStrike,
+        StrikeTargetHPBefore,
+        StrikeTargetHPFrame0,
+        bCrossCombatBridgeOk ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave3Verify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

@@ -5,6 +5,7 @@
 #include "WW3Types.h"
 #include "WW3PathfindingSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
+#include "WW3CommandRouterSubsystem.h"
 #include "WW3Entity.generated.h"
 
 class AWW3GameMode;
@@ -30,6 +31,8 @@ public:
     void InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionDef& Faction, const FWW3EntityDef& InDef, bool bStartConstructed);
 
     // --- state
+    static constexpr int32 MaxQueuedWaypoints = 8;
+    UPROPERTY(VisibleAnywhere, Category = "WW3") uint32 UniqueEntityId = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 Team = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") FName FactionKey;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") FWW3EntityDef Def;
@@ -75,8 +78,20 @@ public:
     UPROPERTY() bool bHasRally = false;
     UPROPERTY() int32 JobPhase = 0;
 
+    // --- Wave 3: Multi-waypoint queue, Force-Fire Ground & Independent Vehicle Turret
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") TArray<FWW3UnifiedWaypoint> WaypointQueue;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") bool bForceFireGround = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") FVector ForceFireLocation = FVector::ZeroVector;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Turret") bool bHasIndependentTurret = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Turret") float TurretYawDeg = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Turret") float TurretTurnRateDegSec = 115.f;
+
     // --- orders
     void OrderMove(const FVector& Dest, bool bAttackMove = false);
+    void QueueWaypointOrder(EWW3MassOrderType OrderType, const FVector& TargetLoc, AWW3Entity* TargetEntity = nullptr);
+    void ClearWaypointQueue();
+    const TArray<FWW3UnifiedWaypoint>& GetWaypointQueue() const { return WaypointQueue; }
+    void OrderForceFireGround(const FVector& TargetLoc);
     void OrderAttack(AWW3Entity* Target);
     void OrderGuard(const FVector& Anchor);
     void OrderStop();
@@ -118,7 +133,7 @@ public:
     EWW3SuppressionState GetSuppressionState() const;
     bool IsRouting() const { return RoutTimer > 0.f; }
     bool IsMoving() const { return bIsCurrentlyMoving; }
-    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid(); }
+    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid() && !bForceFireGround; }
     bool HasMoveOrder() const { return bHasMove; }
     bool IsAttackMoveOrder() const { return bAttackMove; }
     FVector GetMoveTarget() const { return MoveTarget; }
@@ -136,6 +151,8 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> ModelPivot;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> TurretPivot;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> TurretMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
@@ -252,5 +269,10 @@ private:
     void TickMoraleAndSupply(float Dt);
     AWW3Entity* FindTarget() const;
     void FireAt(AWW3Entity* Target);
+    void FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverProps);
+    void ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bool bClearQueue);
+    bool AdvanceWaypointQueue();
+    void UpdateTurretAim(float Dt, const FVector& AimWorldPos, bool bHasTarget);
+    static uint8 MapWeaponToMassClass(FName WepType);
     void Die(AWW3Entity* Killer);
 };

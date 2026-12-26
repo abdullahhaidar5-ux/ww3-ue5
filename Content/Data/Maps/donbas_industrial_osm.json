@@ -1,0 +1,1455 @@
+{
+  "map_id": "donbas_industrial",
+  "display_name": "Donbas: Steelworks Front",
+  "lat": 48.1389,
+  "lon": 37.7436,
+  "terrain_archetype": "FuldaGap",
+  "biome": "urban_metro",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_donbas_industrial",
+  "town_names": [
+    "Avdiivka",
+    "Pokrovsk",
+    "Kramatorsk",
+    "Bakhmut",
+    "Marinka",
+    "Toretsk"
+  ],
+  "districts": [
+    {
+      "name": "Avdiivka",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6645.9,
+          "y": 1708.7,
+          "yaw": 180.0,
+          "scale_cm": 988.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5141.4,
+          "y": 1772.1,
+          "yaw": 270.0,
+          "scale_cm": 1106.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3836.5,
+          "y": 1756.2,
+          "yaw": 180.0,
+          "scale_cm": 1074.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6515.5,
+          "y": 3132.4,
+          "yaw": 0.0,
+          "scale_cm": 1074.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5227.2,
+          "y": 3163.6,
+          "yaw": 270.0,
+          "scale_cm": 1151.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3835.0,
+          "y": 3060.3,
+          "yaw": 0.0,
+          "scale_cm": 1183.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6512.3,
+          "y": 4487.1,
+          "yaw": 0.0,
+          "scale_cm": 990.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5137.0,
+          "y": 4456.6,
+          "yaw": 0.0,
+          "scale_cm": 1170.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5958.6,
+          "y": 2400.9,
+          "yaw": 90.0,
+          "scale_cm": 991.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4495.7,
+          "y": 3816.1,
+          "yaw": 270.0,
+          "scale_cm": 955.2
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Pokrovsk",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3784.7,
+          "y": 1706.6,
+          "yaw": 90.0,
+          "scale_cm": 1068.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5259.6,
+          "y": 1715.6,
+          "yaw": 270.0,
+          "scale_cm": 1152.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6548.5,
+          "y": 1741.8,
+          "yaw": 180.0,
+          "scale_cm": 1132.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3881.6,
+          "y": 3152.7,
+          "yaw": 270.0,
+          "scale_cm": 998.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5132.1,
+          "y": 3091.6,
+          "yaw": 270.0,
+          "scale_cm": 1100.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6587.2,
+          "y": 3113.4,
+          "yaw": 0.0,
+          "scale_cm": 1000.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3767.6,
+          "y": 4453.5,
+          "yaw": 0.0,
+          "scale_cm": 1074.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5170.3,
+          "y": 4421.5,
+          "yaw": 180.0,
+          "scale_cm": 1175.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3271.5,
+          "y": 3744.2,
+          "yaw": 90.0,
+          "scale_cm": 964.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4480.0,
+          "y": 3816.2,
+          "yaw": 270.0,
+          "scale_cm": 1053.7
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Kramatorsk",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6643.8,
+          "y": -4529.0,
+          "yaw": 180.0,
+          "scale_cm": 917.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5225.7,
+          "y": -4402.0,
+          "yaw": 90.0,
+          "scale_cm": 966.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3830.8,
+          "y": -4509.4,
+          "yaw": 180.0,
+          "scale_cm": 1009.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6631.9,
+          "y": -3142.0,
+          "yaw": 0.0,
+          "scale_cm": 960.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5239.1,
+          "y": -3065.1,
+          "yaw": 180.0,
+          "scale_cm": 967.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3845.6,
+          "y": -3062.2,
+          "yaw": 270.0,
+          "scale_cm": 946.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6553.9,
+          "y": -1677.8,
+          "yaw": 270.0,
+          "scale_cm": 957.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5153.6,
+          "y": -1764.1,
+          "yaw": 90.0,
+          "scale_cm": 1008.9
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Bakhmut",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3888.7,
+          "y": -4426.2,
+          "yaw": 180.0,
+          "scale_cm": 1149.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5181.3,
+          "y": -4495.1,
+          "yaw": 90.0,
+          "scale_cm": 952.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6553.1,
+          "y": -4433.6,
+          "yaw": 0.0,
+          "scale_cm": 1314.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3875.5,
+          "y": -3080.5,
+          "yaw": 270.0,
+          "scale_cm": 972.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5199.7,
+          "y": -3056.7,
+          "yaw": 180.0,
+          "scale_cm": 1152.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6572.5,
+          "y": -3064.5,
+          "yaw": 90.0,
+          "scale_cm": 986.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3754.0,
+          "y": -1773.0,
+          "yaw": 0.0,
+          "scale_cm": 1212.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5265.9,
+          "y": -1782.4,
+          "yaw": 270.0,
+          "scale_cm": 922.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Marinka",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16026.3,
+          "y": 3185.0,
+          "yaw": 0.0,
+          "scale_cm": 860.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14620.0,
+          "y": 3222.8,
+          "yaw": 270.0,
+          "scale_cm": 899.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13228.8,
+          "y": 3182.1,
+          "yaw": 270.0,
+          "scale_cm": 848.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15942.2,
+          "y": 4628.2,
+          "yaw": 180.0,
+          "scale_cm": 871.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14568.4,
+          "y": 4533.0,
+          "yaw": 180.0,
+          "scale_cm": 973.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13209.8,
+          "y": 4601.6,
+          "yaw": 0.0,
+          "scale_cm": 931.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15984.2,
+          "y": 5982.6,
+          "yaw": 270.0,
+          "scale_cm": 979.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14594.1,
+          "y": 5901.6,
+          "yaw": 0.0,
+          "scale_cm": 861.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -12703.8,
+          "y": 5257.1,
+          "yaw": 0.0,
+          "scale_cm": 843.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16539.4,
+          "y": 5291.8,
+          "yaw": 0.0,
+          "scale_cm": 900.7
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Toretsk",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 13195.9,
+          "y": -6022.2,
+          "yaw": 0.0,
+          "scale_cm": 933.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14596.7,
+          "y": -5903.1,
+          "yaw": 0.0,
+          "scale_cm": 977.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15967.6,
+          "y": -5900.0,
+          "yaw": 180.0,
+          "scale_cm": 911.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 13266.4,
+          "y": -4577.4,
+          "yaw": 0.0,
+          "scale_cm": 965.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14563.6,
+          "y": -4583.3,
+          "yaw": 180.0,
+          "scale_cm": 956.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15948.5,
+          "y": -4534.7,
+          "yaw": 0.0,
+          "scale_cm": 1038.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 13266.1,
+          "y": -3178.5,
+          "yaw": 180.0,
+          "scale_cm": 968.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14614.3,
+          "y": -3259.8,
+          "yaw": 0.0,
+          "scale_cm": 971.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 15984.7,
+          "y": -3296.6,
+          "yaw": 90.0,
+          "scale_cm": 1004.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Donbas Steelworks",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Avdiivka Coke Plant",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "H20 Donetsk-Kramatorsk Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "E50 Pokrovsk Supply Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "T0504 Bakhmut Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Avdiivka Coke Plant Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Toretsk Rail Overpass",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "azovstal_works",
+  "hero_landmark_pos": [
+    -4729.2,
+    8279.4,
+    300.0
+  ],
+  "road_polylines": [
+    {
+      "name": "H20 Donetsk-Kramatorsk Hwy Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1107.9
+        ],
+        [
+          -15675.0,
+          1897.7
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2415.1
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          -46.9
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          46.9
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2415.1
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1897.7
+        ],
+        [
+          16200.0,
+          -1107.9
+        ]
+      ]
+    },
+    {
+      "name": "E50 Pokrovsk Supply Rd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5788.8,
+          4146.3
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5132.0,
+          6889.7
+        ],
+        [
+          -4979.2,
+          7759.4
+        ],
+        [
+          -3994.5,
+          7464.7
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1376.3,
+          6846.3
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          7046.6
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5817.9
+        ],
+        [
+          5200.0,
+          4554.0
+        ],
+        [
+          6656.2,
+          3680.4
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "T0504 Bakhmut Corridor Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3624.1
+        ],
+        [
+          -5200.0,
+          -4454.0
+        ],
+        [
+          -3956.2,
+          -5761.6
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -7052.9
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6818.8
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Avdiivka Coke Plant Spur Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Toretsk Rail Overpass Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Theater Avenue",
+      "class": "residential",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4525.9,
+          -2796.8
+        ],
+        [
+          -3563.0,
+          -2354.3
+        ],
+        [
+          -2600.0,
+          -1846.0
+        ],
+        [
+          -1733.3,
+          -1274.5
+        ],
+        [
+          -866.7,
+          -637.3
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          866.7,
+          637.3
+        ],
+        [
+          1733.3,
+          1274.5
+        ],
+        [
+          2600.0,
+          1846.0
+        ],
+        [
+          3563.0,
+          2354.3
+        ],
+        [
+          4525.9,
+          2796.8
+        ],
+        [
+          5200.0,
+          3100.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15634.0,
+      "y": 2432.1,
+      "yaw": 213.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13052.1,
+      "y": 2033.7,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8174.6,
+      "y": 895.6,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6773.2,
+      "y": 3958.3,
+      "yaw": 265.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2355.6,
+      "y": -1331.5,
+      "yaw": 33.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6079.2,
+      "y": 7829.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": -1834.7,
+      "y": -6072.9,
+      "yaw": 353.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5265.0,
+      "y": -5646.1,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9512.6,
+      "y": -2523.3,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5498.7,
+      "y": 1011.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3189.8,
+      "y": -359.6,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -583.1,
+      "y": 405.2,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 1966.2,
+      "y": -398.0,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4603.1,
+      "y": 90.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6841.5,
+      "y": -1384.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11802.8,
+      "y": -2686.4,
+      "yaw": 347.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14458.8,
+      "y": -2160.5,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4811.4,
+      "y": 6038.8,
+      "yaw": 87.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1771.6,
+      "y": 6497.0,
+      "yaw": 357.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 748.2,
+      "y": 7347.6,
+      "yaw": 186.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 1623.0,
+      "y": 827.2,
+      "yaw": 216.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2530.2,
+      "y": -404.0,
+      "yaw": 178.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 1993.0,
+      "y": 421.5,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6275.1,
+      "y": -1184.6,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -2207.4,
+      "y": -6956.3,
+      "yaw": 353.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4036.1,
+      "y": 4762.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6240.2,
+      "y": 4770.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4138.9,
+      "y": -1457.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -13519.9,
+      "y": 6346.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3794.2,
+      "y": 612.7,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -1026.2,
+      "y": -455.6,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4520.4,
+      "y": -760.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12942.0,
+      "y": -2028.8,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15790.3,
+      "y": -2324.1,
+      "yaw": 213.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

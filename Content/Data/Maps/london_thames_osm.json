@@ -1,0 +1,1447 @@
+{
+  "map_id": "london_thames",
+  "display_name": "London: Thames Crossing",
+  "lat": 51.5055,
+  "lon": -0.0754,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_london_thames",
+  "town_names": [
+    "Westminster",
+    "Canary Wharf",
+    "Southwark",
+    "Tower Hamlets",
+    "Lambeth",
+    "Greenwich"
+  ],
+  "districts": [
+    {
+      "name": "Westminster",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6550.5,
+          "y": 1699.0,
+          "yaw": 270.0,
+          "scale_cm": 1082.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5174.6,
+          "y": 1781.9,
+          "yaw": 0.0,
+          "scale_cm": 1045.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3831.5,
+          "y": 1765.3,
+          "yaw": 270.0,
+          "scale_cm": 1038.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6551.8,
+          "y": 3114.5,
+          "yaw": 90.0,
+          "scale_cm": 1028.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5186.7,
+          "y": 3099.6,
+          "yaw": 270.0,
+          "scale_cm": 1001.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3764.0,
+          "y": 3041.8,
+          "yaw": 90.0,
+          "scale_cm": 1065.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6640.6,
+          "y": 4407.9,
+          "yaw": 0.0,
+          "scale_cm": 1182.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5230.0,
+          "y": 4414.5,
+          "yaw": 270.0,
+          "scale_cm": 1045.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3267.8,
+          "y": 2424.3,
+          "yaw": 270.0,
+          "scale_cm": 983.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4470.8,
+          "y": 3792.6,
+          "yaw": 270.0,
+          "scale_cm": 1038.8
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Canary Wharf",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3878.5,
+          "y": 1690.9,
+          "yaw": 0.0,
+          "scale_cm": 1156.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5259.3,
+          "y": 1754.6,
+          "yaw": 0.0,
+          "scale_cm": 1008.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6520.9,
+          "y": 1712.9,
+          "yaw": 270.0,
+          "scale_cm": 1184.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3830.5,
+          "y": 3155.5,
+          "yaw": 0.0,
+          "scale_cm": 981.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5234.1,
+          "y": 3152.3,
+          "yaw": 180.0,
+          "scale_cm": 1047.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6558.8,
+          "y": 3048.6,
+          "yaw": 180.0,
+          "scale_cm": 1135.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3791.0,
+          "y": 4476.1,
+          "yaw": 90.0,
+          "scale_cm": 1007.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5176.6,
+          "y": 4431.4,
+          "yaw": 0.0,
+          "scale_cm": 1021.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3308.8,
+          "y": 2417.1,
+          "yaw": 90.0,
+          "scale_cm": 1002.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5925.4,
+          "y": 2399.1,
+          "yaw": 90.0,
+          "scale_cm": 1010.5
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Southwark",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6547.6,
+          "y": -4517.3,
+          "yaw": 0.0,
+          "scale_cm": 1024.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5229.0,
+          "y": -4411.1,
+          "yaw": 270.0,
+          "scale_cm": 901.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3844.9,
+          "y": -4505.4,
+          "yaw": 270.0,
+          "scale_cm": 989.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6595.2,
+          "y": -3031.0,
+          "yaw": 0.0,
+          "scale_cm": 978.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5191.5,
+          "y": -3101.7,
+          "yaw": 90.0,
+          "scale_cm": 989.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3757.5,
+          "y": -3161.6,
+          "yaw": 270.0,
+          "scale_cm": 1021.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6539.8,
+          "y": -1699.0,
+          "yaw": 180.0,
+          "scale_cm": 977.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5149.7,
+          "y": -1808.8,
+          "yaw": 0.0,
+          "scale_cm": 1014.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Tower Hamlets",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3770.4,
+          "y": -4407.5,
+          "yaw": 180.0,
+          "scale_cm": 1214.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5184.9,
+          "y": -4393.4,
+          "yaw": 270.0,
+          "scale_cm": 928.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6641.1,
+          "y": -4436.0,
+          "yaw": 90.0,
+          "scale_cm": 1176.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3865.8,
+          "y": -3044.2,
+          "yaw": 0.0,
+          "scale_cm": 1076.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5223.5,
+          "y": -3161.7,
+          "yaw": 180.0,
+          "scale_cm": 1158.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6554.5,
+          "y": -3108.9,
+          "yaw": 180.0,
+          "scale_cm": 1035.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5202.6,
+          "y": -1748.8,
+          "yaw": 0.0,
+          "scale_cm": 1044.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6550.5,
+          "y": -1694.8,
+          "yaw": 0.0,
+          "scale_cm": 1210.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Lambeth",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15996.4,
+          "y": 3305.9,
+          "yaw": 270.0,
+          "scale_cm": 880.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14574.6,
+          "y": 3271.2,
+          "yaw": 270.0,
+          "scale_cm": 954.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13252.8,
+          "y": 3235.6,
+          "yaw": 90.0,
+          "scale_cm": 936.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15965.3,
+          "y": 4594.5,
+          "yaw": 180.0,
+          "scale_cm": 917.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14650.3,
+          "y": 4541.1,
+          "yaw": 270.0,
+          "scale_cm": 955.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13176.2,
+          "y": 4530.4,
+          "yaw": 270.0,
+          "scale_cm": 933.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15931.4,
+          "y": 5978.7,
+          "yaw": 270.0,
+          "scale_cm": 842.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14530.8,
+          "y": 5996.7,
+          "yaw": 270.0,
+          "scale_cm": 956.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15297.1,
+          "y": 5272.8,
+          "yaw": 270.0,
+          "scale_cm": 855.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13106.5,
+          "y": 5910.2,
+          "yaw": 270.0,
+          "scale_cm": 844.5
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Greenwich",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13215.6,
+          "y": -5989.6,
+          "yaw": 0.0,
+          "scale_cm": 1025.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14612.6,
+          "y": -5920.5,
+          "yaw": 180.0,
+          "scale_cm": 941.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15993.9,
+          "y": -5920.9,
+          "yaw": 270.0,
+          "scale_cm": 950.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13271.9,
+          "y": -4626.2,
+          "yaw": 270.0,
+          "scale_cm": 889.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14583.9,
+          "y": -4658.5,
+          "yaw": 0.0,
+          "scale_cm": 1023.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16024.2,
+          "y": -4630.3,
+          "yaw": 270.0,
+          "scale_cm": 1033.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13185.1,
+          "y": -3170.2,
+          "yaw": 270.0,
+          "scale_cm": 1029.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14627.3,
+          "y": -3197.0,
+          "yaw": 180.0,
+          "scale_cm": 1032.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15943.9,
+          "y": -3262.7,
+          "yaw": 90.0,
+          "scale_cm": 987.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "One Canada Square",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Palace of Westminster",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Westminster Bridge Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Tower Bridge Approach",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Victoria Embankment",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Canary Wharf Spine",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Blackfriars Causeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "manhattan_skyscraper",
+  "hero_landmark_pos": [
+    -4897.9,
+    8295.3,
+    300.7
+  ],
+  "road_polylines": [
+    {
+      "name": "Westminster Bridge Rd Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1247.3
+        ],
+        [
+          -15675.0,
+          1967.4
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2406.4
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2406.4
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1967.4
+        ],
+        [
+          16200.0,
+          -1247.3
+        ]
+      ]
+    },
+    {
+      "name": "Tower Bridge Approach Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5778.3,
+          4145.3
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5226.9,
+          6898.6
+        ],
+        [
+          -5147.9,
+          7775.3
+        ],
+        [
+          -4089.4,
+          7473.6
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1365.8,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5857.1
+        ],
+        [
+          5200.0,
+          4623.6
+        ],
+        [
+          6656.2,
+          3719.6
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Victoria Embankment Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3663.3
+        ],
+        [
+          -5200.0,
+          -4523.6
+        ],
+        [
+          -3956.2,
+          -5800.8
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Canary Wharf Spine Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Blackfriars Causeway Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15559.7,
+      "y": 2528.4,
+      "yaw": 210.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12960.9,
+      "y": 2018.3,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8083.5,
+      "y": 868.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5406.5,
+      "y": 988.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3096.4,
+      "y": -377.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4698.3,
+      "y": 66.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11901.5,
+      "y": -2701.4,
+      "yaw": 347.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14559.4,
+      "y": -2169.3,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4844.5,
+      "y": 6062.5,
+      "yaw": 91.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2830.1,
+      "y": 6317.6,
+      "yaw": 320.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5199.7,
+      "y": 5137.9,
+      "yaw": 135.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4862.4,
+      "y": -5393.4,
+      "yaw": 314.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4394.5,
+      "y": -8421.7,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5656.2,
+      "y": -6081.9,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15377.0,
+      "y": -2601.1,
+      "yaw": 210.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5555.5,
+      "y": 6984.6,
+      "yaw": 84.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3046.4,
+      "y": 7047.8,
+      "yaw": 320.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6117.3,
+      "y": 3659.8,
+      "yaw": 148.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6247.9,
+      "y": 7845.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9549.6,
+      "y": -2514.2,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5336.0,
+      "y": -7330.4,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4156.9,
+      "y": 4872.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6358.4,
+      "y": 4751.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3175.4,
+      "y": -1805.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3700.8,
+      "y": 595.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4615.6,
+      "y": -784.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13043.2,
+      "y": -2031.1,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5762.7,
+      "y": 5159.2,
+      "yaw": 68.3,
+      "scale": 1.0
+    }
+  ]
+}

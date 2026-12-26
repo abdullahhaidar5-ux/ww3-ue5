@@ -58769,6 +58769,42 @@
       "desc": "Classic Normandy bocage hedgerows, stone farmsteads, and fortified coastal beaches bisected by tidal river causeways.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "london_thames",
+      "name": "London: Thames Crossing",
+      "theme": "urban",
+      "tag": "london · thames · river bridges",
+      "desc": "Central London financial towers and Thames embankments linked by fortified road bridges, docklands, and river barge crossings.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "tokyo_bay",
+      "name": "Tokyo Bay: Harbor Defense",
+      "theme": "coastal",
+      "tag": "tokyo bay · harbor · amphibious",
+      "desc": "Metropolitan Tokyo Bay maritime approaches spanning reclaimed Odaiba container terminals, coastal expressways, and naval dockyards.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "donbas_industrial",
+      "name": "Donbas: Steelworks Front",
+      "theme": "urban",
+      "tag": "donbas · steelworks · fortified",
+      "desc": "Fortified Eastern European heavy industrial corridor anchored by coking plants, slag heaps, rail yards, and contested highway overpasses.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "red_sea_convoy",
+      "name": "Red Sea: Oil Terminal",
+      "theme": "coastal",
+      "tag": "red sea · oil terminal · convoy",
+      "desc": "Offshore Red Sea tanker corridor and coastal petrochemical loading terminals defended by desert SAM batteries and patrol piers.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

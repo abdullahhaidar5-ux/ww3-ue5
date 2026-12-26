@@ -2837,6 +2837,8 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     {
         const FVector2D B0_2D(Base0.X, Base0.Y);
         const FVector2D B1_2D(Base1.X, Base1.Y);
+        const bool bKeepHeroClear = ActiveOsmMapData.bHasHeroLandmark && !ActiveOsmMapData.HeroLandmark.IsEmpty();
+        const FVector2D Hero2D = ActiveOsmMapData.HeroLandmarkPos2D;
         // North & South canyon walls framing the outer horizon
         for (int32 i = 0; i < 44; ++i)
         {
@@ -2844,6 +2846,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             const float X = FMath::Lerp(-17000.f, 17000.f, static_cast<float>(i / 2) / 21.f) + Rng.FRandRange(-480.f, 480.f);
             const float Y = Side * Rng.FRandRange(9400.f, 12600.f);
             if (FVector2D::Distance(FVector2D(X, Y), B0_2D) < 4800.f || FVector2D::Distance(FVector2D(X, Y), B1_2D) < 4800.f) continue;
+            if (bKeepHeroClear && FVector2D::Distance(FVector2D(X, Y), Hero2D) < 6200.f) continue;
             float Z = 0.f; FVector N = FVector::UpVector;
             if (!TraceGround(X, Y, Z, N, true)) continue;
             FHismPool* CP = CliffPools[Rng.RandRange(0, CliffPools.Num() - 1)];
@@ -2856,6 +2859,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             const float X = Side * Rng.FRandRange(16200.f, 18800.f);
             const float Y = FMath::Lerp(-8600.f, 8600.f, static_cast<float>(i / 2) / 9.f) + Rng.FRandRange(-450.f, 450.f);
             if (FVector2D::Distance(FVector2D(X, Y), B0_2D) < 5000.f || FVector2D::Distance(FVector2D(X, Y), B1_2D) < 5000.f) continue;
+            if (bKeepHeroClear && FVector2D::Distance(FVector2D(X, Y), Hero2D) < 6200.f) continue;
             float Z = 0.f; FVector N = FVector::UpVector;
             if (!TraceGround(X, Y, Z, N, true)) continue;
             FHismPool* CP = CliffPools[Rng.RandRange(0, CliffPools.Num() - 1)];
@@ -3484,6 +3488,8 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     {
         const FVector2D B0_2D(Base0.X, Base0.Y);
         const FVector2D B1_2D(Base1.X, Base1.Y);
+        const bool bKeepHeroClear = ActiveOsmMapData.bHasHeroLandmark && !ActiveOsmMapData.HeroLandmark.IsEmpty();
+        const FVector2D Hero2D = ActiveOsmMapData.HeroLandmarkPos2D;
         for (int32 r = 0; r < 240; ++r)
         {
             const float RX = Rng.FRandRange(-14800.f, 14800.f);
@@ -3491,6 +3497,10 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             if (IsBlocked(RX, RY, false)) continue;
             const bool bSmallRock = (r % 3 != 0);
             if (!bSmallRock && (FVector2D::Distance(FVector2D(RX, RY), B0_2D) < 2400.f || FVector2D::Distance(FVector2D(RX, RY), B1_2D) < 2400.f))
+            {
+                continue;
+            }
+            if (bKeepHeroClear && FVector2D::Distance(FVector2D(RX, RY), Hero2D) < (bSmallRock ? 2600.f : 3800.f))
             {
                 continue;
             }

@@ -3190,9 +3190,46 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
                 if (SpawnedDrones[0] && SpawnedDrones[1]) SpawnedDrones[0]->OrderAttack(SpawnedDrones[1]);
                 if (SpawnedDrones[2] && SpawnedDrones[1]) SpawnedDrones[2]->OrderAttack(SpawnedDrones[1]);
 
-                // Frame unobstructed clear-sky & strait formation view overlooking all 3 drones + incoming diagonal missile lanes!
+                // Cycle 5 HD Air & Naval Combined-Arms Showcase directly in the open strait frame:
+                // StealthJet_HD (twin afterburners), Gunship_HD (spinning rotors), Destroyer_HD (seafoam wakes)!
+                auto PickByKeys = [](const FWW3FactionDef* F, const TArray<const TCHAR*>& Cands, EWW3Category Cat) -> FName
+                {
+                    if (!F) return NAME_None;
+                    for (const TCHAR* C : Cands) { if (F->Units.Contains(FName(C))) return FName(C); }
+                    for (const auto& KV : F->Units) { if (KV.Value.Category == Cat) return KV.Key; }
+                    return NAME_None;
+                };
+                const FName UsJetK  = PickByKeys(UsFac, { TEXT("jet"), TEXT("fighter"), TEXT("f35") }, EWW3Category::Aircraft);
+                const FName UsHeliK = PickByKeys(UsFac, { TEXT("heli"), TEXT("gunship"), TEXT("apache") }, EWW3Category::Aircraft);
+                const FName UsShipK = PickByKeys(UsFac, { TEXT("ship"), TEXT("destroyer"), TEXT("frigate") }, EWW3Category::Naval);
+                if (!UsJetK.IsNone())
+                {
+                    if (AWW3Entity* Jet = GM->SpawnEntity(0, UsJetK, false, SkyOrigin + FVector(20.f, -540.f, 0.f), true, 48.f))
+                    {
+                        Jet->SetBaseZ(GroundZ + 560.f);
+                        Jet->SetActorLocation(SkyOrigin + FVector(20.f, -540.f, GroundZ + 560.f));
+                        Jet->OrderMove(SkyOrigin + FVector(1200.f, 540.f, GroundZ + 560.f), false);
+                    }
+                }
+                if (!UsHeliK.IsNone())
+                {
+                    if (AWW3Entity* Heli = GM->SpawnEntity(0, UsHeliK, false, SkyOrigin + FVector(60.f, 520.f, 0.f), true, 122.f))
+                    {
+                        Heli->SetBaseZ(GroundZ + 430.f);
+                        Heli->SetActorLocation(SkyOrigin + FVector(60.f, 520.f, GroundZ + 430.f));
+                    }
+                }
+                if (!UsShipK.IsNone())
+                {
+                    if (AWW3Entity* Ship = GM->SpawnEntity(0, UsShipK, false, SkyOrigin + FVector(520.f, -120.f, 0.f), true, 78.f))
+                    {
+                        Ship->OrderMove(SkyOrigin + FVector(620.f, 1400.f, 0.f), false);
+                    }
+                }
+
+                // Frame unobstructed clear-sky & strait formation view overlooking all Cycle 5 Air/Naval + 3 drones + missile lanes!
                 CameraYaw = 0.f;
-                DesiredArmLength = 2400.f;
+                DesiredArmLength = 2950.f;
                 const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
                 const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
                 ManualPitchOffset = -28.f - BasePitch;
@@ -3617,13 +3654,13 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         FVector FocusPt = Prof.bHasSeaChannel ? FVector(-1400.f, 1600.f, 0.f) : FVector(-2200.f, 2200.f, 0.f);
         if (Osm.bHasHeroLandmark)
         {
-            FocusPt = Osm.HeroLandmarkWorldPos;
+            FocusPt = Osm.HeroLandmarkWorldPos + FVector(0.f, 0.f, 440.f);
             CameraYaw = -32.f;
-            // Wide aerial RTS framing (5200 UU) captures full 47m skyscrapers/cathedrals + surrounding curved OSM streets & neighborhoods!
-            DesiredArmLength = 5200.f;
+            // Wide aerial RTS framing (6200 UU) captures full 47m skyscrapers/cathedrals + surrounding curved OSM streets & neighborhoods!
+            DesiredArmLength = 6200.f;
             const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
             const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
-            ManualPitchOffset = -36.f - BasePitch;
+            ManualPitchOffset = -32.f - BasePitch;
         }
         else
         {

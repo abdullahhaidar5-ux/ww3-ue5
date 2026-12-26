@@ -1135,6 +1135,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         // Cycle 4/5 Grounding Polish: lift MilTechnical_HD +16cm for desert sand slopes, tracked/wheeled HD chassis +6cm!
         GroundClearanceBiasZ = bResolvedCycle3TechnicalHD ? 16.f : 6.f;
     }
+    else if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0]
+        && (Def.MeshKey.Contains(TEXT("humvee"), ESearchCase::IgnoreCase) || LoadedMeshes[0]->GetName().Contains(TEXT("humvee"), ESearchCase::IgnoreCase)))
+    {
+        // Legacy m_humvee mesh sits ~34cm deep in desert slopes unless lifted by its exact wheel-bottom clearance
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        BottomZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z) * static_cast<float>(MeshScale.Z);
+        GroundClearanceBiasZ = 34.f;
+    }
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
     const FVector GroundOffset = MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
 

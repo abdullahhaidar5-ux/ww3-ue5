@@ -58715,6 +58715,60 @@
       "desc": "Dense high-rise canyon avenues, transit plazas, and suburban rings built for close-quarters urban armor and infantry combat.",
       "status": "pending",
       "has_water": false
+    },
+    {
+      "id": "manhattan_bridges",
+      "name": "Manhattan: Five Bridges",
+      "theme": "urban",
+      "tag": "nyc · east river · five bridges",
+      "desc": "Dense Lower Manhattan and Brooklyn waterfronts linked by East River bridge approaches, skyscraper canyons, and barge piers.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "arctic_convoy",
+      "name": "Arctic Convoy: Svalbard Fjord",
+      "theme": "snow",
+      "tag": "arctic · fjord · naval strait",
+      "desc": "Glacial Svalbard fjord and icy North Atlantic shipping channel flanked by coastal radar bunkers and permafrost coal ports.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "kaliningrad_pocket",
+      "name": "Kaliningrad: Baltic Bastion",
+      "theme": "temperate",
+      "tag": "baltic · enclave · naval bastion",
+      "desc": "Heavily fortified Baltic enclave split by the Pregolya lagoon channel, built for combined-arms armored breakthrough.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "bab_el_mandeb_strait",
+      "name": "Bab el-Mandeb: Red Sea Gate",
+      "theme": "coastal",
+      "tag": "red sea · strait · choke point",
+      "desc": "Strategic Red Sea maritime chokepoint flanking Perim Island, coastal anti-ship missile batteries, and desert port approaches.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "seoul_han_river",
+      "name": "Seoul: Han River Bridges",
+      "theme": "urban",
+      "tag": "han river · megacity · bridges",
+      "desc": "High-density Korean capital bisected by the wide Han River, dense tower blocks, and multi-lane river crossing bridges.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "normandy_hedgerows",
+      "name": "Normandy: Bocage & Coast",
+      "theme": "green",
+      "tag": "bocage · coast · hedgerows",
+      "desc": "Classic Normandy bocage hedgerows, stone farmsteads, and fortified coastal beaches bisected by tidal river causeways.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

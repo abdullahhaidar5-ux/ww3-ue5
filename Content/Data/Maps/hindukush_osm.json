@@ -572,7 +572,7 @@
       ]
     }
   ],
-  "hero_landmark": "minaret_dome",
+  "hero_landmark": "alpine_bunker_fort",
   "hero_landmark_pos": [
     -4946.8,
     8305.6,
@@ -1301,6 +1301,102 @@
       "x": 9525.2,
       "y": -2520.2,
       "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4072.9,
+      "y": 1373.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6381.9,
+      "y": -4808.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -12577.0,
+      "y": 6038.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 12564.1,
+      "y": -3253.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -954.4,
+      "y": -453.1,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4590.1,
+      "y": -777.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13016.1,
+      "y": -2030.3,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5762.2,
+      "y": 5157.0,
+      "yaw": 68.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -2445.8,
+      "y": 7249.8,
+      "yaw": 357.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 422.7,
+      "y": 6582.5,
+      "yaw": 186.0,
       "scale": 1.0
     }
   ]

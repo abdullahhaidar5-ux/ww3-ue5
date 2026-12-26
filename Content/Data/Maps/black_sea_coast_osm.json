@@ -1321,6 +1321,126 @@
       "y": -2514.9,
       "yaw": 13.8,
       "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5334.4,
+      "y": -7333.1,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6312.8,
+      "y": 4772.6,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3243.9,
+      "y": 1665.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6213.2,
+      "y": 4849.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6274.2,
+      "y": -4755.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 16637.3,
+      "y": -6031.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3720.0,
+      "y": 598.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4596.7,
+      "y": -779.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13023.0,
+      "y": -2030.6,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
     }
   ]
 }

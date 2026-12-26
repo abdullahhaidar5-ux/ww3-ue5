@@ -142,3 +142,54 @@ struct WW3RTSCORE_API FWW3MapDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float SunPitch = -38.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHasWater = true;
 };
+
+/** Canonical tactical domain shared across Mass ECS, Pathfinding, Combat, and UI. */
+UENUM(BlueprintType)
+enum class EWW3UnitDomain : uint8
+{
+    Ground    = 0,
+    Infantry  = 1,
+    Naval     = 2,
+    Air       = 3,
+    Structure = 4
+};
+
+/** Unified simulation entity kind across Mass units, static buildings, and territorial towns. */
+UENUM(BlueprintType)
+enum class EWW3SimEntityKind : uint8
+{
+    MassUnit = 0,
+    Building = 1,
+    Town     = 2
+};
+
+/** Lightweight handle identifying any deterministic simulation unit or static proxy. */
+USTRUCT(BlueprintType)
+struct WW3RTSCORE_API FWW3UnitHandle
+{
+    GENERATED_BODY()
+
+    UPROPERTY() uint32 DeterministicId = 0;
+    UPROPERTY() uint32 Generation = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Core") EWW3SimEntityKind Kind = EWW3SimEntityKind::MassUnit;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Core") EWW3UnitDomain Domain = EWW3UnitDomain::Ground;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Core") int32 TeamId = 0;
+
+    FORCEINLINE bool IsValid() const { return DeterministicId != 0; }
+    FORCEINLINE void Reset() { DeterministicId = 0; Generation = 0; }
+
+    FORCEINLINE bool operator==(const FWW3UnitHandle& Other) const
+    {
+        return DeterministicId == Other.DeterministicId && Generation == Other.Generation && Kind == Other.Kind;
+    }
+
+    FORCEINLINE bool operator!=(const FWW3UnitHandle& Other) const
+    {
+        return !(*this == Other);
+    }
+};
+
+FORCEINLINE uint32 GetTypeHash(const FWW3UnitHandle& Handle)
+{
+    return HashCombine(GetTypeHash(Handle.DeterministicId), GetTypeHash(Handle.Generation));
+}

@@ -4,6 +4,8 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "WW3PhysicsSubsystem.generated.h"
 
+class UWW3LockstepSubsystem;
+
 USTRUCT(BlueprintType)
 struct FWW3VehiclePhysicsParams
 {
@@ -85,14 +87,25 @@ public:
     /** Returns realistic muzzle velocity (UU/s), drag coefficient, and gravity scale by weapon type. */
     static void GetWeaponBallisticProfile(FName WeaponType, bool bHeavySplash, float& OutMuzzleSpeedUU, float& OutDragCoeff, float& OutGravityScale, bool& bOutHighArc);
 
-    /** Evaluates sloped-armor penetration & glancing ricochet physics against target orientation. */
+    /** Evaluates sloped-armor penetration & glancing ricochet physics against target orientation.
+     *  Uses canonical WW3CombatRules directional armor arcs & deterministic Lockstep RNG (never FMath::FRand). */
     static FWW3ArmorImpactResult EvaluateArmorImpact(
         const FVector& IncomingDirNorm,
         const FVector& TargetFwd2D,
         const FVector& TargetRight2D,
         FName WeaponType,
         FName TargetArmorClass,
-        bool bTargetIsVehicle);
+        bool bTargetIsVehicle,
+        UWW3LockstepSubsystem* Lockstep = nullptr);
+
+    /** World-bound deterministic armor evaluation that automatically resolves UWW3LockstepSubsystem. */
+    FWW3ArmorImpactResult EvaluateArmorImpactDeterministic(
+        const FVector& IncomingDirNorm,
+        const FVector& TargetFwd2D,
+        const FVector& TargetRight2D,
+        FName WeaponType,
+        FName TargetArmorClass,
+        bool bTargetIsVehicle) const;
 
     /** Computes physically realistic inverse-square blast impulse (UU/s delta-V & suspension torque). */
     static void ComputeBlastShockwave(

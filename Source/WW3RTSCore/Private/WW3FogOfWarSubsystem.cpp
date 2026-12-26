@@ -1,28 +1,25 @@
 #include "WW3FogOfWarSubsystem.h"
+#include "WW3RTSCoreModule.h"
 #include "Engine/Texture2D.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "MaterialTypes.h"
 #include "TextureResource.h"
 #include "RenderingThread.h"
 #include "RHICommandList.h"
 #include "RHIResources.h"
 
-namespace
-{
-    // Matches the 560 m x 440 m battlefield extent (-28000..+28000 X, -22000..+22000 Y)
-    static constexpr float WW3FoWExtentXUU = 56000.f;
-    static constexpr float WW3FoWExtentYUU = 44000.f;
-
-    // Persistent double-buffered upload pools reused across 0.25s flushes (zero per-flush allocations)
-    static TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe> GFoWStagingBuffers[2];
-    static int32 GFoWStagingSlot = 0;
-}
-
 void UWW3FogOfWarSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    BoundsMinXY = FVector2D(-28000.f, -22000.f);
+    BoundsExtentXY = FVector2D(56000.f, 44000.f);
+    StagingSlot = 0;
+    bHasVerifiedPPParams = false;
+    bMaterialHasFoWTexture = false;
+    bMaterialHasLegacyFogTex = false;
     ResetFog(false);
 }
 
@@ -31,13 +28,103 @@ void UWW3FogOfWarSubsystem::Deinitialize()
     Cells.Empty();
     SmoothVis.Empty();
     UploadBuf.Empty();
-    GFoWStagingBuffers[0].Reset();
-    GFoWStagingBuffers[1].Reset();
+    StagingBuffers[0].Reset();
+    StagingBuffers[1].Reset();
+    StagingSlot = 0;
     FogGPUStreamTexture = nullptr;
     FogRenderTarget = nullptr;
     FogPostProcessMID = nullptr;
     FogPostProcessVolume = nullptr;
+    bHasVerifiedPPParams = false;
     Super::Deinitialize();
+}
+
+void UWW3FogOfWarSubsystem::ConfigureBounds(const FWW3MapBounds& InBounds)
+{
+    const FVector2D MinU = InBounds.MinUU();
+    const FVector2D ExtU = InBounds.ExtentUU();
+    BoundsMinXY = MinU;
+    BoundsExtentXY = FVector2D(FMath::Max(1000.f, ExtU.X), FMath::Max(1000.f, ExtU.Y));
+
+    if (FogPostProcessMID)
+    {
+        FogPostProcessMID->SetVectorParameterValue(TEXT("MapBoundsMinXY"), FLinearColor(BoundsMinXY.X, BoundsMinXY.Y, 0.f, 0.f));
+        FogPostProcessMID->SetVectorParameterValue(TEXT("MapExtentXY"), FLinearColor(BoundsExtentXY.X, BoundsExtentXY.Y, 0.f, 0.f));
+        FogPostProcessMID->SetScalarParameterValue(TEXT("MapExtentUU"), BoundsExtentXY.X);
+    }
+}
+
+void UWW3FogOfWarSubsystem::VerifyAndBindPostProcessParameters(const UMaterialInterface* SourceMaterial)
+{
+    if (!SourceMaterial || !FogPostProcessMID)
+    {
+        return;
+    }
+
+    auto HasParam = [](const TArray<FMaterialParameterInfo>& Infos, FName Name) -> bool
+    {
+        for (const FMaterialParameterInfo& Info : Infos)
+        {
+            if (Info.Name == Name)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    TArray<FMaterialParameterInfo> TexParams;
+    TArray<FGuid> TexIds;
+    SourceMaterial->GetAllTextureParameterInfo(TexParams, TexIds);
+
+    TArray<FMaterialParameterInfo> ScalarParams;
+    TArray<FGuid> ScalarIds;
+    SourceMaterial->GetAllScalarParameterInfo(ScalarParams, ScalarIds);
+
+    TArray<FMaterialParameterInfo> VectorParams;
+    TArray<FGuid> VectorIds;
+    SourceMaterial->GetAllVectorParameterInfo(VectorParams, VectorIds);
+
+    bMaterialHasFoWTexture   = HasParam(TexParams, TEXT("FoWTexture"));
+    bMaterialHasLegacyFogTex = HasParam(TexParams, TEXT("FogTex"));
+    const bool bHasFogDisabled    = HasParam(ScalarParams, TEXT("FogDisabled"));
+    const bool bHasMapBoundsMinXY = HasParam(VectorParams, TEXT("MapBoundsMinXY"));
+    const bool bHasMapExtentXY    = HasParam(VectorParams, TEXT("MapExtentXY"));
+
+    if (!bHasVerifiedPPParams)
+    {
+        bHasVerifiedPPParams = true;
+        if (!bMaterialHasFoWTexture)
+        {
+            UE_LOG(LogWW3Core, Warning,
+                TEXT("FoW: Material '%s' is missing expected texture parameter 'FoWTexture'%s."),
+                *SourceMaterial->GetName(),
+                bMaterialHasLegacyFogTex ? TEXT(" (using legacy 'FogTex' compatibility fallback until W1-006)") : TEXT(" (neither 'FoWTexture' nor 'FogTex' found)"));
+        }
+        if (!bHasFogDisabled)
+        {
+            UE_LOG(LogWW3Core, Warning, TEXT("FoW: Material '%s' is missing expected scalar parameter 'FogDisabled'."), *SourceMaterial->GetName());
+        }
+        if (!bHasMapBoundsMinXY)
+        {
+            UE_LOG(LogWW3Core, Warning, TEXT("FoW: Material '%s' is missing expected vector parameter 'MapBoundsMinXY'."), *SourceMaterial->GetName());
+        }
+        if (!bHasMapExtentXY)
+        {
+            UE_LOG(LogWW3Core, Warning, TEXT("FoW: Material '%s' is missing expected vector parameter 'MapExtentXY'."), *SourceMaterial->GetName());
+        }
+    }
+
+    if (FogGPUStreamTexture)
+    {
+        FogPostProcessMID->SetTextureParameterValue(TEXT("FoWTexture"), FogGPUStreamTexture);
+        // Compatibility write to legacy "FogTex" until W1-006 updates M_WW3_GPU_FogOfWar_PP.uasset
+        FogPostProcessMID->SetTextureParameterValue(TEXT("FogTex"), FogGPUStreamTexture);
+    }
+    FogPostProcessMID->SetScalarParameterValue(TEXT("FogDisabled"), bFogDisabled ? 1.0f : 0.0f);
+    FogPostProcessMID->SetScalarParameterValue(TEXT("MapExtentUU"), BoundsExtentXY.X);
+    FogPostProcessMID->SetVectorParameterValue(TEXT("MapBoundsMinXY"), FLinearColor(BoundsMinXY.X, BoundsMinXY.Y, 0.f, 0.f));
+    FogPostProcessMID->SetVectorParameterValue(TEXT("MapExtentXY"), FLinearColor(BoundsExtentXY.X, BoundsExtentXY.Y, 0.f, 0.f));
 }
 
 void UWW3FogOfWarSubsystem::EnsureGPUResources()
@@ -66,8 +153,7 @@ void UWW3FogOfWarSubsystem::EnsureGPUResources()
             FogPostProcessMID = UMaterialInstanceDynamic::Create(FoWMat, this);
             if (FogPostProcessMID)
             {
-                FogPostProcessMID->SetTextureParameterValue(TEXT("FoWTexture"), FogGPUStreamTexture);
-                FogPostProcessMID->SetScalarParameterValue(TEXT("MapExtentUU"), WW3FoWExtentXUU);
+                VerifyAndBindPostProcessParameters(FoWMat);
 
                 FActorSpawnParameters Params;
                 Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -93,8 +179,8 @@ void UWW3FogOfWarSubsystem::ResetFog(bool bRevealAll)
 
 bool UWW3FogOfWarSubsystem::WorldToCell(const FVector& WorldLoc, int32& OutX, int32& OutY) const
 {
-    const float U = (WorldLoc.X + WW3FoWExtentXUU * 0.5f) / WW3FoWExtentXUU;
-    const float V = (WorldLoc.Y + WW3FoWExtentYUU * 0.5f) / WW3FoWExtentYUU;
+    const float U = (WorldLoc.X - BoundsMinXY.X) / FMath::Max(1.f, BoundsExtentXY.X);
+    const float V = (WorldLoc.Y - BoundsMinXY.Y) / FMath::Max(1.f, BoundsExtentXY.Y);
     OutX = FMath::Clamp(FMath::FloorToInt(U * GridSize), 0, GridSize - 1);
     OutY = FMath::Clamp(FMath::FloorToInt(V * GridSize), 0, GridSize - 1);
     return true;
@@ -117,8 +203,8 @@ void UWW3FogOfWarSubsystem::StampVision(const FVector& WorldLoc, float SightRadi
     if (bFogDisabled || Cells.Num() != GridSize * GridSize) return;
     int32 CX = 0, CY = 0;
     WorldToCell(WorldLoc, CX, CY);
-    const float CellXUU = WW3FoWExtentXUU / GridSize;
-    const float CellYUU = WW3FoWExtentYUU / GridSize;
+    const float CellXUU = FMath::Max(1.f, BoundsExtentXY.X / static_cast<float>(GridSize));
+    const float CellYUU = FMath::Max(1.f, BoundsExtentXY.Y / static_cast<float>(GridSize));
     const int32 RCellsX = FMath::Max(1, FMath::CeilToInt(SightRadiusUU / CellXUU));
     const int32 RCellsY = FMath::Max(1, FMath::CeilToInt(SightRadiusUU / CellYUU));
     const float R2UU = SightRadiusUU * SightRadiusUU;
@@ -166,8 +252,8 @@ void UWW3FogOfWarSubsystem::FlushVisionToGPU(float DeltaSeconds)
 
     if (FTextureResource* Res = FogGPUStreamTexture->GetResource())
     {
-        GFoWStagingSlot = (GFoWStagingSlot + 1) & 1;
-        TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe>& Staging = GFoWStagingBuffers[GFoWStagingSlot];
+        StagingSlot = (StagingSlot + 1) & 1;
+        TSharedPtr<TArray<FColor>, ESPMode::ThreadSafe>& Staging = StagingBuffers[StagingSlot];
         if (!Staging.IsValid() || !Staging.IsUnique())
         {
             Staging = MakeShared<TArray<FColor>, ESPMode::ThreadSafe>();
@@ -194,7 +280,10 @@ void UWW3FogOfWarSubsystem::FlushVisionToGPU(float DeltaSeconds)
     if (FogPostProcessMID)
     {
         FogPostProcessMID->SetTextureParameterValue(TEXT("FoWTexture"), FogGPUStreamTexture);
+        FogPostProcessMID->SetTextureParameterValue(TEXT("FogTex"), FogGPUStreamTexture);
         FogPostProcessMID->SetScalarParameterValue(TEXT("FogDisabled"), bFogDisabled ? 1.0f : 0.0f);
+        FogPostProcessMID->SetVectorParameterValue(TEXT("MapBoundsMinXY"), FLinearColor(BoundsMinXY.X, BoundsMinXY.Y, 0.f, 0.f));
+        FogPostProcessMID->SetVectorParameterValue(TEXT("MapExtentXY"), FLinearColor(BoundsExtentXY.X, BoundsExtentXY.Y, 0.f, 0.f));
     }
 }
 

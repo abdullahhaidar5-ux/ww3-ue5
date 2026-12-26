@@ -9,6 +9,9 @@ void UWW3LockstepSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UWW3LockstepSubsystem::Deinitialize()
 {
     PendingCommands.Reset();
+    RegisteredTickables.Reset();
+    OnFixedSimTick.Clear();
+    OnLockstepChecksum.Clear();
     Super::Deinitialize();
 }
 
@@ -56,6 +59,49 @@ float UWW3LockstepSubsystem::NextRandFloat01()
     // 24-bit deterministic mantissa fraction [0, 1)
     const uint32 Bits = static_cast<uint32>(NextRandU64() >> 40) & 0x00FFFFFFu;
     return static_cast<float>(Bits) / static_cast<float>(0x01000000u);
+}
+
+float UWW3LockstepSubsystem::NextRandFloatRange(float Min, float Max)
+{
+    if (Max <= Min)
+    {
+        return Min;
+    }
+    return Min + NextRandFloat01() * (Max - Min);
+}
+
+void UWW3LockstepSubsystem::RegisterSimTickable(IWW3SimTickable* Tickable)
+{
+    if (Tickable && !RegisteredTickables.Contains(Tickable))
+    {
+        RegisteredTickables.Add(Tickable);
+    }
+}
+
+void UWW3LockstepSubsystem::UnregisterSimTickable(IWW3SimTickable* Tickable)
+{
+    if (Tickable)
+    {
+        RegisteredTickables.Remove(Tickable);
+    }
+}
+
+void UWW3LockstepSubsystem::DispatchFixedSimTick(uint32 TickNumber, int32 FixedDtMs)
+{
+    for (IWW3SimTickable* Tickable : RegisteredTickables)
+    {
+        if (Tickable)
+        {
+            Tickable->OnSimTick(TickNumber, FixedDtMs, *this);
+        }
+    }
+    OnFixedSimTick.Broadcast(TickNumber, FixedDtMs);
+}
+
+void UWW3LockstepSubsystem::PublishChecksum(uint32 TickNumber, uint64 InChecksum)
+{
+    LastStateChecksum = InChecksum;
+    OnLockstepChecksum.Broadcast(TickNumber, InChecksum);
 }
 
 void UWW3LockstepSubsystem::EnqueueCommand(const FWW3LockstepCommand& Cmd)

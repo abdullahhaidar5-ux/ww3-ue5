@@ -5,6 +5,8 @@
 #include "WW3CoreTypes.h"
 #include "WW3MassFragments.generated.h"
 
+class AActor;
+
 /** Deterministic 64-bit fixed-point 2D coordinate (millimeters: 1 UU = 10 mm).
  *  Guarantees bit-identical movement & distances across all clients for 8-player lockstep. */
 USTRUCT(BlueprintType)
@@ -58,6 +60,14 @@ struct WW3RTSCORE_API FWW3FixedVec2
         }
         return static_cast<int64>(X);
     }
+
+    int64 DistMm(const FWW3FixedVec2& Other) const
+    {
+        return ISqrt64(DistSqMm(Other));
+    }
+
+    FORCEINLINE bool operator==(const FWW3FixedVec2& Other) const { return Xmm == Other.Xmm && Ymm == Other.Ymm; }
+    FORCEINLINE bool operator!=(const FWW3FixedVec2& Other) const { return !(*this == Other); }
 };
 
 /** Unit class categories driving tiered 3D meshes, directional armor, and weapon matchups. */
@@ -71,22 +81,41 @@ enum class EWW3MassUnitClass : uint8
     Aircraft     = 4
 };
 
-/** Tactical order issued to a Mass combat unit. */
+/** Tactical order issued to a Mass combat unit (numeric values 0..6 frozen for compatibility). */
 UENUM(BlueprintType)
 enum class EWW3MassOrderType : uint8
 {
-    Idle         = 0,
-    Move         = 1,
-    AttackMove   = 2,
-    AttackTarget = 3,
-    Guard        = 4,
-    Dugout       = 5,
-    Retreat      = 6
+    Idle            = 0,
+    Move            = 1,
+    AttackMove      = 2,
+    AttackTarget    = 3,
+    Guard           = 4,
+    Dugout          = 5,
+    Retreat         = 6,
+    VacateDugout    = 7,
+    ForceFireGround = 8,
+    ReverseMove     = 9,
+    Patrol          = 10,
+    Scatter         = 11
 };
 
 /** Tag identifying all active WW3 Mass combat units. */
 USTRUCT()
 struct WW3RTSCORE_API FWW3UnitTag : public FMassTag
+{
+    GENERATED_BODY()
+};
+
+/** Tag marking entities pending deferred destruction (excluded from live sim queries). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3DeadTag : public FMassTag
+{
+    GENERATED_BODY()
+};
+
+/** Tag for static non-ticking building/town proxies sharing the unified SpatialHash & combat pipeline. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3StaticStructureTag : public FMassTag
 {
     GENERATED_BODY()
 };
@@ -112,8 +141,12 @@ struct WW3RTSCORE_API FWW3TransformFragment : public FMassFragment
     GENERATED_BODY()
 
     FWW3FixedVec2 FixedPos;
+    FWW3FixedVec2 VelocityMmPerSec;
     FVector WorldPos = FVector::ZeroVector;
     FVector2D Velocity = FVector2D::ZeroVector;
+    int32 Yaw4096 = 0;
+    int32 TurretYaw4096 = 0;
+    int32 MaxSpeedMmPerSec = 4500;
     float YawDeg = 0.f;
     float TurretYawDeg = 0.f;
     float RadiusUU = 55.f;
@@ -195,4 +228,103 @@ struct WW3RTSCORE_API FWW3OrderFragment : public FMassFragment
     FVector GoalWorldPos = FVector::ZeroVector;
     uint32 TargetDeterministicId = 0;
     uint8 bGoalReached = 1;
+};
+
+/** Zero-allocation inline queued order entry for Shift+RMB waypoint queueing. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3QueuedOrder
+{
+    GENERATED_BODY()
+
+    EWW3MassOrderType OrderType = EWW3MassOrderType::Idle;
+    FWW3FixedVec2 GoalFixedPos;
+    uint32 TargetDeterministicId = 0;
+};
+
+/** 8-slot inline ring buffer of queued tactical orders per Mass entity (zero heap alloc). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3OrderQueueFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    static constexpr int32 MaxQueuedOrders = 8;
+
+    FWW3QueuedOrder Queue[MaxQueuedOrders];
+    uint8 Head = 0;
+    uint8 Count = 0;
+
+    FORCEINLINE bool IsEmpty() const { return Count == 0; }
+    FORCEINLINE void Clear() { Head = 0; Count = 0; }
+
+    FORCEINLINE bool Push(const FWW3QueuedOrder& Entry)
+    {
+        if (Count >= MaxQueuedOrders) return false;
+        const uint8 Slot = static_cast<uint8>((Head + Count) % MaxQueuedOrders);
+        Queue[Slot] = Entry;
+        ++Count;
+        return true;
+    }
+
+    FORCEINLINE bool Pop(FWW3QueuedOrder& OutEntry)
+    {
+        if (Count == 0) return false;
+        OutEntry = Queue[Head];
+        Head = static_cast<uint8>((Head + 1) % MaxQueuedOrders);
+        --Count;
+        return true;
+    }
+};
+
+/** Client-only LOD & PerInstanceCustomData fragment (excluded from lockstep FNV-1a checksum). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3RenderLODFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    float CustomData[4] = { 0.f, 0.f, 0.f, 1.f }; // [0]=TeamId, [1]=AnimPhase, [2]=MuzzleFlash, [3]=HP01
+    uint8 bVisibleToLocalTeam = 1;
+    uint8 ResolvedLOD = 2; // 0=Close, 1=Mid, 2=Far (maps to 1-indexed ForcedLodModel = ResolvedLOD + 1)
+};
+
+/** Links a static non-ticking building/town proxy actor to a Mass spatial entity. */
+USTRUCT()
+struct WW3RTSCORE_API FWW3ActorProxyFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    TWeakObjectPtr<AActor> ProxyActor;
+    EWW3SimEntityKind Kind = EWW3SimEntityKind::Building;
+    int32 TownOrSiteId = INDEX_NONE;
+};
+
+/** Pure deterministic fixed-point kinematics contract fragment (forward-compatible W1 contract). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3DeterministicKinematicsFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    FWW3FixedVec2 FixedPos;
+    FWW3FixedVec2 VelocityMmPerSec;
+    int32 Yaw4096 = 0;
+    int32 TurretYaw4096 = 0;
+    int32 RadiusMm = 550;
+    int32 MaxSpeedMmPerSec = 4500;
+    int32 AccelMmPerSecSq = 18000;
+    int32 TurnRate4096PerSec = 2400;
+};
+
+/** Client-only visual presentation contract fragment (excluded from lockstep checksum). */
+USTRUCT()
+struct WW3RTSCORE_API FWW3PresentationFragment : public FMassFragment
+{
+    GENERATED_BODY()
+
+    FVector RenderWorldPos = FVector::ZeroVector;
+    float RenderYawDeg = 0.f;
+    float RenderTurretYawDeg = 0.f;
+    float VisualScale = 1.f;
+    float AnimPhase = 0.f;
+    float MuzzleFlashTimer = 0.f;
+    uint8 CurrentLOD = 2;
+    uint8 bVisibleToLocalTeam = 1;
 };

@@ -79,7 +79,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("london_thames"),        TEXT("London - Thames Bridges"),              TEXT("urban"),     2, 4, true  },
         { TEXT("tokyo_bay"),            TEXT("Tokyo Bay - Rainbow Bridge"),           TEXT("coastal"),   2, 4, true  },
         { TEXT("donbas_industrial"),    TEXT("Donbas Industrial - Steelworks Front"), TEXT("urban"),     2, 4, false },
-        { TEXT("red_sea_convoy"),       TEXT("Red Sea Convoy - Shipping Corridor"),   TEXT("coastal"),   2, 4, true  }
+        { TEXT("red_sea_convoy"),       TEXT("Red Sea Convoy - Shipping Corridor"),   TEXT("coastal"),   2, 4, true  },
+        // Cycle-6 New Iconic Global Conflict Maps (6 new maps)
+        { TEXT("paris_seine"),          TEXT("Paris - Seine Bridges"),                TEXT("urban"),     2, 4, true  },
+        { TEXT("istanbul_bosphorus"),   TEXT("Istanbul - Bosphorus Strait"),          TEXT("coastal"),   2, 4, true  },
+        { TEXT("cairo_nile"),           TEXT("Cairo - Nile Delta & Giza"),            TEXT("desert"),    2, 4, true  },
+        { TEXT("dubai_marina"),         TEXT("Dubai Marina - Palm Coast"),            TEXT("desert"),    2, 4, true  },
+        { TEXT("baltic_suwalki"),       TEXT("Baltic - Suwalki Corridor"),            TEXT("temperate"), 2, 4, false },
+        { TEXT("hormuz_island"),        TEXT("Hormuz Island - Persian Gulf Gate"),    TEXT("desert"),    2, 4, true  }
     };
 
     TSet<FName> Existing;

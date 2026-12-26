@@ -5,6 +5,7 @@
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraSpriteRendererProperties.h"
+#include "NiagaraRibbonRendererProperties.h"
 #include "WW3MassBattleSubsystem.h"
 #include "Components/SceneComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -64,22 +65,47 @@ namespace
         {
             return;
         }
+
+        auto OverrideRendererMaterial = [Mat](UNiagaraRendererProperties* Renderer)
+        {
+            if (!Renderer)
+            {
+                return;
+            }
+            if (UNiagaraSpriteRendererProperties* Sprite = Cast<UNiagaraSpriteRendererProperties>(Renderer))
+            {
+                Sprite->Material = Mat;
+#if WITH_EDITORONLY_DATA
+                Sprite->MICMaterial = nullptr;
+#endif
+                Sprite->SubImageSize = FVector2D(1.0, 1.0);
+            }
+            else if (UNiagaraRibbonRendererProperties* Ribbon = Cast<UNiagaraRibbonRendererProperties>(Renderer))
+            {
+                Ribbon->Material = Mat;
+#if WITH_EDITORONLY_DATA
+                Ribbon->MICMaterial = nullptr;
+#endif
+            }
+        };
+
         for (FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
         {
+            // Standard Niagara emitters
             if (FVersionedNiagaraEmitterData* EmitterData = Handle.GetEmitterData())
             {
                 for (UNiagaraRendererProperties* Renderer : EmitterData->GetRenderers())
                 {
-                    if (UNiagaraSpriteRendererProperties* Sprite = Cast<UNiagaraSpriteRendererProperties>(Renderer))
-                    {
-                        Sprite->Material = Mat;
-#if WITH_EDITORONLY_DATA
-                        Sprite->MICMaterial = nullptr;
-#endif
-                        Sprite->SubImageSize = FVector2D(1.0, 1.0);
-                    }
+                    OverrideRendererMaterial(Renderer);
                 }
             }
+
+            // UE 5.8 Stateless / FountainLightweight emitters (and any enabled renderer via public NIAGARA_API handle traversal)
+            Handle.ForEachEnabledRendererWithIndex(
+                [&OverrideRendererMaterial](const UNiagaraRendererProperties* ConstRenderer, int32)
+                {
+                    OverrideRendererMaterial(const_cast<UNiagaraRendererProperties*>(ConstRenderer));
+                });
         }
     }
 }
@@ -294,7 +320,7 @@ bool UWW3VFXSubsystem::SpawnWreckFireSmoke(const FVector& WorldLoc, float Scale)
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale * 0.55f, 0.25f, 1.15f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.55f, 0.45f, 0.95f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,
@@ -322,7 +348,7 @@ bool UWW3VFXSubsystem::SpawnVehicleDust(const FVector& WorldLoc, float Scale)
         return false;
     }
 
-    const float ClampedScale = FMath::Clamp(Scale * 0.45f, 0.20f, 0.90f);
+    const float ClampedScale = FMath::Clamp(Scale * 0.30f, 0.14f, 0.45f);
     const FRotator RandYaw(0.f, FMath::FRandRange(0.f, 360.f), 0.f);
     UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
         World,

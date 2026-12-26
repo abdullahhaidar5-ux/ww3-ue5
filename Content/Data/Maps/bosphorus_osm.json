@@ -79,8 +79,23 @@
           "y": 4507.9,
           "yaw": 270.0,
           "scale_cm": 1132.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3303.3,
+          "y": 2398.3,
+          "yaw": 90.0,
+          "scale_cm": 1003.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4497.3,
+          "y": 3824.3,
+          "yaw": 270.0,
+          "scale_cm": 1072.7
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Zeytinburnu",
@@ -152,8 +167,16 @@
           "y": 4442.7,
           "yaw": 90.0,
           "scale_cm": 1135.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5948.7,
+          "y": 2398.5,
+          "yaw": 90.0,
+          "scale_cm": 1015.7
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Üsküdar",
@@ -226,7 +249,8 @@
           "yaw": 180.0,
           "scale_cm": 890.5
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Kâğıthane",
@@ -299,7 +323,8 @@
           "yaw": 0.0,
           "scale_cm": 1157.2
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Eyüpsultan",
@@ -371,8 +396,16 @@
           "y": 5993.0,
           "yaw": 180.0,
           "scale_cm": 894.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15289.2,
+          "y": 5298.0,
+          "yaw": 270.0,
+          "scale_cm": 920.3
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Şişli",
@@ -445,7 +478,8 @@
           "yaw": 180.0,
           "scale_cm": 900.6
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Beşiktaş Panayia Rum Ortodoks Kilisesi Vakfı",
@@ -462,7 +496,8 @@
           "yaw": 90.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     },
     {
       "name": "Surp Garabed Church",
@@ -479,7 +514,8 @@
           "yaw": 90.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     }
   ],
   "road_spines": [
@@ -604,6 +640,690 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "miraflores_locks",
+  "hero_landmark_pos": [
+    -4805.7,
+    8268.8,
+    292.6
+  ],
+  "road_polylines": [
+    {
+      "name": "O-1 Bosphorus Bridge Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1068.5
+        ],
+        [
+          -15675.0,
+          1878.0
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2417.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2417.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1878.0
+        ],
+        [
+          16200.0,
+          -1068.5
+        ]
+      ]
+    },
+    {
+      "name": "Fatih Sultan Mehmet Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5784.0,
+          4146.9
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5175.1,
+          6883.7
+        ],
+        [
+          -5055.7,
+          7748.8
+        ],
+        [
+          -4037.6,
+          7458.7
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1371.5,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5806.8
+        ],
+        [
+          5200.0,
+          4534.3
+        ],
+        [
+          6656.2,
+          3669.3
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Kennedy Coastal Ave Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3613.0
+        ],
+        [
+          -5200.0,
+          -4434.3
+        ],
+        [
+          -3956.2,
+          -5750.5
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Bağdat Caddesi Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15654.5,
+      "y": 2403.7,
+      "yaw": 213.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13078.6,
+      "y": 2038.0,
+      "yaw": 354.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8201.1,
+      "y": 903.6,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5525.5,
+      "y": 1018.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3217.0,
+      "y": -354.6,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4579.3,
+      "y": 96.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14433.5,
+      "y": -2158.5,
+      "yaw": 174.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4826.2,
+      "y": 6050.0,
+      "yaw": 88.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2906.8,
+      "y": 6236.2,
+      "yaw": 319.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5249.3,
+      "y": 5006.1,
+      "yaw": 134.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4847.4,
+      "y": -5338.8,
+      "yaw": 313.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4375.5,
+      "y": -8413.4,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5646.0,
+      "y": -6100.0,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15272.7,
+      "y": -2624.0,
+      "yaw": 213.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5496.9,
+      "y": 7002.1,
+      "yaw": 82.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3140.0,
+      "y": 6961.2,
+      "yaw": 319.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3455.7,
+      "y": 7818.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3396.0,
+      "y": -6277.2,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9529.4,
+      "y": -2519.2,
+      "yaw": 13.8,
+      "scale": 1.0
     }
   ]
 }

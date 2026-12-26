@@ -79,8 +79,23 @@
           "y": 4514.0,
           "yaw": 180.0,
           "scale_cm": 1052.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -4522.4,
+          "y": 3741.2,
+          "yaw": 270.0,
+          "scale_cm": 1011.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3291.4,
+          "y": 2412.5,
+          "yaw": 90.0,
+          "scale_cm": 1132.0
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Slobozhanske",
@@ -145,8 +160,23 @@
           "y": 4446.0,
           "yaw": 180.0,
           "scale_cm": 1151.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3296.0,
+          "y": 2414.6,
+          "yaw": 180.0,
+          "scale_cm": 993.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3251.1,
+          "y": 3745.7,
+          "yaw": 270.0,
+          "scale_cm": 1072.5
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Doslidne",
@@ -212,7 +242,8 @@
           "yaw": 180.0,
           "scale_cm": 1038.6
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Stari Kodaky",
@@ -278,7 +309,8 @@
           "yaw": 270.0,
           "scale_cm": 1061.5
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Dorohe",
@@ -343,8 +375,23 @@
           "y": 6011.8,
           "yaw": 270.0,
           "scale_cm": 958.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16533.7,
+          "y": 3963.7,
+          "yaw": 180.0,
+          "scale_cm": 919.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13910.1,
+          "y": 5306.7,
+          "yaw": 270.0,
+          "scale_cm": 888.7
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Liubymivka",
@@ -417,7 +464,8 @@
           "yaw": 90.0,
           "scale_cm": 975.1
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Diamond Way Buddhist Center",
@@ -448,7 +496,8 @@
           "yaw": 0.0,
           "scale_cm": 940.0
         }
-      ]
+      ],
+      "building_count": 3
     },
     {
       "name": "Church of the Holy Martyr Ignatius",
@@ -479,7 +528,8 @@
           "yaw": 90.0,
           "scale_cm": 940.0
         }
-      ]
+      ],
+      "building_count": 3
     }
   ],
   "road_spines": [
@@ -604,6 +654,706 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "azovstal_works",
+  "hero_landmark_pos": [
+    -4668.5,
+    8343.1,
+    292.5
+  ],
+  "road_polylines": [
+    {
+      "name": "Central Bridge Ave Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1071.1
+        ],
+        [
+          -15675.0,
+          1879.3
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2417.4
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2417.4
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1879.3
+        ],
+        [
+          16200.0,
+          -1071.1
+        ]
+      ]
+    },
+    {
+      "name": "Naberezhna Peremohy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5792.6,
+          4142.3
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5097.9,
+          6925.5
+        ],
+        [
+          -4918.5,
+          7823.1
+        ],
+        [
+          -3960.4,
+          7500.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1380.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5807.5
+        ],
+        [
+          5200.0,
+          4535.6
+        ],
+        [
+          6656.2,
+          3670.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Slobozhanskyi Prospekt Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3613.8
+        ],
+        [
+          -5200.0,
+          -4435.6
+        ],
+        [
+          -3956.2,
+          -5751.3
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Kaidatskyi Bridge Rd Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15653.1,
+      "y": 2405.6,
+      "yaw": 213.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13076.9,
+      "y": 2037.6,
+      "yaw": 354.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8199.3,
+      "y": 903.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5523.7,
+      "y": 1018.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3215.1,
+      "y": -354.9,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4581.1,
+      "y": 95.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6819.7,
+      "y": -1378.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14435.4,
+      "y": -2158.7,
+      "yaw": 174.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4800.8,
+      "y": 6029.6,
+      "yaw": 85.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2918.6,
+      "y": 6226.2,
+      "yaw": 319.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4847.6,
+      "y": -5339.6,
+      "yaw": 313.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4375.8,
+      "y": -8413.5,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5646.2,
+      "y": -6099.7,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7700.3,
+      "y": -4584.3,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9893.7,
+      "y": -3046.5,
+      "yaw": 168.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6253.4,
+      "y": -1178.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15274.2,
+      "y": -2623.5,
+      "yaw": 213.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5420.6,
+      "y": 7020.2,
+      "yaw": 78.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3151.6,
+      "y": 6951.2,
+      "yaw": 319.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6018.5,
+      "y": 7893.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3318.5,
+      "y": 7893.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
     }
   ]
 }

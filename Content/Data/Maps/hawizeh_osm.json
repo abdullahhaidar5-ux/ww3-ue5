@@ -65,8 +65,30 @@
           "y": 3786.6,
           "yaw": 0.0,
           "scale_cm": 966.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4674.0,
+          "y": 4461.9,
+          "yaw": 270.0,
+          "scale_cm": 954.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5734.2,
+          "y": 1755.3,
+          "yaw": 90.0,
+          "scale_cm": 884.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4740.4,
+          "y": 1737.3,
+          "yaw": 90.0,
+          "scale_cm": 879.8
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Al-Amarah",
@@ -117,8 +139,23 @@
           "y": 3774.6,
           "yaw": 90.0,
           "scale_cm": 977.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4718.1,
+          "y": 1738.4,
+          "yaw": 90.0,
+          "scale_cm": 868.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5727.2,
+          "y": 1739.0,
+          "yaw": 90.0,
+          "scale_cm": 946.4
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Nasiriyah",
@@ -169,8 +206,23 @@
           "y": -2361.5,
           "yaw": 270.0,
           "scale_cm": 947.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4688.3,
+          "y": -1751.2,
+          "yaw": 270.0,
+          "scale_cm": 925.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5668.0,
+          "y": -1789.3,
+          "yaw": 270.0,
+          "scale_cm": 861.6
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Qurna",
@@ -222,7 +274,8 @@
           "yaw": 90.0,
           "scale_cm": 941.8
         }
-      ]
+      ],
+      "building_count": 6
     },
     {
       "name": "Al-Faw",
@@ -273,8 +326,30 @@
           "y": 5337.0,
           "yaw": 0.0,
           "scale_cm": 889.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14125.0,
+          "y": 5950.3,
+          "yaw": 270.0,
+          "scale_cm": 842.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15060.7,
+          "y": 3236.2,
+          "yaw": 90.0,
+          "scale_cm": 920.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15124.9,
+          "y": 5939.2,
+          "yaw": 270.0,
+          "scale_cm": 862.3
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Hawizeh",
@@ -325,8 +400,23 @@
           "y": -3892.9,
           "yaw": 90.0,
           "scale_cm": 918.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15118.2,
+          "y": -3221.6,
+          "yaw": 270.0,
+          "scale_cm": 988.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15114.4,
+          "y": -5950.3,
+          "yaw": 90.0,
+          "scale_cm": 881.3
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Basra Grand Mosque",
@@ -357,7 +447,8 @@
           "yaw": 90.0,
           "scale_cm": 940.0
         }
-      ]
+      ],
+      "building_count": 3
     },
     {
       "name": "Umm Qasr Port Crane",
@@ -374,7 +465,8 @@
           "yaw": 0.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     }
   ],
   "road_spines": [
@@ -499,6 +591,706 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "minaret_dome",
+  "hero_landmark_pos": [
+    -4825.7,
+    8261.0,
+    307.7
+  ],
+  "road_polylines": [
+    {
+      "name": "Tigris Highway 7 Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1041.3
+        ],
+        [
+          -15675.0,
+          1864.4
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2419.3
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2419.3
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1864.4
+        ],
+        [
+          16200.0,
+          -1041.3
+        ]
+      ]
+    },
+    {
+      "name": "Euphrates Bridge Rd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5782.8,
+          4147.4
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5186.3,
+          6879.3
+        ],
+        [
+          -5075.7,
+          7741.0
+        ],
+        [
+          -4048.8,
+          7454.3
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1370.3,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5799.1
+        ],
+        [
+          5200.0,
+          4520.6
+        ],
+        [
+          6656.2,
+          3661.6
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Al-Faw Port Corridor Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3605.4
+        ],
+        [
+          -5200.0,
+          -4420.6
+        ],
+        [
+          -3956.2,
+          -5742.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Marshes Causeway Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15668.5,
+      "y": 2383.8,
+      "yaw": 214.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13097.2,
+      "y": 2040.9,
+      "yaw": 355.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8219.6,
+      "y": 909.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5544.2,
+      "y": 1023.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3235.9,
+      "y": -351.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4560.6,
+      "y": 101.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6799.5,
+      "y": -1372.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14413.7,
+      "y": -2156.9,
+      "yaw": 175.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4830.1,
+      "y": 6053.0,
+      "yaw": 89.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2898.9,
+      "y": 6240.4,
+      "yaw": 318.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5238.7,
+      "y": 5004.3,
+      "yaw": 134.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6979.7,
+      "y": 3096.1,
+      "yaw": 333.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4845.3,
+      "y": -5330.4,
+      "yaw": 313.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6835.2,
+      "y": 1351.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6233.1,
+      "y": -1172.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15256.8,
+      "y": -2629.2,
+      "yaw": 214.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3475.7,
+      "y": 7811.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3393.3,
+      "y": -6275.0,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5271.8,
+      "y": -5634.1,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9526.0,
+      "y": -2520.0,
+      "yaw": 13.8,
+      "scale": 1.0
     }
   ]
 }

@@ -65,8 +65,30 @@
           "y": 3841.8,
           "yaw": 90.0,
           "scale_cm": 882.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4714.3,
+          "y": 4444.6,
+          "yaw": 270.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5690.1,
+          "y": 1768.6,
+          "yaw": 90.0,
+          "scale_cm": 877.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4694.1,
+          "y": 1802.0,
+          "yaw": 90.0,
+          "scale_cm": 874.6
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Jabal Saraj",
@@ -117,8 +139,23 @@
           "y": 3829.4,
           "yaw": 180.0,
           "scale_cm": 894.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4662.7,
+          "y": 1771.8,
+          "yaw": 90.0,
+          "scale_cm": 911.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5690.1,
+          "y": 1723.3,
+          "yaw": 90.0,
+          "scale_cm": 912.2
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Charikar",
@@ -169,8 +206,23 @@
           "y": -2419.9,
           "yaw": 90.0,
           "scale_cm": 900.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4656.2,
+          "y": -1726.5,
+          "yaw": 270.0,
+          "scale_cm": 936.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5683.7,
+          "y": -1775.8,
+          "yaw": 270.0,
+          "scale_cm": 919.1
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Khinjan",
@@ -222,7 +274,8 @@
           "yaw": 90.0,
           "scale_cm": 1064.1
         }
-      ]
+      ],
+      "building_count": 6
     },
     {
       "name": "Doshi",
@@ -273,8 +326,37 @@
           "y": 5281.4,
           "yaw": 180.0,
           "scale_cm": 895.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15123.5,
+          "y": 3279.4,
+          "yaw": 90.0,
+          "scale_cm": 952.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15076.5,
+          "y": 5968.2,
+          "yaw": 270.0,
+          "scale_cm": 945.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14128.9,
+          "y": 3297.7,
+          "yaw": 90.0,
+          "scale_cm": 873.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14129.4,
+          "y": 5970.2,
+          "yaw": 270.0,
+          "scale_cm": 857.1
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Panjshir",
@@ -325,8 +407,23 @@
           "y": -3919.9,
           "yaw": 90.0,
           "scale_cm": 909.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15137.2,
+          "y": -3253.9,
+          "yaw": 270.0,
+          "scale_cm": 928.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14074.0,
+          "y": -5967.5,
+          "yaw": 90.0,
+          "scale_cm": 886.4
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Salang Pass Citadel",
@@ -343,7 +440,8 @@
           "yaw": 90.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     },
     {
       "name": "Jabal Saraj Fort",
@@ -360,7 +458,8 @@
           "yaw": 0.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     }
   ],
   "road_spines": [
@@ -485,6 +584,714 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "minaret_dome",
+  "hero_landmark_pos": [
+    -4766.2,
+    8274.7,
+    296.1
+  ],
+  "road_polylines": [
+    {
+      "name": "Kabul Mazar Highway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1286.7
+        ],
+        [
+          -15675.0,
+          1987.1
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2404.0
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          -46.9
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          46.9
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2404.0
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1987.1
+        ],
+        [
+          16200.0,
+          -1286.7
+        ]
+      ]
+    },
+    {
+      "name": "Salang Highway AH76 Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5786.5,
+          4146.6
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5152.9,
+          6887.0
+        ],
+        [
+          -5016.2,
+          7754.7
+        ],
+        [
+          -4015.4,
+          7462.0
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1374.0,
+          6846.6
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          7041.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5868.1
+        ],
+        [
+          5200.0,
+          4643.4
+        ],
+        [
+          6656.2,
+          3730.6
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "North Portal Switchback Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3674.4
+        ],
+        [
+          -5200.0,
+          -4543.4
+        ],
+        [
+          -3956.2,
+          -5811.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -7047.3
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6818.8
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Panjshir Valley Spur Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Khinjan Gorge Rd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Theater Avenue",
+      "class": "residential",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4525.9,
+          -2767.0
+        ],
+        [
+          -3563.0,
+          -2284.8
+        ],
+        [
+          -2600.0,
+          -1756.6
+        ],
+        [
+          -1733.3,
+          -1201.7
+        ],
+        [
+          -866.7,
+          -600.9
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          866.7,
+          600.9
+        ],
+        [
+          1733.3,
+          1201.7
+        ],
+        [
+          2600.0,
+          1756.6
+        ],
+        [
+          3563.0,
+          2284.8
+        ],
+        [
+          4525.9,
+          2767.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15538.3,
+      "y": 2554.3,
+      "yaw": 209.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8058.6,
+      "y": 861.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5381.3,
+      "y": 982.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3070.8,
+      "y": -381.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -462.1,
+      "y": 409.3,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2087.2,
+      "y": -402.0,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4720.4,
+      "y": 60.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6957.4,
+      "y": -1419.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11924.6,
+      "y": -2704.5,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14582.9,
+      "y": -2171.4,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4818.5,
+      "y": 6044.3,
+      "yaw": 87.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1796.9,
+      "y": 6498.3,
+      "yaw": 357.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 724.8,
+      "y": 7342.0,
+      "yaw": 185.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2381.9,
+      "y": -1266.7,
+      "yaw": 32.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 1655.3,
+      "y": 788.6,
+      "yaw": 214.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6674.3,
+      "y": 1303.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2409.3,
+      "y": -408.0,
+      "yaw": 178.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6116.2,
+      "y": 7824.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5275.5,
+      "y": -5627.6,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9533.3,
+      "y": -2518.2,
+      "yaw": 13.8,
+      "scale": 1.0
     }
   ]
 }

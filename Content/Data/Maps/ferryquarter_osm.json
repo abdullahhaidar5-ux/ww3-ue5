@@ -65,8 +65,30 @@
           "y": 3797.7,
           "yaw": 180.0,
           "scale_cm": 866.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4743.9,
+          "y": 1747.1,
+          "yaw": 90.0,
+          "scale_cm": 872.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5657.9,
+          "y": 1783.8,
+          "yaw": 90.0,
+          "scale_cm": 834.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4744.4,
+          "y": 4404.2,
+          "yaw": 270.0,
+          "scale_cm": 950.9
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Bubenheim",
@@ -117,8 +139,23 @@
           "y": 3716.8,
           "yaw": 90.0,
           "scale_cm": 973.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4692.9,
+          "y": 1723.0,
+          "yaw": 90.0,
+          "scale_cm": 853.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5676.6,
+          "y": 1785.6,
+          "yaw": 90.0,
+          "scale_cm": 916.5
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Urmitz",
@@ -169,8 +206,23 @@
           "y": -2370.2,
           "yaw": 0.0,
           "scale_cm": 981.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5735.5,
+          "y": -1745.4,
+          "yaw": 270.0,
+          "scale_cm": 919.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4739.0,
+          "y": -1749.8,
+          "yaw": 270.0,
+          "scale_cm": 921.5
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Wirscheid",
@@ -222,7 +274,8 @@
           "yaw": 90.0,
           "scale_cm": 966.6
         }
-      ]
+      ],
+      "building_count": 6
     },
     {
       "name": "Winningen",
@@ -273,8 +326,37 @@
           "y": 5268.8,
           "yaw": 180.0,
           "scale_cm": 970.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15082.4,
+          "y": 3221.9,
+          "yaw": 90.0,
+          "scale_cm": 953.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14069.0,
+          "y": 5918.9,
+          "yaw": 270.0,
+          "scale_cm": 928.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15116.1,
+          "y": 5984.2,
+          "yaw": 270.0,
+          "scale_cm": 911.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14094.5,
+          "y": 3296.9,
+          "yaw": 90.0,
+          "scale_cm": 849.4
         }
-      ]
+      ],
+      "building_count": 10
     },
     {
       "name": "Bendorf",
@@ -325,8 +407,23 @@
           "y": -3893.0,
           "yaw": 270.0,
           "scale_cm": 958.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15058.8,
+          "y": -5920.1,
+          "yaw": 90.0,
+          "scale_cm": 969.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14062.3,
+          "y": -5932.7,
+          "yaw": 90.0,
+          "scale_cm": 896.0
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Friedenskirche",
@@ -343,7 +440,8 @@
           "yaw": 90.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     },
     {
       "name": "Ehrenbreitstein Fortress",
@@ -360,7 +458,8 @@
           "yaw": 0.0,
           "scale_cm": 1520.0
         }
-      ]
+      ],
+      "building_count": 1
     }
   ],
   "road_spines": [
@@ -485,6 +584,730 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "miraflores_locks",
+  "hero_landmark_pos": [
+    -4915.3,
+    8260.3,
+    297.4
+  ],
+  "road_polylines": [
+    {
+      "name": "A48 Rhine Bridge Hwy Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1117.7
+        ],
+        [
+          -15675.0,
+          1902.6
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2414.5
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2414.5
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1902.6
+        ],
+        [
+          16200.0,
+          -1117.7
+        ]
+      ]
+    },
+    {
+      "name": "B9 Left Bank Highway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5777.2,
+          4147.5
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5236.7,
+          6878.9
+        ],
+        [
+          -5165.3,
+          7740.3
+        ],
+        [
+          -4099.2,
+          7453.9
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1364.7,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5820.6
+        ],
+        [
+          5200.0,
+          4558.8
+        ],
+        [
+          6656.2,
+          3683.1
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "B42 Right Bank Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3626.8
+        ],
+        [
+          -5200.0,
+          -4458.8
+        ],
+        [
+          -3956.2,
+          -5764.3
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Moselle Crossing Ave Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15628.9,
+      "y": 2439.1,
+      "yaw": 213.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13045.5,
+      "y": 2032.6,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8168.0,
+      "y": 893.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5492.1,
+      "y": 1010.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3183.0,
+      "y": -360.9,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4612.7,
+      "y": 87.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6851.0,
+      "y": -1387.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11812.7,
+      "y": -2688.1,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14468.9,
+      "y": -2161.4,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4848.2,
+      "y": 6065.4,
+      "yaw": 91.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2843.3,
+      "y": 6295.6,
+      "yaw": 319.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5196.4,
+      "y": 5082.4,
+      "yaw": 134.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6913.9,
+      "y": 3142.0,
+      "yaw": 333.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4851.3,
+      "y": -5353.9,
+      "yaw": 313.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6783.7,
+      "y": 1336.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6284.7,
+      "y": -1187.5,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15301.5,
+      "y": -2615.7,
+      "yaw": 213.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5564.3,
+      "y": 6982.0,
+      "yaw": 85.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6265.3,
+      "y": 7810.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5276.5,
+      "y": -5625.8,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9535.3,
+      "y": -2517.7,
+      "yaw": 13.8,
+      "scale": 1.0
     }
   ]
 }

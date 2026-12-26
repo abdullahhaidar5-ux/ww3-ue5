@@ -65,8 +65,30 @@
           "y": 3756.0,
           "yaw": 0.0,
           "scale_cm": 867.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4724.8,
+          "y": 1799.4,
+          "yaw": 90.0,
+          "scale_cm": 914.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5674.1,
+          "y": 1795.9,
+          "yaw": 90.0,
+          "scale_cm": 896.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4661.4,
+          "y": 4460.2,
+          "yaw": 270.0,
+          "scale_cm": 836.2
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Wugu",
@@ -117,8 +139,23 @@
           "y": 3844.9,
           "yaw": 90.0,
           "scale_cm": 946.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5681.6,
+          "y": 1749.4,
+          "yaw": 90.0,
+          "scale_cm": 835.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4669.7,
+          "y": 1785.3,
+          "yaw": 90.0,
+          "scale_cm": 902.4
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Linkou",
@@ -169,8 +206,23 @@
           "y": -2452.7,
           "yaw": 270.0,
           "scale_cm": 998.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4727.9,
+          "y": -1733.6,
+          "yaw": 270.0,
+          "scale_cm": 875.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5726.8,
+          "y": -1804.3,
+          "yaw": 270.0,
+          "scale_cm": 954.2
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Beitou",
@@ -222,7 +274,8 @@
           "yaw": 0.0,
           "scale_cm": 971.3
         }
-      ]
+      ],
+      "building_count": 6
     },
     {
       "name": "Sanchong",
@@ -273,8 +326,30 @@
           "y": 5245.3,
           "yaw": 90.0,
           "scale_cm": 962.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15062.9,
+          "y": 5918.6,
+          "yaw": 270.0,
+          "scale_cm": 955.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14133.3,
+          "y": 5906.5,
+          "yaw": 270.0,
+          "scale_cm": 846.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15140.4,
+          "y": 3218.3,
+          "yaw": 90.0,
+          "scale_cm": 944.9
         }
-      ]
+      ],
+      "building_count": 9
     },
     {
       "name": "Datong",
@@ -325,8 +400,23 @@
           "y": -3921.8,
           "yaw": 0.0,
           "scale_cm": 929.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14073.3,
+          "y": -3303.8,
+          "yaw": 270.0,
+          "scale_cm": 886.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14086.0,
+          "y": -5955.7,
+          "yaw": 90.0,
+          "scale_cm": 916.2
         }
-      ]
+      ],
+      "building_count": 8
     },
     {
       "name": "Chih-Shan-Yen Gate",
@@ -357,7 +447,8 @@
           "yaw": 90.0,
           "scale_cm": 940.0
         }
-      ]
+      ],
+      "building_count": 3
     },
     {
       "name": "Guanzong Temple",
@@ -388,7 +479,8 @@
           "yaw": 90.0,
           "scale_cm": 940.0
         }
-      ]
+      ],
+      "building_count": 3
     }
   ],
   "road_spines": [
@@ -513,6 +605,706 @@
           11200.0
         ]
       ]
+    }
+  ],
+  "hero_landmark": "taipei_tower",
+  "hero_landmark_pos": [
+    -4844.3,
+    8360.9,
+    299.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Provincial Highway 2 Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1105.3
+        ],
+        [
+          -15675.0,
+          1896.4
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2415.3
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2415.3
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1896.4
+        ],
+        [
+          16200.0,
+          -1105.3
+        ]
+      ]
+    },
+    {
+      "name": "Danshui Coastal Blvd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5781.6,
+          4141.2
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5196.8,
+          6935.5
+        ],
+        [
+          -5094.3,
+          7840.9
+        ],
+        [
+          -4059.3,
+          7510.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1369.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5817.1
+        ],
+        [
+          5200.0,
+          4552.7
+        ],
+        [
+          6656.2,
+          3679.6
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Guandu Bridge Approach Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3623.4
+        ],
+        [
+          -5200.0,
+          -4452.7
+        ],
+        [
+          -3956.2,
+          -5760.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "West Coast Expressway Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "East Industrial Spur Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15635.4,
+      "y": 2430.3,
+      "yaw": 213.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13053.8,
+      "y": 2034.0,
+      "yaw": 354.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8176.3,
+      "y": 896.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5500.4,
+      "y": 1012.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3191.5,
+      "y": -359.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4604.4,
+      "y": 90.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6842.7,
+      "y": -1385.3,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11804.0,
+      "y": -2686.8,
+      "yaw": 347.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14460.0,
+      "y": -2160.7,
+      "yaw": 174.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4833.9,
+      "y": 6054.3,
+      "yaw": 89.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2788.9,
+      "y": 6341.5,
+      "yaw": 319.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5144.5,
+      "y": 5129.6,
+      "yaw": 134.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6849.7,
+      "y": 3172.3,
+      "yaw": 333.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6792.0,
+      "y": 1338.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6276.4,
+      "y": -1185.0,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15294.2,
+      "y": -2617.7,
+      "yaw": 213.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3494.3,
+      "y": 7910.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3399.6,
+      "y": -6280.0,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5275.8,
+      "y": -5627.1,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9533.8,
+      "y": -2518.1,
+      "yaw": 13.8,
+      "scale": 1.0
     }
   ]
 }

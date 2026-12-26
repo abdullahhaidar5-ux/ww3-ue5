@@ -15,7 +15,9 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "WW3PathfindingSubsystem.h"
 #include "InputCoreTypes.h"
 #include "CollisionQueryParams.h"
 #include "Misc/CommandLine.h"
@@ -3146,8 +3148,42 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
             }
         }
 
-        // Clean inspection parade & skirmish zone west of central strait (dry flat ground + water nearby)
-        const FVector ParadeOrigin(-6600.f, -2200.f, 0.f);
+        // Open, unobstructed sunlit parade apron away from starting bases
+        const FVector ParadeOrigin(-5600.f, -2600.f, 0.f);
+
+        // Temporarily clear foliage/prop HISM instances within 2200 cm of the parade grid so NO tree/bush occludes units!
+        if (AActor* DressHost = GM->GetCoH3DressingHost())
+        {
+            TArray<UHierarchicalInstancedStaticMeshComponent*> HISMs;
+            DressHost->GetComponents<UHierarchicalInstancedStaticMeshComponent>(HISMs);
+            for (UHierarchicalInstancedStaticMeshComponent* HISM : HISMs)
+            {
+                if (!HISM) continue;
+                bool bTouched = false;
+                const int32 NumInst = HISM->GetInstanceCount();
+                for (int32 ii = 0; ii < NumInst; ++ii)
+                {
+                    FTransform InstXf;
+                    if (HISM->GetInstanceTransform(ii, InstXf, true)
+                        && FVector::Dist2D(InstXf.GetLocation(), ParadeOrigin) < 2200.f)
+                    {
+                        HISM->UpdateInstanceTransform(ii, FTransform(FQuat::Identity, FVector(0.f, 0.f, -50000.f), FVector::ZeroVector), true, false, true);
+                        bTouched = true;
+                    }
+                }
+                if (bTouched)
+                {
+                    HISM->MarkRenderStateDirty();
+                }
+            }
+        }
+
+        const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+        auto SampleGroundAt = [&](const FVector& Pos) -> float
+        {
+            return (PathSys && PathSys->IsGridBuilt()) ? PathSys->SampleTerrainHeightZ(Pos, false) : 0.f;
+        };
+
         auto FindUnitKeyByCandidates = [&](const TArray<const TCHAR*>& Keys, FName FallbackCls = NAME_None, EWW3Category FallbackCat = EWW3Category::Infantry, bool bUseCatFallback = false) -> FName
         {
             if (!FacDef) return NAME_None;
@@ -3173,92 +3209,82 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
             return NAME_None;
         };
 
-        // 1. Back Row: Core Faction Buildings (HQ, Barracks, War Factory, Airfield)
-        const TCHAR* BldKeys[4] = { TEXT("hq"), TEXT("barracks"), TEXT("factory"), TEXT("airfield") };
-        for (int32 bi = 0; bi < 4; ++bi)
-        {
-            if (FacDef && FacDef->Buildings.Contains(FName(BldKeys[bi])))
-            {
-                GM->SpawnEntity(0, FName(BldKeys[bi]), true, ParadeOrigin + FVector(-1500.f, -1800.f + bi * 1200.f, 0.f), true, 0.f);
-            }
-        }
-
-        // 2. Front Rows: All Unit Archetypes (Leader, Infantry, ATGM, Sniper, Engineer, Dozer, Tank, IFV, Arty, AA, Drone, Heli, Jet, Naval)
-        struct FParadeSlot { FName Key; FVector Offset; };
+        // 3 Neat Non-Overlapping Rows facing the camera (Yaw = 165 deg heroic 3/4 angle):
+        // Front row (-X, closest to camera): 3D Bloc Leader, Rifle Squad, ATGM, Sniper, Medic/Eng
+        // Mid row (0): Military Dozer, Supply Truck, MBT Tank, Recon/IFV, Artillery, SAM
+        // Air/Rear row (+X): Cycle-1 Drone (Z+320), Attack Heli (Z+450), Fighter Jet (Z+550), Frigate on rear flank
+        struct FParadeSlot { FName Key; FVector Offset; float AirLiftZ; };
         TArray<FParadeSlot> Slots;
         const FName HeroK   = (FacDef && !FacDef->HeroUnitKey.IsNone() && FacDef->Units.Contains(FacDef->HeroUnitKey))
-            ? FacDef->HeroUnitKey : FindUnitKeyByCandidates({ TEXT("hero") }, TEXT("hero"));
+            ? FacDef->HeroUnitKey : FindUnitKeyByCandidates({ TEXT("hero"), TEXT("cleric") }, TEXT("hero"));
         const FName InfK    = FindUnitKeyByCandidates({ TEXT("inf"), TEXT("rifle") }, TEXT("inf"), EWW3Category::Infantry, true);
         const FName AtgmK   = FindUnitKeyByCandidates({ TEXT("at"), TEXT("atgm"), TEXT("rpg"), TEXT("javelin") }, TEXT("at"));
         const FName SniperK = FindUnitKeyByCandidates({ TEXT("sniper"), TEXT("recon"), TEXT("spy"), TEXT("scout") }, TEXT("sniper"));
-        const FName EngK    = FindUnitKeyByCandidates({ TEXT("eng"), TEXT("medic"), TEXT("sapper") }, TEXT("eng"));
+        const FName MedicK  = FindUnitKeyByCandidates({ TEXT("medic"), TEXT("eng"), TEXT("sapper") }, TEXT("eng"));
         const FName DozerK  = FindUnitKeyByCandidates({ TEXT("dozer") }, TEXT("dozer"));
+        const FName TruckK  = FindUnitKeyByCandidates({ TEXT("harv"), TEXT("ammot"), TEXT("supply"), TEXT("truck") }, TEXT("harv"));
         const FName TankK   = FindUnitKeyByCandidates({ TEXT("tank"), TEXT("mbt"), TEXT("super_tank") }, TEXT("tank"), EWW3Category::Vehicle, true);
-        const FName IfvK    = FindUnitKeyByCandidates({ TEXT("ifv"), TEXT("apc"), TEXT("jeep"), TEXT("technical") }, TEXT("ifv"));
+        const FName ReconK  = FindUnitKeyByCandidates({ TEXT("ifv"), TEXT("apc"), TEXT("jeep"), TEXT("technical") }, TEXT("ifv"));
         const FName ArtyK   = FindUnitKeyByCandidates({ TEXT("arty"), TEXT("mlrs"), TEXT("mortar") }, TEXT("arty"));
-        const FName AaK     = FindUnitKeyByCandidates({ TEXT("aa"), TEXT("sam"), TEXT("idome"), TEXT("dsam") }, TEXT("aa"));
+        const FName SamK    = FindUnitKeyByCandidates({ TEXT("aa"), TEXT("sam"), TEXT("idome"), TEXT("dsam") }, TEXT("aa"));
         const FName DroneK  = FindUnitKeyByCandidates({ TEXT("drone"), TEXT("tb2"), TEXT("fpvt"), TEXT("uav"), TEXT("shahed") }, TEXT("drone"));
         const FName HeliK   = FindUnitKeyByCandidates({ TEXT("heli"), TEXT("gunship"), TEXT("airlift") }, TEXT("heli"));
         const FName JetK    = FindUnitKeyByCandidates({ TEXT("jet"), TEXT("fighter"), TEXT("bomber") }, TEXT("jet"), EWW3Category::Aircraft, true);
-        const FName NavalK  = FindUnitKeyByCandidates({ TEXT("ship"), TEXT("boat"), TEXT("sub"), TEXT("carrier") }, NAME_None, EWW3Category::Naval, true);
+        const FName NavalK  = FindUnitKeyByCandidates({ TEXT("ship"), TEXT("frigate"), TEXT("boat"), TEXT("sub"), TEXT("carrier") }, NAME_None, EWW3Category::Naval, true);
 
-        Slots.Add({ HeroK,   FVector(-250.f, -1200.f, 0.f) });
-        Slots.Add({ InfK,    FVector(-250.f,  -720.f, 0.f) });
-        Slots.Add({ AtgmK,   FVector(-250.f,  -240.f, 0.f) });
-        Slots.Add({ SniperK, FVector(-250.f,   240.f, 0.f) });
-        Slots.Add({ EngK,    FVector(-250.f,   720.f, 0.f) });
-        Slots.Add({ DozerK,  FVector(-250.f,  1200.f, 0.f) });
-        Slots.Add({ TankK,   FVector( 380.f,  -950.f, 0.f) });
-        Slots.Add({ IfvK,    FVector( 380.f,  -320.f, 0.f) });
-        Slots.Add({ ArtyK,   FVector( 380.f,   320.f, 0.f) });
-        Slots.Add({ AaK,     FVector( 380.f,   950.f, 0.f) });
-        Slots.Add({ DroneK,  FVector( 200.f,  -650.f, 0.f) });
-        Slots.Add({ HeliK,   FVector( 200.f,    50.f, 0.f) });
-        Slots.Add({ JetK,    FVector( 200.f,   750.f, 0.f) });
+        // Front row (closest to camera)
+        Slots.Add({ HeroK,   FVector(-460.f,  -720.f, 0.f), 0.f });
+        Slots.Add({ InfK,    FVector(-460.f,  -360.f, 0.f), 0.f });
+        Slots.Add({ AtgmK,   FVector(-460.f,     0.f, 0.f), 0.f });
+        Slots.Add({ SniperK, FVector(-460.f,   360.f, 0.f), 0.f });
+        Slots.Add({ MedicK,  FVector(-460.f,   720.f, 0.f), 0.f });
+        // Mid row (armored & logistics)
+        Slots.Add({ DozerK,  FVector( 160.f, -1050.f, 0.f), 0.f });
+        Slots.Add({ TruckK,  FVector( 160.f,  -630.f, 0.f), 0.f });
+        Slots.Add({ TankK,   FVector( 160.f,  -210.f, 0.f), 0.f });
+        Slots.Add({ ReconK,  FVector( 160.f,   210.f, 0.f), 0.f });
+        Slots.Add({ ArtyK,   FVector( 160.f,   630.f, 0.f), 0.f });
+        Slots.Add({ SamK,    FVector( 160.f,  1050.f, 0.f), 0.f });
+        // Air / Rear row (Cycle-1 Drone at Z+320, Attack Heli at Z+450, Fighter Jet at Z+550)
+        Slots.Add({ DroneK,  FVector( 780.f,  -560.f, 0.f), 320.f });
+        Slots.Add({ HeliK,   FVector( 780.f,    40.f, 0.f), 450.f });
+        Slots.Add({ JetK,    FVector( 780.f,   640.f, 0.f), 550.f });
 
-        TArray<AWW3Entity*> ParadeCombat;
         for (const FParadeSlot& Sl : Slots)
         {
             if (Sl.Key.IsNone()) continue;
-            if (AWW3Entity* Spawned = GM->SpawnEntity(0, Sl.Key, false, ParadeOrigin + Sl.Offset, true, 0.f))
+            const FVector SpawnPos = ParadeOrigin + Sl.Offset;
+            if (AWW3Entity* Spawned = GM->SpawnEntity(0, Sl.Key, false, SpawnPos, true, 165.f))
             {
-                if (Spawned->IsCombatUnit()) ParadeCombat.Add(Spawned);
+                if (Sl.AirLiftZ > 0.f)
+                {
+                    const float TargetAirZ = SampleGroundAt(SpawnPos) + Sl.AirLiftZ;
+                    Spawned->SetBaseZ(TargetAirZ);
+                    Spawned->SetActorLocation(FVector(SpawnPos.X, SpawnPos.Y, TargetAirZ));
+                }
             }
         }
-        // Spawn naval unit in sea channel when map has water
-        if (!NavalK.IsNone() && GM->GetActiveTheaterProfile().bHasSeaChannel)
+        // Frigate / Naval vessel on rear flank
+        if (!NavalK.IsNone())
         {
-            GM->SpawnEntity(0, NavalK, false, FVector(0.f, -2200.f, -65.f), true, 0.f);
-        }
-
-        // 3. Opposing Skirmish Target Group ~1750 UU ahead so cannons, ATGMs, recoil & explosions fire LIVE!
-        const FVector EnemyAnchor = ParadeOrigin + FVector(1750.f, 0.f, 0.f);
-        AWW3Entity* PrimaryTarget = GM->SpawnEntity(1, TEXT("tank"), false, EnemyAnchor + FVector(0.f, -350.f, 0.f), true, 180.f);
-        AWW3Entity* SecondTarget  = GM->SpawnEntity(1, TEXT("tank"), false, EnemyAnchor + FVector(0.f,  350.f, 0.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"), false, EnemyAnchor + FVector(-280.f, -160.f, 0.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"), false, EnemyAnchor + FVector(-280.f,  240.f, 0.f), true, 180.f);
-        for (AWW3Entity* Friendly : ParadeCombat)
-        {
-            if (Friendly && PrimaryTarget)
+            const FVector NavalPos = ParadeOrigin + FVector(1220.f, 1180.f, 0.f);
+            if (AWW3Entity* Ship = GM->SpawnEntity(0, NavalK, false, NavalPos, true, 155.f))
             {
-                Friendly->OrderAttack(PrimaryTarget);
+                const float ShipZ = GM->GetActiveTheaterProfile().bHasSeaChannel ? -65.f : SampleGroundAt(NavalPos);
+                Ship->SetBaseZ(ShipZ);
+                Ship->SetActorLocation(FVector(NavalPos.X, NavalPos.Y, ShipZ));
             }
         }
 
-        // Launch visible ATGM top-attack + Cruise missile across frame to verify missile mesh, exhaust & contrails!
-        GM->SpawnBallisticProjectile(
-            ParadeOrigin + FVector(-150.f, -220.f, 150.f),
-            EnemyAnchor + FVector(0.f, -350.f, 60.f),
-            TEXT("atgm"), true, nullptr, PrimaryTarget, false);
-        GM->SpawnOffMapBallisticStrike(
-            ParadeOrigin + FVector(-2400.f, 600.f, 1650.f),
-            EnemyAnchor + FVector(0.f, 350.f, 60.f),
-            TEXT("cruise"), 2.4f, 1200.f, true, false, nullptr, SecondTarget);
-
-        // Frame camera over parade + live skirmish
+        // Frame camera cleanly over the 3-row sunlit showcase parade
         CameraYaw = 0.f;
-        DesiredArmLength = 3550.f;
-        JumpCameraToWorld(ParadeOrigin + FVector(650.f, -60.f, 0.f));
+        DesiredArmLength = 2550.f;
+        ManualPitchOffset = 8.f;
+        if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = DesiredArmLength;
+        }
+        JumpCameraToWorld(ParadeOrigin + FVector(180.f, 0.f, 0.f));
 
         AuditTimer = 0.f;
         AuditFrameSum = 0.f;
@@ -3267,12 +3293,34 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
         return;
     }
 
-    // SubStage 1: Let combat, missiles, contrails & vehicle recoil run for 2.2s while measuring FPS
+    // SubStage 1: Let parade settle for 1.2s, then launch 1 live Cruise Missile + 1 live ATGM across the sky!
     if (AuditSubStage == 1)
     {
         AuditFrameSum += Dt;
         AuditFrames++;
-        if (AuditTimer < 2.2f) return;
+        if (AuditTimer < 1.20f) return;
+
+        const FVector ParadeOrigin(-5600.f, -2600.f, 0.f);
+        GM->SpawnBallisticProjectile(
+            ParadeOrigin + FVector(-220.f, -920.f, 190.f),
+            ParadeOrigin + FVector( 980.f,  980.f, 240.f),
+            TEXT("atgm"), true, nullptr, nullptr, false);
+        GM->SpawnOffMapBallisticStrike(
+            ParadeOrigin + FVector(-1400.f, -1100.f, 820.f),
+            ParadeOrigin + FVector( 1650.f,  1100.f, 180.f),
+            TEXT("cruise"), 1.65f, 950.f, true, false, nullptr, nullptr);
+
+        AuditTimer = 0.f;
+        AuditSubStage = 2;
+        return;
+    }
+
+    // SubStage 2: Let both missiles streak visibly across frame with exhaust plumes & contrails for 0.65s, then capture!
+    if (AuditSubStage == 2)
+    {
+        AuditFrameSum += Dt;
+        AuditFrames++;
+        if (AuditTimer < 0.65f) return;
 
         int32 TotalUnits = 0;
         int32 ValidMeshCount = 0;
@@ -3321,12 +3369,12 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
             AuditIndex + 1, GM->FactionOrder.Num(), *FacKey.ToString(), ValidMeshCount, FallbackMeshCount, NullMeshCount, AvgFPS);
 
         AuditTimer = 0.f;
-        AuditSubStage = 2;
+        AuditSubStage = 3;
         return;
     }
 
-    // SubStage 2: Wait 0.55s for async DX12 screenshot flush before moving to next faction
-    if (AuditSubStage == 2 && AuditTimer >= 0.55f)
+    // SubStage 3: Wait 0.55s for async DX12 screenshot flush before moving to next faction
+    if (AuditSubStage == 3 && AuditTimer >= 0.55f)
     {
         AuditIndex++;
         AuditSubStage = 0;
@@ -3417,15 +3465,51 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
             }
         }
 
-        // Frame camera overlooking midfield + neighborhoods/landmarks
-        FVector FocusPt(-2400.f, 1800.f, 0.f);
+        // Sweeping elevated tactical panorama (Dist ~ 2900, Pitch ~ -38 deg) overlooking
+        // an OSM neighborhood cluster & landmark + the real AWS DEM terrain slope/water!
+        const FWW3TheaterTerrainProfile& Prof = GM->GetActiveTheaterProfile();
         const FWW3OsmMapData& Osm = GM->GetActiveOsmMapData();
-        if (Osm.Districts.Num() > 0)
+        FVector FocusPt = Prof.bHasSeaChannel ? FVector(-1400.f, 1600.f, 0.f) : FVector(-2200.f, 2200.f, 0.f);
+        const FWW3OsmDistrict* LandmarkDist = nullptr;
+        const FWW3OsmDistrict* ClusterDist  = nullptr;
+        for (const FWW3OsmDistrict& D : Osm.Districts)
         {
-            FocusPt = FVector(Osm.Districts[0].Center.X * 0.65f, Osm.Districts[0].Center.Y * 0.65f, 0.f);
+            if (D.bIsLandmark && !LandmarkDist)
+            {
+                LandmarkDist = &D;
+            }
+            else if (!D.bIsLandmark && !ClusterDist)
+            {
+                ClusterDist = &D;
+            }
         }
-        CameraYaw = 0.f;
-        DesiredArmLength = 5200.f;
+        if (LandmarkDist && ClusterDist)
+        {
+            // Blend landmark & neighborhood slightly toward central DEM slope/channel so both districts and terrain shine
+            const FVector2D Mid = FMath::Lerp(LandmarkDist->Center, ClusterDist->Center, 0.45f);
+            FocusPt = FVector(Mid.X * 0.85f, Mid.Y * 0.85f, 0.f);
+        }
+        else if (LandmarkDist)
+        {
+            FocusPt = FVector(LandmarkDist->Center.X * 0.85f, LandmarkDist->Center.Y * 0.85f, 0.f);
+        }
+        else if (ClusterDist)
+        {
+            FocusPt = FVector(ClusterDist->Center.X * 0.85f, ClusterDist->Center.Y * 0.85f, 0.f);
+        }
+        if (Prof.bHasSeaChannel)
+        {
+            // Pull slightly toward the strait/canal shoreline so water + DEM banks + OSM buildings all appear in frame
+            FocusPt.X = FMath::Clamp(FocusPt.X, -4200.f, 4200.f);
+        }
+
+        CameraYaw = -26.f;
+        DesiredArmLength = 2900.f;
+        ManualPitchOffset = -0.3f; // BasePitch at 2900 UU is -37.7 deg -> FinalPitch = -38.0 deg
+        if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = DesiredArmLength;
+        }
         JumpCameraToWorld(FocusPt);
 
         AuditTimer = 0.f;

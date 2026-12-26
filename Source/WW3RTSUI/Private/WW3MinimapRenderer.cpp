@@ -53,11 +53,13 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("RADAR"), RectPos.X + 2.f, RectPos.Y - 18.f, FLinearColor(0.88f, 0.82f, 0.64f, 0.95f), 0.70f);
 
     // 2. Real Orthographic Textured Landscape Backdrop rotated 90 deg CCW so North (+X) is UP and South (-X) is DOWN
+    bool bHasRealTopoMap = false;
     if (IsTextureReadyForCanvas(TerrainMapTex))
     {
         if (const FTextureResource* TerrainRes = TerrainMapTex->GetResource())
         {
-            const FLinearColor MapTint(0.95f, 0.95f, 0.94f, 1.f);
+            bHasRealTopoMap = true;
+            const FLinearColor MapTint(1.0f, 1.0f, 1.0f, 1.f);
             const FVector2D TL(RectPos.X, RectPos.Y);
             const FVector2D TR(RectPos.X + RectSize.X, RectPos.Y);
             const FVector2D BR(RectPos.X + RectSize.X, RectPos.Y + RectSize.Y);
@@ -93,13 +95,16 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, RectPos.X, RectPos.Y, RectSize.X, RectSize.Y, FLinearColor(0.24f, 0.22f, 0.16f, 0.98f));
     }
 
-    // Subtle military tactical coordinate crosshairs (very low opacity so real terrain shines!)
-    const FLinearColor GridCol(0.75f, 0.78f, 0.70f, 0.12f);
-    for (int32 i = 1; i < 4; ++i)
+    // Subtle coordinate crosshairs ONLY on fallback solid-color backdrop (never clutter real topographic minimaps!)
+    if (!bHasRealTopoMap)
     {
-        const float F = i / 4.f;
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X * F, RectPos.Y, RectPos.X + RectSize.X * F, RectPos.Y + RectSize.Y, GridCol, 1.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, RectPos.Y + RectSize.Y * F, RectPos.X + RectSize.X, RectPos.Y + RectSize.Y * F, GridCol, 1.f);
+        const FLinearColor GridCol(0.75f, 0.78f, 0.70f, 0.12f);
+        for (int32 i = 1; i < 4; ++i)
+        {
+            const float F = i / 4.f;
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X + RectSize.X * F, RectPos.Y, RectPos.X + RectSize.X * F, RectPos.Y + RectSize.Y, GridCol, 1.f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, RectPos.X, RectPos.Y + RectSize.Y * F, RectPos.X + RectSize.X, RectPos.Y + RectSize.Y * F, GridCol, 1.f);
+        }
     }
 
     // 3. Fog of War shading
@@ -131,8 +136,10 @@ void FWW3MinimapRenderer::Draw(UCanvas* Canvas, int32 PlayerTeam, const FVector&
         }
     }
 
-    // 4. Supply road network & Capturable strategic sectors
-    if (Territory)
+    // 4. Legacy geometric road network & colored square sector polygons:
+    // ONLY draw when NO real topographic minimap texture is loaded — suppress completely over real T_Minimap_* textures
+    // so live unit blips, town capture rings/flags, ping rings & camera frustum shine cleanly!
+    if (Territory && !bHasRealTopoMap)
     {
         const TArray<FWW3SupplyNode>& Nodes = Territory->GetRoadNodes();
         for (int32 i = 0; i < Nodes.Num(); ++i)

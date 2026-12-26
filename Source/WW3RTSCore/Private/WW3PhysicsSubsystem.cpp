@@ -2,6 +2,11 @@
 #include "WW3CombatRules.h"
 #include "WW3LockstepSubsystem.h"
 #include "Engine/World.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "EngineUtils.h"
 
 void UWW3PhysicsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -369,7 +374,25 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
 
     FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3Susp4Pt), false);
     if (IgnoreActor) QP.AddIgnoredActor(IgnoreActor);
-    const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
+
+    // Strictly trace against Terrain StaticMeshComponent ONLY (never building roofs, trees, or other units!)
+    UStaticMeshComponent* TerrainSMC = nullptr;
+    for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+    {
+        UStaticMeshComponent* SMC = It->GetStaticMeshComponent();
+        if (!SMC || !SMC->GetStaticMesh()) continue;
+        const FString AName = It->GetName();
+        const FString MName = SMC->GetStaticMesh()->GetName();
+        const FString Mat0Name = SMC->GetMaterial(0) ? SMC->GetMaterial(0)->GetName() : FString();
+        if (AName.Contains(TEXT("Battlefield_Ground")) || MName.Contains(TEXT("SM_WW3_Terrain_"))
+            || MName.Contains(TEXT("SM_WW3_Theater_")) || MName.Contains(TEXT("SM_WW3_StraitsOfThunder_Terrain"))
+            || Mat0Name.Contains(TEXT("M_WW3_CoH3_Terrain")))
+        {
+            TerrainSMC = SMC;
+            break;
+        }
+    }
+    if (!TerrainSMC) return false;
 
     float Zs[4] = { CenterPos.Z, CenterPos.Z, CenterPos.Z, CenterPos.Z };
     bool bValid[4] = { false, false, false, false };
@@ -379,9 +402,9 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
     {
         const FVector P = CenterPos + Offsets[i];
         FHitResult H;
-        if (World->LineTraceSingleByObjectType(H, FVector(P.X, P.Y, CenterPos.Z + 1200.f), FVector(P.X, P.Y, CenterPos.Z - 1200.f), ObjParams, QP))
+        if (TerrainSMC->LineTraceComponent(H, FVector(P.X, P.Y, CenterPos.Z + 1200.f), FVector(P.X, P.Y, CenterPos.Z - 1200.f), QP))
         {
-            // Sanitize outlier hits (barrels, road barriers, bridge curbs) so a single corner never pitches a tank skyward
+            // Sanitize outlier steps so a steep cliff drop never pitches or flips a tank
             if (FMath::Abs(H.ImpactPoint.Z - CenterPos.Z) <= 110.f)
             {
                 Zs[i] = H.ImpactPoint.Z;
@@ -408,8 +431,8 @@ bool UWW3PhysicsSubsystem::Sample4PointTerrainPlane(
     const float RightZ = 0.5f * (Zs[1] + Zs[3]);
 
     OutAvgGroundZ = 0.25f * (Zs[0] + Zs[1] + Zs[2] + Zs[3]);
-    OutSlopePitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, FMath::Max(60.f, HalfLengthUU * 2.f))), -22.f, 22.f);
-    OutSlopeRollDeg  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, FMath::Max(40.f, HalfWidthUU * 2.f))), -22.f, 22.f);
+    OutSlopePitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, FMath::Max(60.f, HalfLengthUU * 2.f))), -16.f, 16.f);
+    OutSlopeRollDeg  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, FMath::Max(40.f, HalfWidthUU * 2.f))), -14.f, 14.f);
     return true;
 }
 
@@ -456,11 +479,11 @@ void UWW3PhysicsSubsystem::StepSuspension(
     // Second-order damped spring integration (explicit semi-implicit Euler — unconditionally stable at 60Hz!)
     const float PitchAcc = -Params.SuspensionK * (State.PitchDeg - WantPitch) - Params.SuspensionC * State.PitchVel;
     State.PitchVel += PitchAcc * ClampedDt;
-    State.PitchDeg = FMath::Clamp(State.PitchDeg + State.PitchVel * ClampedDt, -26.f, 26.f);
+    State.PitchDeg = FMath::Clamp(State.PitchDeg + State.PitchVel * ClampedDt, -16.f, 16.f);
 
     const float RollAcc = -Params.SuspensionK * (State.RollDeg - WantRoll) - Params.SuspensionC * State.RollVel;
     State.RollVel += RollAcc * ClampedDt;
-    State.RollDeg = FMath::Clamp(State.RollDeg + State.RollVel * ClampedDt, -24.f, 24.f);
+    State.RollDeg = FMath::Clamp(State.RollDeg + State.RollVel * ClampedDt, -14.f, 14.f);
 
     const float HeaveAcc = -(Params.SuspensionK * 1.4f) * (State.HeaveUU - WantHeave) - (Params.SuspensionC * 1.2f) * State.HeaveVel;
     State.HeaveVel += HeaveAcc * ClampedDt;

@@ -1616,11 +1616,17 @@ void AWW3GameMode::ApplyMapThemeTint()
         : nullptr;
     bool bSwappedTerrainMesh = false;
 
-    // Authoritative 7-biome calibration (coastal_desert, temperate_europe, urban_metro, alpine_snow, arctic_tundra, tropical_pacific, arid_mountain)
+    // Authoritative 7-biome calibration + Cycle-1 M_WW3_CoH3_Terrain material modulation
+    // (BiomeTint, SnowAmount, AridityAmount, UrbanAmount + legacy GroundTint/SecondaryTint/SnowBlend)
+    const FString IdL = CurMap->Id.ToString().ToLower();
+    const FString ThemeL = CurMap->Theme.ToString().ToLower();
     const FString BiomeStr = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
     FLinearColor PrimaryTint(1.06f, 0.96f, 0.84f, 1.f);
     FLinearColor SecondaryTint(0.92f, 0.84f, 0.72f, 1.f);
-    float SnowBlend = 0.0f;
+    FLinearColor BiomeTint(1.12f, 0.96f, 0.76f, 1.f);
+    float SnowAmount = 0.0f;
+    float AridityAmount = 0.0f;
+    float UrbanAmount = 0.0f;
     float SunTempK = 5150.f;
     FLinearColor WaterShallow(0.032f, 0.072f, 0.092f, 1.f);
     FLinearColor WaterDeep(0.012f, 0.028f, 0.048f, 1.f);
@@ -1628,61 +1634,113 @@ void AWW3GameMode::ApplyMapThemeTint()
     const bool bForceWinter = (SelectedSeasonIndex == 3);
     const bool bForceAutumn = (SelectedSeasonIndex == 2);
 
-    if (bForceWinter || BiomeStr.Contains(TEXT("arctic")) || CurMap->Theme == TEXT("arctic"))
+    const bool bSnowTheater = bForceWinter
+        || IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron")
+        || IdL == TEXT("kashmir_lac") || IdL == TEXT("kashmir")
+        || IdL.Contains(TEXT("alps")) || IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga")
+        || IdL == TEXT("murmansk") || IdL == TEXT("lofoten") || IdL == TEXT("salang_pass") || IdL == TEXT("salang")
+        || BiomeStr.Contains(TEXT("snow")) || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine"))
+        || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic");
+
+    const bool bDesertLevantTheater =
+        IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal")
+        || BiomeStr.Contains(TEXT("urban_levant")) || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid"))
+        || ThemeL == TEXT("desert") || ThemeL == TEXT("arid");
+
+    const bool bUrbanMetroTheater =
+        IdL == TEXT("dnipro") || IdL == TEXT("downtown_metro") || IdL == TEXT("aleppo")
+        || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city");
+
+    const bool bCoastalSubtropicalTheater =
+        IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("panama_canal") || IdL == TEXT("gibraltar")
+        || IdL == TEXT("south_china_sea") || IdL == TEXT("okinawa") || IdL == TEXT("caribbean")
+        || BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")) || BiomeStr.Contains(TEXT("coastal"));
+
+    const bool bTemperateGreenTheater =
+        IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki")
+        || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
+        || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green");
+
+    if (bSnowTheater)
     {
-        // Arctic Tundra: deep frost snowpack & frigid dark navy sea
-        PrimaryTint = FLinearColor(1.10f, 1.15f, 1.22f, 1.f);
-        SecondaryTint = FLinearColor(0.86f, 0.91f, 0.98f, 1.f);
-        SnowBlend = 0.82f;
-        SunTempK = 7000.f;
-        WaterShallow = FLinearColor(0.035f, 0.088f, 0.140f, 1.f);
-        WaterDeep = FLinearColor(0.010f, 0.024f, 0.052f, 1.f);
+        // Snow / Alpine / Korean DMZ / Kashmir / Arctic: crisp white-slate snowpack
+        BiomeTint = FLinearColor(0.90f, 0.94f, 1.00f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.82f, 0.86f, 0.94f, 1.f);
+        SnowAmount = 0.85f;
+        AridityAmount = 0.0f;
+        UrbanAmount = 0.0f;
+        SunTempK = 6800.f;
+        WaterShallow = FLinearColor(0.038f, 0.095f, 0.148f, 1.f);
+        WaterDeep = FLinearColor(0.011f, 0.028f, 0.058f, 1.f);
     }
-    else if (BiomeStr.Contains(TEXT("alpine")) || CurMap->Theme == TEXT("snow"))
+    else if (bDesertLevantTheater)
     {
-        // Alpine Snow: rugged granite shale with crisp snow-capped ridges
-        PrimaryTint = FLinearColor(0.98f, 1.02f, 1.08f, 1.f);
-        SecondaryTint = FLinearColor(0.80f, 0.83f, 0.88f, 1.f);
-        SnowBlend = 0.48f;
-        SunTempK = 6500.f;
-        WaterShallow = FLinearColor(0.045f, 0.115f, 0.165f, 1.f);
-        WaterDeep = FLinearColor(0.014f, 0.035f, 0.068f, 1.f);
+        // Desert / Strait / Gaza / Suez / Levant: warm sandy ochre
+        BiomeTint = FLinearColor(1.12f, 0.96f, 0.76f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.96f, 0.84f, 0.66f, 1.f);
+        SnowAmount = 0.0f;
+        AridityAmount = 0.85f;
+        UrbanAmount = (IdL == TEXT("gaza") || BiomeStr.Contains(TEXT("urban"))) ? 0.55f : 0.0f;
+        SunTempK = 5150.f;
     }
-    else if (BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")))
+    else if (bUrbanMetroTheater)
     {
-        // Tropical Pacific: lush emerald jungle terrain & bright turquoise coral lagoon!
-        PrimaryTint = FLinearColor(0.72f, 1.02f, 0.64f, 1.f);
-        SecondaryTint = FLinearColor(0.88f, 0.84f, 0.66f, 1.f);
-        SnowBlend = 0.0f;
-        SunTempK = 5400.f;
-        WaterShallow = FLinearColor(0.048f, 0.215f, 0.225f, 1.f);
-        WaterDeep = FLinearColor(0.012f, 0.058f, 0.098f, 1.f);
-    }
-    else if (BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe")) || CurMap->Theme == TEXT("temperate") || CurMap->Theme == TEXT("forest") || CurMap->Theme == TEXT("euro") || CurMap->Theme == TEXT("green"))
-    {
-        // Temperate Europe: lush verdant fields & dark loam (or golden russet in Autumn)
-        PrimaryTint = bForceAutumn ? FLinearColor(1.04f, 0.86f, 0.64f, 1.f) : FLinearColor(0.76f, 0.98f, 0.66f, 1.f);
-        SecondaryTint = FLinearColor(0.72f, 0.68f, 0.56f, 1.f);
-        SunTempK = 5650.f;
-        WaterShallow = FLinearColor(0.038f, 0.125f, 0.155f, 1.f);
-        WaterDeep = FLinearColor(0.012f, 0.040f, 0.068f, 1.f);
-    }
-    else if (BiomeStr.Contains(TEXT("urban")) || CurMap->Theme == TEXT("urban") || CurMap->Theme == TEXT("city"))
-    {
-        // Urban Metro: weathered concrete-asphalt grey & urban dust
-        PrimaryTint = FLinearColor(0.84f, 0.84f, 0.82f, 1.f);
-        SecondaryTint = FLinearColor(0.70f, 0.70f, 0.68f, 1.f);
+        // Urban Metro / Dnipro / Downtown Metro: weathered concrete-asphalt
+        BiomeTint = FLinearColor(0.80f, 0.80f, 0.82f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.68f, 0.69f, 0.71f, 1.f);
+        SnowAmount = 0.0f;
+        AridityAmount = 0.0f;
+        UrbanAmount = 0.75f;
         SunTempK = 5500.f;
         WaterShallow = FLinearColor(0.032f, 0.095f, 0.118f, 1.f);
         WaterDeep = FLinearColor(0.012f, 0.032f, 0.052f, 1.f);
     }
-    else if (BiomeStr.Contains(TEXT("arid_mountain")) || CurMap->Theme == TEXT("mountain"))
+    else if (bCoastalSubtropicalTheater)
+    {
+        // Subtropical Coastal / Taiwan / Panama Canal / Gibraltar
+        BiomeTint = FLinearColor(0.82f, 0.96f, 0.76f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.84f, 0.84f, 0.68f, 1.f);
+        SnowAmount = 0.0f;
+        AridityAmount = 0.0f;
+        UrbanAmount = 0.0f;
+        SunTempK = 5400.f;
+        WaterShallow = FLinearColor(0.048f, 0.205f, 0.215f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.054f, 0.092f, 1.f);
+    }
+    else if (bTemperateGreenTheater)
+    {
+        // Lush European Meadow / Fulda Gap / Suwalki Gap (or golden russet in Autumn)
+        BiomeTint = bForceAutumn ? FLinearColor(1.02f, 0.84f, 0.62f, 1.f) : FLinearColor(0.74f, 0.92f, 0.62f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.70f, 0.68f, 0.56f, 1.f);
+        SnowAmount = 0.0f;
+        AridityAmount = 0.0f;
+        UrbanAmount = 0.0f;
+        SunTempK = 5650.f;
+        WaterShallow = FLinearColor(0.038f, 0.125f, 0.155f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.040f, 0.068f, 1.f);
+    }
+    else if (BiomeStr.Contains(TEXT("arid_mountain")) || ThemeL == TEXT("mountain"))
     {
         // Arid Mountain: sun-baked terracotta shale & highland ochre
-        PrimaryTint = FLinearColor(1.02f, 0.88f, 0.74f, 1.f);
+        BiomeTint = FLinearColor(1.06f, 0.92f, 0.74f, 1.f);
+        PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.84f, 0.75f, 0.64f, 1.f);
-        SnowBlend = 0.08f;
+        SnowAmount = 0.08f;
+        AridityAmount = 0.75f;
+        UrbanAmount = 0.0f;
         SunTempK = 5450.f;
+    }
+    else
+    {
+        // Default arid coastal warm ochre
+        BiomeTint = FLinearColor(1.12f, 0.96f, 0.76f, 1.f);
+        PrimaryTint = BiomeTint;
+        AridityAmount = 0.85f;
     }
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
@@ -1729,9 +1787,13 @@ void AWW3GameMode::ApplyMapThemeTint()
             }
             if (UMaterialInstanceDynamic* MID = SMC->CreateAndSetMaterialInstanceDynamic(0))
             {
+                MID->SetVectorParameterValue(TEXT("BiomeTint"), BiomeTint);
                 MID->SetVectorParameterValue(TEXT("GroundTint"), PrimaryTint);
                 MID->SetVectorParameterValue(TEXT("SecondaryTint"), SecondaryTint);
-                MID->SetScalarParameterValue(TEXT("SnowBlend"), SnowBlend);
+                MID->SetScalarParameterValue(TEXT("SnowAmount"), SnowAmount);
+                MID->SetScalarParameterValue(TEXT("SnowBlend"), SnowAmount);
+                MID->SetScalarParameterValue(TEXT("AridityAmount"), AridityAmount);
+                MID->SetScalarParameterValue(TEXT("UrbanAmount"), UrbanAmount);
             }
         }
         else if (bIsWater)
@@ -2076,11 +2138,31 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
     const FWW3MapDef* CurMap = GetCurrentMap();
     const FName Theme = CurMap ? CurMap->Theme : TEXT("desert");
+    const FString MapIdL = CurMap ? CurMap->Id.ToString().ToLower() : FString();
+    const FString ThemeL = Theme.ToString().ToLower();
     const FString BiomeStr = (!ActiveOsmMapData.Biome.IsEmpty() ? ActiveOsmMapData.Biome : ActiveTheaterProfile.BiomeKey.ToString()).ToLower();
-    const bool bIsColdBiome = BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || Theme == TEXT("snow") || SelectedSeasonIndex == 3;
-    const bool bIsTropicalBiome = BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific"));
-    const bool bIsUrbanBiome = BiomeStr.Contains(TEXT("urban")) || Theme == TEXT("urban");
-    const bool bIsTemperate = bIsColdBiome || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe")) || Theme == TEXT("temperate") || Theme == TEXT("forest") || Theme == TEXT("euro") || Theme == TEXT("green");
+    const bool bIsColdBiome =
+        MapIdL == TEXT("korean_dmz") || MapIdL == TEXT("dmz") || MapIdL == TEXT("dmziron")
+        || MapIdL == TEXT("kashmir_lac") || MapIdL == TEXT("kashmir") || MapIdL.Contains(TEXT("alps"))
+        || MapIdL == TEXT("arctic") || MapIdL == TEXT("taiga") || MapIdL == TEXT("siberian_taiga")
+        || MapIdL == TEXT("murmansk") || MapIdL == TEXT("lofoten") || MapIdL == TEXT("salang_pass") || MapIdL == TEXT("salang")
+        || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || BiomeStr.Contains(TEXT("snow"))
+        || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic") || SelectedSeasonIndex == 3;
+    const bool bIsGazaMap = (MapIdL == TEXT("gaza"));
+    const bool bIsDesertBiome = !bIsColdBiome && (
+        bIsGazaMap || MapIdL == TEXT("strait") || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("suez") || MapIdL == TEXT("suez_canal")
+        || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
+        || ThemeL == TEXT("desert") || ThemeL == TEXT("arid"));
+    const bool bIsUrbanBiome = !bIsColdBiome && (
+        bIsGazaMap || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro") || MapIdL == TEXT("aleppo")
+        || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city"));
+    const bool bIsTropicalBiome = !bIsColdBiome && !bIsDesertBiome && (
+        MapIdL == TEXT("taiwan") || MapIdL == TEXT("taiwan_strait") || MapIdL == TEXT("panama_canal") || MapIdL == TEXT("south_china_sea")
+        || BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")));
+    const bool bIsTemperate = !bIsColdBiome && !bIsDesertBiome && !bIsUrbanBiome && !bIsTropicalBiome && (
+        BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
+        || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green"));
+    const bool bSuppressLushDeciduous = bIsColdBiome || bIsDesertBiome || bIsUrbanBiome;
     const uint32 MapSeed = CurMap ? GetTypeHash(CurMap->Id) : 20261226u;
     FRandomStream Rng(static_cast<int32>((MapSeed ^ 0x5A17C03Du) & 0x7FFFFFFFu));
     ActiveOsmMapData.SpawnedDistrictBuildings = 0;
@@ -2295,8 +2377,23 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     TArray<FHismPool*> TreePools;
-    if (bIsColdBiome)
+    if (bIsGazaMap)
     {
+        // Gaza: arid urban Levant — skip lush deciduous trees so compounds never look like green jungles
+    }
+    else if (bIsColdBiome)
+    {
+        // Snow / Korean DMZ / Alpine / Arctic: sparse dark evergreen conifers ONLY (no summer deciduous trees)
+        if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/fir_tree_01"), true, 18000, 25000, true)) TreePools.Add(Pool);
+    }
+    else if (bIsDesertBiome)
+    {
+        // Desert / Strait / Suez: sparse dry scrub/palm only — never bright-green deciduous canopies
+        if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/island_tree_01"), true, 18000, 25000, true)) TreePools.Add(Pool);
+    }
+    else if (bIsUrbanBiome)
+    {
+        // Urban Metro / Dnipro / Downtown: occasional sparse street tree only (heavily thinned below)
         if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/fir_tree_01"), true, 18000, 25000, true)) TreePools.Add(Pool);
     }
     else if (bIsTropicalBiome)
@@ -2319,37 +2416,44 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
         }
     }
-    else if (bIsUrbanBiome)
-    {
-        for (const TCHAR* P : {
-            TEXT("/Game/Assets/CoH3_Env/jacaranda_tree"),
-            TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
-        {
-            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
-        }
-    }
     else
     {
         for (const TCHAR* P : {
             TEXT("/Game/Assets/CoH3_Env/island_tree_01"),
-            TEXT("/Game/Assets/CoH3_Env/island_tree_02"),
-            TEXT("/Game/Assets/CoH3_Env/island_tree_03"),
-            TEXT("/Game/Assets/CoH3_Env/jacaranda_tree") })
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03") })
         {
             if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
         }
     }
 
     TArray<FHismPool*> GrassPools;
-    for (const TCHAR* P : {
-        TEXT("/Game/Assets/CoH3_Env/grass_medium_01"),
-        TEXT("/Game/Assets/CoH3_Env/grass_medium_02") })
+    if (!bSuppressLushDeciduous)
     {
-        if (FHismPool* Pool = GetPool(P, false, 11000, 15500, false)) GrassPools.Add(Pool);
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/grass_medium_01"),
+            TEXT("/Game/Assets/CoH3_Env/grass_medium_02") })
+        {
+            if (FHismPool* Pool = GetPool(P, false, 11000, 15500, false)) GrassPools.Add(Pool);
+        }
     }
 
     TArray<FHismPool*> ScrubPools;
-    if (bIsTropicalBiome || bIsTemperate)
+    if (bIsColdBiome)
+    {
+        // Snow / Korean DMZ: dry winter twigs only (zero summer green bushes or ferns)
+        if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01"), true, 12500, 17500, false)) ScrubPools.Add(Pool);
+    }
+    else if (bIsDesertBiome || bIsUrbanBiome)
+    {
+        // Desert / Gaza / Urban Metro: dry arid brush & branches only (no lush ferns)
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
+            TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
+        }
+    }
+    else if (bIsTropicalBiome || bIsTemperate)
     {
         for (const TCHAR* P : {
             TEXT("/Game/Assets/CoH3_Env/fern_02"),
@@ -2364,7 +2468,6 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         for (const TCHAR* P : {
             TEXT("/Game/Assets/CoH3_Env/didelta_spinosa"),
             TEXT("/Game/Assets/CoH3_Env/othonna_cerarioides"),
-            TEXT("/Game/Assets/CoH3_Env/fern_02"),
             TEXT("/Game/Assets/CoH3_Env/dry_branches_medium_01") })
         {
             if (FHismPool* Pool = GetPool(P, true, 12500, 17500, false)) ScrubPools.Add(Pool);
@@ -2642,9 +2745,10 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                     AddInst(ParkedVehPool, VX, VY, VZ, VN, 460.f, Rng.FRandRange(0.f, 360.f), 0.35f, 4.f);
                 }
             }
-            if (TreePools.Num() > 0)
+            if (TreePools.Num() > 0 && (!bSuppressLushDeciduous || Rng.FRand() < 0.22f))
             {
-                for (int32 ti = 0; ti < 2; ++ti)
+                const int32 YardTrees = bSuppressLushDeciduous ? 1 : 2;
+                for (int32 ti = 0; ti < YardTrees; ++ti)
                 {
                     const float TAng = Rng.FRandRange(0.f, 2.f * PI);
                     const float TX = BldPos.X + FMath::Cos(TAng) * Rng.FRandRange(480.f, 820.f);
@@ -2656,9 +2760,10 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                     }
                 }
             }
-            if (GrassPools.Num() > 0 || ScrubPools.Num() > 0)
+            if ((GrassPools.Num() > 0 || ScrubPools.Num() > 0) && !bIsColdBiome)
             {
-                for (int32 gi = 0; gi < 4; ++gi)
+                const int32 YardTufts = bSuppressLushDeciduous ? 1 : 4;
+                for (int32 gi = 0; gi < YardTufts; ++gi)
                 {
                     const float GX = BldPos.X + Rng.FRandRange(-620.f, 620.f);
                     const float GY = BldPos.Y + Rng.FRandRange(-620.f, 620.f);
@@ -2747,32 +2852,36 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     // ------------------------------------------------------------------------
-    // LAYER 3: Organic 3D Tree Groves framing Bases, Roadsides, Towns & Hills (CoH3 Screenshots 4, 5, 6)
+    // LAYER 3: Organic 3D Tree Groves framing Bases, Roadsides, Towns & Hills (Biome-filtered!)
     // ------------------------------------------------------------------------
     TArray<FVector> TreeAnchors;
     if (TreePools.Num() > 0)
     {
+        const int32 BaseGroves  = bSuppressLushDeciduous ? 3 : 12;
+        const int32 TownGroves  = bSuppressLushDeciduous ? 1 : 5;
+        const int32 FlankGroves = bIsColdBiome ? 20 : (bIsUrbanBiome ? 10 : (bIsDesertBiome ? 12 : 80));
+
         // Guaranteed scenic groves framing Base0, Base1, and all 6 Towns
         for (const FVector& Center : { Base0, Base1 })
         {
-            for (int32 g = 0; g < 12; ++g)
+            for (int32 g = 0; g < BaseGroves; ++g)
             {
-                const float Ang = (2.f * PI * g) / 12.f + Rng.FRandRange(-0.22f, 0.22f);
+                const float Ang = (2.f * PI * g) / FMath::Max(1, BaseGroves) + Rng.FRandRange(-0.22f, 0.22f);
                 const float R = Rng.FRandRange(1450.f, 3400.f);
                 TreeAnchors.Add(Center + FVector(FMath::Cos(Ang) * R, FMath::Sin(Ang) * R, 0.f));
             }
         }
         for (const FVector& TC : TownCenters)
         {
-            for (int32 g = 0; g < 5; ++g)
+            for (int32 g = 0; g < TownGroves; ++g)
             {
-                const float Ang = (2.f * PI * g) / 5.f + Rng.FRandRange(-0.32f, 0.32f);
+                const float Ang = (2.f * PI * g) / FMath::Max(1, TownGroves) + Rng.FRandRange(-0.32f, 0.32f);
                 const float R = Rng.FRandRange(1120.f, 2050.f);
                 TreeAnchors.Add(TC + FVector(FMath::Cos(Ang) * R, FMath::Sin(Ang) * R, 0.f));
             }
         }
-        // Battlefield flanking groves (80 organic clusters of 2-4 trees)
-        for (int32 g = 0; g < 80; ++g)
+        // Battlefield flanking groves (biome-scaled cluster density)
+        for (int32 g = 0; g < FlankGroves; ++g)
         {
             const float GX = Rng.FRandRange(-14200.f, 14200.f);
             const float GY = Rng.FRandRange(-8200.f, 8200.f);
@@ -2781,7 +2890,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
         for (const FVector& Anchor : TreeAnchors)
         {
-            const int32 GroveSize = Rng.RandRange(2, 4);
+            const int32 GroveSize = bSuppressLushDeciduous ? Rng.RandRange(1, 2) : Rng.RandRange(2, 4);
             for (int32 t = 0; t < GroveSize; ++t)
             {
                 const float TX = Anchor.X + Rng.FRandRange(-480.f, 480.f);
@@ -2792,8 +2901,9 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                 FHismPool* TP = TreePools[Rng.RandRange(0, TreePools.Num() - 1)];
                 AddInst(TP, TX, TY, TZ, TN, Rng.FRandRange(640.f, 1120.f), Rng.FRandRange(0.f, 360.f), 0.08f, 18.f, Rng.FRandRange(0.88f, 1.18f), 1.f);
 
-                // Lush undergrowth grass & scrub clustered right around each tree trunk!
-                for (int32 u = 0; u < 5; ++u)
+                // Undergrowth around each tree trunk (skipped on snow/arid/urban biomes)
+                const int32 UnderCount = bSuppressLushDeciduous ? 1 : 5;
+                for (int32 u = 0; u < UnderCount; ++u)
                 {
                     const float UX = TX + Rng.FRandRange(-300.f, 300.f);
                     const float UY = TY + Rng.FRandRange(-300.f, 300.f);
@@ -2838,17 +2948,21 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     }
 
     // ------------------------------------------------------------------------
-    // LAYER 5: Dense Wild Grass Tufts, Scrub Bushes & Dry Branches Across Entire Battlefield
+    // LAYER 5: Biome-Filtered Wild Grass Tufts, Scrub Bushes & Dry Branches
     // ------------------------------------------------------------------------
     if (GrassPools.Num() > 0 || ScrubPools.Num() > 0)
     {
-        // High-density roadside & base-fringe vegetation strips (immediately visible in opening & combat views!)
-        for (int32 s = 0; s < 160; ++s)
+        const int32 RoadStrips   = bIsColdBiome ? 24 : (bSuppressLushDeciduous ? 42 : 160);
+        const int32 BroadPatches = bIsColdBiome ? 40 : (bSuppressLushDeciduous ? 75 : 320);
+        const int32 TuftsPerPatch = bSuppressLushDeciduous ? 2 : 6;
+
+        // Roadside & base-fringe vegetation strips
+        for (int32 s = 0; s < RoadStrips; ++s)
         {
             const float SX = Rng.FRandRange(-13200.f, 13200.f);
             const float Side = (s % 2 == 0) ? 1.f : -1.f;
             const float SY = Side * Rng.FRandRange(440.f, 1550.f);
-            for (int32 k = 0; k < 6; ++k)
+            for (int32 k = 0; k < TuftsPerPatch; ++k)
             {
                 const float GX = SX + Rng.FRandRange(-340.f, 340.f);
                 const float GY = SY + Rng.FRandRange(-280.f, 280.f);
@@ -2866,12 +2980,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             }
         }
 
-        // Broad battlefield organic grass & scrub patches (320 clusters x 6 tufts = ~1,920 instances)
-        for (int32 p = 0; p < 320; ++p)
+        // Broad battlefield organic grass & scrub patches
+        for (int32 p = 0; p < BroadPatches; ++p)
         {
             const float PX = Rng.FRandRange(-14200.f, 14200.f);
             const float PY = Rng.FRandRange(-8200.f, 8200.f);
-            for (int32 k = 0; k < 6; ++k)
+            for (int32 k = 0; k < TuftsPerPatch; ++k)
             {
                 const float GX = PX + Rng.FRandRange(-420.f, 420.f);
                 const float GY = PY + Rng.FRandRange(-420.f, 420.f);

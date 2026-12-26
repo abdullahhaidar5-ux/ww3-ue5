@@ -145,6 +145,7 @@ public:
     float GetAmmoRatio() const { return MaxAmmo > 0.f ? FMath::Clamp(Ammo / MaxAmmo, 0.f, 1.f) : 1.f; }
     float GetTopZ() const { return GetActorLocation().Z + VisualHeight; }
     float GetSelectRadius() const { return VisualRadius; }
+    void SetBaseZ(float NewZ) { BaseZ = NewZ; }
     float RangeUU() const;
     float SightRadiusUU() const;
 

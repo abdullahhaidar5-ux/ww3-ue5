@@ -114,6 +114,42 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         return FallbackPkg;
     }
 
+    static FORCEINLINE FString ResolveDemPascalName(const FString& IdL, const FName& DemArch, const FString& ThL, bool bHasWater)
+    {
+        // Exact 12 real AWS Terrarium DEM StaticMeshes at /Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>:
+        // HormuzStrait, FuldaGap, SalangPass, TaiwanStrait, DniproUrban, CrimeaIsthmus,
+        // KoreanDMZ, SuezCanal, SuwalkiGap, PanamaLocks, GibraltarRock, AlpineMountain
+        if (IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki") || IdL.Contains(TEXT("baltic")) || IdL == TEXT("rhine") || IdL == TEXT("rhine_front") || IdL == TEXT("koblenz_rhine") || IdL == TEXT("lake_balaton"))
+            return TEXT("SuwalkiGap");
+        if (IdL == TEXT("suez") || IdL == TEXT("suez_canal") || IdL.Contains(TEXT("red_sea")) || IdL == TEXT("nile") || IdL == TEXT("euphrates") || IdL == TEXT("mesopotamia") || IdL == TEXT("hawizeh") || IdL == TEXT("hawizeh_marshes") || IdL == TEXT("southern_marshes"))
+            return TEXT("SuezCanal");
+        if (IdL == TEXT("dnipro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || IdL == TEXT("downtown_metro") || DemArch == TEXT("urban_metro"))
+            return TEXT("DniproUrban");
+        if (IdL == TEXT("crimea") || IdL.Contains(TEXT("black_sea")) || IdL == TEXT("bosphorus") || IdL == TEXT("caspian") || IdL == TEXT("harbour") || IdL == TEXT("breakwater") || DemArch == TEXT("coastal_port"))
+            return TEXT("CrimeaIsthmus");
+        if (IdL == TEXT("gibraltar") || IdL == TEXT("alcatraz_rock"))
+            return TEXT("GibraltarRock");
+        if (IdL == TEXT("panama_canal") || IdL == TEXT("panama") || IdL == TEXT("yangtze") || IdL == TEXT("yangtze_gorges") || IdL == TEXT("indus") || IdL == TEXT("punjab") || IdL == TEXT("ferryquarter") || DemArch == TEXT("canal_river"))
+            return TEXT("PanamaLocks");
+        if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron") || DemArch == TEXT("korean_ridge"))
+            return TEXT("KoreanDMZ");
+        if (IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("south_china_sea") || IdL == TEXT("okinawa") || IdL == TEXT("coral") || IdL == TEXT("atoll") || IdL == TEXT("mariana_islands") || IdL == TEXT("marshall_islands") || IdL == TEXT("caribbean") || IdL == TEXT("islands") || IdL == TEXT("honshu") || DemArch == TEXT("island_archipelago"))
+            return TEXT("TaiwanStrait");
+        if (IdL.Contains(TEXT("alps")) || IdL == TEXT("kashmir") || IdL == TEXT("kashmir_lac") || IdL == TEXT("caucasus") || IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge") || IdL == TEXT("murmansk") || IdL == TEXT("lofoten") || DemArch == TEXT("arctic_tundra") || DemArch == TEXT("nordic_fjord"))
+            return TEXT("AlpineMountain");
+        if (IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("afghan")) || IdL.Contains(TEXT("khyber")) || IdL.Contains(TEXT("hindu")) || DemArch == TEXT("alpine_pass") || DemArch == TEXT("arid_mountain") || DemArch == TEXT("desert_dunes"))
+            return TEXT("SalangPass");
+        if (IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads") || DemArch == TEXT("european_plains"))
+            return TEXT("FuldaGap");
+        if (IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("babelmandeb") || IdL == TEXT("bushehr_port") || IdL == TEXT("bandar_abbas") || IdL == TEXT("emirates") || IdL == TEXT("gulfoil") || IdL == TEXT("tihama") || IdL == TEXT("yemen_tihama") || DemArch == TEXT("strait_channel"))
+            return TEXT("HormuzStrait");
+
+        if (!bHasWater && (ThL.Contains(TEXT("snow")) || ThL.Contains(TEXT("arctic")))) return TEXT("AlpineMountain");
+        if (!bHasWater && (ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))) return TEXT("DniproUrban");
+        if (!bHasWater && (ThL.Contains(TEXT("desert")) || ThL.Contains(TEXT("arid")) || ThL.Contains(TEXT("mount")))) return TEXT("SalangPass");
+        return bHasWater ? TEXT("HormuzStrait") : TEXT("FuldaGap");
+    }
+
     static FORCEINLINE FWW3TheaterTerrainProfile ResolveForMap(FName MapId, FName Theme, bool bHasWater)
     {
         FWW3TheaterTerrainProfile Out;
@@ -277,23 +313,28 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             FallbackMinimap = TEXT("/Game/UI/Minimap/T_Minimap_FuldaGap");
         }
 
-        // 3. Resolve Cycle-1 12-Archetype DEM Terrain & Per-Map Topographic Minimap with safe fallback
+        // 3. Resolve Cycle-1 12 Real AWS Terrarium DEM Terrains (/Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>) & Per-Map Topographic Minimap
         const FString DemStr = DemArch.ToString();
-        const FString PreferredTerrain = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s"), *DemStr);
-        const FString PreferredTerrainNested = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s/StaticMeshes/SM_WW3_Terrain_%s"), *DemStr, *DemStr);
+        const FString DemPascal = ResolveDemPascalName(IdL, DemArch, ThL, bHasWater);
+        const FString PreferredTerrain = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s"), *DemPascal);
+        const FString PreferredTerrainNested = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s/StaticMeshes/SM_WW3_Terrain_%s"), *DemPascal, *DemPascal);
 
         const FString PerMapMinimap = !IdL.IsEmpty()
             ? FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *IdL)
             : FString();
+        const FString PascalMinimap = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemPascal);
         const FString ArchetypeMinimap = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemStr);
+        const FString AltMinimap = (FPackageName::IsValidLongPackageName(PascalMinimap) && FPackageName::DoesPackageExist(PascalMinimap))
+            ? PascalMinimap
+            : ArchetypeMinimap;
 
         Out.TheaterArchetype = LegacyTheater;
-        Out.DemArchetype = DemArch;
+        Out.DemArchetype = FName(*DemPascal);
         Out.BiomeKey = Biome;
         Out.PreferredTerrainMeshPath = PreferredTerrain;
         Out.TerrainMeshAssetPath = ResolveExistingPackagePath(PreferredTerrain, PreferredTerrainNested, FallbackTerrain);
-        Out.PreferredMinimapTexturePath = !PerMapMinimap.IsEmpty() ? PerMapMinimap : ArchetypeMinimap;
-        Out.MinimapTexturePath = ResolveExistingPackagePath(PerMapMinimap, ArchetypeMinimap, FallbackMinimap);
+        Out.PreferredMinimapTexturePath = !PerMapMinimap.IsEmpty() ? PerMapMinimap : AltMinimap;
+        Out.MinimapTexturePath = ResolveExistingPackagePath(PerMapMinimap, AltMinimap, FallbackMinimap);
         Out.bHasSeaChannel = bSeaChannel;
         Out.WaterSurfaceZ = bSeaChannel ? -120.f : -9000.f;
         return Out;

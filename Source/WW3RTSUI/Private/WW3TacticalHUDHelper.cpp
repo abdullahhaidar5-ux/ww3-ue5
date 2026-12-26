@@ -518,88 +518,28 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     };
 
     // =========================================================================
-    // MODE 1: TALL ICON-FIRST AAA COMMAND CARD (H >= 48px — 900p/1080p/1440p/4K)
-    // =========================================================================
-    if (bHasValidIcon && H >= 48.f)
-    {
-        const float MetaH = bHasMetaRow ? FMath::Clamp(H * 0.21f, 11.5f, 16.f) : 0.f;
-        const float TitleH = FMath::Clamp(H * 0.23f, 12.f, 18.f);
-        const float IconZoneH = FMath::Max(18.f, H - TitleH - MetaH - 3.f);
-        const float IconDim = FMath::Clamp(IconZoneH - 4.f, 16.f, 28.f);
-        const float SockDim = IconDim + 4.f;
-        const float SockX = X + (W - SockDim) * 0.5f;
-        const float SockY = Y + 2.f + FMath::Max(0.f, (IconZoneH - SockDim) * 0.5f);
-
-        // Recessed dark icon socket frame
-        DrawRectFill(Canvas, SockX, SockY, SockDim, SockDim, FLinearColor(0.025f, 0.036f, 0.050f, 0.95f));
-        const FLinearColor SockRim = bActiveLook ? FLinearColor(Border.R, Border.G, Border.B, 0.75f) : FLinearColor(0.20f, 0.26f, 0.32f, 0.82f);
-        DrawLine2D(Canvas, SockX, SockY, SockX + SockDim, SockY, SockRim, 1.f);
-        DrawLine2D(Canvas, SockX + SockDim, SockY, SockX + SockDim, SockY + SockDim, SockRim, 1.f);
-        DrawLine2D(Canvas, SockX + SockDim, SockY + SockDim, SockX, SockY + SockDim, SockRim, 1.f);
-        DrawLine2D(Canvas, SockX, SockY + SockDim, SockX, SockY, SockRim, 1.f);
-
-        const FLinearColor IconTint = bEnabled
-            ? (bHover ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.95f, 0.94f, 0.98f))
-            : FLinearColor(0.45f, 0.48f, 0.52f, 0.68f);
-        FCanvasTileItem IconTile(FVector2D(SockX + 2.f, SockY + 2.f), IconTex->GetResource(), FVector2D(IconDim, IconDim), IconTint);
-        IconTile.BlendMode = SE_BLEND_Translucent;
-        Canvas->DrawItem(IconTile);
-
-        if (CooldownRatio01 > 0.01f)
-        {
-            DrawRadialCooldown(Canvas, SockX + SockDim * 0.5f, SockY + SockDim * 0.5f, IconDim * 0.50f, CooldownRatio01);
-        }
-
-        // Bottom Title Strip (cleanly below icon socket, strictly above metadata row!)
-        const float TitleY = Y + H - MetaH - TitleH;
-        DrawRectFill(Canvas, X + 2.5f, TitleY, W - 3.5f, TitleH, FLinearColor(0.024f, 0.034f, 0.048f, 0.84f));
-        const FLinearColor TxtCol = bEnabled ? FLinearColor(0.96f, 0.97f, 0.94f, 1.f) : FLinearColor(0.54f, 0.57f, 0.62f, 0.90f);
-        const float TitleScale = FMath::Clamp(H / 92.f, 0.52f, 0.72f);
-        const FString CleanLbl = TruncateToWidth(Canvas, Label, W - 8.f, TitleScale);
-        const float LblH = MeasureText(Canvas, CleanLbl, TitleScale).Y;
-        DrawTextStyled(Canvas, CleanLbl, X + W * 0.5f + 0.5f, TitleY + FMath::Max(0.f, (TitleH - LblH) * 0.42f), TxtCol, TitleScale, false, true);
-
-        // Reserved Bottom Metadata Row ($Cost left-amber + PowerDelta right-emerald/coral)
-        if (bHasMetaRow)
-        {
-            const float MetaY = Y + H - MetaH;
-            DrawRectFill(Canvas, X + 2.5f, MetaY, W - 3.5f, MetaH - 1.f, FLinearColor(0.018f, 0.024f, 0.035f, 0.92f));
-            DrawLine2D(Canvas, X + 3.f, MetaY, X + W - 1.f, MetaY, FLinearColor(0.20f, 0.25f, 0.30f, 0.65f), 0.8f);
-            DrawMetaRow(X + 5.f, MetaY, W - 9.f, MetaH - 1.f, FMath::Clamp(H / 106.f, 0.48f, 0.60f));
-        }
-
-        // Disabled dark veil (drawn before LockTierTag so the lock pill pops crisply)
-        if (!bEnabled)
-        {
-            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.012f, 0.016f, 0.024f, 0.32f));
-        }
-
-        // Top-left Lock/Tier tag ([T2]/[T3]) cleanly in corner above title
-        if (!LockTierTag.IsEmpty())
-        {
-            DrawCornerPill(LockTierTag, X + 4.f, Y + 2.f, 11.5f, FLinearColor(0.96f, 0.32f, 0.24f, 0.96f), FLinearColor(1.0f, 0.56f, 0.42f, 1.f), 0.50f);
-        }
-
-        // Top-right Hotkey Tag pill
-        if (!HotkeyBadge.IsEmpty())
-        {
-            const float HKScale = 0.52f;
-            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 6.f, 14.f, 28.f);
-            DrawCornerPill(HotkeyBadge, X + W - HKW - 2.f, Y + 2.f, 11.5f, Strip, FLinearColor(0.98f, 0.88f, 0.50f, 1.f), HKScale);
-        }
-        return bHover;
-    }
-
-    // =========================================================================
-    // MODE 2: COMPACT ICON-CARD (32px <= H < 48px — 720p/900p command cards & Row2!)
-    // Icons NEVER vanish! Left recessed icon socket + right 2-row title & metadata stack.
+    // MODE 1 & 2 UNIFIED: ICON-TOP AAA COMMAND CARD (H >= 32px — 720p/900p/1080p/1440p/4K)
+    // Icon is ALWAYS compact & centered-top (18x18 when H < 48px, 22x22+ when H >= 48px)
+    // with the label drawn cleanly centered underneath across the FULL button width
+    // (never squeezing icon + text side-by-side in narrow <= 80px grid cells!).
     // =========================================================================
     if (bHasValidIcon && H >= 32.f)
     {
-        const float IconDim = FMath::Clamp(H - 12.f, 16.f, 24.f);
-        const float SockDim = IconDim + 4.f;
-        const float SockX = X + 5.f;
-        const float SockY = Y + (H - SockDim) * 0.5f;
+        const bool bCompactCard = (H < 48.f);
+        const float MetaH = bHasMetaRow
+            ? (bCompactCard ? FMath::Clamp(H * 0.24f, 9.5f, 11.5f) : FMath::Clamp(H * 0.21f, 11.5f, 16.f))
+            : 0.f;
+        const float TitleH = bCompactCard
+            ? FMath::Clamp(H * 0.27f, 10.5f, 13.f)
+            : FMath::Clamp(H * 0.23f, 12.f, 18.f);
+        const float IconZoneH = FMath::Max(16.f, H - TitleH - MetaH - (bCompactCard ? 1.5f : 3.f));
+        const float IconDim = bCompactCard
+            ? FMath::Min(18.f, FMath::Max(12.f, IconZoneH - 2.f))
+            : FMath::Clamp(IconZoneH - 4.f, 22.f, 28.f);
+        const float PadSock = bCompactCard ? 2.f : 4.f;
+        const float SockDim = IconDim + PadSock;
+        const float SockX = X + (W - SockDim) * 0.5f;
+        const float SockY = Y + (bCompactCard ? 1.f : 2.f) + FMath::Max(0.f, (IconZoneH - SockDim) * 0.5f);
 
         // Recessed dark icon socket frame
         DrawRectFill(Canvas, SockX, SockY, SockDim, SockDim, FLinearColor(0.025f, 0.036f, 0.050f, 0.95f));
@@ -612,7 +552,8 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         const FLinearColor IconTint = bEnabled
             ? (bHover ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.95f, 0.94f, 0.98f))
             : FLinearColor(0.45f, 0.48f, 0.52f, 0.68f);
-        FCanvasTileItem IconTile(FVector2D(SockX + 2.f, SockY + 2.f), IconTex->GetResource(), FVector2D(IconDim, IconDim), IconTint);
+        const float HalfPad = PadSock * 0.5f;
+        FCanvasTileItem IconTile(FVector2D(SockX + HalfPad, SockY + HalfPad), IconTex->GetResource(), FVector2D(IconDim, IconDim), IconTint);
         IconTile.BlendMode = SE_BLEND_Translucent;
         Canvas->DrawItem(IconTile);
 
@@ -621,45 +562,47 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
             DrawRadialCooldown(Canvas, SockX + SockDim * 0.5f, SockY + SockDim * 0.5f, IconDim * 0.50f, CooldownRatio01);
         }
 
-        const float TextX = SockX + SockDim + 5.f;
-        const float RightLimit = X + W - 4.f;
-        float TopBadgeReserveW = 0.f;
-
-        // Top-right pill: LockTierTag takes priority when locked, otherwise HotkeyBadge
-        const FString CornerTag = !LockTierTag.IsEmpty() ? LockTierTag : HotkeyBadge;
-        if (!CornerTag.IsEmpty())
-        {
-            const float TagScale = 0.48f;
-            const float TagW = FMath::Clamp(MeasureText(Canvas, CornerTag, TagScale).X + 5.f, 13.f, 26.f);
-            const bool bIsLock = !LockTierTag.IsEmpty();
-            DrawCornerPill(CornerTag, X + W - TagW - 2.f, Y + 2.f, 10.5f,
-                bIsLock ? FLinearColor(0.96f, 0.32f, 0.24f, 0.96f) : Strip,
-                bIsLock ? FLinearColor(1.0f, 0.56f, 0.42f, 1.f) : FLinearColor(0.98f, 0.88f, 0.50f, 1.f),
-                TagScale);
-            TopBadgeReserveW = TagW + 4.f;
-        }
-
-        const float TitleMaxW = FMath::Max(16.f, RightLimit - TextX - TopBadgeReserveW);
-        const float TitleScale = FMath::Clamp(H / 64.f, 0.52f, 0.66f);
+        // Centered Full-Width Title Strip cleanly below icon socket, strictly above metadata row!
+        const float TitleY = Y + H - MetaH - TitleH;
+        DrawRectFill(Canvas, X + 2.5f, TitleY, W - 3.5f, TitleH, FLinearColor(0.024f, 0.034f, 0.048f, 0.86f));
         const FLinearColor TxtCol = bEnabled ? FLinearColor(0.96f, 0.97f, 0.94f, 1.f) : FLinearColor(0.54f, 0.57f, 0.62f, 0.90f);
-        const FString CleanLbl = TruncateToWidth(Canvas, Label, TitleMaxW, TitleScale);
+        const float TitleScale = bCompactCard
+            ? FMath::Clamp(H / 82.f, 0.46f, 0.56f)
+            : FMath::Clamp(H / 92.f, 0.54f, 0.72f);
+        const FString CleanLbl = TruncateToWidth(Canvas, Label, FMath::Max(16.f, W - 6.f), TitleScale);
+        const float LblH = MeasureText(Canvas, CleanLbl, TitleScale).Y;
+        DrawTextStyled(Canvas, CleanLbl, X + W * 0.5f + 0.5f, TitleY + FMath::Max(0.f, (TitleH - LblH) * 0.42f), TxtCol, TitleScale, false, true);
 
+        // Reserved Bottom Metadata Row ($Cost left-amber + PowerDelta right-emerald/coral) with zero overlap
         if (bHasMetaRow)
         {
-            DrawTextStyled(Canvas, CleanLbl, TextX, Y + 3.f, TxtCol, TitleScale, false, false);
-            const float MetaH = FMath::Clamp(H * 0.36f, 11.f, 15.f);
-            const float MetaY = Y + H - MetaH - 1.5f;
-            DrawMetaRow(TextX, MetaY, FMath::Max(16.f, RightLimit - TextX), MetaH, FMath::Clamp(H / 76.f, 0.46f, 0.56f));
-        }
-        else
-        {
-            const float LblH = MeasureText(Canvas, CleanLbl, TitleScale).Y;
-            DrawTextStyled(Canvas, CleanLbl, TextX, Y + FMath::Max(2.f, (H - LblH) * 0.45f), TxtCol, TitleScale, false, false);
+            const float MetaY = Y + H - MetaH;
+            DrawRectFill(Canvas, X + 2.5f, MetaY, W - 3.5f, MetaH - 0.5f, FLinearColor(0.018f, 0.024f, 0.035f, 0.92f));
+            DrawLine2D(Canvas, X + 3.f, MetaY, X + W - 1.f, MetaY, FLinearColor(0.20f, 0.25f, 0.30f, 0.65f), 0.8f);
+            const float MetaScale = bCompactCard ? FMath::Clamp(H / 88.f, 0.44f, 0.50f) : FMath::Clamp(H / 106.f, 0.48f, 0.60f);
+            DrawMetaRow(X + 4.f, MetaY, W - 7.f, MetaH - 0.5f, MetaScale);
         }
 
+        // Disabled dark veil (drawn before LockTierTag so the lock pill pops crisply)
         if (!bEnabled)
         {
-            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.012f, 0.016f, 0.024f, 0.28f));
+            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.012f, 0.016f, 0.024f, 0.30f));
+        }
+
+        // Top-left Lock/Tier tag ([T2]/[T3]) cleanly in corner flanking the centered-top icon
+        const float CornerPillH = bCompactCard ? 10.f : 11.5f;
+        const float CornerPillScale = bCompactCard ? 0.44f : 0.50f;
+        if (!LockTierTag.IsEmpty())
+        {
+            DrawCornerPill(LockTierTag, X + 3.5f, Y + 1.5f, CornerPillH, FLinearColor(0.96f, 0.32f, 0.24f, 0.96f), FLinearColor(1.0f, 0.56f, 0.42f, 1.f), CornerPillScale);
+        }
+
+        // Top-right Hotkey Tag pill flanking the centered-top icon
+        if (!HotkeyBadge.IsEmpty())
+        {
+            const float HKScale = bCompactCard ? 0.46f : 0.52f;
+            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 5.f, 13.f, 26.f);
+            DrawCornerPill(HotkeyBadge, X + W - HKW - 2.f, Y + 1.5f, CornerPillH, Strip, FLinearColor(0.98f, 0.88f, 0.50f, 1.f), HKScale);
         }
         return bHover;
     }

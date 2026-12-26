@@ -1357,11 +1357,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     }
 
     // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — Clean CommonUI Stack: Skirmish/Play, Multiplayer, Tutorial, Settings, Quit) ===
+    const int32 TheaterCount = (MapCatalog.Num() > 0) ? MapCatalog.Num() : ((MapNames.Num() > 0) ? MapNames.Num() : 60);
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("WORLD WAR 3"), TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  53 THEATERS"))
+            MakeSectionHeader(TEXT("WORLD WAR 3"), FString::Printf(TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  %d THEATERS"), TheaterCount))
         ];
 
         if (bHasSavedGame && SavedMatches.Num() > 0)
@@ -1407,7 +1408,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Skirmish / Play"), TEXT("22 Nations, 53 Maps, Missions & Test Range"), true, FOnClicked::CreateLambda([WeakThis]()
+            MakeMenuButton(TEXT("Skirmish / Play"), FString::Printf(TEXT("22 Nations, %d Maps, Missions & Test Range"), TheaterCount), true, FOnClicked::CreateLambda([WeakThis]()
             {
                 if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {
@@ -1576,7 +1577,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Battle Setup"), TEXT("Choose factions (22 Nations), theater (53 maps), difficulty & rules"))
+            MakeSectionHeader(TEXT("Battle Setup"), FString::Printf(TEXT("Choose factions (22 Nations), theater (%d maps), difficulty & rules"), TheaterCount))
         ];
 
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
@@ -2143,7 +2144,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Extras"), TEXT("Encyclopedia, Service Medals, 53-Theater Atlas & Replays"))
+            MakeSectionHeader(TEXT("Extras"), FString::Printf(TEXT("Encyclopedia, Service Medals, %d-Theater Atlas & Replays"), TheaterCount))
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
@@ -2171,7 +2172,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Map Info & Theater Atlas"), TEXT("Inspect all 53 real-world theaters, minimaps, biomes & OSM landmarks (F4 in-game for Map Editor)"), false, FOnClicked::CreateLambda([WeakThis]()
+            MakeMenuButton(TEXT("Map Info & Theater Atlas"), FString::Printf(TEXT("Inspect all %d real-world theaters, minimaps, biomes & OSM landmarks (F4 in-game for Map Editor)"), TheaterCount), false, FOnClicked::CreateLambda([WeakThis]()
             {
                 if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {

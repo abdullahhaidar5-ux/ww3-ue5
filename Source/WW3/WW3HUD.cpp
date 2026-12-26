@@ -1539,9 +1539,13 @@ void AWW3HUD::DrawTacticalMinimap()
         }
     }
     UTexture2D* ReadyMinimapTex = GetRootedMinimapTexture(GM, MinimapPath);
-    Minimap.Draw(Canvas, PC->PlayerTeam, PC->GetCameraFocusWorld(), PC->GetCurrentArmLength(), Terr, FoW,
+    const bool bHasTopoMinimap = IsTextureReadyForCanvas(ReadyMinimapTex);
+    // When a real topographic minimap texture is loaded, suppress legacy hardcoded road & colored sector polygons
+    // so ONLY live unit blips, town capture rings/flags, ping rings, and the white camera frustum draw over it!
+    Minimap.Draw(Canvas, PC->PlayerTeam, PC->GetCameraFocusWorld(), PC->GetCurrentArmLength(),
+        bHasTopoMinimap ? nullptr : Terr, FoW,
         CachedMinimapBlips, CachedMinimapPings,
-        IsTextureReadyForCanvas(ReadyMinimapTex) ? ReadyMinimapTex : nullptr,
+        bHasTopoMinimap ? ReadyMinimapTex : nullptr,
         PC->GetCameraYaw());
 
     // Draw territorial town diamond markers over the minimap

@@ -396,6 +396,7 @@ public:
     void SpawnRicochetFX(const FVector& ImpactLoc, const FVector& ImpactNormal);
     void TriggerCameraShake(const FVector& WorldLoc, float Intensity);
     FString GetTimeOfDayString() const;
+    AActor* GetCoH3DressingHost() const { return CoH3DressingHost; }
 
 private:
     UPROPERTY() TObjectPtr<ADirectionalLight> Sun;

@@ -710,7 +710,98 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             break;
     }
 
-    const float UniformScale = FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.005f, 50.f);
+    float UniformScale = FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.00001f, 250.f);
+
+    // Auto-bounds physical scale guard for all non-building units:
+    // normalizes BOTH giant (> max, e.g. m_oplot 893,666cm / m_f18 238,309cm / m_hilux 47,489cm)
+    // AND tiny (< min, e.g. m_mi24 25.6cm / m_jd550 72.2cm / m_abrams 104.3cm) final world extents cleanly!
+    if (Def.Category != EWW3Category::Building && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        const FVector PrimaryExt = LoadedMeshes[0]->GetBounds().BoxExtent;
+        const float RawMaxXY = FMath::Max<float>(static_cast<float>(PrimaryExt.X), static_cast<float>(PrimaryExt.Y)) * 2.0f;
+        const float RawH     = static_cast<float>(PrimaryExt.Z) * 2.0f;
+        const FString UKL = Def.Key.ToString().ToLower();
+        const FString CKL = Def.Cls.ToString().ToLower();
+        const FString MKL = Def.MeshKey.ToLower();
+
+        float SafeMinXY = 380.f;
+        float SafeMaxXY = 950.f;
+        float SafeMinH  = 0.f;
+        float SafeMaxH  = 520.f;
+        if (Def.Category == EWW3Category::Infantry)
+        {
+            SafeMinXY = 0.f;
+            SafeMaxXY = 260.f;
+            SafeMinH  = 155.f;
+            SafeMaxH  = 240.f;
+        }
+        else if (Def.Category == EWW3Category::Vehicle)
+        {
+            const bool bNamedMBT = MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
+                || MKL.Contains(TEXT("m_abrams")) || MKL.Contains(TEXT("m_t90"))
+                || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank");
+            const bool bIsArtyOrAA = MKL.Contains(TEXT("m_msta")) || MKL.Contains(TEXT("m_ozelot"))
+                || UKL.Contains(TEXT("arty")) || UKL == TEXT("mlrs") || UKL == TEXT("mortar")
+                || UKL == TEXT("aa") || UKL == TEXT("sam") || UKL == TEXT("dsam")
+                || UKL == TEXT("idome") || CKL == TEXT("arty");
+            const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && (
+                MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
+                || UKL == TEXT("jeep") || UKL == TEXT("apc") || UKL == TEXT("ifv") || UKL == TEXT("dozer")
+                || UKL == TEXT("harv") || UKL == TEXT("ammot") || UKL == TEXT("atgm") || UKL == TEXT("recon")
+                || UKL.Contains(TEXT("hilux")) || UKL.Contains(TEXT("technical")) || CKL == TEXT("jeep"));
+
+            if (bIsLightOrAPC)      { SafeMinXY = 380.f; SafeMaxXY = 650.f; SafeMaxH = 380.f; }
+            else if (bIsArtyOrAA)   { SafeMinXY = 540.f; SafeMaxXY = 980.f; SafeMaxH = 480.f; }
+            else if (bNamedMBT)     { SafeMinXY = 620.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
+            else                    { SafeMinXY = 420.f; SafeMaxXY = 950.f; SafeMaxH = 440.f; }
+        }
+        else if (Def.Category == EWW3Category::Aircraft)
+        {
+            if (IsDroneAircraft())
+            {
+                SafeMinXY = 140.f;
+                SafeMaxXY = 550.f;
+                SafeMaxH  = 220.f;
+            }
+            else if (IsJetAircraft())
+            {
+                SafeMinXY = 1100.f;
+                SafeMaxXY = 1550.f;
+                SafeMaxH  = 520.f;
+            }
+            else
+            {
+                SafeMinXY = 900.f;
+                SafeMaxXY = 1450.f;
+                SafeMaxH  = 520.f;
+            }
+        }
+        else if (Def.Category == EWW3Category::Naval)
+        {
+            SafeMinXY = 1000.f;
+            SafeMaxXY = 2800.f;
+            SafeMaxH  = 1100.f;
+        }
+
+        if (SafeMinXY > 0.f && RawMaxXY > KINDA_SMALL_NUMBER && (RawMaxXY * UniformScale) < SafeMinXY)
+        {
+            UniformScale = SafeMinXY / RawMaxXY;
+        }
+        if (RawMaxXY > KINDA_SMALL_NUMBER && (RawMaxXY * UniformScale) > SafeMaxXY)
+        {
+            UniformScale = SafeMaxXY / RawMaxXY;
+        }
+        if (SafeMinH > 0.f && RawH > KINDA_SMALL_NUMBER && (RawH * UniformScale) < SafeMinH)
+        {
+            UniformScale = SafeMinH / RawH;
+        }
+        if (RawH > KINDA_SMALL_NUMBER && (RawH * UniformScale) > SafeMaxH)
+        {
+            UniformScale = FMath::Min(UniformScale, SafeMaxH / RawH);
+        }
+        UniformScale = FMath::Clamp(UniformScale, 0.00001f, 250.f);
+    }
+
     FVector MeshScale(UniformScale);
 
     // Fix infantry forward facing (+X) cleanly for our newly LBS combat-posed soldiers!
@@ -921,7 +1012,16 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
         TurretMesh->SetRelativeRotation(bTurretAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator);
-        TurretMesh->SetRelativeScale3D(MeshScale);
+        // Guard split turret bounds so an out-of-scale turret asset can never oversize relative to hull
+        float TurretUniformScale = UniformScale;
+        const FVector TExt = SplitTurretMesh->GetBounds().BoxExtent;
+        const float TRawMaxXY = FMath::Max<float>(static_cast<float>(TExt.X), static_cast<float>(TExt.Y)) * 2.0f;
+        const float MaxAllowedTurretXY = FMath::Max(650.f, TargetDim * 1.15f);
+        if (TRawMaxXY > KINDA_SMALL_NUMBER && (TRawMaxXY * TurretUniformScale) > MaxAllowedTurretXY)
+        {
+            TurretUniformScale = MaxAllowedTurretXY / TRawMaxXY;
+        }
+        TurretMesh->SetRelativeScale3D(FVector(TurretUniformScale));
         TurretMeshBaseRelLoc = TurretMesh->GetRelativeLocation();
         TurretMesh->SetVisibility(true);
         bHasIndependentTurret = true;
@@ -1436,7 +1536,10 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         const float EngineHumZ = FMath::Sin(AnimPhase) * FMath::Lerp(0.45f, 1.65f, EngineThrottle);
         const float RecoilSlide = -RecoilAlpha * (bHasIndependentTurret ? 11.f : 26.f);
         ModelPivot->SetRelativeLocation(FVector(RecoilSlide, 0.f, EngineHumZ + Suspension.HeaveUU));
-        ModelPivot->SetRelativeRotation(FRotator(Suspension.PitchDeg, 0.f, Suspension.RollDeg));
+        ModelPivot->SetRelativeRotation(FRotator(
+            FMath::Clamp(Suspension.PitchDeg, -16.f, 16.f),
+            0.f,
+            FMath::Clamp(Suspension.RollDeg, -14.f, 14.f)));
         if (bHasIndependentTurret && TurretPivot)
         {
             const float TurretJumpPitch = TurretRecoilAlpha * 2.8f;
@@ -3340,7 +3443,7 @@ void AWW3Entity::TickMovement(float Dt)
         PathSys->ClampPositionToBridgeOrLand(Loc, VisualRadius * 0.82f, NavDom, bOnBridge);
     }
 
-    // 7. True 4-Point Raycast Ground Suspension Solver for ALL ground vehicles on slopes & bridges (with NavGrid fallback!)
+    // 7. Terrain-Only 4-Point Ground Suspension Solver for ALL ground vehicles (NEVER traces buildings/trees/other units!)
     if (Def.Category == EWW3Category::Vehicle && PhysSys)
     {
         GroundTraceTimer -= Dt;
@@ -3349,28 +3452,41 @@ void AWW3Entity::TickMovement(float Dt)
             GroundTraceTimer = 0.055f;
             float AvgZ = BaseZ;
             float SPitch = 0.f, SRoll = 0.f;
-            if (PhysSys->Sample4PointTerrainPlane(Loc, GetActorForwardVector(), GetActorRightVector(),
+            bool bSampledPlane = false;
+
+            // Primary: sample pure terrain + bridge heightfield directly at all 4 wheel corners via PathSys (zero building-roof hits!)
+            if (PathSys && PathSys->IsGridBuilt())
+            {
+                const FVector Fwd2 = GetActorForwardVector().GetSafeNormal2D();
+                const FVector Rgt2 = GetActorRightVector().GetSafeNormal2D();
+                const float HL = FMath::Max(80.f, VehiclePhys.HalfLengthUU);
+                const float HW = FMath::Max(55.f, VehiclePhys.HalfWidthUU);
+                const float ZFL = PathSys->SampleTerrainHeightZ(Loc + Fwd2 * HL - Rgt2 * HW, true);
+                const float ZFR = PathSys->SampleTerrainHeightZ(Loc + Fwd2 * HL + Rgt2 * HW, true);
+                const float ZRL = PathSys->SampleTerrainHeightZ(Loc - Fwd2 * HL - Rgt2 * HW, true);
+                const float ZRR = PathSys->SampleTerrainHeightZ(Loc - Fwd2 * HL + Rgt2 * HW, true);
+                const float FrontZ = 0.5f * (ZFL + ZFR);
+                const float RearZ  = 0.5f * (ZRL + ZRR);
+                const float LeftZ  = 0.5f * (ZFL + ZRL);
+                const float RightZ = 0.5f * (ZFR + ZRR);
+                AvgZ   = 0.25f * (ZFL + ZFR + ZRL + ZRR);
+                SPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, HL * 2.f)), -16.f, 16.f);
+                SRoll  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, HW * 2.f)), -14.f, 14.f);
+                bSampledPlane = true;
+            }
+            else if (PhysSys->Sample4PointTerrainPlane(Loc, GetActorForwardVector(), GetActorRightVector(),
                 VehiclePhys.HalfLengthUU, VehiclePhys.HalfWidthUU, this, AvgZ, SPitch, SRoll))
             {
-                Suspension.GroundZ     = bOnBridge ? FMath::Max(AvgZ, static_cast<float>(Loc.Z)) : AvgZ;
-                Suspension.TargetPitch = SPitch;
-                Suspension.TargetRoll  = SRoll;
+                SPitch = FMath::Clamp(SPitch, -16.f, 16.f);
+                SRoll  = FMath::Clamp(SRoll, -14.f, 14.f);
+                bSampledPlane = true;
             }
-            else
+
+            if (bSampledPlane)
             {
-                FVector SurfNormal = FVector::UpVector;
-                if (SampleTerrainHeightAndSlopeFast(PathSys, static_cast<float>(Loc.X), static_cast<float>(Loc.Y), AvgZ, SurfNormal, true))
-                {
-                    const FVector Fwd3 = GetActorForwardVector().GetSafeNormal2D();
-                    const FVector Right3 = GetActorRightVector().GetSafeNormal2D();
-                    const float FwdSin = FMath::Clamp(static_cast<float>(-FVector::DotProduct(Fwd3, SurfNormal)), -0.95f, 0.95f);
-                    const float RightSin = FMath::Clamp(static_cast<float>(FVector::DotProduct(Right3, SurfNormal)), -0.95f, 0.95f);
-                    SPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FwdSin)), -22.f, 22.f);
-                    SRoll  = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(RightSin)), -22.f, 22.f);
-                    Suspension.GroundZ     = bOnBridge ? FMath::Max(AvgZ, static_cast<float>(Loc.Z)) : AvgZ;
-                    Suspension.TargetPitch = bOnBridge ? 0.f : SPitch;
-                    Suspension.TargetRoll  = bOnBridge ? 0.f : SRoll;
-                }
+                Suspension.GroundZ     = bOnBridge ? FMath::Max(AvgZ, static_cast<float>(Loc.Z)) : AvgZ;
+                Suspension.TargetPitch = bOnBridge ? 0.f : FMath::Clamp(SPitch, -16.f, 16.f);
+                Suspension.TargetRoll  = bOnBridge ? 0.f : FMath::Clamp(SRoll, -14.f, 14.f);
             }
         }
         BaseZ = FMath::FInterpTo(BaseZ, Suspension.GroundZ, ClampedDt, 14.f);

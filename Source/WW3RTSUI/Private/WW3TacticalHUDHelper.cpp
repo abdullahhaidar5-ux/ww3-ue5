@@ -1545,6 +1545,209 @@ bool FWW3TacticalHUDHelper::DrawIncomingMissileBanner(UCanvas* Canvas, float X, 
     return bHover;
 }
 
+void FWW3TacticalHUDHelper::DrawPerimeterThreatChevron(UCanvas* Canvas, const FVector2D& EdgePos, const FVector2D& Dir2D,
+                                                       const FString& TagText, const FLinearColor& ThreatColor,
+                                                       float Pulse01, float HudScale, bool bUrgentDoubleChevron)
+{
+    if (!Canvas) return;
+
+    const FVector2D D = Dir2D.IsNearlyZero(1e-4f) ? FVector2D(0.f, -1.f) : Dir2D.GetSafeNormal();
+    const FVector2D Perp(-D.Y, D.X);
+    const float S = FMath::Clamp(HudScale, 0.72f, 1.45f);
+    const float P = FMath::Clamp(Pulse01, 0.f, 1.f);
+
+    // 1. Sleek pulsing directional chevron bracket rotated smoothly along Dir2D
+    const float Breath = FMath::Lerp(0.f, 2.4f * S, P);
+    const FVector2D Tip = EdgePos + D * (6.5f * S + Breath);
+    const float WingBack = 9.5f * S;
+    const float WingHalf = 7.8f * S;
+    const FVector2D WingL = Tip - D * WingBack + Perp * WingHalf;
+    const FVector2D WingR = Tip - D * WingBack - Perp * WingHalf;
+
+    const FLinearColor ShadowCol(0.014f, 0.020f, 0.030f, 0.88f);
+    const FLinearColor HaloCol(ThreatColor.R, ThreatColor.G, ThreatColor.B, FMath::Lerp(0.24f, 0.54f, P));
+    const FLinearColor CoreCol(
+        FMath::Clamp(FMath::Lerp(ThreatColor.R, 1.0f, 0.30f * P), 0.f, 1.f),
+        FMath::Clamp(FMath::Lerp(ThreatColor.G, 0.96f, 0.24f * P), 0.f, 1.f),
+        FMath::Clamp(FMath::Lerp(ThreatColor.B, 0.86f, 0.18f * P), 0.f, 1.f),
+        0.98f);
+
+    const float MainThick = FMath::Clamp(2.1f * S, 1.7f, 3.2f);
+    DrawLine2D(Canvas, WingL.X, WingL.Y, Tip.X, Tip.Y, ShadowCol, MainThick + 2.4f);
+    DrawLine2D(Canvas, WingR.X, WingR.Y, Tip.X, Tip.Y, ShadowCol, MainThick + 2.4f);
+    DrawLine2D(Canvas, WingL.X, WingL.Y, Tip.X, Tip.Y, HaloCol, MainThick + 1.6f);
+    DrawLine2D(Canvas, WingR.X, WingR.Y, Tip.X, Tip.Y, HaloCol, MainThick + 1.6f);
+    DrawLine2D(Canvas, WingL.X, WingL.Y, Tip.X, Tip.Y, CoreCol, MainThick);
+    DrawLine2D(Canvas, WingR.X, WingR.Y, Tip.X, Tip.Y, CoreCol, MainThick);
+
+    // Crisp luminous apex pip
+    const float PipR = FMath::Clamp(1.3f * S, 1.1f, 2.2f);
+    DrawRectFill(Canvas, Tip.X - PipR, Tip.Y - PipR, PipR * 2.f, PipR * 2.f, FLinearColor(1.f, 0.96f, 0.82f, 0.98f));
+
+    // 2. Urgent secondary nested chevron bracket for incoming missiles (Zero Hour / MW priority threat)
+    if (bUrgentDoubleChevron)
+    {
+        const FVector2D Tip2 = EdgePos + D * (1.0f * S + Breath * 0.65f);
+        const float WingBack2 = 6.8f * S;
+        const float WingHalf2 = 5.4f * S;
+        const FVector2D Wing2L = Tip2 - D * WingBack2 + Perp * WingHalf2;
+        const FVector2D Wing2R = Tip2 - D * WingBack2 - Perp * WingHalf2;
+        const FLinearColor InnerCol(1.0f, FMath::Lerp(0.62f, 0.88f, P), 0.24f, FMath::Lerp(0.55f, 0.96f, P));
+        const float InnerThick = FMath::Clamp(1.55f * S, 1.25f, 2.4f);
+
+        DrawLine2D(Canvas, Wing2L.X, Wing2L.Y, Tip2.X, Tip2.Y, ShadowCol, InnerThick + 1.8f);
+        DrawLine2D(Canvas, Wing2R.X, Wing2R.Y, Tip2.X, Tip2.Y, ShadowCol, InnerThick + 1.8f);
+        DrawLine2D(Canvas, Wing2L.X, Wing2L.Y, Tip2.X, Tip2.Y, InnerCol, InnerThick);
+        DrawLine2D(Canvas, Wing2R.X, Wing2R.Y, Tip2.X, Tip2.Y, InnerCol, InnerThick);
+    }
+
+    // 3. Compact dark-slate threat tag pill positioned strictly INWARD (-D) from EdgePos so it never clips viewport edges
+    if (!TagText.IsEmpty())
+    {
+        const float TagScale = FMath::Clamp(0.50f * S, 0.42f, 0.72f);
+        const FVector2D TxtSz = MeasureText(Canvas, TagText, TagScale);
+        const float IconSlotW = FMath::RoundToFloat(7.5f * S);
+        const float PillW = FMath::Clamp(FMath::CeilToFloat(IconSlotW + TxtSz.X + 7.5f * S), 28.f * S, 54.f * S);
+        const float PillH = FMath::Clamp(FMath::RoundToFloat(13.5f * S), 11.f, 20.f);
+
+        // Exact rectangle support distance along -D so the pill always clears the chevron wings cleanly
+        const float InwardDist = FMath::Abs(D.X) * (PillW * 0.5f + 5.5f * S) + FMath::Abs(D.Y) * (PillH * 0.5f + 5.5f * S);
+        const FVector2D PillCenter = EdgePos - D * InwardDist;
+        const float PX = FMath::Clamp(PillCenter.X - PillW * 0.5f, 4.f, FMath::Max(4.f, Canvas->ClipX - PillW - 4.f));
+        const float PY = FMath::Clamp(PillCenter.Y - PillH * 0.5f, 4.f, FMath::Max(4.f, Canvas->ClipY - PillH - 4.f));
+
+        const FLinearColor PillBg = bUrgentDoubleChevron
+            ? FLinearColor(FMath::Lerp(0.14f, 0.24f, P), 0.026f, 0.026f, 0.93f)
+            : FLinearColor(0.032f, 0.042f, 0.058f, 0.92f);
+        const FLinearColor PillRim(ThreatColor.R, ThreatColor.G, ThreatColor.B, FMath::Lerp(0.76f, 1.0f, P));
+
+        DrawRectFill(Canvas, PX + 1.f, PY + 1.f, PillW, PillH, FLinearColor(0.f, 0.f, 0.f, 0.46f));
+        DrawRectFill(Canvas, PX, PY, PillW, PillH, PillBg);
+        DrawRectFill(Canvas, PX + 1.f, PY + 1.f, FMath::Max(1.f, PillW - 2.f), FMath::Max(1.5f, PillH * 0.34f),
+            FLinearColor(1.f, 1.f, 1.f, 0.055f + 0.045f * P));
+        DrawRectFill(Canvas, PX, PY, 2.f, PillH, PillRim);
+        DrawLine2D(Canvas, PX, PY, PX + PillW, PY, PillRim, 1.0f);
+        DrawLine2D(Canvas, PX + PillW, PY, PX + PillW, PY + PillH, PillRim, 0.9f);
+        DrawLine2D(Canvas, PX + PillW, PY + PillH, PX, PY + PillH, FLinearColor(PillRim.R * 0.7f, PillRim.G * 0.7f, PillRim.B * 0.7f, 0.85f), 0.9f);
+
+        // Micro vector threat icon (warhead diamond for urgent/missile, delta wing for aircraft/alert)
+        const float IconCX = PX + 2.5f + IconSlotW * 0.5f;
+        const float IconCY = PY + PillH * 0.5f;
+        const float IR = FMath::Clamp(2.5f * S, 2.0f, 3.8f);
+        if (bUrgentDoubleChevron)
+        {
+            DrawLine2D(Canvas, IconCX, IconCY - IR, IconCX + IR, IconCY, CoreCol, 1.2f);
+            DrawLine2D(Canvas, IconCX + IR, IconCY, IconCX, IconCY + IR, CoreCol, 1.2f);
+            DrawLine2D(Canvas, IconCX, IconCY + IR, IconCX - IR, IconCY, CoreCol, 1.2f);
+            DrawLine2D(Canvas, IconCX - IR, IconCY, IconCX, IconCY - IR, CoreCol, 1.2f);
+            DrawRectFill(Canvas, IconCX - 0.8f, IconCY - 0.8f, 1.6f, 1.6f, FLinearColor(1.f, 0.92f, 0.62f, 1.f));
+        }
+        else
+        {
+            DrawLine2D(Canvas, IconCX - IR, IconCY + IR * 0.7f, IconCX, IconCY - IR, CoreCol, 1.25f);
+            DrawLine2D(Canvas, IconCX, IconCY - IR, IconCX + IR, IconCY + IR * 0.7f, CoreCol, 1.25f);
+            DrawLine2D(Canvas, IconCX - IR * 0.6f, IconCY + IR * 0.5f, IconCX + IR * 0.6f, IconCY + IR * 0.5f, CoreCol, 1.0f);
+        }
+
+        const float TxtX = PX + 3.f + IconSlotW + 1.f;
+        const float TxtY = PY + FMath::Max(0.f, (PillH - TxtSz.Y) * 0.42f);
+        DrawTextStyled(Canvas, TagText, TxtX, TxtY, CoreCol, TagScale, false, false);
+    }
+}
+
+void FWW3TacticalHUDHelper::DrawProductionQueueOverlay(UCanvas* Canvas, float X, float Y, float W, float H,
+                                                       int32 QueuedCount, float Progress01, bool bActivelyTraining,
+                                                       float HudScale)
+{
+    if (!Canvas || W <= 10.f || H <= 10.f || QueuedCount <= 0) return;
+
+    const float Prog = FMath::Clamp(Progress01, 0.f, 1.f);
+    const float Pulse01 = 0.5f + 0.5f * FMath::Sin(static_cast<float>(FPlatformTime::Seconds()) * 4.5f);
+    const FLinearColor CyanEmerald(0.14f, 0.94f, 0.78f, 0.98f);
+    const FLinearColor CyanSpecular(0.76f, 1.0f, 0.95f, 0.72f);
+    const FLinearColor BrassBorder(0.96f, 0.80f, 0.28f, 0.98f);
+    const FLinearColor BrassDeep(0.68f, 0.52f, 0.14f, 0.92f);
+    const FLinearColor GoldText(1.0f, 0.91f, 0.46f, 1.0f);
+
+    // 1. Subtle illuminated cyan-emerald inner rim when this unit is actively training right now
+    if (bActivelyTraining)
+    {
+        const FLinearColor ActiveRim(0.18f, 0.96f, 0.82f, FMath::Lerp(0.42f, 0.88f, Pulse01));
+        DrawLine2D(Canvas, X + 1.f, Y + 1.f, X + W - 1.f, Y + 1.f, ActiveRim, 1.25f);
+        DrawLine2D(Canvas, X + 1.f, Y + 1.f, X + 1.f, Y + H - 1.f, ActiveRim, 1.15f);
+        DrawLine2D(Canvas, X + W - 1.f, Y + 1.f, X + W - 1.f, Y + H - 1.f, ActiveRim, 1.15f);
+    }
+
+    // 2. Illuminated Bottom Progress Fill Strip strictly inside [X+2.5 .. X+W-1.5] x [Y+H-BarH-0.5 .. Y+H-0.5]
+    const float BarX = X + 2.5f;
+    const float BarW = FMath::Max(4.f, W - 4.f);
+    if (bActivelyTraining)
+    {
+        const float BarH = FMath::Clamp(FMath::RoundToFloat(H * 0.085f), 3.0f, 5.0f);
+        const float BarY = Y + H - BarH - 0.5f;
+
+        // Subtle luminous cyan-emerald underglow bleeding 2.5px upward inside the bottom edge
+        DrawRectFill(Canvas, BarX, FMath::Max(Y + 2.f, BarY - 2.5f), BarW * Prog, 2.5f,
+            FLinearColor(0.14f, 0.94f, 0.78f, FMath::Lerp(0.10f, 0.22f, Pulse01)));
+
+        // Dark recessed progress track + top hairline
+        DrawRectFill(Canvas, BarX, BarY, BarW, BarH, FLinearColor(0.016f, 0.026f, 0.038f, 0.96f));
+        DrawLine2D(Canvas, BarX, BarY, BarX + BarW, BarY, FLinearColor(0.16f, 0.44f, 0.46f, 0.82f), 0.8f);
+
+        if (Prog > 0.002f)
+        {
+            const float FillW = FMath::Clamp(BarW * Prog, 2.f, BarW);
+            DrawRectFill(Canvas, BarX, BarY, FillW, BarH, CyanEmerald);
+            DrawRectFill(Canvas, BarX, BarY, FillW, FMath::Max(1.f, BarH * 0.40f), CyanSpecular);
+            // Luminous leading-edge tip
+            const float TipW = FMath::Min(2.5f, FillW);
+            DrawRectFill(Canvas, BarX + FillW - TipW, BarY, TipW, BarH, FLinearColor(0.92f, 1.0f, 0.98f, 1.0f));
+        }
+    }
+    else
+    {
+        // Waiting in queue behind another unit: slim 2px warm brass-amber bottom indicator rail
+        DrawRectFill(Canvas, BarX, Y + H - 2.5f, BarW, 2.f, FLinearColor(0.94f, 0.76f, 0.26f, 0.52f));
+    }
+
+    // 3. Top-right Gold Queued-Count Badge Pip (x1, x2, x3...) strictly inside [X, X+W] x [Y, Y+H]
+    static const FString CachedQueueLabels[16] = {
+        TEXT("x1"),  TEXT("x2"),  TEXT("x3"),  TEXT("x4"),
+        TEXT("x5"),  TEXT("x6"),  TEXT("x7"),  TEXT("x8"),
+        TEXT("x9"),  TEXT("x10"), TEXT("x11"), TEXT("x12"),
+        TEXT("x13"), TEXT("x14"), TEXT("x15"), TEXT("x16")
+    };
+    const FString OverflowLabel = (QueuedCount > 16) ? FString::Printf(TEXT("x%d"), QueuedCount) : FString();
+    const FString& CountLabel = (QueuedCount <= 16) ? CachedQueueLabels[QueuedCount - 1] : OverflowLabel;
+
+    const float S = FMath::Clamp(HudScale, 0.72f, 1.48f);
+    const bool bCompact = (H < 48.f);
+    const float TextScale = bCompact
+        ? FMath::Clamp(H / 98.f, 0.42f, 0.50f)
+        : FMath::Clamp(0.48f * S, 0.46f, 0.66f);
+    const FVector2D TxtSz = MeasureText(Canvas, CountLabel, TextScale);
+    const float PipH = bCompact
+        ? FMath::Clamp(FMath::RoundToFloat(H * 0.25f), 10.f, 12.f)
+        : FMath::Clamp(FMath::RoundToFloat(H * 0.23f), 11.5f, 16.5f);
+    const float PipW = FMath::Clamp(FMath::CeilToFloat(TxtSz.X + (bCompact ? 6.f : 8.f)), bCompact ? 15.f : 18.f, FMath::Max(15.f, W * 0.44f));
+    const float PipX = X + W - PipW - 2.f;
+    const float PipY = Y + 2.f;
+
+    // Dark slate badge + subtle warm gold sheen + 2px left brass accent bar + crisp warm brass border
+    DrawRectFill(Canvas, PipX + 1.f, PipY + 1.f, PipW, PipH, FLinearColor(0.f, 0.f, 0.f, 0.48f));
+    DrawRectFill(Canvas, PipX, PipY, PipW, PipH, FLinearColor(0.032f, 0.044f, 0.062f, 0.96f));
+    DrawRectFill(Canvas, PipX + 1.f, PipY + 1.f, FMath::Max(1.f, PipW - 2.f), FMath::Max(1.5f, PipH * 0.36f),
+        FLinearColor(1.0f, 0.88f, 0.38f, bActivelyTraining ? 0.20f : 0.11f));
+    DrawRectFill(Canvas, PipX, PipY, 2.f, PipH, BrassBorder);
+    DrawLine2D(Canvas, PipX, PipY, PipX + PipW, PipY, BrassBorder, 1.1f);
+    DrawLine2D(Canvas, PipX + PipW, PipY, PipX + PipW, PipY + PipH, BrassBorder, 0.95f);
+    DrawLine2D(Canvas, PipX + PipW, PipY + PipH, PipX, PipY + PipH, BrassDeep, 0.95f);
+    DrawLine2D(Canvas, PipX, PipY + PipH, PipX, PipY, BrassBorder, 0.95f);
+
+    DrawTextStyled(Canvas, CountLabel, PipX + PipW * 0.5f + 0.5f, PipY + FMath::Max(0.f, (PipH - TxtSz.Y) * 0.40f),
+        GoldText, TextScale, false, true);
+}
+
 void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3TacticalScoreboardData& Data, float HudScale)
 {
     if (!Canvas) return;

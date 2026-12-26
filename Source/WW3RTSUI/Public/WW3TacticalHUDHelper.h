@@ -141,6 +141,17 @@ public:
                                           const FString& BannerText, float Pulse01, int32 ThreatCount,
                                           const FVector2D& MousePos);
 
+    /** Sleek pulsing Zero Hour / Modern Warfare screen-edge directional chevron bracket + compact threat tag (MSL / AIR / ATK). */
+    static void DrawPerimeterThreatChevron(UCanvas* Canvas, const FVector2D& EdgePos, const FVector2D& Dir2D,
+                                           const FString& TagText, const FLinearColor& ThreatColor,
+                                           float Pulse01, float HudScale = 1.f, bool bUrgentDoubleChevron = false);
+
+    /** Illuminated Zero Hour building production queue bottom progress strip (cyan-emerald) & top-right gold queued-count pip (x1..xN).
+     *  Renders strictly inside [X, X+W] x [Y, Y+H] so button layout rects stay invariant across 720p..4K. */
+    static void DrawProductionQueueOverlay(UCanvas* Canvas, float X, float Y, float W, float H,
+                                           int32 QueuedCount, float Progress01, bool bActivelyTraining,
+                                           float HudScale = 1.f);
+
     /** Centered translucent Call of Duty: Modern Warfare / Zero Hour [TAB] Tactical Match Scoreboard (~620x310 responsive). */
     static void DrawTacticalScoreboard(UCanvas* Canvas, const FWW3TacticalScoreboardData& Data, float HudScale = 1.f);
 };

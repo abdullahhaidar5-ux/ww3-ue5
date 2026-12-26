@@ -337,6 +337,7 @@ void AWW3HUD::DrawHUD()
     DrawTacticalAlertFeed();
     DrawFloatingTacticalBar();
     DrawBottomConsole();
+    DrawPerimeterThreatChevrons();
     if (GM && GM->MatchMode == EWW3MatchMode::Tutorial) DrawTutorialOverlay();
     DrawStatusToast();
     if (PC && PC->bShowDoctrinePanel) DrawDoctrinePanel();
@@ -2278,6 +2279,255 @@ void AWW3HUD::DrawIncomingMissileBanner()
     TopCenterBannerY += BannerH + FMath::RoundToFloat(6.f * S);
 }
 
+void AWW3HUD::DrawPerimeterThreatChevrons()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!GM || !PC || !Canvas) return;
+    if (GM->bInMainMenu || PC->bPhotoMode || GM->WinnerTeam >= 0) return;
+
+    const float ViewW = Canvas->ClipX;
+    const float ViewH = Canvas->ClipY;
+    if (ViewW < 320.f || ViewH < 240.f) return;
+
+    const float S = ActiveLayout.HudScale;
+    const float TopWarbarBottom = ActiveLayout.TopWarbarRect.Y + ActiveLayout.TopWarbarRect.W;
+    const float BottomConsoleTop = FMath::Min(
+        ActiveLayout.UnitInspectorRect.Y,
+        FMath::Min(ActiveLayout.CommandCardRect.Y, FMath::Min(FloatingBarTopY, ControlGroupBarTopY)));
+
+    // Safe inner perimeter margin: X in [36, W-36], Y in [TopWarbarBottom+26, BottomConsoleTop-26]
+    const float SafeLeft = 36.f;
+    const float SafeRight = FMath::Max(SafeLeft + 80.f, ViewW - 36.f);
+    const float SafeTop = TopWarbarBottom + 26.f;
+    const float SafeBot = FMath::Max(SafeTop + 60.f, BottomConsoleTop - 26.f);
+    const FVector2D SafeCenter((SafeLeft + SafeRight) * 0.5f, (SafeTop + SafeBot) * 0.5f);
+
+    FVector CamLoc = FVector::ZeroVector;
+    FRotator CamRot = FRotator::ZeroRotator;
+    PC->GetPlayerViewPoint(CamLoc, CamRot);
+    const FRotationMatrix CamMat(CamRot);
+    const FVector CamRight = CamMat.GetScaledAxis(EAxis::Y);
+    const FVector CamUp = CamMat.GetScaledAxis(EAxis::Z);
+
+    struct FPerimeterThreatEntry
+    {
+        FVector WorldLoc = FVector::ZeroVector;
+        FVector2D EdgePos = FVector2D::ZeroVector;
+        FVector2D Dir2D = FVector2D(0.f, -1.f);
+        uint8 Kind = 0; // 0 = MSL (crimson), 1 = AIR (amber), 2 = ATK (off-screen urgent alert)
+    };
+
+    static constexpr int32 MaxChevrons = 6;
+    FPerimeterThreatEntry Entries[MaxChevrons];
+    int32 EntryCount = 0;
+
+    const float MinClusterDistSq = FMath::Square(FMath::Clamp(36.f * S, 28.f, 54.f));
+    const float BlockerPadX = FMath::Clamp(26.f * S, 20.f, 40.f);
+    const float BlockerPadY = FMath::Clamp(18.f * S, 14.f, 28.f);
+
+    auto TryAddThreat = [&](const FVector& WorldLoc, uint8 Kind)
+    {
+        if (EntryCount >= MaxChevrons || WorldLoc.IsNearlyZero(1.f)) return;
+
+        // Project world position; if already visible inside the safe center playfield viewport, skip edge chevron
+        const FVector Proj = Project(WorldLoc);
+        const bool bInFrontFinite = (Proj.Z > 0.01f) && FMath::IsFinite(Proj.X) && FMath::IsFinite(Proj.Y);
+        if (bInFrontFinite &&
+            Proj.X >= SafeLeft && Proj.X <= SafeRight &&
+            Proj.Y >= SafeTop  && Proj.Y <= SafeBot)
+        {
+            return;
+        }
+
+        // Resolve outward 2D direction vector from SafeCenter (handles both off-screen front & behind-camera targets)
+        FVector2D Dir2D = FVector2D::ZeroVector;
+        if (bInFrontFinite)
+        {
+            Dir2D = FVector2D(Proj.X - SafeCenter.X, Proj.Y - SafeCenter.Y);
+        }
+        if (Dir2D.SizeSquared() < 1.f)
+        {
+            const FVector Rel = WorldLoc - CamLoc;
+            const float RightDot = FVector::DotProduct(Rel, CamRight);
+            const float UpDot = FVector::DotProduct(Rel, CamUp);
+            Dir2D = FVector2D(RightDot, -UpDot);
+        }
+        if (Dir2D.SizeSquared() < 1e-4f)
+        {
+            Dir2D = FVector2D(0.f, -1.f);
+        }
+        else
+        {
+            Dir2D.Normalize();
+        }
+
+        // Ray-box intersection from SafeCenter along Dir2D onto [SafeLeft, SafeRight] x [SafeTop, SafeBot]
+        const float TX = (Dir2D.X > 1e-4f)
+            ? ((SafeRight - SafeCenter.X) / Dir2D.X)
+            : ((Dir2D.X < -1e-4f) ? ((SafeLeft - SafeCenter.X) / Dir2D.X) : 1e9f);
+        const float TY = (Dir2D.Y > 1e-4f)
+            ? ((SafeBot - SafeCenter.Y) / Dir2D.Y)
+            : ((Dir2D.Y < -1e-4f) ? ((SafeTop - SafeCenter.Y) / Dir2D.Y) : 1e9f);
+        const float TMin = FMath::Max(0.f, FMath::Min(TX, TY));
+        FVector2D EdgePos = SafeCenter + Dir2D * TMin;
+        EdgePos.X = FMath::Clamp(EdgePos.X, SafeLeft, SafeRight);
+        EdgePos.Y = FMath::Clamp(EdgePos.Y, SafeTop, SafeBot);
+
+        // Nudge cleanly around active HUD blockers (Incoming Banner, Killfeed, Minimap, AlertFeed, TestRange Lab)
+        // while remaining strictly inside [SafeLeft, SafeRight] x [SafeTop, SafeBot]
+        for (int32 Pass = 0; Pass < 2; ++Pass)
+        {
+            for (const FBox2D& Blk : PanelBlockerRects)
+            {
+                const float MinX = Blk.Min.X - BlockerPadX;
+                const float MaxX = Blk.Max.X + BlockerPadX;
+                const float MinY = Blk.Min.Y - BlockerPadY;
+                const float MaxY = Blk.Max.Y + BlockerPadY;
+                if (EdgePos.X >= MinX && EdgePos.X <= MaxX && EdgePos.Y >= MinY && EdgePos.Y <= MaxY)
+                {
+                    if (Blk.Max.Y < ViewH * 0.52f)
+                    {
+                        // Upper banner / top-right killfeed: slide cleanly below blocker
+                        EdgePos.Y = FMath::Clamp(Blk.Max.Y + BlockerPadY + 2.f, SafeTop, SafeBot);
+                    }
+                    else if (Blk.Max.X < ViewW * 0.45f)
+                    {
+                        // Bottom-left minimap / alert feed: lift above or shift right cleanly
+                        if (EdgePos.X <= SafeLeft + 28.f)
+                        {
+                            EdgePos.Y = FMath::Clamp(Blk.Min.Y - BlockerPadY - 2.f, SafeTop, SafeBot);
+                        }
+                        else
+                        {
+                            EdgePos.X = FMath::Clamp(Blk.Max.X + BlockerPadX + 2.f, SafeLeft, SafeRight);
+                        }
+                    }
+                    else
+                    {
+                        // Bottom console / right dock: lift cleanly above blocker
+                        EdgePos.Y = FMath::Clamp(Blk.Min.Y - BlockerPadY - 2.f, SafeTop, SafeBot);
+                    }
+                }
+            }
+        }
+
+        EdgePos.X = FMath::Clamp(EdgePos.X, SafeLeft, SafeRight);
+        EdgePos.Y = FMath::Clamp(EdgePos.Y, SafeTop, SafeBot);
+
+        // Final strict zero-overlap verification against active HUD panel blockers
+        for (const FBox2D& Blk : PanelBlockerRects)
+        {
+            if (EdgePos.X >= Blk.Min.X - 10.f && EdgePos.X <= Blk.Max.X + 10.f &&
+                EdgePos.Y >= Blk.Min.Y - 10.f && EdgePos.Y <= Blk.Max.Y + 10.f)
+            {
+                return;
+            }
+        }
+
+        // Deduplicate tightly clustered edge chevrons of the same threat class
+        for (int32 ei = 0; ei < EntryCount; ++ei)
+        {
+            if (Entries[ei].Kind == Kind && FVector2D::DistSquared(Entries[ei].EdgePos, EdgePos) < MinClusterDistSq)
+            {
+                return;
+            }
+        }
+
+        FPerimeterThreatEntry& Out = Entries[EntryCount++];
+        Out.WorldLoc = WorldLoc;
+        Out.EdgePos = EdgePos;
+        Out.Dir2D = Dir2D;
+        Out.Kind = Kind;
+    };
+
+    // Priority 1: Hostile airborne cruise & ballistic missiles (always early-warning visible, crimson MSL)
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        if (EntryCount >= MaxChevrons) break;
+        if (!M.bHostile) continue;
+        TryAddThreat(M.WorldLoc, 0);
+    }
+
+    // Priority 2: Off-screen visible hostile aircraft (AWW3Entity + Mass ECS air units, amber AIR)
+    UWW3FogOfWarSubsystem* FoW = W->GetSubsystem<UWW3FogOfWarSubsystem>();
+    if (EntryCount < MaxChevrons)
+    {
+        for (AWW3Entity* E : GM->Entities)
+        {
+            if (EntryCount >= MaxChevrons) break;
+            if (!E || !E->IsAlive() || E->Team == PC->PlayerTeam) continue;
+            if (E->Def.Category != EWW3Category::Aircraft) continue;
+            const FVector Loc = E->GetActorLocation();
+            if (FoW && !FoW->IsLocationVisible(Loc)) continue;
+            TryAddThreat(Loc, 1);
+        }
+    }
+    if (EntryCount < MaxChevrons)
+    {
+        for (const UWW3MassBattleSubsystem::FUnitSummary& U : CachedMassSnap)
+        {
+            if (EntryCount >= MaxChevrons) break;
+            if (U.TeamId == PC->PlayerTeam || U.UnitClass != EWW3MassUnitClass::Aircraft) continue;
+            if (FoW && !FoW->IsLocationVisible(U.WorldPos)) continue;
+            TryAddThreat(U.WorldPos, 1);
+        }
+    }
+
+    // Priority 3: Active urgent off-screen combat/strike tactical alerts (amber-crimson ATK)
+    if (EntryCount < MaxChevrons)
+    {
+        for (const FWW3TacticalAlert& A : GM->TacticalAlerts)
+        {
+            if (EntryCount >= MaxChevrons) break;
+            if (A.WorldLoc.IsNearlyZero(1.f)) continue;
+            const float AlertAge = FMath::Max(0.f, A.TotalTime - A.TimeRemaining);
+            if (AlertAge > 5.5f) continue;
+
+            const bool bUrgentAlert =
+                A.Title.Contains(TEXT("ATTACK"), ESearchCase::IgnoreCase) ||
+                A.Title.Contains(TEXT("MISSILE"), ESearchCase::IgnoreCase) ||
+                A.Title.Contains(TEXT("STRIKE"), ESearchCase::IgnoreCase) ||
+                A.Title.Contains(TEXT("SUPERWEAPON"), ESearchCase::IgnoreCase) ||
+                A.Title.Contains(TEXT("INCOMING"), ESearchCase::IgnoreCase) ||
+                A.Title.Contains(TEXT("LOST"), ESearchCase::IgnoreCase);
+            if (!bUrgentAlert) continue;
+
+            TryAddThreat(A.WorldLoc, 2);
+        }
+    }
+
+    if (EntryCount <= 0) return;
+
+    // Zero-allocation static tags & pulsing draw pass
+    static const FString TagMSL(TEXT("MSL"));
+    static const FString TagAIR(TEXT("AIR"));
+    static const FString TagATK(TEXT("ATK"));
+    const FLinearColor ColMSL(1.0f, 0.20f, 0.16f, 1.f);
+    const FLinearColor ColAIR(1.0f, 0.72f, 0.16f, 1.f);
+    const FLinearColor ColATK(0.98f, 0.44f, 0.18f, 1.f);
+
+    const float PulseFast = 0.5f + 0.5f * FMath::Sin(GM->MatchTime * 10.5f);
+    const float PulseMed  = 0.5f + 0.5f * FMath::Sin(GM->MatchTime * 6.5f);
+    const float HitHalf = FMath::Clamp(18.f * S, 14.f, 26.f);
+
+    for (int32 i = 0; i < EntryCount; ++i)
+    {
+        const FPerimeterThreatEntry& Item = Entries[i];
+        const bool bIsMissile = (Item.Kind == 0);
+        const bool bIsAir = (Item.Kind == 1);
+        const FString& Tag = bIsMissile ? TagMSL : (bIsAir ? TagAIR : TagATK);
+        const FLinearColor& Col = bIsMissile ? ColMSL : (bIsAir ? ColAIR : ColATK);
+        const float Pulse = bIsMissile ? PulseFast : PulseMed;
+
+        FWW3TacticalHUDHelper::DrawPerimeterThreatChevron(
+            Canvas, Item.EdgePos, Item.Dir2D, Tag, Col, Pulse, S, bIsMissile);
+        RegisterClickRect(Item.EdgePos.X - HitHalf, Item.EdgePos.Y - HitHalf, HitHalf * 2.f, HitHalf * 2.f,
+            TEXT("JumpAlert"), i, Item.WorldLoc);
+    }
+}
+
 void AWW3HUD::DrawTacticalKillfeed()
 {
     UWorld* W = GetWorld();
@@ -3027,6 +3277,17 @@ void AWW3HUD::DrawBottomConsole()
                     }
                     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("X"), QX + QW - 7.f * CS, QY + 1.f,
                         bHoverQ ? FLinearColor(1.f, 0.32f, 0.24f, 1.f) : FLinearColor(0.72f, 0.76f, 0.78f, 0.85f), 0.50f * CS);
+                    if (qi == 0)
+                    {
+                        const float MiniBarH = FMath::Clamp(3.f * CS, 2.5f, 4.5f);
+                        const float MiniBarW = FMath::Max(4.f, QW - 4.f);
+                        const float MiniBarY = QY + QH - MiniBarH - 1.f;
+                        FWW3TacticalHUDHelper::DrawRectFill(Canvas, QX + 2.f, MiniBarY, MiniBarW, MiniBarH, FLinearColor(0.016f, 0.026f, 0.038f, 0.94f));
+                        if (Prog > 0.002f)
+                        {
+                            FWW3TacticalHUDHelper::DrawRectFill(Canvas, QX + 2.f, MiniBarY, MiniBarW * Prog, MiniBarH, FLinearColor(0.14f, 0.94f, 0.78f, 0.98f));
+                        }
+                    }
 
                     if (bHoverQ)
                     {
@@ -3266,6 +3527,23 @@ void AWW3HUD::DrawBottomConsole()
             UTexture2D* Ic = GetCmdIcon(UK, U->Category);
             const FString SlotHK = FString::Printf(TEXT("%d"), BtnSlot + 1);
 
+            // Inspect selected structure's active training queue for this unit type (zero heap allocations)
+            int32 QueuedCount = 0;
+            bool bTrainingNow = false;
+            float TrainProgress01 = 0.f;
+            for (int32 qi = 0; qi < Bld->Queue.Num(); ++qi)
+            {
+                if (Bld->Queue[qi].UnitKey == UK)
+                {
+                    ++QueuedCount;
+                    if (qi == 0)
+                    {
+                        bTrainingNow = true;
+                        TrainProgress01 = 1.f - FMath::Clamp(Bld->Queue[0].Remaining / FMath::Max(0.1f, Bld->Queue[0].Total), 0.f, 1.f);
+                    }
+                }
+            }
+
             if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, false, bCan,
                 bTechUnlocked ? F->Color : FLinearColor(0.92f, 0.36f, 0.24f), FString(), 0.f, Ic,
                 FString(), FLinearColor::White, LockTag))
@@ -3277,8 +3555,21 @@ void AWW3HUD::DrawBottomConsole()
                 HoveredCmdPower = U->PowerDelta;
                 HoveredCmdHotkey = SlotHK;
                 HoveredCmdRole = ResolveTacticalRoleHint(*U);
-                HoveredCmdDesc = FString::Printf(TEXT("HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  ARMOR %s  |  Shift+Click queues x5"),
-                    U->HP, UnitDps, U->Weapon.Range, *U->Armor.ToString().ToUpper());
+                if (bTrainingNow)
+                {
+                    HoveredCmdDesc = FString::Printf(TEXT("TRAINING %.0f%% (x%d QUEUED)  |  HP %.0f  |  DPS %.0f  |  Shift+Click queues x5"),
+                        TrainProgress01 * 100.f, QueuedCount, U->HP, UnitDps);
+                }
+                else if (QueuedCount > 0)
+                {
+                    HoveredCmdDesc = FString::Printf(TEXT("QUEUED x%d  |  HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  Shift+Click queues x5"),
+                        QueuedCount, U->HP, UnitDps, U->Weapon.Range);
+                }
+                else
+                {
+                    HoveredCmdDesc = FString::Printf(TEXT("HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  ARMOR %s  |  Shift+Click queues x5"),
+                        U->HP, UnitDps, U->Weapon.Range, *U->Armor.ToString().ToUpper());
+                }
                 HoveredCmdIcon = Ic;
                 HoveredCmdAccent = bTechUnlocked ? F->Color : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
 
@@ -3302,6 +3593,12 @@ void AWW3HUD::DrawBottomConsole()
                     HoveredCmdReqWarning = TEXT("LOW POWER  —  TRAINING SPEED REDUCED (BUILD POWER GENERATOR)");
                     bHoveredCmdWarningCritical = false;
                 }
+            }
+            if (QueuedCount > 0)
+            {
+                FWW3TacticalHUDHelper::DrawProductionQueueOverlay(
+                    Canvas, BX, Row1Y, BtnW, BtnH,
+                    QueuedCount, TrainProgress01, bTrainingNow, CS);
             }
             RegisterClickRect(BX, Row1Y, BtnW, BtnH, TEXT("Slot"), i);
             ++BtnSlot;

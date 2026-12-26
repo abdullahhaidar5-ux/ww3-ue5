@@ -184,6 +184,7 @@ private:
     void PushKillfeedEntry(const FString& Tag, const FString& Headline, const FLinearColor& LeftTick, const FLinearColor& RightTick, const FVector& WorldLoc, float MatchTime, bool bUrgent = false);
     void ScanAirborneMissilesAndUpdateKillfeed();
     void DrawIncomingMissileBanner();
+    void DrawPerimeterThreatChevrons();
     void DrawTacticalKillfeed();
     void DrawControlGroupBar();
     void DrawSupplyLineOverlay();

@@ -25,6 +25,7 @@
 #include "WW3TerritorySubsystem.h"
 #include "WW3MassBattleSubsystem.h"
 #include "WW3CommandRouterSubsystem.h"
+#include "WW3ScaleTable.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
@@ -502,7 +503,7 @@ void AWW3PlayerController::UpdateGhost()
         FMath::RoundToFloat(CursorWorld.X / 100.f) * 100.f,
         FMath::RoundToFloat(CursorWorld.Y / 100.f) * 100.f,
         CursorWorld.Z);
-    const float TargetDim = FMath::Clamp(D->Footprint * GM->UUPerSimPx, 640.f, 1520.f);
+    const float TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(PendingBuildingKey, D->Footprint);
     PlacementFailReason.Reset();
     bPlacementValid = CallValidateBuildingPlacement(GM, PlayerTeam, PendingBuildingKey, SnappedPos, BuildGhostYawDeg, PlacementFailReason, 0);
     GhostActor->SetActorHiddenInGame(false);

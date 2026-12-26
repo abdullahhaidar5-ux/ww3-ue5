@@ -11,6 +11,7 @@
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
+#include "WW3TheaterConfig.h"
 #include "WW3CommonMenuWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Kismet/GameplayStatics.h"
@@ -43,6 +44,11 @@ UTexture2D* AWW3HUD::GetRootedMinimapTexture(AWW3GameMode* GM, const FString& As
     {
         bMinimapTerrainChecked = true;
         MinimapTerrainTex = GM->ResolveTexture(AssetPath);
+        static const FString FallbackPath(TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder"));
+        if (!MinimapTerrainTex && AssetPath != FallbackPath)
+        {
+            MinimapTerrainTex = GM->ResolveTexture(FallbackPath);
+        }
     }
     return IsTextureReadyForCanvas(MinimapTerrainTex.Get()) ? MinimapTerrainTex.Get() : nullptr;
 }
@@ -1291,7 +1297,11 @@ void AWW3HUD::DrawTacticalMinimap()
         }
     }
 
-    UTexture2D* ReadyMinimapTex = GetRootedMinimapTexture(GM, TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder"));
+    const FWW3MapDef* CurMap = GM->GetCurrentMap();
+    const FWW3TheaterTerrainProfile TheaterProfile = CurMap
+        ? FWW3TheaterTerrainProfile::ResolveForMap(CurMap->Id, CurMap->Theme, CurMap->bHasWater)
+        : FWW3TheaterTerrainProfile::ResolveForMap(NAME_None, NAME_None, true);
+    UTexture2D* ReadyMinimapTex = GetRootedMinimapTexture(GM, TheaterProfile.MinimapTexturePath);
     Minimap.Draw(Canvas, PC->PlayerTeam, PC->GetCameraFocusWorld(), PC->GetCurrentArmLength(), Terr, FoW,
         CachedMinimapBlips, CachedMinimapPings,
         IsTextureReadyForCanvas(ReadyMinimapTex) ? ReadyMinimapTex : nullptr,

@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UPointLightComponent;
+class UNiagaraComponent;
 class UStaticMesh;
 class UMaterialInterface;
 
@@ -64,6 +65,7 @@ public:
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> ShellMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> TracerLight;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> TrailNiagaraComp;
 
 private:
     FVector Velocity      = FVector::ZeroVector;

@@ -1,6 +1,8 @@
 #include "WW3ProjectileActor.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3PhysicsSubsystem.h"
+#include "WW3VFXSubsystem.h"
+#include "NiagaraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -121,9 +123,9 @@ void AWW3ProjectileActor::LaunchBallistic(
     SetActorLocation(Start);
 
     // Distinguish 3 visual ballistic archetypes:
-    //  1) Rockets / ATGM / Missiles / High-Arc Artillery & Superweapons -> real BakedModels/missile mesh
-    //  2) Tank APFSDS / Direct Heavy Cannon Shells -> sleek blazing tungsten dart (thickness 0.10, length 5.2)
-    //  3) Rifle / MG / Autocannon Tracers -> razor-thin amber-gold streak (thickness 0.065, length 4.6)
+    //  1) Rockets / ATGM / Missiles / High-Arc Artillery & Superweapons -> real BakedModels/missile mesh + Niagara smoke trail
+    //  2) Tank APFSDS / Direct Heavy Cannon Shells -> sleek subtle tungsten dart (0.35x width, warm amber-gold)
+    //  3) Rifle / MG / Autocannon Tracers -> razor-thin realistic military tracer (0.35x width, warm amber-gold)
     const float LaunchSpeed = InitialVelocityUU.Size();
     const float PitchSin = (LaunchSpeed > 1.f) ? (FMath::Abs(InitialVelocityUU.Z) / LaunchSpeed) : 0.f;
     const bool bIsOrdnance =
@@ -132,6 +134,12 @@ void AWW3ProjectileActor::LaunchBallistic(
         (PitchSin >= 0.34f && (bCreatesCraterOnImpact || ScaleUU >= 46.f));
     const bool bIsTankCannon = !bIsOrdnance &&
         (bCreatesCraterOnImpact || ScaleUU >= 36.f || (DragCoeff <= 0.000009f && LaunchSpeed >= 7000.f && LaunchSpeed <= 10400.f));
+
+    if (TrailNiagaraComp)
+    {
+        TrailNiagaraComp->Deactivate();
+        TrailNiagaraComp = nullptr;
+    }
 
     FQuat MissileAlignQuat = FQuat::Identity;
     float MissileMaxAxis = 100.f;
@@ -154,7 +162,7 @@ void AWW3ProjectileActor::LaunchBallistic(
             ? FMath::Clamp(ScaleUU / 32.f, 0.75f, 1.65f)
             : FMath::Clamp(ScaleUU / 32.f, 0.35f, 1.50f);
         const float LenMult = bIsTankCannon ? 5.2f : 4.6f;
-        const float ThickMult = bIsTankCannon ? 0.10f : 0.065f;
+        const float ThickMult = (bIsTankCannon ? 0.10f : 0.065f) * 0.35f;
         ShellMesh->SetWorldScale3D(FVector(Len * LenMult, Len * ThickMult, Len * ThickMult));
 
         if (TracerMat)
@@ -162,11 +170,23 @@ void AWW3ProjectileActor::LaunchBallistic(
             if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(TracerMat, this))
             {
                 const FLinearColor TracerCol = bIsTankCannon
-                    ? FLinearColor(1.0f, 0.85f, 0.42f, 1.0f)
-                    : FLinearColor(1.0f, 0.72f, 0.24f, 1.0f);
+                    ? FLinearColor(1.0f, 0.78f, 0.34f, 1.0f)
+                    : FLinearColor(0.98f, 0.66f, 0.20f, 1.0f);
                 MID->SetVectorParameterValue(TEXT("Color"), TracerCol);
-                MID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsTankCannon ? 14.5f : 11.5f);
+                MID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsTankCannon ? 4.2f : 3.2f);
                 ShellMesh->SetMaterial(0, MID);
+            }
+        }
+    }
+
+    if (bIsOrdnance)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+            {
+                const float TrailScale = FMath::Clamp(ScaleUU / 48.f, 0.75f, 2.5f);
+                TrailNiagaraComp = VfxSys->AttachRocketTrail(ShellMesh, TrailScale);
             }
         }
     }
@@ -208,6 +228,18 @@ void AWW3ProjectileActor::LaunchOffMapStrike(
     LaunchBallistic(Start, TargetPos, InitVel, Dur, 0.f, GScale, Mesh, TracerMat, Color,
         FMath::Max(ScaleUU, 58.f), bCreatesCraterOnImpact, InImpactDelegate);
     bOffMapStrike = true;
+
+    if (!TrailNiagaraComp)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+            {
+                const float TrailScale = FMath::Clamp(FMath::Max(ScaleUU, 58.f) / 48.f, 1.0f, 2.5f);
+                TrailNiagaraComp = VfxSys->AttachRocketTrail(ShellMesh, TrailScale);
+            }
+        }
+    }
 }
 
 void AWW3ProjectileActor::DeflectRicochet(const FVector& HitPos, const FVector& ReflectedDirNorm)
@@ -251,6 +283,11 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
                 Terr->RegisterCrater(HitPos, 360.f);
             }
         }
+    }
+    if (TrailNiagaraComp)
+    {
+        TrailNiagaraComp->Deactivate();
+        TrailNiagaraComp = nullptr;
     }
     Destroy();
 }

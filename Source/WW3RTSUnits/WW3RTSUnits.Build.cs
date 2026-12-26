@@ -11,6 +11,7 @@ public class WW3RTSUnits : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "Niagara",
             "WW3RTSCore",
             "TactixCore",
             "TactixSystems"

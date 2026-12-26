@@ -71,6 +71,20 @@ public:
                                const FLinearColor& TopAccent = FLinearColor(0.84f, 0.68f, 0.28f, 0.90f),
                                bool bCornerBrackets = true);
 
+    /** Crisp slim 2px CoH3/MW top-edge faction + tactical steel-gold bevel trim bar. */
+    static void DrawFactionTopTrim(UCanvas* Canvas, float X, float Y, float W, const FLinearColor& FactionColor);
+
+    /** Compact dark-slate tactical badge pill (Armor Class / Kill Record / Combat Status) with muted color-coded border. */
+    static float MeasureTacticalBadgePillWidth(UCanvas* Canvas, const FString& Text, float Scale = 1.f);
+    static float DrawTacticalBadgePill(UCanvas* Canvas, float RightX, float TopY, const FString& Text,
+                                       const FLinearColor& FillColor, const FLinearColor& BorderColor,
+                                       const FLinearColor& TextColor, float Scale = 1.f, bool bLeftAccentBar = true);
+
+    /** Smooth multi-segment expanding radar sonar/warning ring + crisp center crosshair strictly clipped to RadarRect (X,Y,W,H). */
+    static void DrawMinimapPingRing(UCanvas* Canvas, const FVector2D& CenterPx, const FVector4& RadarRect,
+                                    const FLinearColor& Color, float Phase01, float MaxRadiusPx = 22.f,
+                                    bool bUrgentDoubleRing = false);
+
     static void DrawSegmentedBar(UCanvas* Canvas, float X, float Y, float W, float H, float Ratio01,
                                  const FLinearColor& FillColor, const FLinearColor& BgColor, int32 Segments = 0);
 

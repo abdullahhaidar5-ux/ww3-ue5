@@ -222,19 +222,19 @@ FString UWW3CommonMenuWidget::DeriveRegionForMap(const FString& MapId, const FSt
     const FString L = (MapId + TEXT(" ") + MapName).ToLower();
     if (L.Contains(TEXT("bab_el_mandeb")) || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("bab el-mandeb")) || L.Contains(TEXT("bab el mandeb")) || L.Contains(TEXT("yemen")) || L.Contains(TEXT("tihama")) || L.Contains(TEXT("aden")) || L.Contains(TEXT("redsea")) || L.Contains(TEXT("red_sea")) || L.Contains(TEXT("red sea")))
         return TEXT("Red Sea / Southern Arabia");
-    if (L.Contains(TEXT("hormuz")) || L.Contains(TEXT("gulf")) || L.Contains(TEXT("strait")) || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali")) || L.Contains(TEXT("hajar")))
+    if (L.Contains(TEXT("hormuz")) || L.Contains(TEXT("gulf")) || L.Contains(TEXT("strait")) || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali")) || L.Contains(TEXT("hajar")) || L.Contains(TEXT("dubai")) || L.Contains(TEXT("marina")))
         return TEXT("Persian Gulf / Arabian Peninsula");
     if (L.Contains(TEXT("euphrates")) || L.Contains(TEXT("mesopotamia")) || L.Contains(TEXT("marshes")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("zagros")) || L.Contains(TEXT("persia")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("beqaa")))
         return TEXT("Levant / Mesopotamia / Zagros");
     if (L.Contains(TEXT("manhattan")))
         return TEXT("North America / Urban Metro");
-    if (L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow")) || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")))
+    if (L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow")) || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine")))
         return TEXT("Western Europe");
-    if (L.Contains(TEXT("fulda")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin")) || L.Contains(TEXT("alps")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("baltic")) || L.Contains(TEXT("kaliningrad")))
+    if (L.Contains(TEXT("fulda")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin")) || L.Contains(TEXT("alps")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("baltic")) || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("kaliningrad")))
         return TEXT("Central & Northern Europe");
     if (L.Contains(TEXT("donbas")) || L.Contains(TEXT("blacksea")) || L.Contains(TEXT("crimea")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("ural")) || L.Contains(TEXT("taiga")))
         return TEXT("Eastern Europe / Eurasia");
-    if (L.Contains(TEXT("aegean")) || L.Contains(TEXT("mediterranean")) || L.Contains(TEXT("cyprus")))
+    if (L.Contains(TEXT("aegean")) || L.Contains(TEXT("mediterranean")) || L.Contains(TEXT("cyprus")) || L.Contains(TEXT("istanbul")) || L.Contains(TEXT("bosphorus")))
         return TEXT("Eastern Mediterranean");
     if (L.Contains(TEXT("salang")) || L.Contains(TEXT("khyber")) || L.Contains(TEXT("hindukush")) || L.Contains(TEXT("kabul")) || L.Contains(TEXT("afghan")))
         return TEXT("Central Asia / Hindu Kush");
@@ -244,7 +244,7 @@ FString UWW3CommonMenuWidget::DeriveRegionForMap(const FString& MapId, const FSt
         return TEXT("High Arctic Circle");
     if (L.Contains(TEXT("caribbean")))
         return TEXT("Caribbean Maritime Basin");
-    if (L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("sinai")) || L.Contains(TEXT("desert")))
+    if (L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("sinai")) || L.Contains(TEXT("cairo")) || L.Contains(TEXT("nile")) || L.Contains(TEXT("desert")))
         return TEXT("North Africa / Desert Frontier");
     if (Theme.Equals(TEXT("snow"), ESearchCase::IgnoreCase)) return TEXT("Sub-Arctic Front");
     if (Theme.Equals(TEXT("coastal"), ESearchCase::IgnoreCase)) return TEXT("Maritime Littoral Zone");
@@ -264,11 +264,11 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
     if (FilterIdx == 1)
     {
         return L.Contains(TEXT("dnipro")) || L.Contains(TEXT("donbas")) || L.Contains(TEXT("crimea"))
-            || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("kaliningrad")) || L.Contains(TEXT("arctic_convoy")) || L.Contains(TEXT("arctic convoy"))
-            || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("caucasus"))
+            || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("baltic_suwalki")) || L.Contains(TEXT("kaliningrad")) || L.Contains(TEXT("arctic_convoy")) || L.Contains(TEXT("arctic convoy"))
+            || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("istanbul")) || L.Contains(TEXT("caucasus"))
             || L.Contains(TEXT("gaza")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("aleppo"))
             || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("beirut"))
-            || L.Contains(TEXT("strait")) || L.Contains(TEXT("hormuz"))
+            || L.Contains(TEXT("strait")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("hormuz_island"))
             || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("bab_el_mandeb")) || L.Contains(TEXT("bab el-mandeb")) || L.Contains(TEXT("bab el mandeb"))
             || L.Contains(TEXT("red_sea")) || L.Contains(TEXT("red sea")) || L.Contains(TEXT("redsea"))
             || L.Contains(TEXT("tihama")) || L.Contains(TEXT("yemen")) || L.Contains(TEXT("euphrates"))
@@ -282,12 +282,12 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
     // 2 = EUROPE (European / NATO / Black Sea / Arctic / Eurasian frontiers)
     if (FilterIdx == 2)
     {
-        return L.Contains(TEXT("fulda")) || L.Contains(TEXT("dnipro")) || L.Contains(TEXT("suwalki"))
+        return L.Contains(TEXT("fulda")) || L.Contains(TEXT("dnipro")) || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("baltic_suwalki"))
             || L.Contains(TEXT("kaliningrad")) || L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow"))
-            || L.Contains(TEXT("london")) || L.Contains(TEXT("thames"))
+            || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine"))
             || L.Contains(TEXT("crimea")) || L.Contains(TEXT("gibraltar")) || L.Contains(TEXT("alps"))
             || L.Contains(TEXT("donbas")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin"))
-            || L.Contains(TEXT("baltic")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("bosphorus"))
+            || L.Contains(TEXT("baltic")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("istanbul"))
             || L.Contains(TEXT("aegean")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("caspian"))
             || L.Contains(TEXT("arctic")) || L.Contains(TEXT("taiga")) || L.Contains(TEXT("ural"))
             || Id == TEXT("splitridge");
@@ -297,8 +297,10 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
     if (FilterIdx == 3)
     {
         return L.Contains(TEXT("strait")) || L.Contains(TEXT("gaza")) || L.Contains(TEXT("suez"))
-            || L.Contains(TEXT("nile")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("beirut"))
-            || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("yemen"))
+            || L.Contains(TEXT("cairo")) || L.Contains(TEXT("nile")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("hormuz_island"))
+            || L.Contains(TEXT("istanbul")) || L.Contains(TEXT("bosphorus"))
+            || L.Contains(TEXT("dubai")) || L.Contains(TEXT("marina"))
+            || L.Contains(TEXT("beirut")) || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("yemen"))
             || L.Contains(TEXT("tihama")) || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("bab_el_mandeb"))
             || L.Contains(TEXT("bab el-mandeb")) || L.Contains(TEXT("bab el mandeb"))
             || L.Contains(TEXT("red_sea")) || L.Contains(TEXT("red sea")) || L.Contains(TEXT("redsea")) || L.Contains(TEXT("iraq"))
@@ -329,6 +331,9 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
         return Theme.Equals(TEXT("urban"), ESearchCase::IgnoreCase)
             || L.Contains(TEXT("manhattan")) || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river"))
             || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("tokyo"))
+            || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine"))
+            || L.Contains(TEXT("cairo")) || L.Contains(TEXT("nile"))
+            || L.Contains(TEXT("dubai")) || L.Contains(TEXT("marina"))
             || L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow"))
             || L.Contains(TEXT("downtown_metro")) || L.Contains(TEXT("megacity"))
             || L.Contains(TEXT("alcatraz")) || L.Contains(TEXT("panama_canal")) || L.Contains(TEXT("miraflores"))
@@ -1472,7 +1477,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     }
 
     // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — Clean CommonUI Stack: Skirmish/Play, Multiplayer, Tutorial, Settings, Quit) ===
-    const int32 TheaterCount = (MapCatalog.Num() > 0) ? MapCatalog.Num() : ((MapNames.Num() > 0) ? MapNames.Num() : 60);
+    const int32 LiveTheaterCount = FMath::Max(MapCatalog.Num(), MapNames.Num());
+    const int32 TheaterCount = (LiveTheaterCount > 0) ? LiveTheaterCount : 114;
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
         DynamicPanelBox->AddSlot().AutoHeight()
@@ -1684,7 +1690,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         const FString PName = FactionNames.IsValidIndex(PlayerFacIdx) ? FactionNames[PlayerFacIdx] : TEXT("[IR] Iran");
         const FString EName = FactionNames.IsValidIndex(EnemyFacIdx) ? FactionNames[EnemyFacIdx] : TEXT("[US] United States");
 
-        // Resolve 60-Map Regional Filter indices live
+        // Resolve Dynamic Global Theater Regional Filter indices live (zero hardcoded cap)
         const TArray<int32> FilteredMapIndices = GetFilteredBattleSetupMapIndices();
         if (FilteredMapIndices.Num() > 0 && !FilteredMapIndices.Contains(SelectedMapIdx))
         {
@@ -1692,7 +1698,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         }
         const int32 FilteredPos = FMath::Max(0, FilteredMapIndices.IndexOfByKey(SelectedMapIdx));
         const FString MName = MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Straits of Thunder");
-        const int32 TotalTheaterNum = FMath::Max(MapNames.Num(), TheaterCount);
+        const int32 TotalTheaterNum = (MapNames.Num() > 0) ? MapNames.Num() : TheaterCount;
 
         const FSlateBrush* PlayerFlagBrush = GetOrLoadFlagBrush(PKey);
         const FSlateBrush* EnemyFlagBrush = GetOrLoadFlagBrush(EKey);
@@ -1713,7 +1719,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
-        // 60-Map Regional Filter Pill Bar + Live Theater Counter
+        // Dynamic Global Theater Regional Filter Pill Bar + Live Theater Counter
         static const TCHAR* FilterLabels[6] = { TEXT("ALL"), TEXT("CONFLICT"), TEXT("EUROPE"), TEXT("MIDEAST"), TEXT("PACIFIC"), TEXT("FUN / URBAN") };
         static const float FilterWeights[6] = { 0.65f, 1.10f, 0.95f, 1.05f, 1.00f, 1.35f };
 

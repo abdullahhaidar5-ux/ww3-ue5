@@ -516,6 +516,7 @@ void AWW3HUD::DrawDoctrinePanel()
 
     RegisterPanelBlocker(PX, PY, PW, PH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.96f), FLinearColor(0.42f, 0.50f, 0.56f, 0.92f), F->Color, true);
+    FWW3TacticalHUDHelper::DrawFactionTopTrim(Canvas, PX, PY, PW, F->Color);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("DOCTRINE, TECH & COMMANDER PERKS  //  %s  (%s)"), *F->Name.ToUpper(), *AWW3GameMode::GetBlocDisplayName(F->Bloc).ToUpper()), PX + 16.f, PY + 10.f, FLinearColor(0.98f, 0.86f, 0.42f, 1.f), 0.86f);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("TECH TIER %d/3  |  GENERAL POINTS: %d  |  TOWNS: %d/%d  |  BP: %.0f  |  FUNDS: $%.0f"),
         CurTechTier, CurGP, TownsOwned, TownsTotal, T->BattlePoints, T->Funds),
@@ -741,8 +742,10 @@ void AWW3HUD::DrawAutoBuildPanel()
     const float PW = 300.f, PH = 264.f;
     const float PX = Canvas->ClipX - PW - 10.f;
     const float PY = FMath::Min(bShowExtraToolsRow ? 92.f : 68.f, FMath::Max(58.f, FloatingBarTopY - 8.f - PH));
+    const FWW3FactionDef* F = GM->GetTeamFaction(PC->PlayerTeam);
     RegisterPanelBlocker(PX, PY, PW, PH);
-    FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.95f), FLinearColor(0.38f, 0.56f, 0.50f, 0.92f), FLinearColor(0.32f, 0.92f, 0.58f, 1.f), true);
+    FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.95f), FLinearColor(0.38f, 0.56f, 0.50f, 0.92f), F ? F->Color : FLinearColor(0.32f, 0.92f, 0.58f, 1.f), true);
+    FWW3TacticalHUDHelper::DrawFactionTopTrim(Canvas, PX, PY, PW, F ? F->Color : FLinearColor(0.32f, 0.92f, 0.58f, 1.f));
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("AUTO-BUILD TARGETS [U]"), PX + 12.f, PY + 10.f, FLinearColor(0.45f, 0.94f, 0.68f, 1.f), 0.78f);
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("X"), TEXT(""), PX + PW - 30.f, PY + 8.f, 22.f, 22.f, MousePos, false, true, FLinearColor(0.96f, 0.30f, 0.22f));
     RegisterClickRect(PX + PW - 30.f, PY + 8.f, 22.f, 22.f, TEXT("AutoBuildToggle"));
@@ -1081,6 +1084,7 @@ void AWW3HUD::DrawEncyclopediaPanel()
     const float PY = FMath::Clamp((Canvas->ClipY - PH) * 0.5f - 24.f, MinTopY, FMath::Max(MinTopY, MaxBottomY - PH));
     RegisterPanelBlocker(PX, PY, PW, PH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.96f), FLinearColor(0.42f, 0.56f, 0.68f, 0.92f), F->Color, true);
+    FWW3TacticalHUDHelper::DrawFactionTopTrim(Canvas, PX, PY, PW, F->Color);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("ENCYCLOPEDIA  //  [%s] %s  (%s)"), *FK.ToString(), *F->Name.ToUpper(), *AWW3GameMode::GetBlocDisplayName(F->Bloc)), PX + 16.f, PY + 12.f, FLinearColor(0.98f, 0.86f, 0.42f, 1.f), 0.88f);
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("X"), TEXT(""), PX + PW - 34.f, PY + 10.f, 24.f, 24.f, MousePos, false, true, FLinearColor(0.96f, 0.30f, 0.22f));
     RegisterClickRect(PX + PW - 34.f, PY + 10.f, 24.f, 24.f, TEXT("EncyToggle"));
@@ -1182,6 +1186,7 @@ void AWW3HUD::DrawMedalsProfilePanel()
 
     RegisterPanelBlocker(PX, PY, PW, PH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.96f), FLinearColor(0.86f, 0.72f, 0.28f, 0.92f), ProfCol, true);
+    FWW3TacticalHUDHelper::DrawFactionTopTrim(Canvas, PX, PY, PW, ProfCol);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("PROFILE & 32 MEDALS  //  %s  (%s)"), *GM->PlayerProfile.Callsign, *AWW3GameMode::GetProfileEmblemName(GM->PlayerProfile.EmblemIndex).ToUpper()), PX + 16.f, PY + 12.f, FLinearColor(1.f, 0.86f, 0.36f, 1.f), 0.86f);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("WINS: %d / %d   |   MEDALS: %d / %d   |   AUTO-HIGHLIGHTS: %d"), GM->PlayerProfile.MatchesWon, GM->PlayerProfile.MatchesPlayed, GM->PlayerProfile.UnlockedMedals.Num(), GM->AllMedals.Num(), GM->PlayerProfile.HighlightsSaved), PX + 16.f, PY + 34.f, FLinearColor(0.76f, 0.88f, 0.94f, 1.f), 0.72f);
 

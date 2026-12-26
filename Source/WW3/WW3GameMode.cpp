@@ -2337,6 +2337,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         ExclZones.Add({ FVector2D(CL.X, CL.Y), 760.f, 340.f });
     }
 
+    // Pre-register Cycle 2 Hero Landmark exclusion BEFORE any cliff rocks, boulders, containers, or trees spawn!
+    if (ActiveOsmMapData.bHasHeroLandmark && !ActiveOsmMapData.HeroLandmark.IsEmpty())
+    {
+        ExclZones.Add({ ActiveOsmMapData.HeroLandmarkPos2D, 2750.f, 1650.f });
+    }
+
     auto IsBlocked = [&](float X, float Y, bool bSmallFoliage) -> bool
     {
         const FVector2D P(X, Y);
@@ -2937,11 +2943,16 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
                             float ZA = 0.f, ZB = 0.f, ZM = 0.f;
                             FVector NA = FVector::UpVector, NB = FVector::UpVector, NM = FVector::UpVector;
-                            const bool bValidA = SampleOsmGroundZ(A2D.X, A2D.Y, ZA, NA, false);
-                            const bool bValidB = SampleOsmGroundZ(B2D.X, B2D.Y, ZB, NB, false);
-                            const bool bValidM = SampleOsmGroundZ(M2D.X, M2D.Y, ZM, NM, false);
-                            // Skip points submerged under water (Z < -18 cm)
+                            // Strict terrain-only trace for OSM road segments so roads ALWAYS hug pure earth and NEVER jump onto container/building roofs!
+                            const bool bValidA = TraceGround(A2D.X, A2D.Y, ZA, NA, false);
+                            const bool bValidB = TraceGround(B2D.X, B2D.Y, ZB, NB, false);
+                            const bool bValidM = TraceGround(M2D.X, M2D.Y, ZM, NM, false);
+                            // Skip points submerged under water (Z < -18 cm) or directly inside a Hero Landmark / HQ building footprint
                             if (!bValidM || ZM < -18.f || (bValidA && ZA < -18.f) || (bValidB && ZB < -18.f))
+                            {
+                                continue;
+                            }
+                            if (ActiveOsmMapData.bHasHeroLandmark && FVector2D::DistSquared(M2D, ActiveOsmMapData.HeroLandmarkPos2D) < (1150.f * 1150.f))
                             {
                                 continue;
                             }

@@ -1760,9 +1760,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             FilterPillRow
         ];
 
-        const FString MapValueDisplay = (FilteredMapIndices.Num() > 0)
-            ? FString::Printf(TEXT("%s (%d/%d)"), *MName, FilteredPos + 1, FilteredMapIndices.Num())
-            : MName;
+        const FString MapValueDisplay = MName;
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MapValueDisplay,
             FOnClicked::CreateLambda([WeakThis]()
             {

@@ -3124,9 +3124,9 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
         if (!bAuditSkyShowcaseDone)
         {
             AuditTimer += Dt;
-            const FVector SkyOrigin(-4800.f, -2400.f, 0.f);
-            const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
-            const float GroundZ = (PathSys && PathSys->IsGridBuilt()) ? PathSys->SampleTerrainHeightZ(SkyOrigin, false) : 0.f;
+            // Open unobstructed shimmering strait water channel (ZERO buildings, walls, or trees!)
+            const FVector SkyOrigin(0.f, 2600.f, 0.f);
+            const float GroundZ = 0.f;
 
             if (AuditSkySubStage == 0)
             {
@@ -3190,17 +3190,21 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
                 if (SpawnedDrones[0] && SpawnedDrones[1]) SpawnedDrones[0]->OrderAttack(SpawnedDrones[1]);
                 if (SpawnedDrones[2] && SpawnedDrones[1]) SpawnedDrones[2]->OrderAttack(SpawnedDrones[1]);
 
-                // Frame elevated clear-sky formation view overlooking all 3 drones + incoming diagonal missile lanes
+                // Frame unobstructed clear-sky & strait formation view overlooking all 3 drones + incoming diagonal missile lanes!
                 CameraYaw = 0.f;
-                DesiredArmLength = 2250.f;
+                DesiredArmLength = 2400.f;
                 const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
                 const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
-                ManualPitchOffset = -18.f - BasePitch;
+                ManualPitchOffset = -28.f - BasePitch;
                 if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
                 {
                     Cam->Arm->TargetArmLength = DesiredArmLength;
+                    Cam->SetActorLocation(SkyOrigin + FVector(480.f, 0.f, 360.f));
                 }
-                JumpCameraToWorld(SkyOrigin + FVector(480.f, 0.f, GroundZ + 320.f));
+                else
+                {
+                    JumpCameraToWorld(SkyOrigin + FVector(480.f, 0.f, 360.f));
+                }
 
                 AuditTimer = 0.f;
                 AuditSkySubStage = 1;
@@ -3604,11 +3608,12 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         if (Osm.bHasHeroLandmark)
         {
             FocusPt = Osm.HeroLandmarkWorldPos;
-            CameraYaw = -30.f;
-            DesiredArmLength = 3200.f;
+            CameraYaw = -32.f;
+            // Wide aerial RTS framing (5200 UU) captures full 47m skyscrapers/cathedrals + surrounding curved OSM streets & neighborhoods!
+            DesiredArmLength = 5200.f;
             const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
             const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
-            ManualPitchOffset = -35.f - BasePitch;
+            ManualPitchOffset = -36.f - BasePitch;
         }
         else
         {

@@ -15,7 +15,10 @@
 #include "WW3LockstepSubsystem.h"
 #include "WW3PathfindingSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
+#include "WW3TownEconomySubsystem.h"
+#include "WW3TechAndPerkSubsystem.h"
 #include "WW3CapturableActor.h"
+#include "WW3TownSectorActor.h"
 #include "WW3CoverPropActor.h"
 #include "WW3ProjectileActor.h"
 #include "WW3DebrisActor.h"
@@ -101,7 +104,22 @@ namespace
         D.Cls = FName(*JStr(O, TEXT("cls"), TEXT("building")));
         D.ProducedAt = FName(*JStr(O, TEXT("produced_at")));
         D.Requires = FName(*JStr(O, TEXT("requires")));
-        D.TechTier = (int32)JNum(O, TEXT("tech_tier"), 1);
+        double RawTechTier = 0.0;
+        if (O.IsValid() && O->TryGetNumberField(TEXT("tech_tier"), RawTechTier) && RawTechTier >= 1.0)
+        {
+            D.TechTier = FMath::Clamp(static_cast<int32>(RawTechTier), 1, 3);
+        }
+        else
+        {
+            const bool bTier3 = (D.Key == TEXT("super_tank") || D.Key == TEXT("gunship") || D.Key == TEXT("carrier")
+                || D.Key == TEXT("jet") || D.Key == TEXT("uplink") || D.Key == TEXT("fort")
+                || D.Cls == TEXT("jet"));
+            const bool bTier2 = (D.Key == TEXT("tank") || D.Key == TEXT("arty") || D.Key == TEXT("ifv")
+                || D.Key == TEXT("aa") || D.Key == TEXT("factory") || D.Key == TEXT("airfield")
+                || D.Key == TEXT("sam") || D.Key == TEXT("econ")
+                || D.Cls == TEXT("tank") || D.Cls == TEXT("arty") || D.Cls == TEXT("ifv") || D.Cls == TEXT("aa"));
+            D.TechTier = bTier3 ? 3 : (bTier2 ? 2 : 1);
+        }
         D.CostFunds = (int32)JNum(O, TEXT("cost_funds"), 0);
         D.BuildTimeSec = (float)JNum(O, TEXT("build_time_sec"), 5);
         D.PowerDelta = (int32)JNum(O, TEXT("power_delta"), 0);
@@ -291,12 +309,25 @@ bool AWW3GameMode::LoadManifest()
     const TArray<TSharedPtr<FJsonValue>>* FacArr = JArr(Root, TEXT("factions"));
     if (!FacArr) return false;
 
+    // Canonical 22 playable nations allow-list (P0-FAC-02: excludes synthetic "EU")
+    static const TSet<FName> Canonical22Nations = {
+        TEXT("IR"), TEXT("RS"), TEXT("DW"), TEXT("RV"), TEXT("OB"),
+        TEXT("US"), TEXT("GB"), TEXT("FR"), TEXT("DE"), TEXT("IL"), TEXT("UA"),
+        TEXT("RU"), TEXT("CN"), TEXT("KP"),
+        TEXT("IN"), TEXT("JP"), TEXT("KR"), TEXT("PK"), TEXT("SA"), TEXT("AE"), TEXT("TR"), TEXT("EG")
+    };
+
     int32 NumUnits = 0, NumBlds = 0;
     for (const TSharedPtr<FJsonValue>& FV : *FacArr)
     {
         const TSharedPtr<FJsonObject> FO = FV->AsObject();
+        const FName ParsedKey(*JStr(FO, TEXT("key")));
+        if (ParsedKey.IsNone() || ParsedKey == TEXT("EU") || !Canonical22Nations.Contains(ParsedKey))
+        {
+            continue;
+        }
         FWW3FactionDef F;
-        F.Key = FName(*JStr(FO, TEXT("key")));
+        F.Key = ParsedKey;
         F.Name = JStr(FO, TEXT("name"), F.Key.ToString());
         F.Color = ParseHexColor(JStr(FO, TEXT("color")));
         F.FlagId = FName(*JStr(FO, TEXT("flag_id")));
@@ -625,6 +656,15 @@ void AWW3GameMode::BeginPlay()
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave2")))
+    {
+        RunWave2SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupEnvironment()
@@ -947,6 +987,8 @@ void AWW3GameMode::ClearMatchActors()
     Entities.Reset();
     for (AWW3CapturableActor* C : CapturableActors) { if (IsValid(C)) C->Destroy(); }
     CapturableActors.Reset();
+    for (AWW3TownSectorActor* TA : TownActors) { if (IsValid(TA)) TA->Destroy(); }
+    TownActors.Reset();
     for (AWW3CoverPropActor* P : CoverProps) { if (IsValid(P)) P->Destroy(); }
     CoverProps.Reset();
     for (AActor* A : BattlefieldProps) { if (IsValid(A)) A->Destroy(); }
@@ -963,6 +1005,7 @@ void AWW3GameMode::ClearMatchActors()
     FloatingTexts.Reset();
     SmokeZones.Reset();
     RevetmentZones.Reset();
+    ReconScanZones.Reset();
     TeamPings.Reset();
     MapStrokes.Reset();
     RecentKillTimestamps.Reset();
@@ -983,6 +1026,12 @@ void AWW3GameMode::ClearMatchActors()
         if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
         {
             MassSys->ClearAllUnits();
+        }
+        if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
+        {
+            if (TownOwnershipHandle.IsValid()) { TownSys->OnTownOwnershipChanged.Remove(TownOwnershipHandle); TownOwnershipHandle.Reset(); }
+            if (TownUpgradeHandle.IsValid()) { TownSys->OnTownTierUpgraded.Remove(TownUpgradeHandle); TownUpgradeHandle.Reset(); }
+            TownSys->ResetTowns();
         }
     }
 }
@@ -1046,6 +1095,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave2")))
+    {
+        RunWave2SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupMatch()
@@ -1101,6 +1159,17 @@ void AWW3GameMode::SetupMatch()
     {
         if (UWW3CombatSubsystem* Combat = W->GetSubsystem<UWW3CombatSubsystem>()) Combat->ResetCombat();
         if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>()) Terr->ResetTerritory();
+        if (UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>())
+        {
+            TechSys->ResetAllTeams(Teams.Num());
+            for (int32 i = 0; i < Teams.Num(); ++i)
+            {
+                if (const FWW3FactionDef* Fac = GetTeamFaction(i))
+                {
+                    TechSys->ConfigureTeamBloc(i, static_cast<uint8>(Fac->Bloc));
+                }
+            }
+        }
         if (UWW3FogOfWarSubsystem* FoW = W->GetSubsystem<UWW3FogOfWarSubsystem>())
         {
             FoW->bFogDisabled = (MatchMode == EWW3MatchMode::TestRange) || !bFogOfWarEnabled;
@@ -1128,6 +1197,9 @@ void AWW3GameMode::SetupMatch()
         }
     }
 
+    // Spawn 6 symmetric 3-tier territorial towns on dry traversable ground (P0-ECO-01)
+    SpawnSymmetricTowns(Base0, Base1);
+
     SpawnStartingBase(0, Base0, 0.f);
     SpawnStartingBase(1, Base1, 180.f);
     if (MatchMode == EWW3MatchMode::TestRange)
@@ -1149,6 +1221,10 @@ void AWW3GameMode::SetupMatch()
                 MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, 48, 20261225LL);
             }
         }
+    }
+    for (int32 i = 0; i < Teams.Num(); ++i)
+    {
+        SyncTeamTechAndTownState(i);
     }
     RecomputePower();
     TickTerritoryAndFoW(0.1f);
@@ -2062,6 +2138,18 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     InfPositions.Add(TPair<int32, FVector>(E->Team, E->GetActorLocation()));
                 }
             }
+            if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
+            {
+                for (const FWW3TownRecord& TR : TownSys->GetTowns())
+                {
+                    if (TR.OwnerTeam >= 0 && !TR.bRazed)
+                    {
+                        const FWW3TeamState* OwnT = GetTeamConst(TR.OwnerTeam);
+                        const float RadMult = OwnT ? FMath::Max(0.5f, OwnT->ActiveMods.SupplyRadiusMult) : 1.f;
+                        Terr->RegisterSupplySource(TR.OwnerTeam, TR.Location, TR.SupplyRadiusUU * RadMult);
+                    }
+                }
+            }
             Terr->RecomputeSupplyNetwork(Teams.Num());
             Terr->TickCapturables(Step, InfPositions);
 
@@ -2120,6 +2208,22 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     FoW->StampVision(E->GetActorLocation(), E->SightRadiusUU());
                 }
             }
+            for (const FWW3ReconScanZone& Scan : ReconScanZones)
+            {
+                if (Scan.Team == 0)
+                {
+                    FoW->StampVision(Scan.Location, Scan.RadiusUU);
+                }
+                TArray<AWW3Entity*> Revealed;
+                QueryEntitiesInRadius(Scan.Location, Scan.RadiusUU, Revealed);
+                for (AWW3Entity* RE : Revealed)
+                {
+                    if (IsValid(RE) && RE->IsAlive() && AreEnemies(Scan.Team, RE->Team) && RE->Def.bStealth)
+                    {
+                        RE->RevealStealth(2.f);
+                    }
+                }
+            }
             if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
             {
                 MassSys->StampFriendlyVisionToFoW(0);
@@ -2159,22 +2263,76 @@ void AWW3GameMode::TickInfluenceMap(float Dt)
 
 void AWW3GameMode::TickEconomy(float Dt)
 {
+    UWorld* W = GetWorld();
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    if (TechSys)
+    {
+        TechSys->TickCooldowns(Dt);
+    }
+
     EconAccum += Dt;
-    if (EconAccum < 1.f) return;
+    if (EconAccum < 0.5f) return;
     const float Step = EconAccum;
     EconAccum = 0.f;
 
-    UWW3TerritorySubsystem* Terr = GetWorld() ? GetWorld()->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
+    UWW3TerritorySubsystem* Terr = W ? W->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+
+    // Advance 3-tier territorial towns using BOTH AWW3Entity and UWW3MassBattleSubsystem mobile units
+    if (TownSys)
+    {
+        TownCapturersScratch.Reset();
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && !E->IsBuilding() && E->Def.Category != EWW3Category::Aircraft && E->Def.Category != EWW3Category::Naval)
+            {
+                TownCapturersScratch.Add(TPair<int32, FVector>(E->Team, E->GetActorLocation()));
+            }
+        }
+        if (UWW3MassBattleSubsystem* MassSys = W ? W->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr)
+        {
+            TArray<UWW3MassBattleSubsystem::FUnitSummary> MassSnaps;
+            MassSys->GatherRenderSnapshots(MassSnaps);
+            TownCapturersScratch.Reserve(TownCapturersScratch.Num() + MassSnaps.Num());
+            for (const UWW3MassBattleSubsystem::FUnitSummary& MS : MassSnaps)
+            {
+                if (MS.HP > 0.f && MS.UnitClass != EWW3MassUnitClass::Aircraft)
+                {
+                    TownCapturersScratch.Add(TPair<int32, FVector>(MS.TeamId, MS.WorldPos));
+                }
+            }
+        }
+        TownSys->TickTowns(Step, TownCapturersScratch);
+
+        // Keep town capture rings & tier visuals synced with subsystem records
+        for (const FWW3TownRecord& TR : TownSys->GetTowns())
+        {
+            if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(TR.TownActor.Get()))
+            {
+                const FWW3FactionDef* OwnFac = (TR.OwnerTeam >= 0) ? GetTeamFaction(TR.OwnerTeam) : nullptr;
+                Act->SyncTownVisuals(TR.OwnerTeam, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f, 1.f),
+                    TR.Tier, TR.CaptureProgress, TR.bUpgrading, TR.bRazed);
+            }
+        }
+    }
+
     for (FWW3TeamState& T : Teams)
     {
         if (T.bDefeated) continue;
+        SyncTeamTechAndTownState(T.TeamId);
+
         float Income = 0.f;
         int32 BonusPow = 0;
         if (Terr) Terr->ComputeCapturableEconomy(T.TeamId, Income, BonusPow);
 
         int32 NUnits = 0; float MoraleSum = 0.f;
         AWW3Entity* HQ = FindHQ(T.TeamId);
-        if (HQ) Income += HQTricklePerSec;
+        // HQ baseline ($6/s) + 3-tier territorial Town income * TownIncomeMult
+        if (HQ) Income += 6.f;
+        if (TownSys)
+        {
+            Income += TownSys->GetTeamTownIncomePerSec(T.TeamId) * FMath::Max(0.25f, T.ActiveMods.TownIncomeMult);
+        }
 
         for (AWW3Entity* E : Entities)
         {
@@ -2182,15 +2340,24 @@ void AWW3GameMode::TickEconomy(float Dt)
             if (!E->IsBuilding())
             {
                 ++NUnits; MoraleSum += E->Morale;
+                // Legacy fake ping-pong harv trickle retired: harv now acts as mobile ammo resupply & field repair support truck!
                 if (E->Def.Cls == TEXT("harv"))
                 {
-                    Income += SupplyTruckLoad / SupplyTripSec;
-                    if (HQ && E->IsIdle() && MatchMode != EWW3MatchMode::TestRange)
+                    TArray<AWW3Entity*> NearbySupport;
+                    QueryEntitiesInRadius(E->GetActorLocation(), 1600.f, NearbySupport);
+                    for (AWW3Entity* Ally : NearbySupport)
                     {
-                        const float Side = T.TeamId == 0 ? 1.f : -1.f;
-                        const FVector Dump = HQ->GetActorLocation() + FVector(-2600.f * Side, 2600.f, 0.f);
-                        E->JobPhase = 1 - E->JobPhase;
-                        E->OrderMove(E->JobPhase ? Dump : HQ->GetActorLocation() + FVector(-900.f * Side, 700.f, 0.f));
+                        if (IsValid(Ally) && Ally != E && Ally->IsAlive() && Ally->Team == T.TeamId && !Ally->IsBuilding())
+                        {
+                            if (Ally->Health < Ally->MaxHealth)
+                            {
+                                Ally->Health = FMath::Min(Ally->MaxHealth, Ally->Health + 10.f * Step);
+                            }
+                            if (Ally->MaxAmmo > 0.f && Ally->Ammo < Ally->MaxAmmo)
+                            {
+                                Ally->Ammo = FMath::Min(Ally->MaxAmmo, Ally->Ammo + 2.5f * Step);
+                            }
+                        }
                     }
                 }
             }
@@ -2200,12 +2367,11 @@ void AWW3GameMode::TickEconomy(float Dt)
             }
         }
         const FWW3FactionDef* F = GetTeamFaction(T.TeamId);
-        // Force Commander passive income + Bloc Economy buildings + Emergency Fund penalty
+        // Force Commander passive income + Emergency Fund penalty (invisible BlocEconBuilt magic money retired!)
         if (F && !T.bCommanderLost)
         {
             Income += F->Commander.PassiveIncomePerSec;
         }
-        Income += T.BlocEconBuilt * 11.f;
         if (T.EmergencyFundPenaltyTimer > 0.f)
         {
             Income *= 0.50f;
@@ -2252,7 +2418,7 @@ void AWW3GameMode::RecomputePower()
     UWW3TerritorySubsystem* Terr = GetWorld() ? GetWorld()->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
     for (FWW3TeamState& T : Teams)
     {
-        T.PowerMade = 0;
+        T.PowerMade = T.ActiveMods.BonusPower;
         T.PowerUsed = 0;
         if (Terr)
         {
@@ -2271,6 +2437,25 @@ void AWW3GameMode::RecomputePower()
         else if (E->Def.PowerDelta > 0) T->PowerMade += E->Def.PowerDelta;
         else if (E->Def.PowerDelta < 0) T->PowerUsed += -E->Def.PowerDelta;
         else if (const int32* U = PowerUse.Find(E->Def.Key)) T->PowerUsed += *U;
+    }
+    // P2-GPY-03: Enforce low-power disabling of radar, SAM, uplink, airfield, coast & power-draining structures
+    for (AWW3Entity* E : Entities)
+    {
+        if (!E || !E->IsAlive()) continue;
+        if (E->IsBuilding() && E->bConstructed)
+        {
+            const FWW3TeamState* T = GetTeamConst(E->Team);
+            const bool bLowPow = (T && T->HasLowPower());
+            const bool bPowerCritical =
+                (E->Def.Key == TEXT("radar") || E->Def.Key == TEXT("sam") ||
+                 E->Def.Key == TEXT("uplink") || E->Def.Key == TEXT("airfield") ||
+                 E->Def.Key == TEXT("coast") || E->Def.PowerDelta < 0);
+            E->bPoweredOffline = bLowPow && bPowerCritical;
+        }
+        else
+        {
+            E->bPoweredOffline = false;
+        }
     }
 }
 
@@ -2408,6 +2593,13 @@ bool AWW3GameMode::CanBuild(int32 TeamId, FName Key, FString* OutReason) const
     if (!T || !F) { if (OutReason) *OutReason = TEXT("No team"); return false; }
     const FWW3EntityDef* D = F->Buildings.Find(Key);
     if (!D) { if (OutReason) *OutReason = TEXT("Unavailable for faction"); return false; }
+    const UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    const bool bTechOk = TechSys ? TechSys->IsEntityTechUnlocked(TeamId, D->TechTier) : (T->TechTier >= D->TechTier);
+    if (!bTechOk)
+    {
+        if (OutReason) *OutReason = FString::Printf(TEXT("Requires Tech Tier %d!"), D->TechTier);
+        return false;
+    }
     if (!D->Requires.IsNone() && !HasBuilding(TeamId, D->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *D->Requires.ToString()); return false; }
     const float Cost = D->CostFunds * F->CostMod;
     if (T->Funds < Cost) { if (OutReason) *OutReason = FString::Printf(TEXT("Need $%.0f"), Cost); return false; }
@@ -2441,15 +2633,35 @@ AWW3Entity* AWW3GameMode::TryPlaceBuilding(int32 TeamId, FName Key, const FVecto
 bool AWW3GameMode::TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* OutReason)
 {
     if (!Building || !Building->IsAlive() || !Building->IsBuilding() || !Building->bConstructed) return false;
+    if (Building->bPoweredOffline || Building->EWDisabledTimer > 0.f)
+    {
+        if (OutReason) *OutReason = Building->bPoweredOffline ? TEXT("Building Offline: Restore Power!") : TEXT("Building Disrupted by EW!");
+        return false;
+    }
     const int32 TeamId = Building->Team;
     const FWW3FactionDef* F = GetTeamFaction(TeamId);
     FWW3TeamState* T = GetTeam(TeamId);
     if (!F || !T) return false;
     const FWW3EntityDef* U = F->Units.Find(UnitKey);
     if (!U) { if (OutReason) *OutReason = TEXT("Unit unavailable"); return false; }
+    const UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    const bool bTechOk = TechSys ? TechSys->IsEntityTechUnlocked(TeamId, U->TechTier) : (T->TechTier >= U->TechTier);
+    if (!bTechOk)
+    {
+        const FString Msg = FString::Printf(TEXT("Requires Tech Tier %d!"), U->TechTier);
+        if (OutReason) *OutReason = Msg;
+        if (TeamId == 0)
+        {
+            PushTacticalAlert(TEXT("TECH LOCKED"), Msg, Building->GetActorLocation(), FLinearColor(0.98f, 0.42f, 0.20f, 1.f), 5.f);
+        }
+        return false;
+    }
     if (CountUnits(TeamId) >= MaxUnitsPerTeam) { if (OutReason) *OutReason = TEXT("Unit limit reached"); return false; }
     if (!U->Requires.IsNone() && !HasBuilding(TeamId, U->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *U->Requires.ToString()); return false; }
-    const float Cost = U->CostFunds * F->CostMod;
+    float ModCostMult = 1.f;
+    if (U->Category == EWW3Category::Infantry)      ModCostMult = T->ActiveMods.InfantryCostMult;
+    else if (U->Category == EWW3Category::Vehicle)  ModCostMult = T->ActiveMods.VehicleCostMult;
+    const float Cost = U->CostFunds * F->CostMod * FMath::Max(0.25f, ModCostMult);
     if (T->Funds < Cost) { if (OutReason) *OutReason = FString::Printf(TEXT("Need $%.0f"), Cost); return false; }
     T->Funds -= Cost;
     FWW3ProductionItem Item;
@@ -2489,9 +2701,11 @@ bool AWW3GameMode::TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* O
 
     T->Funds -= Upg.CostFunds;
     T->ResearchedUpgrades.Add(Upg.Key);
-    // Per-team upgrade modifiers (never mutates shared FWW3FactionDef across matches or mirror matchups!)
-    T->UpgradeDamageMult *= 1.10f;
-    T->UpgradeHPMult *= 1.08f;
+    if (UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr)
+    {
+        TechSys->RecordResearchedUpgrade(TeamId, Upg.Key, Upg.Description);
+        SyncTeamTechAndTownState(TeamId);
+    }
     if (TeamId == 0)
     {
         PushTacticalAlert(TEXT("DOCTRINE UPGRADED"), Upg.Name, FindHQ(0) ? FindHQ(0)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.55f, 0.78f, 1.f, 1.f), 7.f);
@@ -2500,7 +2714,7 @@ bool AWW3GameMode::TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* O
             Aud->PlayUISFX(TEXT("capture"), 0.65f);
         }
     }
-    if (OutReason) *OutReason = FString::Printf(TEXT("Researched %s (+10%% Firepower, +8%% Armor)!"), *Upg.Name);
+    if (OutReason) *OutReason = FString::Printf(TEXT("Researched %s (%s)"), *Upg.Name, *Upg.Description);
     return true;
 }
 
@@ -3166,6 +3380,13 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
     if (Teams.IsValidIndex(E->Team))
     {
         Teams[E->Team].Losses++;
+        // Wreck Salvage refund on friendly vehicle loss
+        if (!E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle && E->Def.CostFunds > 0 && Teams[E->Team].ActiveMods.SalvageRefundRate > 0.f)
+        {
+            const float Salvage = static_cast<float>(E->Def.CostFunds) * Teams[E->Team].ActiveMods.SalvageRefundRate;
+            Teams[E->Team].Funds += Salvage;
+            PushFloatingCombatText(FString::Printf(TEXT("+$%.0f SALVAGE"), Salvage), E->GetActorLocation() + FVector(0.f, 0.f, 120.f), FLinearColor(0.32f, 0.94f, 0.56f, 1.f), 1.8f);
+        }
         // Permanent Force Commander death check (ONLY real Force Commanders, NEVER Spies!)
         if (bWasForceCommander && !Teams[E->Team].bCommanderLost)
         {
@@ -3179,6 +3400,13 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
     {
         Teams[Killer->Team].Kills++;
         AwardGeneralXP(Killer->Team, E->IsBuilding() ? 450 : FMath::Max(120, E->Def.CostFunds / 3), E->IsBuilding() ? 18.f : 6.f);
+        // Cash Bounty perk payout on enemy destruction
+        if (Killer->Team != E->Team && E->Def.CostFunds > 0 && Teams[Killer->Team].ActiveMods.CashBountyRate > 0.f)
+        {
+            const float Bounty = static_cast<float>(E->Def.CostFunds) * Teams[Killer->Team].ActiveMods.CashBountyRate;
+            Teams[Killer->Team].Funds += Bounty;
+            PushFloatingCombatText(FString::Printf(TEXT("+$%.0f BOUNTY"), Bounty), E->GetActorLocation() + FVector(0.f, 0.f, 160.f), FLinearColor(0.98f, 0.86f, 0.22f, 1.f), 1.8f);
+        }
         RecordKillForHighlight(E->GetActorLocation());
         if (Killer->Team == 0 && Teams[0].Kills >= 10) UnlockMedal(TEXT("vet_commander"));
     }
@@ -3266,7 +3494,50 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     if (!F) return;
     UWorld* W = GetWorld();
     UWW3TerritorySubsystem* Terr = W ? W->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
     UWW3AISubsystem* AISub = W ? W->GetSubsystem<UWW3AISubsystem>() : nullptr;
+
+    // 0b) Wave 2 AI Economy/Tech/Perk progression: upgrade towns T1->T2->T3, unlock Tech T2->T3, spend GeneralPoints
+    if (TownSys)
+    {
+        for (const FWW3TownRecord& TR : TownSys->GetTowns())
+        {
+            if (TR.OwnerTeam != TeamId || TR.bRazed || TR.bUpgrading) continue;
+            if (TR.Tier == EWW3TownTier::Outpost && T.Funds >= UWW3TownEconomySubsystem::UpgradeCostT1ToT2 + 300.f)
+            {
+                if (TryUpgradeTown(TeamId, TR.TownId)) break;
+            }
+            else if (TR.Tier == EWW3TownTier::LogisticsTown && T.TechTier >= 2 && T.Funds >= UWW3TownEconomySubsystem::UpgradeCostT2ToT3 + 400.f)
+            {
+                if (TryUpgradeTown(TeamId, TR.TownId)) break;
+            }
+        }
+    }
+    if (TechSys)
+    {
+        const int32 CurTier = TechSys->GetTeamTechTier(TeamId);
+        if (CurTier == 1 && T.Funds >= UWW3TechAndPerkSubsystem::TechTier2Cost + 200.f)
+        {
+            TryUnlockTechTier(TeamId, 0);
+        }
+        else if (CurTier == 2 && T.Funds >= UWW3TechAndPerkSubsystem::TechTier3Cost + 300.f)
+        {
+            TryUnlockTechTier(TeamId, 2);
+        }
+        if (TechSys->GetGeneralPoints(TeamId) > 0)
+        {
+            const TArray<FWW3CommanderPerkDef> Avail = TechSys->GetAvailablePerksForTeam(TeamId);
+            for (const FWW3CommanderPerkDef& PDef : Avail)
+            {
+                if (!TechSys->HasPerk(TeamId, PDef.PerkId) && PDef.RequiredTechTier <= TechSys->GetTeamTechTier(TeamId) && PDef.GeneralPointCost <= TechSys->GetGeneralPoints(TeamId))
+                {
+                    const FVector PerkTarget = FindHQ(1 - TeamId) ? FindHQ(1 - TeamId)->GetActorLocation() : FVector::ZeroVector;
+                    if (TryUnlockOrActivateCommanderPerk(TeamId, PDef.PerkId, PerkTarget)) break;
+                }
+            }
+        }
+    }
 
     AWW3Entity* HQ = FindHQ(TeamId);
     AWW3Entity* Dozer = nullptr;
@@ -3321,7 +3592,7 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
         if (B->Queue.Num() > 0) continue;
         if (B->Def.Key == TEXT("hq"))
         {
-            if (CountUnits(TeamId, TEXT("harv")) < 2) TryQueueUnit(B, TEXT("harv"));
+            if (CountUnits(TeamId, TEXT("harv")) < 1) TryQueueUnit(B, TEXT("harv"));
             else if (!Dozer) TryQueueUnit(B, TEXT("dozer"));
             continue;
         }
@@ -3364,6 +3635,31 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     }
     else
     {
+        // Prioritize capturing neutral/enemy territorial towns with up to 3 idle combat units
+        if (TownSys && IdleCombat.Num() >= 1)
+        {
+            int32 TownCapSent = 0;
+            for (AWW3Entity* E : IdleCombat)
+            {
+                if (TownCapSent >= 3) break;
+                const FWW3TownRecord* BestTown = nullptr;
+                float BestD2 = TNumericLimits<float>::Max();
+                for (const FWW3TownRecord& TR : TownSys->GetTowns())
+                {
+                    if (TR.OwnerTeam == TeamId) continue;
+                    const float D2 = FVector::DistSquared2D(E->GetActorLocation(), TR.Location);
+                    if (D2 < BestD2) { BestD2 = D2; BestTown = &TR; }
+                }
+                if (BestTown)
+                {
+                    const float Rx = SimRandRange(W, -260.f, 260.f);
+                    const float Ry = SimRandRange(W, -260.f, 260.f);
+                    E->OrderMove(BestTown->Location + FVector(Rx, Ry, 0.f), true);
+                    ++TownCapSent;
+                }
+            }
+        }
+
         // Send 2 idle infantry squads early to contest neutral capturable buildings (Oil Derrick / Mine / Hospital)
         if (Terr && IdleCombat.Num() >= 2)
         {
@@ -3420,4 +3716,344 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
             if (AWW3Entity* EHQ = FindHQ(O.TeamId)) { FireSuperweapon(TeamId, EHQ->GetActorLocation()); break; }
         }
     }
+}
+
+void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base1)
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+    UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+    if (!TownSys) return;
+
+    if (TownOwnershipHandle.IsValid()) { TownSys->OnTownOwnershipChanged.Remove(TownOwnershipHandle); TownOwnershipHandle.Reset(); }
+    if (TownUpgradeHandle.IsValid()) { TownSys->OnTownTierUpgraded.Remove(TownUpgradeHandle); TownUpgradeHandle.Reset(); }
+    TownSys->ResetTowns();
+    for (AWW3TownSectorActor* OldAct : TownActors) { if (IsValid(OldAct)) OldAct->Destroy(); }
+    TownActors.Reset();
+
+    TownOwnershipHandle = TownSys->OnTownOwnershipChanged.AddUObject(this, &AWW3GameMode::HandleTownOwnershipChanged);
+    TownUpgradeHandle   = TownSys->OnTownTierUpgraded.AddUObject(this, &AWW3GameMode::HandleTownTierUpgraded);
+
+    UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+    const FVector Mid = (Base0 + Base1) * 0.5f;
+
+    struct FTownSpec
+    {
+        const TCHAR* Name;
+        FVector Pos;
+        int32 InitialOwner;
+    };
+    // 6 symmetric towns mirrored cleanly across (0,0)
+    const FTownSpec Specs[6] = {
+        { TEXT("West Home Outpost"),     Mid + FVector(-7200.f,     0.f, 0.f),  0 },
+        { TEXT("East Home Outpost"),     Mid + FVector( 7200.f,     0.f, 0.f),  1 },
+        { TEXT("North Bridgehead Town"), Mid + FVector(    0.f,  5200.f, 0.f), -1 },
+        { TEXT("South Bridgehead Town"), Mid + FVector(    0.f, -5200.f, 0.f), -1 },
+        { TEXT("West Midfield Town"),    Mid + FVector(-3400.f,  2200.f, 0.f), -1 },
+        { TEXT("East Midfield Town"),    Mid + FVector( 3400.f, -2200.f, 0.f), -1 }
+    };
+
+    UStaticMesh* OutpostMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), TEXT("Cube"));
+    UStaticMesh* TownWingMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact"), TEXT("Cube"));
+    UStaticMesh* FortMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), TEXT("Cube"));
+
+    FActorSpawnParameters SP;
+    SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    for (const FTownSpec& S : Specs)
+    {
+        FVector SafePos = S.Pos;
+        if (PathSys && PathSys->IsGridBuilt())
+        {
+            if (!PathSys->IsTraversable(SafePos, EWW3NavDomain::GroundVehicle))
+            {
+                SafePos = PathSys->ClampToNearestTraversable(SafePos, EWW3NavDomain::GroundVehicle, 24);
+            }
+            SafePos.Z = PathSys->SampleTerrainHeightZ(SafePos, false);
+        }
+        else
+        {
+            FHitResult Hit;
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3TownGround), false);
+            if (W->LineTraceSingleByObjectType(Hit, FVector(SafePos.X, SafePos.Y, 5000.f), FVector(SafePos.X, SafePos.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+            {
+                SafePos.Z = Hit.ImpactPoint.Z;
+            }
+        }
+
+        AWW3TownSectorActor* TownAct = W->SpawnActor<AWW3TownSectorActor>(AWW3TownSectorActor::StaticClass(), SafePos, FRotator::ZeroRotator, SP);
+        const int32 TownId = TownSys->RegisterTown(S.Name, SafePos, S.InitialOwner, EWW3TownTier::Outpost, TownAct);
+        if (TownAct)
+        {
+            TownAct->InitTown(TownId, S.Name, OutpostMesh, TownWingMesh, FortMesh, PlaneMesh, BaseMaterial, GetTacticalRingMaterial());
+            const FWW3FactionDef* OwnFac = (S.InitialOwner >= 0) ? GetTeamFaction(S.InitialOwner) : nullptr;
+            TownAct->SyncTownVisuals(S.InitialOwner, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f, 1.f),
+                EWW3TownTier::Outpost, (S.InitialOwner >= 0) ? 1.f : 0.f, false, false);
+            TownActors.Add(TownAct);
+        }
+    }
+}
+
+void AWW3GameMode::HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, EWW3TownTier Tier)
+{
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    const FWW3TownRecord* Rec = TownSys ? TownSys->GetTown(TownId) : nullptr;
+    if (!Rec) return;
+
+    const FWW3FactionDef* OwnFac = (NewOwnerTeam >= 0) ? GetTeamFaction(NewOwnerTeam) : nullptr;
+    if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(Rec->TownActor.Get()))
+    {
+        Act->SyncTownVisuals(NewOwnerTeam, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f, 1.f),
+            Tier, Rec->CaptureProgress, Rec->bUpgrading, Rec->bRazed);
+    }
+
+    if (NewOwnerTeam >= 0)
+    {
+        AwardGeneralXP(NewOwnerTeam, 120, 10.f);
+    }
+
+    if (NewOwnerTeam == 0)
+    {
+        PushTacticalAlert(TEXT("TOWN CAPTURED"), Rec->DisplayName, Rec->Location, FLinearColor(0.24f, 0.94f, 0.44f, 1.f), 9.f);
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayUISFX(TEXT("capture"), 0.80f);
+            Aud->PlayFactionVO(PlayerFaction, TEXT("town_taken"), 0.88f);
+        }
+    }
+    else if (NewOwnerTeam > 0)
+    {
+        PushTacticalAlert(TEXT("TOWN LOST TO ENEMY"), Rec->DisplayName, Rec->Location, FLinearColor(0.98f, 0.24f, 0.18f, 1.f), 9.f);
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayUISFX(TEXT("alert"), 0.72f);
+            Aud->PlayFactionVO(PlayerFaction, TEXT("town_lost"), 0.88f);
+        }
+    }
+    else
+    {
+        PushTacticalAlert(TEXT("TOWN NEUTRALIZED"), Rec->DisplayName, Rec->Location, FLinearColor(0.95f, 0.78f, 0.24f, 1.f), 8.f);
+    }
+
+    for (int32 i = 0; i < Teams.Num(); ++i)
+    {
+        SyncTeamTechAndTownState(i);
+    }
+}
+
+void AWW3GameMode::HandleTownTierUpgraded(int32 TownId, int32 OwnerTeam, EWW3TownTier NewTier)
+{
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    const FWW3TownRecord* Rec = TownSys ? TownSys->GetTown(TownId) : nullptr;
+    if (!Rec) return;
+
+    const FWW3FactionDef* OwnFac = (OwnerTeam >= 0) ? GetTeamFaction(OwnerTeam) : nullptr;
+    if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(Rec->TownActor.Get()))
+    {
+        Act->SyncTownVisuals(OwnerTeam, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f, 1.f),
+            NewTier, Rec->CaptureProgress, Rec->bUpgrading, Rec->bRazed);
+    }
+
+    if (OwnerTeam >= 0)
+    {
+        AwardGeneralXP(OwnerTeam, 120, 12.f);
+        SyncTeamTechAndTownState(OwnerTeam);
+    }
+
+    const FString TierStr = (NewTier == EWW3TownTier::RegionalHub) ? TEXT("TIER 3 REGIONAL HUB (+$48/s)") : TEXT("TIER 2 LOGISTICS TOWN (+$30/s)");
+    PushTacticalAlert(FString::Printf(TEXT("%s UPGRADED"), *Rec->DisplayName.ToUpper()), TierStr, Rec->Location,
+        OwnFac ? OwnFac->Color : FLinearColor(0.32f, 0.88f, 0.96f, 1.f), 9.f);
+}
+
+void AWW3GameMode::SyncTeamTechAndTownState(int32 TeamId)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    if (!T) return;
+    UWorld* W = GetWorld();
+    if (UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr)
+    {
+        T->TownsOwned = TownSys->GetTeamTownCount(TeamId);
+        T->HighestTownTier = static_cast<int32>(TownSys->GetTeamHighestTownTier(TeamId));
+    }
+    if (UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr)
+    {
+        T->TechTier = TechSys->GetTeamTechTier(TeamId);
+        T->GeneralPoints = TechSys->GetGeneralPoints(TeamId);
+        T->GeneralRank = TechSys->GetGeneralRank(TeamId);
+        T->ActiveMods = TechSys->GetTeamModifiers(TeamId);
+        T->bTechHeavyGround = (T->TechTier >= 2);
+        T->bTechAirFire = (T->TechTier >= 2);
+        T->bTechTotalWar = (T->TechTier >= 3);
+    }
+}
+
+bool AWW3GameMode::TryUpgradeTownWithReason(int32 TeamId, int32 TownId, FString* OutReason)
+{
+    FWW3TeamState* T = GetTeam(TeamId);
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (!T || !TownSys)
+    {
+        if (OutReason) *OutReason = TEXT("Town economy unavailable");
+        return false;
+    }
+
+    FString Reason;
+    const bool bOk = TownSys->TryStartTownUpgrade(TeamId, TownId, T->Funds, Reason);
+    if (OutReason) *OutReason = Reason;
+    if (bOk)
+    {
+        if (const FWW3TownRecord* Rec = TownSys->GetTown(TownId))
+        {
+            if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(Rec->TownActor.Get()))
+            {
+                const FWW3FactionDef* OwnFac = GetTeamFaction(TeamId);
+                Act->SyncTownVisuals(Rec->OwnerTeam, OwnFac ? OwnFac->Color : FLinearColor::White,
+                    Rec->Tier, Rec->CaptureProgress, Rec->bUpgrading, Rec->bRazed);
+            }
+            if (TeamId == 0)
+            {
+                PushTacticalAlert(TEXT("TOWN UPGRADE STARTED"), Rec->DisplayName, Rec->Location, FLinearColor(0.32f, 0.88f, 0.98f, 1.f), 6.f);
+            }
+        }
+        SyncTeamTechAndTownState(TeamId);
+    }
+    return bOk;
+}
+
+bool AWW3GameMode::TryUpgradeTown(int32 TeamId, int32 TownId)
+{
+    return TryUpgradeTownWithReason(TeamId, TownId, nullptr);
+}
+
+int32 AWW3GameMode::FindTownAtWorldLocation(const FVector& WorldLoc, float MaxRadiusUU) const
+{
+    UWorld* W = GetWorld();
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    return TownSys ? TownSys->FindTownNear(WorldLoc, MaxRadiusUU) : INDEX_NONE;
+}
+
+void AWW3GameMode::RunWave2SelfTest()
+{
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+
+    const bool bFactions22 = (Factions.Num() == 22) && !Factions.Contains(TEXT("EU"));
+    const bool bTowns6 = (TownSys != nullptr && TownSys->GetTowns().Num() == 6 && TownActors.Num() == 6);
+
+    bool bTier3BlockedAtT1 = false;
+    bool bJump1To3Blocked = false;
+    bool bTownUpgradeIncreasedInc = false;
+    bool bSeqTech123 = false;
+    bool bPerksSpentGP = false;
+
+    float IncomeBefore = 0.f;
+    float IncomeAfter = 0.f;
+    int32 GPBefore = 0;
+    int32 GPAfter = 0;
+
+    if (Teams.IsValidIndex(0) && TownSys && TechSys)
+    {
+        FWW3TeamState& T0 = Teams[0];
+        T0.Funds = 25000.f;
+        SyncTeamTechAndTownState(0);
+
+        // 1) Verify TryQueueUnit rejects Tier 3 super_tank while at Tech Tier 1
+        AWW3Entity* TestFactory = nullptr;
+        for (AWW3Entity* E : Entities)
+        {
+            if (E && E->IsAlive() && E->Team == 0 && E->IsBuilding() && E->Def.Key == TEXT("factory"))
+            {
+                TestFactory = E;
+                break;
+            }
+        }
+        if (!TestFactory)
+        {
+            TestFactory = SpawnEntity(0, TEXT("factory"), true, FVector(-9500.f, 1800.f, 0.f), true, 0.f);
+        }
+        if (TestFactory)
+        {
+            FString RejectMsg;
+            bTier3BlockedAtT1 = !TryQueueUnit(TestFactory, TEXT("super_tank"), &RejectMsg);
+        }
+
+        // 2) Verify jumping directly from Tech Tier 1 -> Tier 3 is strictly rejected
+        FString JumpReason;
+        bJump1To3Blocked = !TechSys->TryUnlockTechTier(0, 3, true, 1, T0.Funds, JumpReason);
+
+        // 3) Verify Town T1 -> T2 upgrade succeeds and increases town income
+        int32 HomeTownId = INDEX_NONE;
+        for (const FWW3TownRecord& TR : TownSys->GetTowns())
+        {
+            if (TR.OwnerTeam == 0 && TR.Tier == EWW3TownTier::Outpost)
+            {
+                HomeTownId = TR.TownId;
+                break;
+            }
+        }
+        IncomeBefore = TownSys->GetTeamTownIncomePerSec(0);
+        if (HomeTownId != INDEX_NONE && TryUpgradeTown(0, HomeTownId))
+        {
+            const TArray<TPair<int32, FVector>> NoCapturers;
+            TownSys->TickTowns(UWW3TownEconomySubsystem::UpgradeTimeT1ToT2 + 1.f, NoCapturers);
+            IncomeAfter = TownSys->GetTeamTownIncomePerSec(0);
+            bTownUpgradeIncreasedInc = (IncomeAfter > IncomeBefore) && (TownSys->GetTeamTownCountAtOrAboveTier(0, EWW3TownTier::LogisticsTown) >= 1);
+        }
+
+        // 4) Verify sequential Tech Tier 1 -> 2 -> 3 unlock works (and unlocks Tier 3 super_tank!)
+        FString T2Msg, T3Msg, AcceptMsg;
+        const bool bUnlockedT2 = TryUnlockTechTier(0, 0, &T2Msg) && (TechSys->GetTeamTechTier(0) == 2);
+        bool bUpgradedT3Town = false;
+        if (HomeTownId != INDEX_NONE && TryUpgradeTown(0, HomeTownId))
+        {
+            const TArray<TPair<int32, FVector>> NoCapturers;
+            TownSys->TickTowns(UWW3TownEconomySubsystem::UpgradeTimeT2ToT3 + 1.f, NoCapturers);
+            bUpgradedT3Town = (TownSys->GetTeamTownCountAtOrAboveTier(0, EWW3TownTier::RegionalHub) >= 1);
+        }
+        const bool bUnlockedT3 = bUnlockedT2 && bUpgradedT3Town && TryUnlockTechTier(0, 2, &T3Msg) && (TechSys->GetTeamTechTier(0) == 3);
+        const bool bTier3AllowedAtT3 = bUnlockedT3 && TestFactory && TryQueueUnit(TestFactory, TEXT("super_tank"), &AcceptMsg);
+        bSeqTech123 = bUnlockedT2 && bUnlockedT3 && bTier3AllowedAtT3;
+
+        // 5) Verify unlocking & executing asymmetric perks spends GeneralPoints cleanly
+        AwardGeneralXP(0, 4000, 0.f);
+        SyncTeamTechAndTownState(0);
+        GPBefore = TechSys->GetGeneralPoints(0);
+        const bool bPerkPassiveOk = TryUnlockOrActivateCommanderPerk(0, EWW3CommanderPerkId::CashBounty15Pct, FVector::ZeroVector);
+        const bool bPerkActiveOk  = TryUnlockOrActivateCommanderPerk(0, EWW3CommanderPerkId::OrbitalReconScan, FVector::ZeroVector);
+        SyncTeamTechAndTownState(0);
+        GPAfter = TechSys->GetGeneralPoints(0);
+        bPerksSpentGP = bPerkPassiveOk && bPerkActiveOk && (GPAfter < GPBefore)
+            && TechSys->HasPerk(0, EWW3CommanderPerkId::CashBounty15Pct)
+            && TechSys->HasPerk(0, EWW3CommanderPerkId::OrbitalReconScan)
+            && (Teams[0].ActiveMods.CashBountyRate > 0.f)
+            && (ReconScanZones.Num() > 0);
+    }
+
+    const bool bPass = bFactions22 && bTowns6 && bTier3BlockedAtT1 && bJump1To3Blocked && bTownUpgradeIncreasedInc && bSeqTech123 && bPerksSpentGP;
+    UE_LOG(LogTemp, Display, TEXT("WW3_WAVE2_VERIFY=%s Factions=%d Towns=%d T3Blocked=%d Jump1To3Blocked=%d TownInc=%.1f->%.1f SeqTech=%d PerksGP=%d->%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        Factions.Num(), TownActors.Num(),
+        bTier3BlockedAtT1 ? 1 : 0, bJump1To3Blocked ? 1 : 0,
+        IncomeBefore, IncomeAfter,
+        bSeqTech123 ? 1 : 0, GPBefore, GPAfter);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"factions_count\": %d,\n  \"eu_excluded\": %s,\n  \"towns_spawned\": %d,\n  \"tier3_rejected_at_tier1\": %s,\n  \"jump_1_to_3_rejected\": %s,\n  \"town_income_before\": %.2f,\n  \"town_income_after\": %.2f,\n  \"town_upgrade_increased_income\": %s,\n  \"sequential_tech_1_2_3_ok\": %s,\n  \"gp_before\": %d,\n  \"gp_after\": %d,\n  \"perks_spent_gp_and_executed\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        Factions.Num(),
+        !Factions.Contains(TEXT("EU")) ? TEXT("true") : TEXT("false"),
+        TownActors.Num(),
+        bTier3BlockedAtT1 ? TEXT("true") : TEXT("false"),
+        bJump1To3Blocked ? TEXT("true") : TEXT("false"),
+        IncomeBefore, IncomeAfter,
+        bTownUpgradeIncreasedInc ? TEXT("true") : TEXT("false"),
+        bSeqTech123 ? TEXT("true") : TEXT("false"),
+        GPBefore, GPAfter,
+        bPerksSpentGP ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave2Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

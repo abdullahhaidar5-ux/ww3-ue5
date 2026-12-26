@@ -256,7 +256,14 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
 
     const FWW3TeamState* TeamSt = GM ? GM->GetTeamConst(Team) : nullptr;
     const float UpgHP = TeamSt ? TeamSt->UpgradeHPMult : 1.f;
-    MaxHealth = FMath::Max(1.f, Def.HP * Faction.HPMod * UpgHP);
+    float ModHPMult = 1.f;
+    if (TeamSt)
+    {
+        if (Def.Category == EWW3Category::Infantry)      ModHPMult = TeamSt->ActiveMods.InfantryHPMult;
+        else if (Def.Category == EWW3Category::Vehicle)  ModHPMult = TeamSt->ActiveMods.VehicleHPMult;
+        else if (Def.Category == EWW3Category::Building) ModHPMult = TeamSt->ActiveMods.BuildingHPMult;
+    }
+    MaxHealth = FMath::Max(1.f, Def.HP * Faction.HPMod * UpgHP * FMath::Max(0.25f, ModHPMult));
     Health = MaxHealth;
     Morale = 100.f;
     Suppression = 0.f;
@@ -371,7 +378,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             else
             {
                 const FString FK = FactionKey.ToString().ToUpper();
-                const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE") || FK == TEXT("EU"));
+                const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE"));
                 const bool bEast = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IN") || FK == TEXT("PK"));
                 SoldierArchetypeKey = bWest ? FName(TEXT("sol_w")) : (bEast ? FName(TEXT("sol_e")) : FName(TEXT("sol_m")));
             }
@@ -1171,12 +1178,29 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
 float AWW3Entity::RangeUU() const
 {
     const float K = GM ? GM->UUPerSimPx : 10.f;
-    return FMath::Max(420.f, Def.Weapon.Range * K);
+    float ModRng = 1.f;
+    if (const FWW3TeamState* TS = GM ? GM->GetTeamConst(Team) : nullptr)
+    {
+        ModRng *= FMath::Max(0.25f, TS->ActiveMods.WeaponRangeMult);
+        const bool bIsArty = (Def.Cls == TEXT("arty") || Def.Weapon.Type == TEXT("arty") || Def.Weapon.Type == TEXT("rocket"));
+        if (bIsArty)
+        {
+            ModRng *= FMath::Max(0.25f, TS->ActiveMods.ArtilleryRangeMult);
+        }
+    }
+    return FMath::Max(420.f, Def.Weapon.Range * K * ModRng);
 }
 
 float AWW3Entity::SightRadiusUU() const
 {
-    if (IsBuilding()) return Def.Key == TEXT("radar") ? 6500.f : 3800.f;
+    if (IsBuilding())
+    {
+        if (Def.Key == TEXT("radar"))
+        {
+            return (bPoweredOffline || EWDisabledTimer > 0.f) ? 1800.f : 6500.f;
+        }
+        return 3800.f;
+    }
     if (Def.Category == EWW3Category::Aircraft) return 5600.f;
     return FMath::Max(2800.f, RangeUU() * 1.40f);
 }
@@ -1630,8 +1654,15 @@ bool AWW3Entity::CancelLastQueueItem(float& OutRefund)
     const FWW3EntityDef* U = F ? F->Units.Find(Last.UnitKey) : nullptr;
     if (U && F)
     {
-        OutRefund = U->CostFunds * F->CostMod;
-        if (FWW3TeamState* T = GM->GetTeam(Team)) T->Funds += OutRefund;
+        FWW3TeamState* T = GM->GetTeam(Team);
+        float ModCost = 1.f;
+        if (T)
+        {
+            if (U->Category == EWW3Category::Infantry) ModCost = T->ActiveMods.InfantryCostMult;
+            else if (U->Category == EWW3Category::Vehicle) ModCost = T->ActiveMods.VehicleCostMult;
+        }
+        OutRefund = U->CostFunds * F->CostMod * FMath::Max(0.25f, ModCost);
+        if (T) T->Funds += OutRefund;
     }
     return true;
 }
@@ -1875,6 +1906,10 @@ void AWW3Entity::Tick(float Dt)
         return;
     }
 
+    if (EWDisabledTimer > 0.f)
+    {
+        EWDisabledTimer = FMath::Max(0.f, EWDisabledTimer - Dt);
+    }
     if (DisabledTimer > 0.f)
     {
         DisabledTimer = FMath::Max(0.f, DisabledTimer - Dt);
@@ -1931,8 +1966,14 @@ void AWW3Entity::Tick(float Dt)
                 }
             }
         }
-        TickProduction(Dt);
-        if (Def.Weapon.Damage > 0.f) TickCombat(Dt);
+        if (!bPoweredOffline || (Def.Key != TEXT("airfield") && Def.Key != TEXT("uplink")))
+        {
+            TickProduction(Dt);
+        }
+        if (Def.Weapon.Damage > 0.f && !bPoweredOffline && EWDisabledTimer <= 0.f)
+        {
+            TickCombat(Dt);
+        }
         return;
     }
 
@@ -2019,11 +2060,22 @@ void AWW3Entity::TickConstruction(float Dt)
 void AWW3Entity::TickProduction(float Dt)
 {
     if (Queue.Num() == 0) return;
+    if (bPoweredOffline && (Def.Key == TEXT("airfield") || Def.Key == TEXT("uplink"))) return;
     const FWW3TeamState* T = GM->GetTeamConst(Team);
     float Speed = (T && T->HasLowPower()) ? 0.5f : 1.f;
     if (T && T->SurgeProdTimer > 0.f) Speed *= 2.0f;
     else if (T && T->SurgeRetoolTimer > 0.f) Speed *= 0.70f;
     if (T && T->PermanentPlan == EWW3BattlePlan::TotalMobilization) Speed *= 1.25f;
+    if (T)
+    {
+        const FWW3FactionDef* Fac = GM->GetTeamFaction(Team);
+        const FWW3EntityDef* QDef = Fac ? Fac->Units.Find(Queue[0].UnitKey) : nullptr;
+        if (QDef)
+        {
+            if (QDef->Category == EWW3Category::Infantry)      Speed *= FMath::Max(0.25f, T->ActiveMods.InfantryTrainSpeedMult);
+            else if (QDef->Category == EWW3Category::Vehicle)  Speed *= FMath::Max(0.25f, T->ActiveMods.VehicleTrainSpeedMult);
+        }
+    }
     if (GM->MatchMode == EWW3MatchMode::TestRange && GM->bGodInstBuild) Speed *= 12.f;
     FWW3ProductionItem& Item = Queue[0];
     Item.Remaining -= Dt * Speed;
@@ -2348,6 +2400,7 @@ void AWW3Entity::TickMovement(float Dt)
     const float SupSpeedK = IsRouting() ? 1.32f : UWW3CombatSubsystem::GetSuppressionSpeedMultiplier(SupSt);
     const FWW3TeamState* TS = GM ? GM->GetTeamConst(Team) : nullptr;
     float DoctrineSpdK = 1.f;
+    if (TS) DoctrineSpdK *= FMath::Max(0.25f, TS->ActiveMods.MoveSpeedMult);
     if (TS && TS->ActivePosture == EWW3StrategicPosture::Blitz) DoctrineSpdK *= 1.15f;
     if (Stance == EWW3TacticalStance::PullBack) DoctrineSpdK *= 1.25f;
     if (const FWW3FactionDef* FacD = GM ? GM->GetFaction(FactionKey) : nullptr; FacD && TS && !TS->bCommanderLost)
@@ -2730,7 +2783,7 @@ void AWW3Entity::TickMovement(float Dt)
 
 AWW3Entity* AWW3Entity::FindTarget() const
 {
-    if (!GM) return nullptr;
+    if (!GM || EWDisabledTimer > 0.f || bPoweredOffline) return nullptr;
     const float Range = RangeUU() * FMath::Max(0.5f, GM->CurrentWeather.Vis);
     const float ScanR = FMath::Max(Range, 1950.f);
     AWW3Entity* Best = nullptr;
@@ -2784,6 +2837,11 @@ AWW3Entity* AWW3Entity::FindTarget() const
 void AWW3Entity::TickCombat(float Dt)
 {
     if (Def.Weapon.Damage <= 0.f || Def.bNoAttack) return;
+    if (EWDisabledTimer > 0.f || bPoweredOffline)
+    {
+        AttackTarget = nullptr;
+        return;
+    }
     // ww3rts.pages.dev Test Range Passive rule: enemy targets stand still and do NOT fire back!
     if (GM && GM->MatchMode == EWW3MatchMode::TestRange && Team != 0 && GM->TestRangeAIMode == EWW3TestRangeAI::Passive)
     {
@@ -2881,6 +2939,14 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     float UpgDmg = TeamSt ? TeamSt->UpgradeDamageMult : 1.f;
     if (TeamSt)
     {
+        UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.AllDamageMult);
+        if (Def.Category == EWW3Category::Infantry)      UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.InfantryDamageMult);
+        else if (Def.Category == EWW3Category::Vehicle)  UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.VehicleDamageMult);
+        else if (Def.Category == EWW3Category::Aircraft) UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.AirDamageMult);
+        if (T && (T->Def.Armor == TEXT("heavy") || T->Def.Category == EWW3Category::Vehicle || T->IsBuilding()))
+        {
+            UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.ArmorPenMult);
+        }
         if (TeamSt->bTechTotalWar && Def.Category == EWW3Category::Infantry) UpgDmg *= 1.20f;
         if (TeamSt->ActivePosture == EWW3StrategicPosture::Blitz) UpgDmg *= 1.10f;
         if (TeamSt->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine && (Def.Category == EWW3Category::Aircraft || Def.Cls == TEXT("arty"))) UpgDmg *= 1.18f;
@@ -2979,7 +3045,9 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     const FVector HitLoc = T->GetActorLocation() + FVector(TargetVel2D.X * LeadSec + ScatterX, TargetVel2D.Y * LeadSec + ScatterY, 55.f);
     const bool bHeavy = (Def.Category != EWW3Category::Infantry) || (Def.Weapon.Splash > 15.f);
     const FName WepType = Def.Weapon.Type;
-    const float SplashSim = Def.Weapon.Splash;
+    const bool bIsArtySplash = (Def.Cls == TEXT("arty") || WepType == TEXT("arty") || WepType == TEXT("rocket"));
+    const float SplashBonus = (TeamSt && bIsArtySplash && TeamSt->ActiveMods.ArtilleryRangeMult > 1.01f) ? 1.20f : 1.f;
+    const float SplashSim = Def.Weapon.Splash * SplashBonus;
     const int32 MyTeam = Team;
     TWeakObjectPtr<AWW3Entity> WeakSelf(this);
     TWeakObjectPtr<AWW3Entity> WeakTarget(T);
@@ -3208,8 +3276,11 @@ void AWW3Entity::ApplyHitInternal(float Damage, AWW3Entity* Attacker, FName Weap
         const float Frac = FinalDamage / FMath::Max(1.f, MaxHealth);
         const bool bInf = (Def.Category == EWW3Category::Infantry);
         const float CoverSupK = bInf ? UWW3CombatSubsystem::GetCoverSuppressionMultiplier(EffectiveCover) : 0.25f;
+        const FWW3TeamState* DefTeamSt = GM ? GM->GetTeamConst(Team) : nullptr;
+        const float RawSupRes = DefTeamSt ? DefTeamSt->ActiveMods.SuppressionResistMult : 1.f;
+        const float SupResMult = (RawSupRes > 1.f) ? (1.f / RawSupRes) : FMath::Clamp(RawSupRes, 0.25f, 1.f);
         const float SupImp = UWW3CombatSubsystem::GetWeaponSuppressionImpulse(WeaponType, FinalDamage);
-        Suppression = FMath::Min(1.f, Suppression + (SupImp + Frac * (bInf ? 1.4f : 0.35f)) * CoverSupK);
+        Suppression = FMath::Min(1.f, Suppression + (SupImp + Frac * (bInf ? 1.4f : 0.35f)) * CoverSupK * SupResMult);
 
         const float Courage = F ? FMath::Max(0.3f, F->Morale.Courage) : 1.f;
         Morale = FMath::Max(0.f, Morale - Frac * 40.f / Courage);

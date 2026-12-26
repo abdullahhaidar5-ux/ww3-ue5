@@ -3,6 +3,10 @@
 #include "WW3AudioSubsystem.h"
 #include "WW3MoraleSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
+#include "WW3TownEconomySubsystem.h"
+#include "WW3TechAndPerkSubsystem.h"
+#include "WW3FogOfWarSubsystem.h"
+#include "WW3TownSectorActor.h"
 #include "WW3ProjectileActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -176,13 +180,13 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
             // 4. EW Jamming Truck
             {
                 FWW3EntityDef EW = MakeUnit(TEXT("ew"), TEXT("EW Jamming Truck"), EWW3Category::Vehicle, TEXT("aa"), TEXT("factory"), 900, 11.f, 440.f, TEXT("heavy"), 62.f, 13.f, 0.f, 0.f, 1.f, 0.f, 0, TEXT("none"), TEXT("/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"));
-                EW.bEWJammer = true;
+                EW.bEWJammer = true; EW.TechTier = 2;
                 F->Units.Add(EW.Key, EW);
             }
             // 5. Mobile Iron Dome Battery
             {
                 FWW3EntityDef ID = MakeUnit(TEXT("idome"), TEXT("Iron Dome Battery"), EWW3Category::Vehicle, TEXT("aa"), TEXT("factory"), 1100, 12.f, 460.f, TEXT("heavy"), 54.f, 13.f, 35.f, 340.f, 0.9f, 0.f, 2, TEXT("missile"), TEXT("/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"));
-                ID.bIronDome = true;
+                ID.bIronDome = true; ID.TechTier = 2;
                 F->Units.Add(ID.Key, ID);
             }
             // 6. Tier-3 Heavy Gunship & Transport Helicopter (real UH-60 Black Hawk / Mi-8 Hip with rotors!)
@@ -234,11 +238,11 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
                 T.MeshKey = TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me");
                 F->Buildings.Add(T.Key, T);
             }
-            if (FWW3EntityDef* Frt = F->Buildings.Find(TEXT("fort"))) { Frt->bMountainFortress = true; Frt->bTunnelNetwork = true; }
+            if (FWW3EntityDef* Frt = F->Buildings.Find(TEXT("fort"))) { Frt->bMountainFortress = true; Frt->bTunnelNetwork = true; Frt->TechTier = 3; }
             else
             {
                 FWW3EntityDef M; M.Key = TEXT("fort"); M.Name = TEXT("Mountain Fortress"); M.Category = EWW3Category::Building; M.Cls = TEXT("building");
-                M.CostFunds = 2600; M.BuildTimeSec = 24.f; M.HP = 5000.f; M.Armor = TEXT("bld"); M.Footprint = 65.f; M.bMountainFortress = true; M.bTunnelNetwork = true;
+                M.CostFunds = 2600; M.BuildTimeSec = 24.f; M.HP = 5000.f; M.Armor = TEXT("bld"); M.Footprint = 65.f; M.bMountainFortress = true; M.bTunnelNetwork = true; M.TechTier = 3;
                 M.Weapon.Damage = 26.f; M.Weapon.Range = 260.f; M.Weapon.CooldownSec = 0.45f; M.Weapon.Type = TEXT("gun"); M.Weapon.AntiAir = 1;
                 M.MeshKey = TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me");
                 F->Buildings.Add(M.Key, M);
@@ -384,7 +388,13 @@ void AWW3GameMode::TickTacticalZones(float Dt)
     for (int32 i = RevetmentZones.Num() - 1; i >= 0; --i)
     {
         RevetmentZones[i].TimeRemaining -= Dt;
+        RevetmentZones[i].InterceptCooldown = FMath::Max(0.f, RevetmentZones[i].InterceptCooldown - Dt);
         if (RevetmentZones[i].TimeRemaining <= 0.f) RevetmentZones.RemoveAt(i);
+    }
+    for (int32 i = ReconScanZones.Num() - 1; i >= 0; --i)
+    {
+        ReconScanZones[i].TimeRemaining -= Dt;
+        if (ReconScanZones[i].TimeRemaining <= 0.f) ReconScanZones.RemoveAt(i);
     }
 }
 
@@ -394,6 +404,22 @@ void AWW3GameMode::AwardGeneralXP(int32 TeamId, int32 XPAmount, float BPAmount)
     if (!T) return;
     T->GeneralXP += XPAmount;
     T->BattlePoints = FMath::Min(999.f, T->BattlePoints + BPAmount);
+
+    if (UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr)
+    {
+        const int32 GainedGP = TechSys->AwardGeneralXP(TeamId, XPAmount);
+        T->GeneralRank = TechSys->GetGeneralRank(TeamId);
+        T->GeneralPoints = TechSys->GetGeneralPoints(TeamId);
+        if (GainedGP > 0 && TeamId == 0)
+        {
+            AWW3Entity* HQ = FindHQ(0);
+            PushTacticalAlert(FString::Printf(TEXT("PROMOTED: GENERAL RANK %d"), T->GeneralRank),
+                FString::Printf(TEXT("+%d General Point(s)"), GainedGP),
+                HQ ? HQ->GetActorLocation() : FVector::ZeroVector, FLinearColor(1.f, 0.84f, 0.24f, 1.f), 8.f);
+        }
+        return;
+    }
+
     static const int32 RankThresh[9] = { 0, 1200, 3200, 6400, 11000, 18000, 28000, 42000, 60000 };
     int32 NewRank = 1;
     for (int32 r = 8; r >= 0; --r)
@@ -499,36 +525,17 @@ bool AWW3GameMode::TryUseNationPower(int32 TeamId, const FVector& Target, FStrin
     T->NationPowerCooldown = 110.f;
     const FString PowName = F->GeneralPowers.Num() > 0 ? F->GeneralPowers[0].Name : F->BlocSignatureName;
 
-    // Combined precision drone/missile strike + tactical reinforcement tailored to the nation
-    UWorld* W = GetWorld();
-    const FVector Origin = Target + FVector((TeamId == 0 ? -6800.f : 6800.f), 0.f, 3200.f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
-    for (int32 i = 0; i < 6; ++i)
-    {
-        const float Dx = SimRandRange(W, -780.f, 780.f);
-        const float Dy = SimRandRange(W, -780.f, 780.f);
-        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(Origin, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
-        SpawnImpactFX(Imp + FVector(0, 0, 80.f), 500.f, F->Color, 1.2f);
-        QueryEntitiesInRadius(Imp, 640.f, Nearby);
-        for (AWW3Entity* E : Nearby)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
-            {
-                E->ApplyHit(240.f, nullptr, TEXT("rocket"));
-                ++Hits;
-            }
-        }
-    }
-    RecordSoundtrackStrike(Target);
-    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
-    {
-        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
-    }
-    TriggerCameraShake(Target, 0.9f);
+    // Route each bloc's National Power through a genuinely asymmetric commander perk simulation effect
+    EWW3CommanderPerkId MappedPerk = EWW3CommanderPerkId::FPVDroneSwarm;
+    if (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance)      MappedPerk = EWW3CommanderPerkId::FPVDroneSwarm;
+    else if (F->Bloc == EWW3GeopoliticalBloc::WesternEuropean)  MappedPerk = EWW3CommanderPerkId::PrecisionCruiseSalvo;
+    else if (F->Bloc == EWW3GeopoliticalBloc::Eurasian)         MappedPerk = EWW3CommanderPerkId::EWBlackoutPulse;
+    else                                                        MappedPerk = EWW3CommanderPerkId::PrecisionCruiseSalvo;
+
+    FString EffectMsg;
+    ExecuteCommanderPerkEffect(TeamId, MappedPerk, Target, &EffectMsg);
     PushTacticalAlert(TEXT("NATIONAL POWER"), PowName, Target, F->Color, 8.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("%s UNLEASHED (%d hits)!"), *PowName.ToUpper(), Hits);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("%s: %s"), *PowName.ToUpper(), *EffectMsg);
     return true;
 }
 
@@ -663,59 +670,71 @@ bool AWW3GameMode::TryBuyRoofTurret(AWW3Entity* Unit, EWW3RoofTurret Turret, FSt
 bool AWW3GameMode::TryUnlockTechTier(int32 TeamId, int32 TierIdx, FString* OutMsg)
 {
     FWW3TeamState* T = GetTeam(TeamId);
-    if (!T) return false;
-    if (TierIdx == 0)
+    UWorld* W = GetWorld();
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (!T || !TechSys) return false;
+
+    // Map legacy HUD indices (0/1 -> Tech Tier 2, 2/3 -> Tech Tier 3) to strict sequential TargetTier (2 or 3)
+    const int32 TargetTier = (TierIdx >= 2) ? 3 : 2;
+    const bool bHasPrereqBld = (TargetTier == 2) ? HasBuilding(TeamId, TEXT("factory")) : HasBuilding(TeamId, TEXT("airfield"));
+    const int32 QualifyingTowns = TownSys
+        ? TownSys->GetTeamTownCountAtOrAboveTier(TeamId, (TargetTier == 2) ? EWW3TownTier::LogisticsTown : EWW3TownTier::RegionalHub)
+        : 0;
+
+    FString Reason;
+    const bool bOk = TechSys->TryUnlockTechTier(TeamId, TargetTier, bHasPrereqBld, QualifyingTowns, T->Funds, Reason);
+    if (!bOk)
     {
-        if (T->bTechHeavyGround) { if (OutMsg) *OutMsg = TEXT("Heavy Ground already unlocked"); return false; }
-        if (T->Funds < 1200.f) { if (OutMsg) *OutMsg = TEXT("Need $1200 for Heavy Ground"); return false; }
-        T->Funds -= 1200.f;
-        T->bTechHeavyGround = true;
-        T->UpgradeHPMult *= 1.10f;
-        for (AWW3Entity* E : Entities) { if (E && E->IsAlive() && E->Team == TeamId && E->Def.Category == EWW3Category::Vehicle) { E->MaxHealth *= 1.10f; E->Health *= 1.10f; } }
-        if (OutMsg) *OutMsg = TEXT("TECH UNLOCKED: Heavy Ground (+10% Tank/APC HP)!");
-        return true;
+        if (OutMsg) *OutMsg = Reason;
+        return false;
     }
-    if (TierIdx == 1)
+
+    SyncTeamTechAndTownState(TeamId);
+    if (TargetTier == 2)
     {
-        if (T->bTechAirFire) { if (OutMsg) *OutMsg = TEXT("Air/Drones/Fire already unlocked"); return false; }
-        if (T->Funds < 1200.f) { if (OutMsg) *OutMsg = TEXT("Need $1200 for Air/Drones/Fire"); return false; }
-        T->Funds -= 1200.f;
-        T->bTechAirFire = true;
-        T->UpgradeDamageMult *= 1.08f;
-        if (OutMsg) *OutMsg = TEXT("TECH UNLOCKED: Air/Drones/Fire (+10% Arty/Air/Drone Reach)!");
-        return true;
+        PushTacticalAlert(TEXT("TECH TIER 2 UNLOCKED"), TEXT("Armor, Artillery, IFVs, AA & War Factory unlocked"),
+            FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.32f, 0.86f, 0.98f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = TEXT("TECH TIER 2 UNLOCKED: Heavy Ground & Air/Fire systems online!");
     }
-    if (TierIdx == 2)
+    else
     {
-        if (T->bTechTotalWar) { if (OutMsg) *OutMsg = TEXT("Tier 3 Total War already active"); return false; }
-        if (T->Funds < 2400.f) { if (OutMsg) *OutMsg = TEXT("Need $2400 for Tier 3 Total War"); return false; }
-        T->Funds -= 2400.f;
-        T->bTechTotalWar = true;
-        T->UpgradeDamageMult *= 1.12f;
-        T->UpgradeHPMult *= 1.10f;
-        PushTacticalAlert(TEXT("TIER 3: TOTAL WAR"), TEXT("Infantry AT/Armor equipped + Strategic Postures unlocked"), FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.98f, 0.72f, 0.22f, 1.f), 9.f);
-        if (OutMsg) *OutMsg = TEXT("TIER 3 TOTAL WAR UNLOCKED! Postures & Battle Plans active!");
-        return true;
+        PushTacticalAlert(TEXT("TECH TIER 3: TOTAL WAR"), TEXT("Super-Units, Jets, Strike Centers & Strategic Postures unlocked"),
+            FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, FLinearColor(0.98f, 0.72f, 0.22f, 1.f), 9.f);
+        if (OutMsg) *OutMsg = TEXT("TECH TIER 3 TOTAL WAR UNLOCKED! Super-units & Postures active!");
     }
-    return false;
+    return true;
 }
 
 bool AWW3GameMode::TryUnlockBlocDoctrine(int32 TeamId, FString* OutMsg)
 {
     FWW3TeamState* T = GetTeam(TeamId);
     const FWW3FactionDef* F = GetTeamFaction(TeamId);
-    if (!T || !F) return false;
-    if (T->BlocDoctrineLevel >= 3) { if (OutMsg) *OutMsg = TEXT("Bloc Doctrine Track mastered (R3)"); return false; }
-    const float CostBP = (T->BlocDoctrineLevel == 0) ? 30.f : (T->BlocDoctrineLevel == 1 ? 65.f : 110.f);
-    if (T->BattlePoints < CostBP) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Need %.0f BP (have %.0f)"), CostBP, T->BattlePoints); return false; }
-    T->BattlePoints -= CostBP;
-    T->BlocDoctrineLevel++;
-    T->UpgradeDamageMult *= 1.07f;
-    T->UpgradeHPMult *= 1.05f;
-    const FString StepName = GetBlocDoctrineStepName(F->Bloc, T->BlocDoctrineLevel);
-    PushTacticalAlert(TEXT("BLOC DOCTRINE"), StepName, FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, F->Color, 8.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("UNLOCKED %s!"), *StepName);
-    return true;
+    UWorld* W = GetWorld();
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    if (!T || !F || !TechSys) return false;
+
+    const TArray<FWW3CommanderPerkDef> Avail = TechSys->GetAvailablePerksForTeam(TeamId);
+    for (const FWW3CommanderPerkDef& Def : Avail)
+    {
+        if (TechSys->HasPerk(TeamId, Def.PerkId)) continue;
+        FString Reason;
+        if (TechSys->TryUnlockPerk(TeamId, Def.PerkId, Reason))
+        {
+            T->BlocDoctrineLevel = FMath::Min(3, T->BlocDoctrineLevel + 1);
+            SyncTeamTechAndTownState(TeamId);
+            PushTacticalAlert(TEXT("COMMANDER PERK UNLOCKED"), Def.DisplayName,
+                FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : FVector::ZeroVector, F->Color, 8.f);
+            if (OutMsg) *OutMsg = FString::Printf(TEXT("UNLOCKED %s: %s"), *Def.DisplayName, *Def.Description);
+            return true;
+        }
+        else if (OutMsg && OutMsg->IsEmpty())
+        {
+            *OutMsg = Reason;
+        }
+    }
+    if (OutMsg && OutMsg->IsEmpty()) *OutMsg = TEXT("No unlockable Commander Perks available at current Tech Tier / General Points");
+    return false;
 }
 
 bool AWW3GameMode::TrySetStrategicPosture(int32 TeamId, EWW3StrategicPosture Posture, FString* OutMsg)
@@ -800,64 +819,313 @@ bool AWW3GameMode::TryUseBlocSignature(int32 TeamId, const FVector& Target, FStr
     T->Funds -= F->BlocSignatureCost;
     T->BlocSignatureCooldown = 75.f;
 
-    // Execute thematic bloc signature at target (reinforcements + strike + smoke/revetment)
-    UWorld* W = GetWorld();
-    if (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance)
-    {
-        for (int32 i = 0; i < 2; ++i)
-        {
-            const float Dx = SimRandRange(W, -280.f, 280.f);
-            const float Dy = SimRandRange(W, -280.f, 280.f);
-            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(Dx, Dy, 0.f), true, TeamId == 0 ? 0.f : 180.f);
-        }
-        const FVector Orig = Target + FVector((TeamId == 0 ? -5500.f : 5500.f), 0.f, 2400.f);
-        SpawnProjectile(Orig, Target, TEXT("rocket"), true, bRideMissileArmed);
-        SpawnImpactFX(Target + FVector(0, 0, 80.f), 540.f, FLinearColor(1.f, 0.52f, 0.14f, 1.f), 1.2f);
-    }
-    else if (F->Bloc == EWW3GeopoliticalBloc::WesternEuropean)
-    {
-        for (int32 i = 0; i < 3; ++i)
-        {
-            const float Dx = SimRandRange(W, -320.f, 320.f);
-            const float Dy = SimRandRange(W, -320.f, 320.f);
-            SpawnEntity(TeamId, TEXT("inf"), false, Target + FVector(Dx, Dy, 0.f), true, TeamId == 0 ? 0.f : 180.f);
-        }
-        SpawnSmokeZone(Target, 620.f, 10.f);
-    }
-    else if (F->Bloc == EWW3GeopoliticalBloc::Eurasian)
-    {
-        SpawnSmokeZone(Target, 900.f, 16.f);
-        FWW3RevetmentZone EW; EW.Team = TeamId; EW.Kind = EWW3RevetmentKind::ElectronicWarfare; EW.Location = Target; EW.RadiusUU = 2600.f; EW.TimeRemaining = 60.f;
-        RevetmentZones.Add(EW);
-    }
-    else
-    {
-        FWW3RevetmentZone Rep; Rep.Team = TeamId; Rep.Kind = EWW3RevetmentKind::Repair; Rep.Location = Target; Rep.RadiusUU = 1600.f; Rep.TimeRemaining = 120.f;
-        RevetmentZones.Add(Rep);
-        SpawnImpactFX(Target + FVector(0, 0, 70.f), 360.f, FLinearColor(0.32f, 0.88f, 0.98f, 1.f), 1.1f);
-    }
-    RecordSoundtrackStrike(Target);
-    if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
-    {
-        Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
-    }
+    // Route bloc signature through genuinely asymmetric commander perk execution
+    EWW3CommanderPerkId SigPerk = EWW3CommanderPerkId::TunnelAmbushDeploy;
+    if (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance)      SigPerk = EWW3CommanderPerkId::TunnelAmbushDeploy;
+    else if (F->Bloc == EWW3GeopoliticalBloc::WesternEuropean)  SigPerk = EWW3CommanderPerkId::MobileIronDome;
+    else if (F->Bloc == EWW3GeopoliticalBloc::Eurasian)         SigPerk = EWW3CommanderPerkId::EWBlackoutPulse;
+    else                                                        SigPerk = EWW3CommanderPerkId::FieldSalvageRecovery;
+
+    FString EffectMsg;
+    ExecuteCommanderPerkEffect(TeamId, SigPerk, Target, &EffectMsg);
     PushTacticalAlert(TEXT("SIGNATURE DEPLOYED"), F->BlocSignatureName, Target, F->Color, 8.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("SIGNATURE: %s deployed!"), *F->BlocSignatureName);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("SIGNATURE: %s — %s"), *F->BlocSignatureName, *EffectMsg);
     return true;
 }
 
 bool AWW3GameMode::TryBuyBlocEconomy(int32 TeamId, FString* OutMsg)
 {
+    // Legacy invisible BlocEconBuilt clicker retired: redirect cleanly to upgrade the player's lowest-tier owned Town!
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (!TownSys)
+    {
+        if (OutMsg) *OutMsg = TEXT("Town economy unavailable");
+        return false;
+    }
+
+    int32 BestTownId = INDEX_NONE;
+    int32 LowestTierVal = 99;
+    for (const FWW3TownRecord& TR : TownSys->GetTowns())
+    {
+        if (TR.OwnerTeam != TeamId || TR.bRazed || TR.bUpgrading) continue;
+        const int32 TV = static_cast<int32>(TR.Tier);
+        if (TV < static_cast<int32>(EWW3TownTier::RegionalHub) && TV < LowestTierVal)
+        {
+            LowestTierVal = TV;
+            BestTownId = TR.TownId;
+        }
+    }
+    if (BestTownId == INDEX_NONE)
+    {
+        if (OutMsg) *OutMsg = TEXT("No upgradeable owned Town available (capture a Town or wait for active upgrade)");
+        return false;
+    }
+    return TryUpgradeTownWithReason(TeamId, BestTownId, OutMsg);
+}
+
+bool AWW3GameMode::TryUnlockOrActivateCommanderPerk(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc)
+{
     FWW3TeamState* T = GetTeam(TeamId);
-    const FWW3FactionDef* F = GetTeamFaction(TeamId);
-    if (!T || !F) return false;
-    if (T->BlocEconBuilt >= 4) { if (OutMsg) *OutMsg = TEXT("Max 4 Bloc Economy hubs reached"); return false; }
-    const int32 Cost = (F->Bloc == EWW3GeopoliticalBloc::AxisOfResistance) ? 1400 : 1700;
-    if (T->Funds < Cost) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Need $%d"), Cost); return false; }
-    T->Funds -= Cost;
-    T->BlocEconBuilt++;
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("Built %s (%d/4)!"), *GetBlocEconomyName(F->Bloc), T->BlocEconBuilt);
-    return true;
+    UWorld* W = GetWorld();
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    if (!T || !TechSys || PerkId == EWW3CommanderPerkId::None) return false;
+
+    const FWW3CommanderPerkDef* Def = TechSys->FindPerkDef(PerkId);
+    if (!Def) return false;
+
+    FString Reason;
+    if (!TechSys->HasPerk(TeamId, PerkId))
+    {
+        if (!TechSys->TryUnlockPerk(TeamId, PerkId, Reason))
+        {
+            if (TeamId == 0 && !Reason.IsEmpty())
+            {
+                PushTacticalAlert(TEXT("PERK LOCKED"), Reason, TargetWorldLoc, FLinearColor(0.98f, 0.42f, 0.20f, 1.f), 5.f);
+            }
+            return false;
+        }
+        SyncTeamTechAndTownState(TeamId);
+        if (Def->bPassive)
+        {
+            PushTacticalAlert(TEXT("PERK UNLOCKED"), Def->DisplayName,
+                FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : TargetWorldLoc, FLinearColor(0.32f, 0.92f, 0.56f, 1.f), 8.f);
+            return true;
+        }
+        // Active perk: if activation is ready and affordable right now, fire immediately as well!
+        FString ActReason;
+        if (TechSys->ConsumePerkActivation(TeamId, PerkId, T->Funds, ActReason))
+        {
+            ExecuteCommanderPerkEffect(TeamId, PerkId, TargetWorldLoc, nullptr);
+            SyncTeamTechAndTownState(TeamId);
+        }
+        else
+        {
+            PushTacticalAlert(TEXT("PERK UNLOCKED"), Def->DisplayName,
+                FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : TargetWorldLoc, FLinearColor(0.32f, 0.88f, 0.98f, 1.f), 7.f);
+        }
+        return true;
+    }
+
+    if (Def->bPassive)
+    {
+        return false; // Already unlocked passive perk
+    }
+
+    if (!TechSys->ConsumePerkActivation(TeamId, PerkId, T->Funds, Reason))
+    {
+        if (TeamId == 0 && !Reason.IsEmpty())
+        {
+            PushTacticalAlert(TEXT("PERK ON COOLDOWN"), Reason, TargetWorldLoc, FLinearColor(0.95f, 0.72f, 0.24f, 1.f), 5.f);
+        }
+        return false;
+    }
+
+    const bool bExec = ExecuteCommanderPerkEffect(TeamId, PerkId, TargetWorldLoc, nullptr);
+    SyncTeamTechAndTownState(TeamId);
+    return bExec;
+}
+
+bool AWW3GameMode::ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc, FString* OutMsg)
+{
+    UWorld* W = GetWorld();
+    const FWW3FactionDef* Fac = GetTeamFaction(TeamId);
+    const FLinearColor TeamCol = Fac ? Fac->Color : FLinearColor(0.32f, 0.88f, 0.98f, 1.f);
+
+    switch (PerkId)
+    {
+    case EWW3CommanderPerkId::OrbitalReconScan:
+    {
+        FWW3ReconScanZone Zone;
+        Zone.Team = TeamId;
+        Zone.Location = TargetWorldLoc;
+        Zone.RadiusUU = 3200.f;
+        Zone.TimeRemaining = 20.f;
+        ReconScanZones.Add(Zone);
+        if (UWW3FogOfWarSubsystem* FoW = W ? W->GetSubsystem<UWW3FogOfWarSubsystem>() : nullptr)
+        {
+            if (TeamId == 0) FoW->StampVision(TargetWorldLoc, 3200.f);
+        }
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(TargetWorldLoc, 3200.f, Nearby);
+        int32 RevealedCount = 0;
+        for (AWW3Entity* E : Nearby)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && E->Def.bStealth)
+            {
+                E->RevealStealth(20.f);
+                ++RevealedCount;
+            }
+        }
+        SpawnImpactFX(TargetWorldLoc + FVector(0.f, 0.f, 110.f), 920.f, FLinearColor(0.24f, 0.86f, 1.f, 1.f), 2.2f);
+        PushFloatingCombatText(TEXT("ORBITAL RECON SCAN (20s)"), TargetWorldLoc + FVector(0.f, 0.f, 220.f), FLinearColor(0.28f, 0.90f, 1.f, 1.f), 2.4f);
+        PushTacticalAlert(TEXT("ORBITAL RECON SCAN"), FString::Printf(TEXT("3200 UU reveal active (20s, %d stealth spotted)"), RevealedCount), TargetWorldLoc, FLinearColor(0.28f, 0.90f, 1.f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("Orbital Recon active for 20s (%d stealth spotted)"), RevealedCount);
+        return true;
+    }
+    case EWW3CommanderPerkId::TunnelAmbushDeploy:
+    {
+        const float Yaw = (TeamId == 0) ? 0.f : 180.f;
+        const bool bHasAT = Fac && Fac->Units.Contains(TEXT("at"));
+        for (int32 i = 0; i < 3; ++i)
+        {
+            const float Dx = SimRandRange(W, -320.f, 320.f);
+            const float Dy = SimRandRange(W, -320.f, 320.f);
+            const FName UnitKey = (i == 2 && bHasAT) ? FName(TEXT("at")) : FName(TEXT("inf"));
+            if (AWW3Entity* Amb = SpawnEntity(TeamId, UnitKey, false, TargetWorldLoc + FVector(Dx, Dy, 0.f), true, Yaw))
+            {
+                if (i < 2) Amb->Def.bStealth = true;
+            }
+        }
+        SpawnDustPuff(TargetWorldLoc + FVector(0.f, 0.f, 40.f), 420.f, 1.8f);
+        PushFloatingCombatText(TEXT("TUNNEL AMBUSH!"), TargetWorldLoc + FVector(0.f, 0.f, 180.f), FLinearColor(0.98f, 0.72f, 0.22f, 1.f), 2.2f);
+        PushTacticalAlert(TEXT("TUNNEL AMBUSH DEPLOYED"), TEXT("2 stealth infantry + 1 ATGM squad emerged"), TargetWorldLoc, TeamCol, 8.f);
+        if (OutMsg) *OutMsg = TEXT("Deployed 2 stealth infantry + 1 ATGM squad!");
+        return true;
+    }
+    case EWW3CommanderPerkId::FPVDroneSwarm:
+    {
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(TargetWorldLoc, 2200.f, Nearby);
+        TArray<AWW3Entity*> Enemies;
+        for (AWW3Entity* E : Nearby)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team)) Enemies.Add(E);
+        }
+        const FVector Origin = TargetWorldLoc + FVector((TeamId == 0 ? -5200.f : 5200.f), 0.f, 2200.f);
+        TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+        for (int32 i = 0; i < 6; ++i)
+        {
+            const FVector AimPt = (Enemies.Num() > 0)
+                ? Enemies[i % Enemies.Num()]->GetActorLocation() + FVector(SimRandRange(W, -120.f, 120.f), SimRandRange(W, -120.f, 120.f), 50.f)
+                : TargetWorldLoc + FVector(SimRandRange(W, -650.f, 650.f), SimRandRange(W, -650.f, 650.f), 50.f);
+            SpawnBallisticProjectile(Origin + FVector(0.f, (i - 2.5f) * 240.f, 0.f), AimPt, TEXT("rocket"), true,
+                [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
+                {
+                    AWW3GameMode* LocalGM = WeakGM.Get();
+                    if (!LocalGM) return;
+                    LocalGM->SpawnImpactFX(ImpactPos, 320.f, FLinearColor(1.f, 0.48f, 0.14f, 1.f), 0.9f);
+                    TArray<AWW3Entity*> Splash;
+                    LocalGM->QueryEntitiesInRadius(ImpactPos, 460.f, Splash);
+                    for (AWW3Entity* V : Splash)
+                    {
+                        if (IsValid(V) && V->IsAlive() && LocalGM->AreEnemies(TeamId, V->Team))
+                        {
+                            V->ApplyHit(220.f, nullptr, TEXT("rocket"), ImpactDir);
+                        }
+                    }
+                });
+        }
+        RecordSoundtrackStrike(TargetWorldLoc);
+        PushTacticalAlert(TEXT("FPV DRONE SWARM"), TEXT("6 precision loitering drones inbound"), TargetWorldLoc, FLinearColor(1.f, 0.56f, 0.18f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = TEXT("Launched 6 loitering FPV strike drones!");
+        return true;
+    }
+    case EWW3CommanderPerkId::EWBlackoutPulse:
+    {
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(TargetWorldLoc, 2400.f, Nearby);
+        int32 Disrupted = 0;
+        for (AWW3Entity* E : Nearby)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
+            {
+                E->EWDisabledTimer = FMath::Max(E->EWDisabledTimer, 12.0f);
+                ++Disrupted;
+            }
+        }
+        SpawnImpactFX(TargetWorldLoc + FVector(0.f, 0.f, 120.f), 880.f, FLinearColor(0.68f, 0.36f, 1.f, 1.f), 1.8f);
+        PushFloatingCombatText(FString::Printf(TEXT("EW BLACKOUT 12s (%d HIT)"), Disrupted), TargetWorldLoc + FVector(0.f, 0.f, 220.f), FLinearColor(0.76f, 0.52f, 1.f, 1.f), 2.4f);
+        PushTacticalAlert(TEXT("EW BLACKOUT PULSE"), FString::Printf(TEXT("%d enemy unit(s)/defense(s) jammed for 12s"), Disrupted), TargetWorldLoc, FLinearColor(0.72f, 0.44f, 1.f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("EW Blackout jammed %d enemies for 12s!"), Disrupted);
+        return true;
+    }
+    case EWW3CommanderPerkId::FieldSalvageRecovery:
+    {
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(TargetWorldLoc, 2200.f, Nearby);
+        int32 Repaired = 0;
+        for (AWW3Entity* E : Nearby)
+        {
+            if (IsValid(E) && E->IsAlive() && E->Team == TeamId && !E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle)
+            {
+                E->Health = FMath::Min(E->MaxHealth, E->Health + E->MaxHealth * 0.35f);
+                E->Ammo = E->MaxAmmo;
+                ++Repaired;
+            }
+        }
+        SpawnImpactFX(TargetWorldLoc + FVector(0.f, 0.f, 90.f), 640.f, FLinearColor(0.24f, 0.96f, 0.48f, 1.f), 1.4f);
+        PushFloatingCombatText(FString::Printf(TEXT("FIELD SALVAGE +%d VEH"), Repaired), TargetWorldLoc + FVector(0.f, 0.f, 190.f), FLinearColor(0.28f, 0.96f, 0.52f, 1.f), 2.2f);
+        PushTacticalAlert(TEXT("FIELD SALVAGE RECOVERY"), FString::Printf(TEXT("Repaired %d friendly vehicle(s) (+35%% HP)"), Repaired), TargetWorldLoc, FLinearColor(0.28f, 0.94f, 0.52f, 1.f), 7.f);
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("Repaired %d friendly vehicle(s) by +35%% HP!"), Repaired);
+        return true;
+    }
+    case EWW3CommanderPerkId::MobileIronDome:
+    {
+        FWW3RevetmentZone Dome;
+        Dome.Team = TeamId;
+        Dome.Kind = EWW3RevetmentKind::AntiAir;
+        Dome.Location = TargetWorldLoc;
+        Dome.RadiusUU = 2600.f;
+        Dome.TimeRemaining = 25.f;
+        Dome.bMissileIntercept = true;
+        Dome.InterceptCooldown = 0.f;
+        RevetmentZones.Add(Dome);
+        SpawnImpactFX(TargetWorldLoc + FVector(0.f, 0.f, 100.f), 760.f, FLinearColor(0.36f, 0.92f, 1.f, 1.f), 1.8f);
+        PushFloatingCombatText(TEXT("MOBILE IRON DOME (25s)"), TargetWorldLoc + FVector(0.f, 0.f, 200.f), FLinearColor(0.40f, 0.94f, 1.f, 1.f), 2.4f);
+        PushTacticalAlert(TEXT("MOBILE IRON DOME ACTIVE"), TEXT("25s anti-missile intercept umbrella deployed"), TargetWorldLoc, FLinearColor(0.36f, 0.92f, 1.f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = TEXT("Deployed 25s Mobile Iron Dome intercept shield!");
+        return true;
+    }
+    case EWW3CommanderPerkId::PrecisionCruiseSalvo:
+    {
+        TArray<AWW3Entity*> Nearby;
+        QueryEntitiesInRadius(TargetWorldLoc, 2600.f, Nearby);
+        TArray<AWW3Entity*> ArmorTargets;
+        for (AWW3Entity* E : Nearby)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team) && (E->Def.Category == EWW3Category::Vehicle || E->IsBuilding()))
+            {
+                ArmorTargets.Add(E);
+            }
+        }
+        ArmorTargets.Sort([](const AWW3Entity& A, const AWW3Entity& B) { return A.Health > B.Health; });
+        const FVector Origin = TargetWorldLoc + FVector((TeamId == 0 ? -7800.f : 7800.f), 0.f, 3800.f);
+        TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+        for (int32 i = 0; i < 4; ++i)
+        {
+            const FVector AimPt = (ArmorTargets.Num() > 0)
+                ? ArmorTargets[i % ArmorTargets.Num()]->GetActorLocation() + FVector(0.f, 0.f, 60.f)
+                : TargetWorldLoc + FVector(SimRandRange(W, -500.f, 500.f), SimRandRange(W, -500.f, 500.f), 60.f);
+            SpawnBallisticProjectile(Origin + FVector(0.f, (i - 1.5f) * 320.f, 0.f), AimPt, TEXT("ap"), true,
+                [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
+                {
+                    AWW3GameMode* LocalGM = WeakGM.Get();
+                    if (!LocalGM) return;
+                    LocalGM->SpawnImpactFX(ImpactPos, 480.f, FLinearColor(1.f, 0.38f, 0.12f, 1.f), 1.2f);
+                    LocalGM->SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.f), 460.f);
+                    TArray<AWW3Entity*> Splash;
+                    LocalGM->QueryEntitiesInRadius(ImpactPos, 540.f, Splash);
+                    for (AWW3Entity* V : Splash)
+                    {
+                        if (IsValid(V) && V->IsAlive() && LocalGM->AreEnemies(TeamId, V->Team))
+                        {
+                            V->ApplyHit(380.f, nullptr, TEXT("ap"), ImpactDir);
+                        }
+                    }
+                });
+        }
+        RecordSoundtrackStrike(TargetWorldLoc);
+        TriggerCameraShake(TargetWorldLoc, 1.0f);
+        PushTacticalAlert(TEXT("PRECISION CRUISE SALVO"), TEXT("4 high-AP anti-armor missiles launched"), TargetWorldLoc, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 8.f);
+        if (OutMsg) *OutMsg = TEXT("Launched 4 high-AP Precision Cruise Missiles!");
+        return true;
+    }
+    default:
+        // Passive perks (CashBounty15Pct, FortifiedTownGarrisons, MassConscription, ArmoredSpearhead, ArtilleryOverwatch) apply via FWW3TeamModifiers
+        if (OutMsg) *OutMsg = TEXT("Passive Commander Perk active via team modifiers");
+        return true;
+    }
 }
 
 void AWW3GameMode::SetAutoBuildTarget(int32 TeamId, FName UnitKey, int32 Delta)
@@ -904,12 +1172,22 @@ void AWW3GameMode::TestRangeMaxTech(int32 TeamId)
     {
         T->Funds = FMath::Max(T->Funds, 50000.f);
         T->BattlePoints = 500.f;
+        if (UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr)
+        {
+            float DummyFunds = 99999.f;
+            FString DummyReason;
+            TechSys->TryUnlockTechTier(TeamId, 2, true, 1, DummyFunds, DummyReason);
+            TechSys->TryUnlockTechTier(TeamId, 3, true, 1, DummyFunds, DummyReason);
+            TechSys->AwardGeneralXP(TeamId, 60000);
+        }
+        SyncTeamTechAndTownState(TeamId);
+        T->TechTier = 3;
         T->bTechHeavyGround = true;
         T->bTechAirFire = true;
         T->bTechTotalWar = true;
         T->BlocDoctrineLevel = 3;
         T->GeneralRank = 9;
-        T->GeneralPoints = 9;
+        T->GeneralPoints = FMath::Max(T->GeneralPoints, 9);
         T->LeaderAbilityCooldown = 0.f;
         T->GeneralPowerCooldown = 0.f;
         T->AirborneCooldown = 0.f;
@@ -1026,6 +1304,21 @@ bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& Impac
         SpawnImpactFX(MidAir, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
         PushFloatingCombatText(TEXT("IRON DOME INTERCEPT!"), MidAir + FVector(0, 0, 90.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
         return true;
+    }
+
+    // Also check active Mobile Iron Dome revetment zones
+    for (FWW3RevetmentZone& Z : RevetmentZones)
+    {
+        if (Z.bMissileIntercept && Z.InterceptCooldown <= 0.f && AreEnemies(AttackerTeam, Z.Team)
+            && FVector::DistSquared2D(Z.Location, ImpactLoc) <= Z.RadiusUU * Z.RadiusUU)
+        {
+            Z.InterceptCooldown = 1.6f;
+            const FVector MidAir = FMath::Lerp(Z.Location, ImpactLoc, 0.50f) + FVector(0.f, 0.f, 460.f);
+            SpawnProjectile(Z.Location + FVector(0.f, 0.f, 180.f), MidAir, TEXT("missile"), false);
+            SpawnImpactFX(MidAir, 260.f, FLinearColor(0.42f, 0.94f, 1.f, 1.f), 0.75f);
+            PushFloatingCombatText(TEXT("IRON DOME SHIELD INTERCEPT!"), MidAir + FVector(0.f, 0.f, 90.f), FLinearColor(0.40f, 0.94f, 1.f, 1.f), 1.5f);
+            return true;
+        }
     }
     return false;
 }

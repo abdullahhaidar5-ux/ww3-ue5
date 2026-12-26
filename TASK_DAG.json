@@ -1,101 +1,87 @@
 {
-  "wave": "W4-RealismVFXTerrain",
-  "contract_commit": "f6d971a",
+  "wave": "W5-FactionIdentityVAT",
+  "contract_commit": "PENDING_W5_000",
   "tasks": [
     {
-      "id": "W4-000",
+      "id": "W5-000",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-VIS-03",
+      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
       "owned_paths": [
-        "Source/WW3RTSCore/Public/WW3ScaleTable.h",
-        "Source/WW3RTSCore/Public/WW3TheaterConfig.h",
-        "Source/WW3RTSUnits/Public/WW3VFXSubsystem.h"
+        "Source/WW3RTSCore/Public/WW3FactionVisualRegistry.h",
+        "CONTRACTS.md",
+        "TASK_DAG.json"
       ],
       "depends_on": [],
-      "acceptance_criteria": "Freeze Wave 4 CoH ScaleTable, Lighting/Theater config, and Niagara VFXSubsystem contracts on master.",
+      "acceptance_criteria": "Freeze Wave 5 FactionVisualRegistry (4 architectural blocs, 60 distinct buildings, 3 Town tiers, 5 infantry role silhouettes, unit replacements, GPU VAT contract) on master.",
       "status": "PASSED",
       "strike_count": 0
     },
     {
-      "id": "W4-001",
+      "id": "W5-001",
+      "lane": "lane-tools",
+      "type": "code",
+      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
+      "owned_paths": [
+        "Tools/ww3_asset_pipeline/blender_build_bloc_assets.py",
+        "Tools/ww3_asset_pipeline/blender_bake_soldier_vat.py",
+        "Tools/ww3_asset_pipeline/ue5_w5_import_factions_and_vat.py",
+        "Tools/ww3_asset_pipeline/migrate_w5_manifest.py",
+        "Tools/ww3_asset_pipeline/validate_w5_uniqueness.py"
+      ],
+      "depends_on": ["W5-000"],
+      "acceptance_criteria": "Author headless Blender 5.3.1 asset generator producing 60 unmistakable bloc-specific buildings (4 blocs x 15 keys), 3 Town tier hubs, 5 infantry role silhouettes, 6 realistic unit replacements, 4 3D theater trees, and GPU VAT soldier mesh + displacement texture (pure-PNG/material glTF compatible with UE 5.8 Interchange); author UE 5.8 importer creating M_WW3_Soldier_VAT WPO material + 3-tier LODs + removing stray NW vertical black slab prop in WW3_Main; author manifest migrator and zero-overlap CI uniqueness validator.",
+      "status": "IN_PROGRESS",
+      "strike_count": 0
+    },
+    {
+      "id": "W5-002",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-VIS-02, P0-VIS-03, P1-SIM-02",
+      "audit_ref": "P1-SIM-01, P0-FAC-01",
       "owned_paths": [
-        "Source/WW3RTSUnits/Private/WW3VFXSubsystem.cpp",
-        "Source/WW3RTSUnits/Public/WW3ProjectileActor.h",
-        "Source/WW3RTSUnits/Private/WW3ProjectileActor.cpp",
-        "Source/WW3RTSUnits/Private/WW3CapturableActor.cpp",
-        "Source/WW3RTSUnits/Private/WW3TownSectorActor.cpp",
+        "Source/WW3RTSCore/Public/WW3MassBattleSubsystem.h",
         "Source/WW3RTSCore/Private/WW3MassBattleSubsystem.cpp"
       ],
-      "depends_on": ["W4-000"],
-      "acceptance_criteria": "Implement UWW3VFXSubsystem using UNiagaraFunctionLibrary::SpawnSystemAtLocation/Attached with frame-budget throttling and Mass event batching; attach real NS_WW3_RocketTrailRibbon to flying missiles/artillery and refine non-cartoony ballistic tracers; align Capturable, Town, and Mass unit dimensions to FWW3ScaleTable.",
-      "status": "PASSED",
+      "depends_on": ["W5-000"],
+      "acceptance_criteria": "Wire UWW3MassBattleSubsystem infantry archetypes to load SM_WW3_MassSoldier_VAT (with M_WW3_Soldier_VAT WPO material + real 3-tier LODs), pack Idle/Sprint/CrouchFire state+phase via FWW3FactionVisualRegistry::PackVATStatePhase into PerInstanceCustomData[1] every frame, remove legacy ImportedFromBrowser/Models probes, and expose HasVATMaterialActive() for Wave 5 verification.",
+      "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W4-002",
+      "id": "W5-003",
       "lane": "lane-gameplay",
       "type": "code",
-      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-SIM-02, P1-VIS-03",
+      "audit_ref": "P0-FAC-01, P1-VIS-02, P1-SIM-01",
       "owned_paths": [
         "Source/WW3/WW3Entity.cpp",
         "Source/WW3/WW3GameMode.h",
         "Source/WW3/WW3GameMode.cpp",
-        "Source/WW3/WW3FX.cpp"
+        "Source/WW3/WW3PagesDevSystems.cpp"
       ],
-      "depends_on": ["W4-000"],
-      "acceptance_criteria": "Enforce FWW3ScaleTable CoH unit-to-building proportions across all entities & proportional concrete pads; route explosions, muzzle flashes, dust, wreck fire, and Mass combat events through UWW3VFXSubsystem (zero 18 Actors/frame churn); load real per-theater terrain meshes via FWW3TheaterTerrainProfile (zero dry-map sea trench); unify Day/Dusk/Night lighting via FWW3LightingPreset with SkyLight bRealTimeCapture=true and bounded Histogram EV100; add -WW3VerifyWave4 headless verification gate.",
-      "status": "PASSED",
+      "depends_on": ["W5-000"],
+      "acceptance_criteria": "Route all building meshes in AWW3Entity through FWW3FactionVisualRegistry::ResolveBuildingMeshPath (0% cross-bloc building overlap); route infantry units through the 5 distinct infantry role silhouettes (retiring 3-pose sol_w/e/m override and SetStaticMesh 6x/stride thrashing); route broken unit keys through ResolveUnitReplacementMeshPath; pass SM_WW3_Town_T{1,2,3} into AWW3TownSectorActor::InitTown; remove ImportedFromBrowser/Models references from WW3PagesDevSystems.cpp; add -WW3VerifyWave5 self-test writing Saved/Logs/WW3_Wave5Verify.json.",
+      "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W4-003",
-      "lane": "lane-ui",
-      "type": "code",
-      "audit_ref": "P0-VIS-01, P0-VIS-02",
-      "owned_paths": [
-        "Source/WW3/WW3PlayerController.cpp",
-        "Source/WW3/WW3HUD.cpp"
-      ],
-      "depends_on": ["W4-000"],
-      "acceptance_criteria": "Align Build Ghost footprint scaling in WW3PlayerController::UpdateGhost to FWW3ScaleTable::ResolveBuildingSizeCm; load active map's real per-theater orthographic minimap texture from FWW3TheaterTerrainProfile in WW3HUD.cpp instead of hardcoding Straits of Thunder.",
-      "status": "PASSED",
-      "strike_count": 0
-    },
-    {
-      "id": "W4-004",
-      "lane": "lane-tools",
-      "type": "code",
-      "audit_ref": "P0-VIS-01, P0-VIS-03, P1-VIS-03, P1-VIS-04",
-      "owned_paths": [
-        "Tools/ww3_asset_pipeline/build_dem_osm_theaters.py",
-        "Tools/ww3_asset_pipeline/ue5_w4_realism_vfx_terrain.py"
-      ],
-      "depends_on": ["W4-000"],
-      "acceptance_criteria": "Author build_dem_osm_theaters.py generating high-res multi-theater FuldaGap and SalangPass DEM/OSM-grounded terrain GLBs (zero sea trench), 2K PBR road/water textures, and 1024x1024 shaded orthographic minimap PNGs; author ue5_w4_realism_vfx_terrain.py creating 7 real UNiagaraSystem assets under /Game/VFX/NS_WW3_* using blackbody T_SmokeSubUV_8X8, importing theaters/textures/minimaps, upgrading water & bridge materials, cleaning stray vertical spike prop & setting SkyLight real-time capture + bounded Histogram PPV on WW3_Main.umap, and normalizing m_t72 raw bounds.",
-      "status": "PASSED",
-      "strike_count": 0
-    },
-    {
-      "id": "W4-005",
+      "id": "W5-004",
       "lane": "lane-content",
       "type": "content",
-      "audit_ref": "P0-VIS-01, P0-VIS-02, P0-VIS-03, P1-VIS-03, P1-VIS-04",
+      "audit_ref": "P0-FAC-01, P1-SIM-01, P1-VIS-02",
       "owned_paths": [
-        "Content/VFX/*",
-        "Content/Maps/Terrain/*",
+        "Content/Assets/Blocs/*",
+        "Content/Assets/Towns/*",
+        "Content/Assets/Infantry/*",
+        "Content/Assets/Units/*",
+        "Content/Assets/Environment/*",
+        "Content/Materials/M_WW3_Soldier_VAT.uasset",
         "Content/Maps/WW3_Main.umap",
-        "Content/Materials/*",
-        "Content/Textures/CoH3/*",
-        "Content/UI/Minimap/*",
-        "Content/Assets/BakedModels/m_t72/*"
+        "Content/Data/ww3_spec_manifest.json"
       ],
-      "depends_on": ["W4-001", "W4-002", "W4-003", "W4-004"],
-      "acceptance_criteria": "Merge W4-001..W4-004; run build_dem_osm_theaters.py -> UBT compile 0 errors -> serialized ue5_w4_realism_vfx_terrain.py -> -WW3VerifyWave4 + 500v500 soak (<4ms, bit-identical) + live DX12 visual verification confirming CoH proportions, real Niagara explosions/smoke/missile trails, zero dry-map sea trench, crisp roads/water, and balanced lighting.",
-      "status": "PASSED",
+      "depends_on": ["W5-001", "W5-002", "W5-003"],
+      "acceptance_criteria": "Merge W5-001..W5-003; run Blender 5.3.1 asset & VAT generators -> UE 5.8 headless import & M_WW3_Soldier_VAT build -> migrate_w5_manifest.py -> validate_w5_uniqueness.py (0% overlap, 0 ImportedFromBrowser/Models) -> UBT compile 0 errors -> -WW3VerifyWave5 PASS + 500v500 soak (<4ms, bit-identical) + live DX12 visual audit showing distinct bloc architecture, distinct infantry silhouettes, and GPU VAT animated soldiers.",
+      "status": "PENDING",
       "strike_count": 0
     }
   ]

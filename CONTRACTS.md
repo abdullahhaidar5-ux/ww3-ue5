@@ -295,3 +295,26 @@ struct WW3RTSUI_API FWW3HUDViewModel
     UPROPERTY(BlueprintReadOnly) float MatchTimeSeconds = 0.f;
 };
 ```
+
+
+---
+
+## Wave 5 Frozen Contracts (`W5-FactionIdentityVAT`)
+
+### 1. `FWW3FactionVisualRegistry` (`Source/WW3RTSCore/Public/WW3FactionVisualRegistry.h`)
+- **4 Distinct Architectural Blocs (`EWW3FactionBloc`):**
+  - `WesternNATO` (`West` / `W`): `US, GB, FR, DE, IL, UA, TR, SA, AE, EG`
+  - `EasternEurasian` (`East` / `E`): `RU, CN, KP, PK`
+  - `AxisResistance` (`Axis` / `M`): `IR, RS, DW, RV, OB`
+  - `IndoPacific` (`Pac` / `P`): `IN, JP, KR`
+- **60 Zero-Overlap Building StaticMeshes:** `/Game/Assets/Blocs/{West,East,Axis,Pac}/SM_WW3_{W,E,M,P}_{hq,barracks,factory,gen,airfield,turret,sam,uplink,radio,depot,econ,shipyard,coast,tunnel,fort}`
+- **3 Distinct Territorial Town Hub StaticMeshes:** `/Game/Assets/Towns/SM_WW3_Town_{T1_Outpost,T2_Logistics,T3_RegionalHub}`
+- **5 Distinct Infantry Role StaticMeshes:** `/Game/Assets/Infantry/SM_WW3_Inf_{Rifleman,ATGM,Sniper,Engineer,Commander}`
+- **6 Realistic Unit Replacement StaticMeshes:** `/Game/Assets/Units/SM_WW3_Unit_{HeavyMBT,Gunboat,Frigate,Submarine_W,Submarine_E,Technical}` + 4 3D theater trees `/Game/Assets/Environment/SM_WW3_Env_Tree_{Pine,Oak,Cypress,Olive}`
+- **GPU Vertex Animation Texture (VAT):**
+  - Mesh: `/Game/Assets/Infantry/SM_WW3_MassSoldier_VAT` (UV1 encodes normalized vertex index `U = (vIdx + 0.5) / NumVerts`)
+  - Position Texture: `/Game/Assets/Infantry/T_WW3_Soldier_VAT_Pos` (`NumVerts × 32` linear `TC_HDR` / `TMGS_NO_MIPMAPS` / `TF_Nearest`, encoding XYZ displacement in cm packed as `(delta / 80.0) * 0.5 + 0.5` in RGB across 4 states × 8 frames = 32 rows: `[0..7]=Idle, [8..15]=Sprint, [16..23]=CrouchFire, [24..31]=Death`)
+  - Material: `/Game/Materials/M_WW3_Soldier_VAT` (`used_with_instanced_static_meshes = True`, WPO reading `PerInstanceCustomData[1]` packed via `FWW3FactionVisualRegistry::PackVATStatePhase(StateIdx, Phase01)` and `PerInstanceCustomData[0]` for subtle team accent tint).
+- **CI Gates:**
+  - `Tools/ww3_asset_pipeline/validate_w5_uniqueness.py`: Asserts 0% cross-bloc building overlap across all 22 nations AND 0 `/Game/ImportedFromBrowser/Models/` references in `Content/Data/ww3_spec_manifest.json`.
+  - `-WW3VerifyWave5 -WW3VerifyExit`: Writes `Saved/Logs/WW3_Wave5Verify.json` asserting `result == "PASS"`, `cross_bloc_building_overlap == 0`, `bloc_buildings_loaded == 60`, `infantry_roles_loaded == 5`, `town_tiers_loaded == 3`, `vat_material_ok == true`, `imported_browser_model_refs == 0`.

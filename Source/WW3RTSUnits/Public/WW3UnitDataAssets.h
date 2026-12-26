@@ -10,6 +10,60 @@ class UStaticMesh;
 class USoundBase;
 class UTexture2D;
 
+/** 4 canonical faction blocs for architectural & unit sets (22 playable nations; CONTRACTS Section 5.1). */
+UENUM(BlueprintType)
+enum class EWW3FactionBloc : uint8
+{
+    WesternNATO    = 0,
+    EasternBloc    = 1,
+    ShiaAndAllies  = 2,
+    RegionalPowers = 3
+};
+
+/** Differentiated commander perk effect kind (CONTRACTS Section 5.1). */
+UENUM(BlueprintType)
+enum class EWW3PerkEffectKind : uint8
+{
+    WeaponRangeMult,
+    DamageMult,
+    HPMult,
+    SpeedMult,
+    CostDiscount,
+    ProdSpeedMult,
+    ArmorPenBonus,
+    StealthDetectRadius,
+    UnlockUnitKey,
+    UnlockActivePowerKey
+};
+
+/** Data-driven town development tier definition (CONTRACTS Section 5.1). */
+USTRUCT(BlueprintType)
+struct WW3RTSUNITS_API FWW3TownTierDef
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) EWW3TownTier Tier = EWW3TownTier::Outpost;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 UpgradeCostFunds = 900;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float UpgradeTimeSec = 18.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float IncomePerSec = 16.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float SupplyRadiusUU = 2200.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 MaxGarrisonSlots = 1;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 DefenseHardpoints = 0;
+    UPROPERTY(EditAnywhere) TSoftObjectPtr<UStaticMesh> TierMeshByBloc[4];
+};
+
+/** Data-driven commander perk effect entry (CONTRACTS Section 5.1). */
+USTRUCT(BlueprintType)
+struct WW3RTSUNITS_API FWW3PerkEffect
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) EWW3PerkEffectKind EffectKind = EWW3PerkEffectKind::DamageMult;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 TargetClassMask = 0xFF;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Value = 1.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName UnlockKey = NAME_None;
+};
+
 /** DataTable row schema for batch-imported WW3 units & buildings (parsed from ww3_spec_manifest.json). */
 USTRUCT(BlueprintType)
 struct WW3RTSUNITS_API FWW3UnitTableRow : public FTableRowBase
@@ -21,6 +75,8 @@ struct WW3RTSUNITS_API FWW3UnitTableRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString DisplayName;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Category = TEXT("infantry");
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Cls = TEXT("inf");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 TechTier = 1;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) EWW3FactionBloc Bloc = EWW3FactionBloc::WesternNATO;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 CostFunds = 150;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float BuildTimeSec = 6.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MaxHP = 150.f;
@@ -32,6 +88,7 @@ struct WW3RTSUNITS_API FWW3UnitTableRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float WeaponCooldownSec = 1.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float WeaponSplashSimPx = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 MaxAmmo = 12;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FVector TargetDimensionsCm = FVector(450.f, 240.f, 220.f);
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString MeshAssetPath;
 };
 

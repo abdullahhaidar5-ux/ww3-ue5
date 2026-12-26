@@ -319,6 +319,44 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                     }
                 }
             });
+            CommonMenuWidget->OnSaveMatchRequested.BindLambda([WeakGM, WeakGI](const FString& SlotName)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                UWW3GameInstance* Inst = WeakGI.Get();
+                if (!G || !Inst) return;
+                FWW3SaveSlotSummary S;
+                S.SlotName = SlotName.IsEmpty() ? TEXT("QuickSave") : SlotName;
+                S.PlayerFaction = G->PlayerFaction;
+                S.EnemyFaction = G->EnemyFaction;
+                S.MapIndex = G->SelectedMapIndex;
+                S.ModeIndex = static_cast<int32>(G->MatchMode);
+                S.Difficulty = G->AIDifficulty;
+                S.MissionIndex = G->ActiveMissionIndex;
+                if (const FWW3TeamState* T0 = G->GetTeamConst(0))
+                {
+                    S.PlayerFunds = FMath::RoundToInt(T0->Funds);
+                    S.PlayerTechTier = T0->TechTier;
+                }
+                S.MatchSeconds = FMath::RoundToInt(G->MatchTime);
+                S.TimestampIso = FDateTime::UtcNow().ToIso8601();
+                S.bValid = true;
+                Inst->SaveMatchToSlot(S);
+            });
+            CommonMenuWidget->OnControlProfileChanged.BindLambda([WeakGI, WeakW](int32 ProfileIdx)
+            {
+                if (UWW3GameInstance* Inst = WeakGI.Get())
+                {
+                    Inst->ControlProfileIdx = FMath::Clamp(ProfileIdx, 0, 1);
+                    Inst->SaveUserSettingsToDisk();
+                }
+                if (UWorld* World = WeakW.Get())
+                {
+                    if (UWW3CommandRouterSubsystem* CmdRouter = World->GetSubsystem<UWW3CommandRouterSubsystem>())
+                    {
+                        CmdRouter->SetControlProfile(ProfileIdx == 1 ? EWW3ControlProfile::ModernWASD : EWW3ControlProfile::ZeroHourClassic);
+                    }
+                }
+            });
             CommonMenuWidget->OnReturnToMainMenu.BindLambda([WeakGM, WeakPC, WeakGI, WeakW]()
             {
                 if (AWW3GameMode* G = WeakGM.Get()) G->bInMainMenu = false;
@@ -1227,7 +1265,7 @@ void AWW3HUD::DrawTopBar()
     const float MenuH = FMath::Max(22.f, BarH - 12.f * S);
     const float MenuX = X0 + BarW - MenuW - 6.f * S;
     const float MenuY = Y0 + (BarH - MenuH) * 0.5f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MENU"), TEXT("Pause"), MenuX, MenuY, MenuW, MenuH, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.24f), TEXT("ESC"));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MENU"), TEXT("[ESC]"), MenuX, MenuY, MenuW, MenuH, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.24f), TEXT(""));
     RegisterClickRect(MenuX, MenuY, MenuW, MenuH, TEXT("MenuToggle"));
 
     const float SWW = FMath::Clamp(136.f * S, 92.f, 220.f);
@@ -1633,12 +1671,18 @@ void AWW3HUD::DrawBottomConsole()
                 TX, Y0 + 52.f, FLinearColor(0.92f, 0.84f, 0.64f, 0.95f), 0.68f);
 
             const float GaugeW = (InspW - 26.f) * 0.5f;
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("MORALE %.0f%%"), Primary->Morale), LeftEdge + 10.f, Y0 + 78.f, FLinearColor(0.45f, 0.82f, 0.98f, 0.95f), 0.68f);
-            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 10.f, Y0 + 94.f, GaugeW, 6.f, Primary->GetMoraleRatio(), FLinearColor(0.28f, 0.76f, 0.98f, 0.95f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
+            const float RowScale = FMath::Clamp(ActiveLayout.HudScale, 0.72f, 1.35f);
+            const float MoraleLblY = Y0 + FMath::Max(69.f, FMath::RoundToFloat(74.f * RowScale));
+            const float MoraleBarY = MoraleLblY + 12.f;
+            const float FooterY    = MoraleBarY + 9.f;
+            const float SubY       = FooterY + 12.f;
 
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Primary->bInSupplyArea ? TEXT("AMMO (SUPPLIED)") : TEXT("AMMO (CUT OFF!)"), LeftEdge + 16.f + GaugeW, Y0 + 78.f,
-                Primary->bInSupplyArea ? FLinearColor(0.34f, 0.92f, 0.54f, 0.95f) : FLinearColor(0.98f, 0.42f, 0.18f, 1.f), 0.68f);
-            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 16.f + GaugeW, Y0 + 94.f, GaugeW, 6.f, Primary->GetAmmoRatio(),
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("MORALE %.0f%%"), Primary->Morale), LeftEdge + 10.f, MoraleLblY, FLinearColor(0.45f, 0.82f, 0.98f, 0.95f), 0.64f * FMath::Min(1.f, RowScale + 0.15f));
+            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 10.f, MoraleBarY, GaugeW, 6.f, Primary->GetMoraleRatio(), FLinearColor(0.28f, 0.76f, 0.98f, 0.95f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
+
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Primary->bInSupplyArea ? TEXT("AMMO (SUPPLIED)") : TEXT("AMMO (CUT OFF!)"), LeftEdge + 16.f + GaugeW, MoraleLblY,
+                Primary->bInSupplyArea ? FLinearColor(0.34f, 0.92f, 0.54f, 0.95f) : FLinearColor(0.98f, 0.42f, 0.18f, 1.f), 0.64f * FMath::Min(1.f, RowScale + 0.15f));
+            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 16.f + GaugeW, MoraleBarY, GaugeW, 6.f, Primary->GetAmmoRatio(),
                 Primary->bInSupplyArea ? FLinearColor(0.32f, 0.92f, 0.52f, 0.95f) : FLinearColor(0.96f, 0.72f, 0.22f, 0.95f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
 
             const int32 TotalSel = (Router && Router->GetSelectedCount() > 0) ? Router->GetSelectedCount() : PC->Selected.Num();
@@ -1651,11 +1695,11 @@ void AWW3HUD::DrawBottomConsole()
             {
                 Footer += TEXT("  |  IN COVER");
             }
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Footer, LeftEdge + 10.f, Y0 + 114.f, FLinearColor(0.76f, 0.82f, 0.80f, 0.92f), 0.68f);
-            if (Router && Router->GetDistinctSubgroupCount() > 1)
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Footer, LeftEdge + 10.f, FooterY, FLinearColor(0.76f, 0.82f, 0.80f, 0.92f), 0.62f * FMath::Min(1.f, RowScale + 0.15f));
+            if (Router && Router->GetDistinctSubgroupCount() > 1 && SubY + 11.f < Y0 + ActiveLayout.UnitInspectorRect.W)
             {
                 FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("SUBGROUP [TAB]: %s (%d types)"), *Router->GetActiveSubgroupKey().ToString().ToUpper(), Router->GetDistinctSubgroupCount()),
-                    LeftEdge + 10.f, Y0 + 129.f, FLinearColor(0.36f, 0.90f, 0.98f, 1.f), 0.66f);
+                    LeftEdge + 10.f, SubY, FLinearColor(0.36f, 0.90f, 0.98f, 1.f), 0.60f * FMath::Min(1.f, RowScale + 0.15f));
             }
         }
     }

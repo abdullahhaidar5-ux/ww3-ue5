@@ -79,6 +79,9 @@ def rewrite_manifest_strings(node: Any, counts: Dict[str, int]) -> Any:
         if OLD_MENU_WORLD in updated:
             updated = updated.replace(OLD_MENU_WORLD, NEW_MENU_WORLD)
             counts["menu_world_strings_replaced"] += 1
+        if "/Game/ImportedFromBrowser/Textures/menu-world" in updated:
+            updated = updated.replace("/Game/ImportedFromBrowser/Textures/menu-world", NEW_MENU_WORLD)
+            counts["menu_world_strings_replaced"] += 1
         return updated
     if isinstance(node, list):
         return [rewrite_manifest_strings(item, counts) for item in node]

@@ -1,6 +1,6 @@
 {
   "wave": "W6-CommonUIParityShip",
-  "contract_commit": "PENDING_W6_000",
+  "contract_commit": "6cb5a4b",
   "tasks": [
     {
       "id": "W6-000",
@@ -33,7 +33,7 @@
       ],
       "depends_on": ["W6-000"],
       "acceptance_criteria": "Implement UWW3RootMenuLayout (UCommonActivatableWidgetStack) + integrate with UWW3CommonMenuWidget; display all 22 imported Flag textures (/Game/UI/Flags/T_Flag_*) & per-theater minimap previews in BattleSetup; wire Continue/LoadGame/Pause Save Match to real disk JSON saves in UWW3GameInstance; add Control Profile (ZeroHourClassic/ModernWASD) & full settings persistence; support 6 Missions and 1:1 browser menu parity with zero LogUIActionRouter errors.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -53,7 +53,7 @@
       ],
       "depends_on": ["W6-000"],
       "acceptance_criteria": "Retire dead DrawMainMenuOverlay() & YouTube YT HUD button; drive HUD panels from FWW3HUDLayoutMetrics DPI-scaled non-overlapping rects; show depot & shipyard build buttons + power delta badges + clickable ProdQueueStrip (RMB cancel/100% refund); upgrade Victory overlay to 4-tab EndScreen (Score/Timeline/Awards/Map); add Tutorial Step 5 (Supply Overlay [L]) for 7-step parity; wire 6 scripted Missions via PendingMatch.MissionIndex; update WorldMapTex to /Game/UI/Backgrounds/T_MenuWorld and purge last ImportedFromBrowser/Models fallback in WW3Entity.cpp; update TickAutoPlaytest to capture distinct CommonUI menu screens; add -WW3VerifyWave6 self-test writing Saved/Logs/WW3_Wave6Verify.json.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -71,7 +71,7 @@
       ],
       "depends_on": ["W6-000"],
       "acceptance_criteria": "Retire overlapping YouTube SWebBrowser overlay: strip WebBrowser & HTTPServer from WW3RTSAudio.Build.cs, disable WebBrowserWidget in WW3.uproject, replace FWW3SoundtrackBridge with clean native-audio-only stub (IsNativeAudioOnly()==true); remove ALL /Game/ImportedFromBrowser/* lines from Config/DefaultGame.ini and ensure /Game/VFX is cooked.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -86,7 +86,7 @@
       ],
       "depends_on": ["W6-000"],
       "acceptance_criteria": "Author ue5_w6_content_hygiene.py relocating all 41 textures from /Game/ImportedFromBrowser/Textures/ to /Game/UI/Portraits/ and /Game/UI/Backgrounds/T_MenuWorld inside UE 5.8 (saving clean packages with zero redirectors left behind); author migrate_w6_portraits_and_archive.py updating ww3_spec_manifest.json portrait/texture keys to /Game/UI/Portraits/*, moving Content/ImportedFromBrowser/ -> _Archive/ImportedFromBrowser/, Content/Maps/L_AuditStage.umap -> _Archive/Maps/, and 14 dead root .py scripts -> _Archive/legacy_scripts/; author validate_w6_ship_ready.py CI gate verifying 0 ImportedFromBrowser refs anywhere in Content/Data, Config, or Source, 0 ImportedFromBrowser dirs in Content/, and 22+ Portraits + 22+ Flags on disk.",
-      "status": "IN_PROGRESS",
+      "status": "PASSED",
       "strike_count": 0
     },
     {
@@ -102,7 +102,7 @@
       ],
       "depends_on": ["W6-001", "W6-002", "W6-003", "W6-004"],
       "acceptance_criteria": "Merge W6-001..W6-004; compile WW3Editor 0 errors -> run ue5_w6_content_hygiene.py -> migrate_w6_portraits_and_archive.py -> validate_w6_ship_ready.py PASS -> -WW3VerifyWave6 PASS + 500v500 soak (<4ms, bit-identical) + live DX12 visual audit -> build_ww3.ps1 -Config Shipping -FullCook exit 0 (0 ImportedFromBrowser in cook manifest, Desktop WW3.lnk updated) -> live Win64 Shipping boot-to-L_MainMenu verification -> update final AUDIT_REPORT.md scorecard.",
-      "status": "PENDING",
+      "status": "PASSED",
       "strike_count": 0
     }
   ]

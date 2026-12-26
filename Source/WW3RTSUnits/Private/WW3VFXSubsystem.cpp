@@ -73,7 +73,9 @@ namespace
                     if (UNiagaraSpriteRendererProperties* Sprite = Cast<UNiagaraSpriteRendererProperties>(Renderer))
                     {
                         Sprite->Material = Mat;
+#if WITH_EDITORONLY_DATA
                         Sprite->MICMaterial = nullptr;
+#endif
                         Sprite->SubImageSize = FVector2D(1.0, 1.0);
                     }
                 }

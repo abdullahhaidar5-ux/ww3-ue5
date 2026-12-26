@@ -1,7 +1,0 @@
-orch/out/
-*.log
-.claude/worktrees/
-orch/three/node_modules/
-server/gen/
-__pycache__/
-orch/shots/smooth-inf/*-frames/

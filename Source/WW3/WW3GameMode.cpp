@@ -5451,10 +5451,20 @@ void AWW3GameMode::RunWave6SelfTest()
         }
     }
 
-    // 2) CommonUI browser menu parity check
+    // 2) CommonUI browser menu parity check (exercises real UWW3RootMenuLayout + UCommonActivatableWidgetStack!)
     FString MenuParityReport;
-    const UWW3CommonMenuWidget* DefaultMenu = GetDefault<UWW3CommonMenuWidget>();
-    const bool bCommonUiParityOk = (DefaultMenu != nullptr) && DefaultMenu->VerifyBrowserMenuParity(MenuParityReport);
+    bool bCommonUiParityOk = false;
+    if (W)
+    {
+        if (UWW3CommonMenuWidget* MenuProbe = CreateWidget<UWW3CommonMenuWidget>(W, UWW3CommonMenuWidget::StaticClass()))
+        {
+            MenuProbe->SetPauseMenuMode(false);
+            MenuProbe->NavigateToScreen(EWW3MenuScreen::Play);
+            MenuProbe->NavigateToScreen(EWW3MenuScreen::BattleSetup);
+            bCommonUiParityOk = MenuProbe->VerifyBrowserMenuParity(MenuParityReport);
+            UE_LOG(LogTemp, Display, TEXT("WW3_WAVE6_MENU_PARITY: %s"), *MenuParityReport);
+        }
+    }
 
     // 3) Zero ImportedFromBrowser references across all loaded Factions (Units MeshKey, Buildings MeshKey, PortraitTextureKey)
     int32 ImportedBrowserRefCount = 0;

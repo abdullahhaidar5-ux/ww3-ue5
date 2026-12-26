@@ -54,9 +54,8 @@ void AWW3MainMenuGameMode::LoadMenuCatalogFromManifest()
     MapNames.Reset();
 
     TArray<FString> Candidates = {
-        FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/ww3_spec_manifest.json")),
-        FPaths::Combine(FPaths::ProjectContentDir(), TEXT("ww3_spec_manifest.json")),
-        TEXT("C:/WW3_Build/_Staging/ww3_spec_manifest.json")
+        FPaths::ProjectContentDir() / TEXT("Data/ww3_spec_manifest.json"),
+        FPaths::ProjectContentDir() / TEXT("ww3_spec_manifest.json")
     };
 
     FString JsonText;

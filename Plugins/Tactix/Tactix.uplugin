@@ -24,16 +24,6 @@
 			"Name": "TactixSystems",
 			"Type": "Runtime",
 			"LoadingPhase": "PreDefault"
-		},
-		{
-			"Name": "TactixUE",
-			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		},
-		{
-			"Name": "TactixDebug",
-			"Type": "Editor",
-			"LoadingPhase": "Default"
 		}
 	]
 }

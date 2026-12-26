@@ -1,6 +1,6 @@
 #include "WW3SoundtrackBridge.h"
 #include "WW3AudioSubsystem.h"
-#include "WW3RTSCoreModule.h"
+#include "WW3RTSAudioModule.h"
 #include "Async/Async.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"

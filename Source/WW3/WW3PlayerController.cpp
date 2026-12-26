@@ -3028,7 +3028,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         if (T1) PlaytestLog += FString::Printf(TEXT("Team1: Funds=%.0f Income=%.1f/s Pwr=%d/%d Kills=%d Losses=%d\n"), T1->Funds, T1->LastIncomePerSec, T1->PowerMade, T1->PowerUsed, T1->Kills, T1->Losses);
         if (Terr) PlaytestLog += FString::Printf(TEXT("CapturablesOwned: Team0=%d Team1=%d Craters=%d\n"), Terr->CountCapturablesOwned(0), Terr->CountCapturablesOwned(1), Terr->GetCraters().Num());
         if (Aud) PlaytestLog += TEXT("Audio: ") + Aud->GetDiagnosticSummary() + TEXT("\n");
-        PlaytestLog += FString::Printf(TEXT("TacticalAlertsActive=%d ScorchMarks=%d\n"), GM->TacticalAlerts.Num(), GM->ScorchActors.Num());
+        PlaytestLog += FString::Printf(TEXT("TacticalAlertsActive=%d ScorchMarks=%d ImpactCraters=%d\n"), GM->TacticalAlerts.Num(), GM->ScorchActors.Num(), GM->GetImpactCraterCount());
 
         FFileHelper::SaveStringToFile(PlaytestLog, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("WW3_Playtest_Report.txt")));
         PlaytestStage = 10;
@@ -3215,7 +3215,7 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
             {
                 if (AuditTimer < 0.70f) return;
 
-                // Launch all 3 visible missiles (ATGM, Cruise, Ballistic) streaking diagonally across camera view with mach-diamond plumes & contrails!
+                // Launch 5 visible missiles (3 wide arcs + 2 close-up Cruise & ATGM streaking right between the 3 Drones over the strait!)
                 GM->SpawnBallisticProjectile(
                     SkyOrigin + FVector(-260.f, -1120.f, GroundZ + 260.f),
                     SkyOrigin + FVector(1220.f,  1120.f, GroundZ + 440.f),
@@ -3229,6 +3229,16 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
                     SkyOrigin + FVector( 1560.f, -1220.f, GroundZ + 160.f),
                     TEXT("ballistic"), 1.85f, 1240.f, true, false, nullptr, nullptr);
 
+                // Cycle 3 close-up streaking Cruise Missile + ATGM right between Reaper, Shahed & FPV over shimmering strait water!
+                GM->SpawnOffMapBallisticStrike(
+                    SkyOrigin + FVector(210.f, -1040.f, GroundZ + 240.f),
+                    SkyOrigin + FVector(780.f,  1360.f, GroundZ + 380.f),
+                    TEXT("cruise"), 1.55f, 640.f, true, false, nullptr, nullptr);
+                GM->SpawnBallisticProjectile(
+                    SkyOrigin + FVector(160.f,  980.f, GroundZ + 185.f),
+                    SkyOrigin + FVector(920.f, -980.f, GroundZ + 220.f),
+                    TEXT("atgm"), true, nullptr, nullptr, false);
+
                 AuditTimer = 0.f;
                 AuditSkySubStage = 2;
                 return;
@@ -3236,7 +3246,7 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
 
             if (AuditSkySubStage == 2)
             {
-                if (AuditTimer < 0.62f) return;
+                if (AuditTimer < 0.45f) return;
                 ConsoleCommand(TEXT("Shot ShowUI filename=audit_sky_drones_missiles"), false);
                 UE_LOG(LogTemp, Display, TEXT("[WW3AuditAllFactions] Captured Sky & Ordnance Showcase: audit_sky_drones_missiles.png"));
                 AuditTimer = 0.f;

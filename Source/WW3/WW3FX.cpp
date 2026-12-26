@@ -107,14 +107,16 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
 
     const bool bIsCookOff = (FXStyle == EWW3FXStyle::AmmoRackCookOff);
     const bool bIsMachRing = (FXStyle == EWW3FXStyle::MachShockwave);
+    const bool bIsContrail = (FXStyle == EWW3FXStyle::ContrailPuff);
 
     // Organic wind drift, brisk thermal rise & asymmetric puff proportions to break up sphere silhouette
     DriftVel = FVector(
-        FMath::FRandRange(-35.f, 78.f),
-        FMath::FRandRange(-42.f, 52.f),
-        bDustPuff ? FMath::FRandRange(18.f, 48.f)
-                  : (bIsCookOff ? FMath::FRandRange(215.f, 295.f)
-                                : (bIsMachRing ? FMath::FRandRange(240.f, 340.f) : FMath::FRandRange(128.f, 235.f))));
+        bIsContrail ? FMath::FRandRange(-12.f, 18.f) : FMath::FRandRange(-35.f, 78.f),
+        bIsContrail ? FMath::FRandRange(-14.f, 14.f) : FMath::FRandRange(-42.f, 52.f),
+        bIsContrail ? FMath::FRandRange(10.f, 26.f)
+                    : (bDustPuff ? FMath::FRandRange(18.f, 48.f)
+                                 : (bIsCookOff ? FMath::FRandRange(215.f, 295.f)
+                                               : (bIsMachRing ? FMath::FRandRange(240.f, 340.f) : FMath::FRandRange(128.f, 235.f)))));
     SecDriftVel = FVector(
         FMath::FRandRange(-88.f, 88.f),
         FMath::FRandRange(-88.f, 88.f),
@@ -187,27 +189,29 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
     if (ActiveSmokeMat)
     {
         SmokeMID = UMaterialInstanceDynamic::Create(ActiveSmokeMat, this);
-        // Biome-tinted dust puffs, oily charcoal-black tank wreck / Mach strike columns, or CoH3 sunlit warm ochre-grey smoke
-        const FLinearColor SmokeBase = bDustPuff
-            ? FLinearColor(CoreColor.R, CoreColor.G, CoreColor.B, FMath::Clamp(CoreColor.A, 0.24f, 0.52f))
-            : (bIsCookOff
-                ? FLinearColor(0.11f, 0.10f, 0.10f, 0.90f)
-                : (bIsMachRing
-                    ? FLinearColor(0.14f, 0.13f, 0.13f, 0.88f)
-                    : (bSmokeOnly ? FLinearColor(0.36f, 0.34f, 0.31f, 0.72f) : FLinearColor(0.46f, 0.42f, 0.37f, 0.80f))));
+        // Biome-tinted dust puffs, thick white rocket contrails, oily charcoal-black tank wreck / Mach strike columns, or CoH3 warm smoke
+        const FLinearColor SmokeBase = bIsContrail
+            ? FLinearColor(CoreColor.R, CoreColor.G, CoreColor.B, FMath::Clamp(CoreColor.A, 0.68f, 0.92f))
+            : (bDustPuff
+                ? FLinearColor(CoreColor.R, CoreColor.G, CoreColor.B, FMath::Clamp(CoreColor.A, 0.24f, 0.52f))
+                : (bIsCookOff
+                    ? FLinearColor(0.11f, 0.10f, 0.10f, 0.90f)
+                    : (bIsMachRing
+                        ? FLinearColor(0.14f, 0.13f, 0.13f, 0.88f)
+                        : (bSmokeOnly ? FLinearColor(0.36f, 0.34f, 0.31f, 0.72f) : FLinearColor(0.46f, 0.42f, 0.37f, 0.80f)))));
         SmokeMID->SetVectorParameterValue(TEXT("Color"), SmokeBase);
-        SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bDustPuff ? 0.85f : (bIsCookOff ? 0.48f : 0.92f));
+        SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsContrail ? 1.32f : (bDustPuff ? 0.85f : (bIsCookOff ? 0.48f : 0.92f)));
         SmokePlume->SetMaterial(0, SmokeMID);
         SecondarySmoke->SetMaterial(0, SmokeMID);
     }
 
     FlashCore->SetVisibility(!bSmokeOnly);
-    SecondarySmoke->SetVisibility(!bDustPuff && (Size >= 90.f || bIsCookOff || bIsMachRing));
+    SecondarySmoke->SetVisibility(!bDustPuff && !bIsContrail && (Size >= 90.f || bIsCookOff || bIsMachRing));
     const float InitS = FMath::Max(0.45f, Size * 0.0085f);
     FlashCore->SetRelativeLocation(FVector(0.f, 0.f, bIsCookOff ? 68.f : 38.f));
     FlashCore->SetRelativeScale3D(bIsCookOff ? FVector(InitS * 0.72f, InitS * 1.65f, 1.f) : FVector(InitS * 0.90f));
-    SmokePlume->SetRelativeLocation(FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f));
-    SmokePlume->SetRelativeScale3D(FVector(InitS * 1.15f));
+    SmokePlume->SetRelativeLocation(bIsContrail ? FVector::ZeroVector : FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f));
+    SmokePlume->SetRelativeScale3D(FVector(InitS * (bIsContrail ? 1.25f : 1.15f)));
     SecondarySmoke->SetRelativeLocation(FVector(FMath::FRandRange(-68.f, 68.f), FMath::FRandRange(-68.f, 68.f), bIsCookOff ? 125.f : 85.f));
     SecondarySmoke->SetRelativeScale3D(FVector(InitS * 0.95f));
 
@@ -306,6 +310,7 @@ void AWW3FXActor::Tick(float Dt)
 
     const bool bIsCookOff = (FXStyle == EWW3FXStyle::AmmoRackCookOff);
     const bool bIsMachRing = (FXStyle == EWW3FXStyle::MachShockwave);
+    const bool bIsContrail = (FXStyle == EWW3FXStyle::ContrailPuff);
 
     // Stage 1: Lush CoH3 incandescent orange-amber licking flame cloud / vertical ammo-rack cook-off jet
     if (!bSmokeOnly && FlashCore)
@@ -394,18 +399,18 @@ void AWW3FXActor::Tick(float Dt)
         }
     }
 
-    // Stage 3: CoH3 billowing camera-facing volumetric battlefield smoke, biome dust & towering black wreck/missile plumes!
+    // Stage 3: CoH3 billowing camera-facing volumetric battlefield smoke, white rocket contrails, biome dust & towering black wreck/missile plumes!
     if (SmokePlume)
     {
         const float EaseExpand = 1.f - FMath::Pow(1.f - T, 1.85f);
-        const float MaxGrow = bDustPuff ? 1.85f : (bIsCookOff ? 3.25f : (bIsMachRing ? 3.65f : 2.35f));
-        const float SmokeGrow = FMath::Lerp(0.90f, MaxGrow, EaseExpand);
+        const float MaxGrow = bIsContrail ? 2.15f : (bDustPuff ? 1.85f : (bIsCookOff ? 3.25f : (bIsMachRing ? 3.65f : 2.35f)));
+        const float SmokeGrow = FMath::Lerp(bIsContrail ? 0.95f : 0.90f, MaxGrow, EaseExpand);
         const float MaxScaleCap = (bIsCookOff || bIsMachRing) ? 6.2f : 3.8f;
         const float S = FMath::Clamp((Size / 100.f) * SmokeGrow, 0.75f, MaxScaleCap);
         SmokePlume->SetRelativeScale3D(FVector(S, S, 1.f));
 
         // Brisk thermal rise that decelerates naturally while wind carries plumes sideways
-        const float Buoyancy = bIsCookOff ? FMath::Lerp(1.45f, 0.75f, T) : FMath::Lerp(1.35f, 0.45f, T);
+        const float Buoyancy = bIsContrail ? 0.45f : (bIsCookOff ? FMath::Lerp(1.45f, 0.75f, T) : FMath::Lerp(1.35f, 0.45f, T));
         SmokePlume->AddLocalOffset(FVector(DriftVel.X * Dt, DriftVel.Y * Dt, DriftVel.Z * Buoyancy * Dt));
         FacePlaneTowardCamera(SmokePlume, CamLoc, SmokeSpin.Yaw * Age * 0.6f);
 
@@ -419,10 +424,20 @@ void AWW3FXActor::Tick(float Dt)
 
         if (SmokeMID)
         {
-            const float FadeIn = FMath::Clamp(T / 0.08f, 0.f, 1.f);
-            const float FadeOut = FMath::Pow(1.f - T, bIsCookOff ? 1.15f : 1.35f);
+            const float FadeIn = FMath::Clamp(T / (bIsContrail ? 0.04f : 0.08f), 0.f, 1.f);
+            const float FadeOut = FMath::Pow(1.f - T, bIsCookOff ? 1.15f : (bIsContrail ? 1.20f : 1.35f));
             const float AlphaEnv = FadeIn * FadeOut;
-            if (bDustPuff)
+            if (bIsContrail)
+            {
+                const float BaseA = FMath::Clamp(CoreColor.A, 0.72f, 0.94f);
+                const FLinearColor ContrailCol = FMath::Lerp(
+                    FLinearColor(0.97f, 0.97f, 0.99f, AlphaEnv * BaseA),
+                    FLinearColor(0.82f, 0.85f, 0.90f, AlphaEnv * BaseA * 0.72f),
+                    T);
+                SmokeMID->SetVectorParameterValue(TEXT("Color"), ContrailCol);
+                SmokeMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(1.38f, 1.05f, T));
+            }
+            else if (bDustPuff)
             {
                 const float BaseA = FMath::Clamp(CoreColor.A, 0.24f, 0.52f);
                 SmokeMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(CoreColor.R, CoreColor.G, CoreColor.B, AlphaEnv * BaseA));

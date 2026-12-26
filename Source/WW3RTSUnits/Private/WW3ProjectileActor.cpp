@@ -372,9 +372,9 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
                     ExhaustMID = UMaterialInstanceDynamic::Create(ExhaustBaseMat, this);
                     if (ExhaustMID)
                     {
-                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.56f, 0.12f, 1.0f));
-                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), FLinearColor(1.0f, 0.58f, 0.14f, 1.0f));
-                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 7.5f);
+                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.78f, 0.34f, 1.0f));
+                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), FLinearColor(1.0f, 0.72f, 0.26f, 1.0f));
+                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 9.8f);
                         RocketExhaustComp->SetMaterial(0, ExhaustMID);
                     }
                 }
@@ -445,8 +445,8 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
     const float Flicker = 0.84f + 0.32f * FMath::Abs(FMath::Sin(Elapsed * 68.f + CorkscrewPhase));
     const bool bHeavy = (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile);
 
-    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.62f : 0.50f) * BoostMul * Flicker;
-    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.13f : 0.11f) * (0.90f + 0.16f * Flicker);
+    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.74f : 0.60f) * BoostMul * Flicker;
+    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.16f : 0.135f) * (0.90f + 0.16f * Flicker);
 
     const FVector TailPos = Pos - DirNorm * (VisualLengthUU * 0.50f + FlameLenUU * 0.38f);
     const FQuat VelQ = DirNorm.ToOrientationQuat();
@@ -698,13 +698,34 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
         }
     }
 
-    if (bSpawnCrater)
+    const bool bCraterOrdnance = bSpawnCrater
+        || OrdnanceKind == EWW3OrdnanceKind::TankAPFSDS
+        || OrdnanceKind == EWW3OrdnanceKind::RocketUnguided
+        || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile
+        || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike;
+    if (bCraterOrdnance)
     {
-        if (UWorld* W = GetWorld())
+        float CraterRad = 180.f;
+        switch (OrdnanceKind)
         {
-            if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+        case EWW3OrdnanceKind::BallisticStrike: CraterRad = 360.f; break;
+        case EWW3OrdnanceKind::CruiseMissile:   CraterRad = 280.f; break;
+        case EWW3OrdnanceKind::RocketUnguided:  CraterRad = 215.f; break;
+        case EWW3OrdnanceKind::TankAPFSDS:      CraterRad = 155.f; break;
+        default:                                CraterRad = 180.f; break;
+        }
+        if (OnGroundCrater.IsBound())
+        {
+            OnGroundCrater.Execute(HitPos, CraterRad);
+        }
+        if (bSpawnCrater)
+        {
+            if (UWorld* W = GetWorld())
             {
-                Terr->RegisterCrater(HitPos, 360.f);
+                if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                {
+                    Terr->RegisterCrater(HitPos, FMath::Max(CraterRad, 280.f));
+                }
             }
         }
     }

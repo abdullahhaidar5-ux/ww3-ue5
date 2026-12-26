@@ -397,6 +397,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
     UStaticMesh* SplitHullMesh = nullptr;
     UStaticMesh* SplitTurretMesh = nullptr;
+    bool bResolvedCycle3TechnicalHD = false;
+    bool bResolvedCycle3DozerHD = false;
     TArray<UStaticMesh*> LoadedMeshes;
     if (GM)
     {
@@ -477,6 +479,48 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 SeenKeys.Add(Cycle1DronePath.ToLower());
                 SeenMeshes.Add(DroneMesh);
                 LoadedMeshes.Add(DroneMesh);
+            }
+        }
+        // Cycle 3 HD Vehicles: prefer SM_WW3_Unit_MilTechnical_HD for m_hilux/technical & SM_WW3_Unit_MilDozer_HD for m_jd550/dozer (graceful fallback!)
+        if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
+        {
+            const FString RawMeshKeyL = (!Def.MeshKey.IsEmpty()
+                ? Def.MeshKey
+                : (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
+            const FString ClsL = Def.Cls.ToString().ToLower();
+            const FString KeyL = Def.Key.ToString().ToLower();
+
+            const bool bWantsTechnicalHD =
+                RawMeshKeyL.Contains(TEXT("m_hilux"))
+                || RawMeshKeyL.Contains(TEXT("technical"))
+                || ClsL == TEXT("technical")
+                || (ClsL == TEXT("jeep") && (RawMeshKeyL.IsEmpty() || RawMeshKeyL.Contains(TEXT("m_hilux")) || RawMeshKeyL.Contains(TEXT("technical"))));
+            const bool bWantsDozerHD =
+                RawMeshKeyL.Contains(TEXT("m_jd550"))
+                || ClsL == TEXT("dozer")
+                || KeyL == TEXT("dozer");
+
+            if (bWantsTechnicalHD)
+            {
+                const FString TechHDPath(TEXT("/Game/Assets/Cycle3/SM_WW3_Unit_MilTechnical_HD"));
+                if (UStaticMesh* TechHDMesh = ResolveWave5Mesh(TechHDPath))
+                {
+                    SeenKeys.Add(TechHDPath.ToLower());
+                    SeenMeshes.Add(TechHDMesh);
+                    LoadedMeshes.Add(TechHDMesh);
+                    bResolvedCycle3TechnicalHD = true;
+                }
+            }
+            else if (bWantsDozerHD)
+            {
+                const FString DozerHDPath(TEXT("/Game/Assets/Cycle3/SM_WW3_Unit_MilDozer_HD"));
+                if (UStaticMesh* DozerHDMesh = ResolveWave5Mesh(DozerHDPath))
+                {
+                    SeenKeys.Add(DozerHDPath.ToLower());
+                    SeenMeshes.Add(DozerHDMesh);
+                    LoadedMeshes.Add(DozerHDMesh);
+                    bResolvedCycle3DozerHD = true;
+                }
             }
         }
         // Wave 5 Broken Unit Replacements (Vehicles, Naval, Aircraft): prefer realistic replacement meshes over legacy toontank/m_cbat/m_spb/m_frw/m_subm/m_sube/technical
@@ -690,6 +734,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             break;
         case EWW3Category::Vehicle:
             TargetDim = FWW3ScaleTable::ResolveVehicleSizeCm(Def.Key, Def.Cls, Def.Radius);
+            if (bResolvedCycle3TechnicalHD)
+            {
+                TargetDim = 510.f; // CoH3 real-world armed technical proportion (~510 cm)
+            }
+            else if (bResolvedCycle3DozerHD)
+            {
+                TargetDim = 540.f; // CoH3 real-world armored dozer proportion (~540 cm)
+            }
             VisualRadius = TargetDim * 0.54f;
             VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
             break;
@@ -739,15 +791,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         else if (Def.Category == EWW3Category::Vehicle)
         {
-            const bool bNamedMBT = MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
+            const bool bNamedMBT = !bResolvedCycle3TechnicalHD && !bResolvedCycle3DozerHD && (
+                MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
                 || MKL.Contains(TEXT("m_abrams")) || MKL.Contains(TEXT("m_t90"))
-                || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank");
+                || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank"));
             const bool bIsArtyOrAA = MKL.Contains(TEXT("m_msta")) || MKL.Contains(TEXT("m_ozelot"))
                 || UKL.Contains(TEXT("arty")) || UKL == TEXT("mlrs") || UKL == TEXT("mortar")
                 || UKL == TEXT("aa") || UKL == TEXT("sam") || UKL == TEXT("dsam")
                 || UKL == TEXT("idome") || CKL == TEXT("arty");
             const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && (
-                MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
+                bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD
+                || MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
                 || UKL == TEXT("jeep") || UKL == TEXT("apc") || UKL == TEXT("ifv") || UKL == TEXT("dozer")
                 || UKL == TEXT("harv") || UKL == TEXT("ammot") || UKL == TEXT("atgm") || UKL == TEXT("recon")
                 || UKL.Contains(TEXT("hilux")) || UKL.Contains(TEXT("technical")) || CKL == TEXT("jeep"));
@@ -4093,7 +4147,7 @@ void AWW3Entity::FireAt(AWW3Entity* T)
             }
             if (bHeavy && SplashSim >= 18.f)
             {
-                LocalGM->SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.f), 260.f + SplashSim * 4.f);
+                LocalGM->SpawnImpactCrater(ImpactPos, FMath::Clamp(140.f + SplashSim * 2.5f, 155.f, 340.f));
                 if (UWorld* LW = LocalGM->GetWorld())
                 {
                     if (UWW3AudioSubsystem* LAud = LW->GetSubsystem<UWW3AudioSubsystem>())
@@ -4261,7 +4315,7 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
             LocalGM->SpawnImpactFX(ImpactPos, bHeavy ? 190.f + SplashSim * 3.2f : 72.f, FLinearColor(1.f, 0.56f, 0.14f), bHeavy ? 0.90f : 0.36f);
             if (bHeavy && SplashSim >= 18.f)
             {
-                LocalGM->SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.f), 260.f + SplashSim * 4.f);
+                LocalGM->SpawnImpactCrater(ImpactPos, FMath::Clamp(140.f + SplashSim * 2.5f, 155.f, 340.f));
                 LocalGM->ApplyExplosionShockwaveToNearby(ImpactPos, FMath::Max(420.f, EffectiveRadiusUU * 1.4f), FMath::Clamp(Dmg * 0.25f, 8.f, 60.f));
                 if (UWorld* LW = LocalGM->GetWorld())
                 {

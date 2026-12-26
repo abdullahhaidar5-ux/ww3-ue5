@@ -35,6 +35,9 @@ public:
     /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 MenuSubPage = 0; // 0 = War Room, 1 = Skirmish Setup, 2 = Settings
 
+    /** Currently inspected territorial town ID (INDEX_NONE when none). */
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 SelectedTownId = INDEX_NONE;
+
     UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
 
 private:
@@ -68,6 +71,7 @@ private:
         FName Action;
         int32 Param = 0;
         FVector WorldTarget = FVector::ZeroVector;
+        FName Payload = NAME_None;
     };
 
     FWW3MinimapRenderer Minimap;
@@ -87,6 +91,7 @@ private:
 
     void DrawSupplyLineOverlay();
     void DrawCapturableBadges();
+    void DrawTownBadges();
     void DrawUnitBars();
     void DrawFloatingCombatTexts();
     void DrawMarqueeAndMarkers();
@@ -109,6 +114,6 @@ private:
     void DrawHoverTooltip();
     void DrawVictoryOverlay();
     void DrawMainMenuOverlay();
-    void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector);
+    void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector, FName Payload = NAME_None);
     void RegisterPanelBlocker(float X, float Y, float W, float H);
 };

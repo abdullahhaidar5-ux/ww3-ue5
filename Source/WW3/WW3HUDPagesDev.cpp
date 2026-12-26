@@ -3,6 +3,8 @@
 #include "WW3PlayerController.h"
 #include "WW3Entity.h"
 #include "WW3AudioSubsystem.h"
+#include "WW3TownEconomySubsystem.h"
+#include "WW3TechAndPerkSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -385,95 +387,231 @@ void AWW3HUD::DrawFloatingTacticalBar()
 
 void AWW3HUD::DrawDoctrinePanel()
 {
-    AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!GM || !PC || !Canvas) return;
     const FWW3FactionDef* F = GM->GetTeamFaction(PC->PlayerTeam);
     const FWW3TeamState* T = GM->GetTeamConst(PC->PlayerTeam);
     if (!F || !T) return;
 
+    UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>();
+    UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
 
-    const float MinTopY = (GM->MatchMode == EWW3MatchMode::TestRange) ? 96.f : 56.f;
+    const float MinTopY = (GM->MatchMode == EWW3MatchMode::TestRange) ? 108.f : 72.f;
     const float MaxBottomY = FloatingBarTopY - 8.f;
-    const float PW = 720.f;
-    const float PH = FMath::Min(410.f, FMath::Max(384.f, MaxBottomY - MinTopY));
+    const float PW = 760.f;
+    const float PH = FMath::Min(444.f, FMath::Max(400.f, MaxBottomY - MinTopY));
     const float PX = (Canvas->ClipX - PW) * 0.5f;
-    const float PY = FMath::Clamp((Canvas->ClipY - PH) * 0.5f - 30.f, MinTopY, FMath::Max(MinTopY, MaxBottomY - PH));
+    const float PY = FMath::Clamp((Canvas->ClipY - PH) * 0.5f - 16.f, MinTopY, FMath::Max(MinTopY, MaxBottomY - PH));
+
+    const int32 CurTechTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : (T->bTechTotalWar ? 3 : ((T->bTechHeavyGround || T->bTechAirFire) ? 2 : 1));
+    const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
+    const int32 TownsOwned = TownSys ? TownSys->GetTeamTownCount(PC->PlayerTeam) : 0;
+    const int32 TownsTotal = TownSys ? TownSys->GetTowns().Num() : 0;
 
     RegisterPanelBlocker(PX, PY, PW, PH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.96f), FLinearColor(0.42f, 0.50f, 0.56f, 0.92f), F->Color, true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("DOCTRINE & TECH  //  %s  (%s)"), *F->Name.ToUpper(), *AWW3GameMode::GetBlocDisplayName(F->Bloc).ToUpper()), PX + 16.f, PY + 12.f, FLinearColor(0.98f, 0.86f, 0.42f, 1.f), 0.90f);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("RANK %d  |  BP: %.0f  |  FUNDS: $%.0f"), T->GeneralRank, T->BattlePoints, T->Funds), PX + 16.f, PY + 34.f, FLinearColor(0.68f, 0.88f, 0.96f, 0.95f), 0.74f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("DOCTRINE, TECH & COMMANDER PERKS  //  %s  (%s)"), *F->Name.ToUpper(), *AWW3GameMode::GetBlocDisplayName(F->Bloc).ToUpper()), PX + 16.f, PY + 10.f, FLinearColor(0.98f, 0.86f, 0.42f, 1.f), 0.86f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("TECH TIER %d/3  |  GENERAL POINTS: %d  |  TOWNS: %d/%d  |  BP: %.0f  |  FUNDS: $%.0f"),
+        CurTechTier, CurGP, TownsOwned, TownsTotal, T->BattlePoints, T->Funds),
+        PX + 16.f, PY + 29.f, FLinearColor(0.68f, 0.88f, 0.96f, 0.96f), 0.70f);
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("X"), TEXT(""), PX + PW - 34.f, PY + 10.f, 24.f, 24.f, MousePos, false, true, FLinearColor(0.98f, 0.30f, 0.22f));
-    RegisterClickRect(PX + PW - 34.f, PY + 10.f, 24.f, 24.f, TEXT("DoctrineToggle"));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("X"), TEXT(""), PX + PW - 34.f, PY + 8.f, 24.f, 24.f, MousePos, false, true, FLinearColor(0.98f, 0.30f, 0.22f));
+    RegisterClickRect(PX + PW - 34.f, PY + 8.f, 24.f, 24.f, TEXT("DoctrineToggle"));
 
-    // Force Commander Strip (Permanent If Lost)
-    float Y = PY + 60.f;
+    // Force Commander Strip
+    float Y = PY + 48.f;
     const FLinearColor CmdrCol = T->bCommanderLost ? FLinearColor(0.98f, 0.24f, 0.20f, 1.f) : FLinearColor(0.32f, 0.94f, 0.52f, 1.f);
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, PX + 14.f, Y, PW - 28.f, 48.f, FLinearColor(0.06f, 0.08f, 0.11f, 0.92f));
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("FORCE COMMANDER: %s (%s)  —  %s"), *F->Commander.Name.ToUpper(), *F->Commander.Title, T->bCommanderLost ? TEXT("KILLED IN ACTION (LOST FOREVER)") : TEXT("ACTIVE")), PX + 22.f, Y + 6.f, CmdrCol, 0.74f);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("Passive: %s  |  Last Stand [E]: %s"), *F->Commander.PassiveDesc, *F->Commander.LastStandName), PX + 22.f, Y + 26.f, FLinearColor(0.84f, 0.88f, 0.86f, 0.92f), 0.68f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, PX + 14.f, Y, PW - 28.f, 36.f, FLinearColor(0.06f, 0.08f, 0.11f, 0.92f));
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("FORCE COMMANDER: %s (%s)  —  %s"), *F->Commander.Name.ToUpper(), *F->Commander.Title, T->bCommanderLost ? TEXT("KIA (LOST)") : TEXT("ACTIVE")), PX + 22.f, Y + 4.f, CmdrCol, 0.70f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("Passive: %s  |  Last Stand [E]: %s"), *F->Commander.PassiveDesc, *F->Commander.LastStandName), PX + 22.f, Y + 19.f, FLinearColor(0.84f, 0.88f, 0.86f, 0.92f), 0.64f);
 
-    // Tech Ladder (3 Tiers)
-    Y += 58.f;
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("SHARED TECH LADDER"), PX + 16.f, Y, FLinearColor(0.94f, 0.78f, 0.30f, 1.f), 0.70f);
-    Y += 18.f;
+    // Sequential 3-Step Tech Ladder (Tier 1 -> Tier 2 -> Tier 3)
+    Y += 42.f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("SEQUENTIAL TECH LADDER  (T1 -> T2 -> T3)"), PX + 16.f, Y, FLinearColor(0.94f, 0.78f, 0.30f, 1.f), 0.68f);
+    Y += 15.f;
     const float TW = (PW - 44.f) / 3.f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HEAVY GROUND"), T->bTechHeavyGround ? TEXT("OWNED") : TEXT("$1200"), PX + 16.f, Y, TW, 38.f, MousePos, T->bTechHeavyGround, !T->bTechHeavyGround && T->Funds >= 1200.f, FLinearColor(0.94f, 0.74f, 0.26f));
-    RegisterClickRect(PX + 16.f, Y, TW, 38.f, TEXT("TechTier"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIR / DRONES / FIRE"), T->bTechAirFire ? TEXT("OWNED") : TEXT("$1200"), PX + 22.f + TW, Y, TW, 38.f, MousePos, T->bTechAirFire, !T->bTechAirFire && T->Funds >= 1200.f, FLinearColor(0.36f, 0.84f, 0.98f));
-    RegisterClickRect(PX + 22.f + TW, Y, TW, 38.f, TEXT("TechTier"), 1);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 3: TOTAL WAR"), T->bTechTotalWar ? TEXT("ACTIVE") : TEXT("$2400"), PX + 28.f + TW * 2.f, Y, TW, 38.f, MousePos, T->bTechTotalWar, !T->bTechTotalWar && T->Funds >= 2400.f, FLinearColor(0.98f, 0.34f, 0.22f));
-    RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 38.f, TEXT("TechTier"), 2);
+    const bool bHasFactory = GM->HasBuilding(PC->PlayerTeam, TEXT("factory"));
+    const int32 T2Towns = TownSys ? TownSys->GetTeamTownCountAtOrAboveTier(PC->PlayerTeam, EWW3TownTier::LogisticsTown) : 0;
+    const bool bT2Prereq = bHasFactory || T2Towns > 0;
+    const bool bHasAirfield = GM->HasBuilding(PC->PlayerTeam, TEXT("airfield"));
+    const int32 T3Towns = TownSys ? TownSys->GetTeamTownCountAtOrAboveTier(PC->PlayerTeam, EWW3TownTier::RegionalHub) : 0;
+    const bool bT3Prereq = bHasAirfield || T3Towns > 0;
 
-    // Bloc Momentum Doctrine Track (R1->R2->R3) + Bloc Economy + Nation Signature
-    Y += 50.f;
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("GEOPOLITICAL BLOC DOCTRINE & SIGNATURE"), PX + 16.f, Y, F->Color, 0.70f);
-    Y += 18.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 1: FIELD OPS"), TEXT("ACTIVE"), PX + 16.f, Y, TW, 36.f, MousePos, CurTechTier >= 1, false, FLinearColor(0.45f, 0.85f, 0.55f));
+
+    const bool bT2Done = (CurTechTier >= 2);
+    const bool bT2Can = (CurTechTier == 1) && bT2Prereq && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier2Cost);
+    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 2: COMBINED ARMS"), bT2Done ? TEXT("UNLOCKED") : TEXT("$1100 · Factory or T2 Town"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bT2Done, bT2Can, FLinearColor(0.94f, 0.74f, 0.26f)))
+    {
+        HoverTooltipTitle = TEXT("TECH TIER 2  ($1100)");
+        HoverTooltipLine1 = TEXT("Prerequisite: Tier 1 + (Factory or >=1 Tier 2 Logistics Town).");
+        HoverTooltipLine2 = bT2Done ? TEXT("Unlocked.") : (bT2Prereq ? TEXT("Click to unlock Tier 2 units & structures.") : TEXT("LOCKED: Build a Factory or develop a Town to T2."));
+        HoverTooltipAccent = FLinearColor(0.94f, 0.74f, 0.26f, 1.f);
+    }
+    RegisterClickRect(PX + 22.f + TW, Y, TW, 36.f, TEXT("TechTier"), 2);
+
+    const bool bT3Done = (CurTechTier >= 3);
+    const bool bT3Can = (CurTechTier == 2) && bT3Prereq && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier3Cost);
+    if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TIER 3: TOTAL WAR"), bT3Done ? TEXT("ACTIVE") : TEXT("$2000 · Airfield or T3 Hub"), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, bT3Done, bT3Can, FLinearColor(0.98f, 0.34f, 0.22f)))
+    {
+        HoverTooltipTitle = TEXT("TECH TIER 3: TOTAL WAR  ($2000)");
+        HoverTooltipLine1 = TEXT("Prerequisite: Tier 2 + (Airfield or >=1 Tier 3 Regional Hub).");
+        HoverTooltipLine2 = bT3Done ? TEXT("Unlocked.") : (bT3Prereq ? TEXT("Click to unlock Tier 3 super-units, Postures & Battle Plans.") : TEXT("LOCKED: Requires Tier 2 + Airfield or T3 Regional Hub."));
+        HoverTooltipAccent = FLinearColor(0.98f, 0.34f, 0.22f, 1.f);
+    }
+    RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 36.f, TEXT("TechTier"), 3);
+
+    // Bloc Momentum Doctrine Track (R1->R2->R3) + Develop Town + Nation Signature
+    Y += 42.f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("TERRITORIAL ECONOMY & BLOC DOCTRINE"), PX + 16.f, Y, F->Color, 0.68f);
+    Y += 15.f;
     const FString NextDoc = (T->BlocDoctrineLevel < 3) ? AWW3GameMode::GetBlocDoctrineStepName(F->Bloc, T->BlocDoctrineLevel + 1) : TEXT("R3 MASTERED");
     const int32 NextBP = (T->BlocDoctrineLevel == 0) ? 30 : (T->BlocDoctrineLevel == 1 ? 65 : 110);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, NextDoc, T->BlocDoctrineLevel < 3 ? FString::Printf(TEXT("%d BP"), NextBP) : TEXT("MAX"), PX + 16.f, Y, TW, 40.f, MousePos, T->BlocDoctrineLevel >= 3, T->BlocDoctrineLevel < 3 && T->BattlePoints >= NextBP, F->Color);
-    RegisterClickRect(PX + 16.f, Y, TW, 40.f, TEXT("BlocDoc"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, NextDoc, T->BlocDoctrineLevel < 3 ? FString::Printf(TEXT("%d BP"), NextBP) : TEXT("MAX"), PX + 16.f, Y, TW, 36.f, MousePos, T->BlocDoctrineLevel >= 3, T->BlocDoctrineLevel < 3 && T->BattlePoints >= NextBP, F->Color);
+    RegisterClickRect(PX + 16.f, Y, TW, 36.f, TEXT("BlocDoc"), 0);
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, FString::Printf(TEXT("BLOC ECON (%d/4)"), T->BlocEconBuilt), TEXT("$1700"), PX + 22.f + TW, Y, TW, 40.f, MousePos, T->BlocEconBuilt >= 4, T->BlocEconBuilt < 4 && T->Funds >= 1400.f, FLinearColor(0.32f, 0.92f, 0.52f));
-    RegisterClickRect(PX + 22.f + TW, Y, TW, 40.f, TEXT("BlocEcon"), 0);
+    int32 LowestTownId = INDEX_NONE;
+    EWW3TownTier LowestTier = EWW3TownTier::RegionalHub;
+    int32 LowestUpgradeCost = 0;
+    if (TownSys)
+    {
+        for (const FWW3TownRecord& TR : TownSys->GetTowns())
+        {
+            if (TR.OwnerTeam == PC->PlayerTeam && !TR.bRazed && !TR.bUpgrading &&
+                (TR.Tier == EWW3TownTier::Outpost || TR.Tier == EWW3TownTier::LogisticsTown))
+            {
+                if (LowestTownId == INDEX_NONE || static_cast<uint8>(TR.Tier) < static_cast<uint8>(LowestTier))
+                {
+                    LowestTownId = TR.TownId;
+                    LowestTier = TR.Tier;
+                    LowestUpgradeCost = UWW3TownEconomySubsystem::GetNextUpgradeCost(TR.Tier);
+                }
+            }
+        }
+    }
+    if (LowestTownId != INDEX_NONE)
+    {
+        const FString DevSub = FString::Printf(TEXT("T%d->T%d ($%d)"), static_cast<int32>(LowestTier), static_cast<int32>(LowestTier) + 1, LowestUpgradeCost);
+        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), DevSub, PX + 22.f + TW, Y, TW, 36.f, MousePos, false, T->Funds >= LowestUpgradeCost, FLinearColor(0.32f, 0.92f, 0.52f)))
+        {
+            HoverTooltipTitle = TEXT("DEVELOP TERRITORIAL TOWN");
+            HoverTooltipLine1 = FString::Printf(TEXT("Upgrades your lowest-tier owned town to T%d ($%d)."), static_cast<int32>(LowestTier) + 1, LowestUpgradeCost);
+            HoverTooltipLine2 = TEXT("Increases town $/s income, supply radius, HP & unlocks higher Tech Tiers.");
+            HoverTooltipAccent = FLinearColor(0.32f, 0.92f, 0.52f, 1.f);
+        }
+        RegisterClickRect(PX + 22.f + TW, Y, TW, 36.f, TEXT("UpgradeTown"), LowestTownId, FVector::ZeroVector, FName(*FString::FromInt(LowestTownId)));
+    }
+    else
+    {
+        const bool bAllMaxed = (TownsOwned > 0);
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEVELOP TOWN"), bAllMaxed ? TEXT("MAX / BUSY") : TEXT("BLOC FALLBACK"), PX + 22.f + TW, Y, TW, 36.f, MousePos, bAllMaxed, !bAllMaxed && T->BlocEconBuilt < 4 && T->Funds >= 1400.f, FLinearColor(0.32f, 0.92f, 0.52f));
+        RegisterClickRect(PX + 22.f + TW, Y, TW, 36.f, TEXT("BlocEcon"), 0);
+    }
 
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), FString::Printf(TEXT("$%d"), F->BlocSignatureCost), PX + 28.f + TW * 2.f, Y, TW, 40.f, MousePos, false, T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost, FLinearColor(0.98f, 0.58f, 0.18f));
-    RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 40.f, TEXT("BlocSig"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, F->BlocSignatureName.Left(18), FString::Printf(TEXT("$%d"), F->BlocSignatureCost), PX + 28.f + TW * 2.f, Y, TW, 36.f, MousePos, false, T->BlocSignatureCooldown <= 0.f && T->Funds >= F->BlocSignatureCost, FLinearColor(0.98f, 0.58f, 0.18f));
+    RegisterClickRect(PX + 28.f + TW * 2.f, Y, TW, 36.f, TEXT("BlocSig"), 0);
 
-    // Strategic Postures (Tier 3) + High-Stakes Orders
-    Y += 52.f;
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("STRATEGIC POSTURES (TIER 3)  &  HIGH-STAKES ORDERS"), PX + 16.f, Y, FLinearColor(0.86f, 0.88f, 0.90f, 1.f), 0.70f);
-    Y += 18.f;
-    const float SW = (PW - 56.f) / 5.f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BLITZ"), TEXT("+15% SPD"), PX + 16.f, Y, SW, 36.f, MousePos, T->ActivePosture == EWW3StrategicPosture::Blitz, T->bTechTotalWar, FLinearColor(0.98f, 0.56f, 0.18f));
-    RegisterClickRect(PX + 16.f, Y, SW, 36.f, TEXT("Posture"), (int32)EWW3StrategicPosture::Blitz);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HOLD LINE"), TEXT("-18% DMG"), PX + 22.f + SW, Y, SW, 36.f, MousePos, T->ActivePosture == EWW3StrategicPosture::HoldTheLine, T->bTechTotalWar, FLinearColor(0.34f, 0.82f, 0.98f));
-    RegisterClickRect(PX + 22.f + SW, Y, SW, 36.f, TEXT("Posture"), (int32)EWW3StrategicPosture::HoldTheLine);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP STRIKE"), TEXT("+25% CD"), PX + 28.f + SW * 2.f, Y, SW, 36.f, MousePos, T->ActivePosture == EWW3StrategicPosture::DeepStrike, T->bTechTotalWar, FLinearColor(0.96f, 0.30f, 0.24f));
-    RegisterClickRect(PX + 28.f + SW * 2.f, Y, SW, 36.f, TEXT("Posture"), (int32)EWW3StrategicPosture::DeepStrike);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SURGE PROD"), TEXT("2x 30s"), PX + 34.f + SW * 3.f, Y, SW, 36.f, MousePos, T->SurgeProdTimer > 0.f, T->SurgeProdTimer <= 0.f && T->SurgeRetoolTimer <= 0.f, FLinearColor(0.98f, 0.80f, 0.24f));
-    RegisterClickRect(PX + 34.f + SW * 3.f, Y, SW, 36.f, TEXT("HighStakes"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("+$2000 FUND"), TEXT("-50% 60s"), PX + 40.f + SW * 4.f, Y, SW, 36.f, MousePos, T->EmergencyFundPenaltyTimer > 0.f, T->EmergencyFundPenaltyTimer <= 0.f, FLinearColor(0.32f, 0.94f, 0.48f));
-    RegisterClickRect(PX + 40.f + SW * 4.f, Y, SW, 36.f, TEXT("HighStakes"), 1);
+    // Asymmetric Commander Perks (up to 6 visible compact buttons from UWW3TechAndPerkSubsystem)
+    Y += 42.f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("COMMANDER PERKS  (GENERAL POINTS: %d)"), CurGP), PX + 16.f, Y, FLinearColor(0.45f, 0.88f, 0.98f, 1.f), 0.68f);
+    Y += 15.f;
+    if (TechSys)
+    {
+        const TArray<FWW3CommanderPerkDef> Perks = TechSys->GetAvailablePerksForTeam(PC->PlayerTeam);
+        const int32 ShowPerks = FMath::Min(Perks.Num(), 6);
+        const float PerkGap = 5.f;
+        const float PerkW = (PW - 32.f - PerkGap * 5.f) / 6.f;
+        for (int32 pi = 0; pi < ShowPerks; ++pi)
+        {
+            const FWW3CommanderPerkDef& Perk = Perks[pi];
+            const bool bUnlocked = TechSys->HasPerk(PC->PlayerTeam, Perk.PerkId);
+            const float CdRem = TechSys->GetPerkCooldownRemaining(PC->PlayerTeam, Perk.PerkId);
+            FString StateLbl;
+            bool bHi = false;
+            bool bEn = false;
+            if (!bUnlocked)
+            {
+                StateLbl = Perk.bPassive ? FString::Printf(TEXT("[PASSIVE GP:%d]"), Perk.GeneralPointCost) : FString::Printf(TEXT("[ACTIVE GP:%d]"), Perk.GeneralPointCost);
+                bEn = (CurGP >= Perk.GeneralPointCost) && (CurTechTier >= Perk.RequiredTechTier);
+            }
+            else if (Perk.bPassive)
+            {
+                StateLbl = TEXT("[PASSIVE]");
+                bHi = true;
+                bEn = false;
+            }
+            else if (CdRem > 0.1f)
+            {
+                StateLbl = FString::Printf(TEXT("[CD %.0fs]"), CdRem);
+                bHi = false;
+                bEn = false;
+            }
+            else
+            {
+                StateLbl = TEXT("[READY]");
+                bHi = true;
+                bEn = (T->Funds >= Perk.ActivationFundsCost);
+            }
 
-    // All 5 General's Powers Quick-Arm Row (C / B / Y / N / J)
+            const float BX = PX + 16.f + pi * (PerkW + PerkGap);
+            const FLinearColor PerkCol = Perk.bPassive ? FLinearColor(0.36f, 0.90f, 0.56f) : FLinearColor(0.98f, 0.64f, 0.24f);
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Perk.DisplayName.Left(14), StateLbl, BX, Y, PerkW, 42.f, MousePos, bHi, bEn, PerkCol))
+            {
+                HoverTooltipTitle = FString::Printf(TEXT("%s  [T%d · GP:%d]"), *Perk.DisplayName.ToUpper(), Perk.RequiredTechTier, Perk.GeneralPointCost);
+                HoverTooltipLine1 = Perk.Description;
+                HoverTooltipLine2 = bUnlocked
+                    ? (Perk.bPassive ? TEXT("Passive perk active for your entire army.") : (CdRem > 0.1f ? FString::Printf(TEXT("Recharging: %.0fs remaining."), CdRem) : TEXT("Click to activate at camera tactical focus.")))
+                    : FString::Printf(TEXT("Click to unlock (%d GP, requires Tech Tier %d)."), Perk.GeneralPointCost, Perk.RequiredTechTier);
+                HoverTooltipAccent = PerkCol;
+            }
+            RegisterClickRect(BX, Y, PerkW, 42.f, TEXT("CommanderPerk"), static_cast<int32>(Perk.PerkId), FVector::ZeroVector, FName(*FString::FromInt(static_cast<int32>(Perk.PerkId))));
+        }
+    }
+
+    // Strategic Postures (Tier 3) + Permanent Battle Plans (DeepStrikeDoctrine / TotalMobilization)
     Y += 48.f;
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("GENERAL'S POWERS  [C] AIRBORNE · [B] BARRAGE · [Y] REPAIR · [N] BUNKER BUSTER · [J] NATION"), PX + 16.f, Y, FLinearColor(0.98f, 0.62f, 0.24f, 1.f), 0.66f);
-    Y += 18.f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE [C]"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f, Y, SW, 36.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f));
-    RegisterClickRect(PX + 16.f, Y, SW, 36.f, TEXT("Airborne"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE [B]"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 22.f + SW, Y, SW, 36.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f));
-    RegisterClickRect(PX + 22.f + SW, Y, SW, 36.f, TEXT("GenPower"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR [Y]"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 28.f + SW * 2.f, Y, SW, 36.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f));
-    RegisterClickRect(PX + 28.f + SW * 2.f, Y, SW, 36.f, TEXT("AreaRepair"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER [N]"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 34.f + SW * 3.f, Y, SW, 36.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f));
-    RegisterClickRect(PX + 34.f + SW * 3.f, Y, SW, 36.f, TEXT("BunkerBuster"), 0);
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION [J]"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 40.f + SW * 4.f, Y, SW, 36.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color);
-    RegisterClickRect(PX + 40.f + SW * 4.f, Y, SW, 36.f, TEXT("NationPower"), 0);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("STRATEGIC POSTURES & BATTLE PLANS  (TIER 3)"), PX + 16.f, Y, FLinearColor(0.86f, 0.88f, 0.90f, 1.f), 0.68f);
+    Y += 15.f;
+    const float SW = (PW - 56.f) / 5.f;
+    const bool bT3Unlocked = (CurTechTier >= 3 || T->bTechTotalWar);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BLITZ"), TEXT("+15% SPD"), PX + 16.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::Blitz, bT3Unlocked, FLinearColor(0.98f, 0.56f, 0.18f));
+    RegisterClickRect(PX + 16.f, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::Blitz));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("HOLD LINE"), TEXT("-18% DMG"), PX + 22.f + SW, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::HoldTheLine, bT3Unlocked, FLinearColor(0.34f, 0.82f, 0.98f));
+    RegisterClickRect(PX + 22.f + SW, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::HoldTheLine));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP STRIKE"), TEXT("+25% CD"), PX + 28.f + SW * 2.f, Y, SW, 34.f, MousePos, T->ActivePosture == EWW3StrategicPosture::DeepStrike, bT3Unlocked, FLinearColor(0.96f, 0.30f, 0.24f));
+    RegisterClickRect(PX + 28.f + SW * 2.f, Y, SW, 34.f, TEXT("Posture"), static_cast<int32>(EWW3StrategicPosture::DeepStrike));
+
+    const bool bPlanOpen = bT3Unlocked && (T->PermanentPlan == EWW3BattlePlan::None);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("DEEP-STRIKE PLAN"), T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine ? TEXT("COMMITTED") : TEXT("+18% Air/Arty"), PX + 34.f + SW * 3.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine, bPlanOpen, FLinearColor(0.98f, 0.48f, 0.22f));
+    RegisterClickRect(PX + 34.f + SW * 3.f, Y, SW, 34.f, TEXT("BattlePlan"), static_cast<int32>(EWW3BattlePlan::DeepStrikeDoctrine));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("TOTAL MOBILIZE"), T->PermanentPlan == EWW3BattlePlan::TotalMobilization ? TEXT("COMMITTED") : TEXT("+25% Prod Spd"), PX + 40.f + SW * 4.f, Y, SW, 34.f, MousePos, T->PermanentPlan == EWW3BattlePlan::TotalMobilization, bPlanOpen, FLinearColor(0.32f, 0.94f, 0.56f));
+    RegisterClickRect(PX + 40.f + SW * 4.f, Y, SW, 34.f, TEXT("BattlePlan"), static_cast<int32>(EWW3BattlePlan::TotalMobilization));
+
+    // High-Stakes Orders + All 5 General's Powers Quick-Arm Row
+    Y += 40.f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("HIGH-STAKES ORDERS & GENERAL'S POWERS  [C] AIRBORNE · [B] BARRAGE · [Y] REPAIR · [N] BUSTER · [J] NATION"), PX + 16.f, Y, FLinearColor(0.98f, 0.62f, 0.24f, 1.f), 0.62f);
+    Y += 15.f;
+    const float RowGap = 4.f;
+    const float GW = (PW - 32.f - RowGap * 6.f) / 7.f;
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("SURGE PROD"), TEXT("2x 30s"), PX + 16.f, Y, GW, 34.f, MousePos, T->SurgeProdTimer > 0.f, T->SurgeProdTimer <= 0.f && T->SurgeRetoolTimer <= 0.f, FLinearColor(0.98f, 0.80f, 0.24f));
+    RegisterClickRect(PX + 16.f, Y, GW, 34.f, TEXT("HighStakes"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("+$2000 FUND"), TEXT("-50% 60s"), PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, MousePos, T->EmergencyFundPenaltyTimer > 0.f, T->EmergencyFundPenaltyTimer <= 0.f, FLinearColor(0.32f, 0.94f, 0.48f));
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 1.f, Y, GW, 34.f, TEXT("HighStakes"), 1);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("AIRBORNE [C]"), T->AirborneCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->AirborneCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAirborneDrop, T->AirborneCooldown <= 0.f, FLinearColor(0.34f, 0.86f, 0.98f));
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 2.f, Y, GW, 34.f, TEXT("Airborne"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("BARRAGE [B]"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.48f, 0.16f));
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 3.f, Y, GW, 34.f, TEXT("GenPower"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("REPAIR [Y]"), T->RepairPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->RepairPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetAreaRepair, T->RepairPowerCooldown <= 0.f, FLinearColor(0.30f, 0.94f, 0.48f));
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 4.f, Y, GW, 34.f, TEXT("AreaRepair"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("B.BUSTER [N]"), T->BunkerBusterCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->BunkerBusterCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetBunkerBuster, T->BunkerBusterCooldown <= 0.f, FLinearColor(0.98f, 0.24f, 0.16f));
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 5.f, Y, GW, 34.f, TEXT("BunkerBuster"), 0);
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NATION [J]"), T->NationPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->NationPowerCooldown) : TEXT("READY"), PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, MousePos, PC->CommandMode == EWW3CommandMode::TargetNationPower, T->NationPowerCooldown <= 0.f, F->Color);
+    RegisterClickRect(PX + 16.f + (GW + RowGap) * 6.f, Y, GW, 34.f, TEXT("NationPower"), 0);
 }
 
 void AWW3HUD::DrawAutoBuildPanel()

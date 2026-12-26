@@ -55,6 +55,15 @@ struct WW3RTSUI_API FWW3HUDViewModel
     int32 SelectedTownTier = 0;
 
     UPROPERTY(BlueprintReadOnly, Category = "WW3|HUD")
+    int32 HighestTownTier = 0; // 0..3
+
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|HUD")
+    int32 SelectedTownId = INDEX_NONE;
+
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|HUD")
+    int32 ActivePerkCount = 0;
+
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|HUD")
     int32 ActiveUnitCount = 0;
 
     UPROPERTY(BlueprintReadOnly, Category = "WW3|HUD")

@@ -964,6 +964,10 @@ void AWW3PlayerController::ClearSelection()
     {
         MassSys->ClearSelection();
     }
+    if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
+    {
+        Hud->SelectedTownId = INDEX_NONE;
+    }
 }
 
 void AWW3PlayerController::PruneSelection()
@@ -990,8 +994,8 @@ void AWW3PlayerController::ApplySelection()
         AWW3Entity* Direct = nullptr;
         TraceCursorGround(Pt, &Direct);
 
-        // If a production building is selected and user left-clicks open ground, set its rally point per WW3 spec
-        if (!Direct && !bAdditive)
+        // If a production building is selected and user left-clicks open ground (not a town), set its rally point per WW3 spec
+        if (!Direct && !bAdditive && GM->FindTownAtWorldLocation(Pt) == INDEX_NONE)
         {
             if (AWW3Entity* Bld = GetPrimarySelectedBuilding(); Bld && Selected.Num() == 1 && Bld->Def.Produces.Num() > 0)
             {
@@ -1027,6 +1031,10 @@ void AWW3PlayerController::ApplySelection()
 
         if (CanPickEnt(Direct))
         {
+            if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
+            {
+                Hud->SelectedTownId = INDEX_NONE;
+            }
             // Auto-switch active command faction seamlessly when clicking a Blue or Red unit in Test Range!
             if (bDualControl && Direct->Team != PlayerTeam)
             {
@@ -1064,6 +1072,24 @@ void AWW3PlayerController::ApplySelection()
                 {
                     Aud->PlayFactionVO(Direct->FactionKey, Direct->Def.bLeader ? TEXT("hsel") : TEXT("select"), 0.84f);
                     Aud->PlayUISFX(TEXT("click"), 0.40f);
+                }
+            }
+        }
+        else if (!bAdditive)
+        {
+            const int32 HitTownId = GM->FindTownAtWorldLocation(Pt);
+            if (HitTownId != INDEX_NONE)
+            {
+                if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
+                {
+                    Hud->SelectedTownId = HitTownId;
+                }
+                if (UWorld* W = GetWorld())
+                {
+                    if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        Aud->PlayUISFX(TEXT("click"), 0.45f);
+                    }
                 }
             }
         }

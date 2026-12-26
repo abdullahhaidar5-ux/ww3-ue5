@@ -7,6 +7,8 @@
 #include "WW3FogOfWarSubsystem.h"
 #include "WW3AudioSubsystem.h"
 #include "WW3MassBattleSubsystem.h"
+#include "WW3TownEconomySubsystem.h"
+#include "WW3TechAndPerkSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
 #include "WW3CommonMenuWidget.h"
 #include "Blueprint/UserWidget.h"
@@ -214,6 +216,7 @@ void AWW3HUD::DrawHUD()
 
     if (PC && PC->bShowSupplyOverlay) DrawSupplyLineOverlay();
     DrawCapturableBadges();
+    DrawTownBadges();
     DrawUnitBars();
     DrawFloatingCombatTexts();
     DrawTeamPingsAndStrokes();
@@ -449,7 +452,7 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
     }
 }
 
-void AWW3HUD::RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param, const FVector& WorldTarget)
+void AWW3HUD::RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param, const FVector& WorldTarget, FName Payload)
 {
     FClickableRect R;
     R.Pos = FVector2D(X, Y);
@@ -457,6 +460,7 @@ void AWW3HUD::RegisterClickRect(float X, float Y, float W, float H, FName Action
     R.Action = Action;
     R.Param = Param;
     R.WorldTarget = WorldTarget;
+    R.Payload = Payload;
     ClickRects.Add(R);
 }
 
@@ -550,6 +554,38 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("BattlePlan"))  { FString M; GM->TrySelectBattlePlan(PC->PlayerTeam, static_cast<EWW3BattlePlan>(R.Param), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("HighStakes"))  { FString M; GM->TryExecuteHighStakesOrder(PC->PlayerTeam, R.Param, PC->GetPrimarySelectedBuilding(), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("BlocEcon"))    { FString M; GM->TryBuyBlocEconomy(PC->PlayerTeam, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("UpgradeTown"))
+            {
+                const int32 TownId = R.Payload.IsNone() ? R.Param : FCString::Atoi(*R.Payload.ToString());
+                if (GM->TryUpgradeTown(PC->PlayerTeam, TownId))
+                {
+                    PC->ShowNotice(TEXT("Town development started!"), 2.5f);
+                }
+                else
+                {
+                    PC->ShowNotice(TEXT("Cannot develop town (need ownership & funds)"), 2.5f);
+                }
+            }
+            else if (R.Action == TEXT("CommanderPerk"))
+            {
+                const int32 RawId = R.Payload.IsNone() ? R.Param : FCString::Atoi(*R.Payload.ToString());
+                const EWW3CommanderPerkId PerkId = static_cast<EWW3CommanderPerkId>(RawId);
+                const FVector TargetLoc = PC->GetCameraFocusWorld();
+                if (GM->TryUnlockOrActivateCommanderPerk(PC->PlayerTeam, PerkId, TargetLoc))
+                {
+                    if (const UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>())
+                    {
+                        if (const FWW3CommanderPerkDef* PDef = TechSys->FindPerkDef(PerkId))
+                        {
+                            PC->ShowNotice(FString::Printf(TEXT("COMMANDER PERK: %s"), *PDef->DisplayName), 2.8f);
+                        }
+                    }
+                }
+                else
+                {
+                    PC->ShowNotice(TEXT("Perk locked (need GP/Tech Tier) or recharging"), 2.4f);
+                }
+            }
             else if (R.Action == TEXT("AutoBuildDelta"))
             {
                 static const FName Keys[6] = { TEXT("inf"), TEXT("at"), TEXT("tank"), TEXT("arty"), TEXT("aa"), TEXT("heli") };
@@ -885,6 +921,59 @@ void AWW3HUD::DrawCapturableBadges()
     }
 }
 
+void AWW3HUD::DrawTownBadges()
+{
+    UWorld* W = GetWorld();
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (!TownSys || !PC || !Canvas) return;
+
+    for (const FWW3TownRecord& Town : TownSys->GetTowns())
+    {
+        const FVector Proj = Project(Town.Location + FVector(0.f, 0.f, 580.f));
+        if (Proj.Z <= 0.f || Proj.X < 20.f || Proj.X > Canvas->ClipX - 20.f || Proj.Y < 72.f || Proj.Y > Canvas->ClipY - 155.f) continue;
+
+        FLinearColor Col(0.94f, 0.84f, 0.42f, 0.98f);
+        if (Town.bRazed)                            Col = FLinearColor(0.55f, 0.55f, 0.58f, 0.95f);
+        else if (Town.OwnerTeam == PC->PlayerTeam)  Col = FLinearColor(0.24f, 0.95f, 0.44f, 0.98f);
+        else if (Town.OwnerTeam >= 0)               Col = FLinearColor(0.96f, 0.28f, 0.22f, 0.98f);
+
+        FString TierTag = TEXT("[T1 OUTPOST]");
+        if (Town.bRazed || Town.Tier == EWW3TownTier::None)      TierTag = TEXT("[RAZED]");
+        else if (Town.Tier == EWW3TownTier::LogisticsTown)       TierTag = TEXT("[T2 TOWN]");
+        else if (Town.Tier == EWW3TownTier::RegionalHub)         TierTag = TEXT("[T3 HUB]");
+
+        const FString IncStr = (!Town.bRazed && Town.OwnerTeam >= 0)
+            ? FString::Printf(TEXT("+$%.0f/s"), Town.IncomePerSec)
+            : (Town.bRazed ? TEXT("$0/s") : FString::Printf(TEXT("$%.0f/s"), Town.IncomePerSec));
+
+        const bool bShowCap = (Town.CapturingTeam >= 0 && Town.CaptureProgress > 0.01f && Town.CaptureProgress < 0.999f);
+        const bool bHasBar = Town.bUpgrading || bShowCap;
+        const float WBox = 152.f;
+        const float HBox = bHasBar ? 44.f : 34.f;
+        const float TopY = Proj.Y - HBox * 0.5f;
+        const FLinearColor BorderAcc = (SelectedTownId == Town.TownId) ? FLinearColor(1.0f, 0.92f, 0.34f, 1.f) : Col;
+
+        FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, Proj.X - WBox * 0.5f, TopY, WBox, HBox,
+            FLinearColor(0.035f, 0.05f, 0.07f, 0.88f), BorderAcc, BorderAcc, SelectedTownId == Town.TownId);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Town.DisplayName.Left(16).ToUpper(), Proj.X, TopY + 3.f, FLinearColor(0.96f, 0.95f, 0.88f, 1.f), 0.64f, false, true);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%s  %s"), *TierTag, *IncStr), Proj.X, TopY + 17.f, Col, 0.60f, false, true);
+
+        if (Town.bUpgrading)
+        {
+            const float UpgProg = FMath::Clamp(1.f - (Town.UpgradeRemainingSec / FMath::Max(0.1f, Town.UpgradeTotalSec)), 0.f, 1.f);
+            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, Proj.X - WBox * 0.5f + 6.f, TopY + 33.f, WBox - 12.f, 5.f,
+                UpgProg, FLinearColor(0.32f, 0.88f, 0.98f, 1.f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 6);
+        }
+        else if (bShowCap)
+        {
+            const FLinearColor CapCol = (Town.CapturingTeam == PC->PlayerTeam) ? FLinearColor(0.28f, 0.94f, 0.48f, 1.f) : FLinearColor(0.98f, 0.32f, 0.22f, 1.f);
+            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, Proj.X - WBox * 0.5f + 6.f, TopY + 33.f, WBox - 12.f, 5.f,
+                Town.CaptureProgress, CapCol, FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
+        }
+    }
+}
+
 void AWW3HUD::DrawUnitBars()
 {
     UWorld* W = GetWorld();
@@ -992,34 +1081,44 @@ void AWW3HUD::DrawTopBar()
     const float VW = Canvas->ClipX;
     // Top-Left/Center Strategic Warbar: leaves a clean, unobstructed 410px top-right zone at all resolutions >= 1280px!
     const float BarW = FMath::Clamp(VW - 430.f, 640.f, 940.f);
-    const float BarH = 46.f;
+    const float BarH = 60.f;
     const float X0 = 10.f;
     const float Y0 = 6.f;
+    TopCenterBannerY = FMath::Max(TopCenterBannerY, Y0 + BarH + 6.f);
 
     RegisterPanelBlocker(X0, Y0, BarW, BarH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, X0, Y0, BarW, BarH,
         FLinearColor(0.04f, 0.055f, 0.07f, 0.93f), FLinearColor(0.32f, 0.38f, 0.42f, 0.85f),
         FLinearColor(0.84f, 0.68f, 0.26f, 0.95f), true);
 
-    // Left Wing: Commander Portrait + Nation + Economy (Funds / Power / Morale)
+    // Left Wing: Commander Portrait + Nation + Economy (Funds / Power / Morale) + Tech/GP/Towns
     UTexture2D* PlyPort = GetRootedPortraitTexture(GM, F->Key, F->PortraitTextureKey);
-    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, IsTextureReadyForCanvas(PlyPort) ? PlyPort : nullptr, X0 + 6.f, Y0 + 6.f, 34.f, 34.f, F->Color);
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, IsTextureReadyForCanvas(PlyPort) ? PlyPort : nullptr, X0 + 6.f, Y0 + 9.f, 42.f, 42.f, F->Color);
 
-    const float LX = X0 + 46.f;
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, F->Name.Left(26).ToUpper(), LX, Y0 + 5.f, FLinearColor(0.96f, 0.94f, 0.86f, 1.f), 0.72f);
+    const float LX = X0 + 54.f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, F->Name.Left(26).ToUpper(), LX, Y0 + 4.f, FLinearColor(0.96f, 0.94f, 0.86f, 1.f), 0.72f);
 
     const FString FundsStr = FString::Printf(TEXT("$%d (+%.0f/s)"), FMath::FloorToInt(T->Funds), T->LastIncomePerSec);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FundsStr, LX, Y0 + 24.f, FLinearColor(0.98f, 0.86f, 0.34f, 1.f), 0.76f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FundsStr, LX, Y0 + 21.f, FLinearColor(0.98f, 0.86f, 0.34f, 1.f), 0.74f);
 
     const FLinearColor PowCol = T->HasLowPower() ? FLinearColor(0.98f, 0.26f, 0.20f, 1.f) : FLinearColor(0.36f, 0.84f, 0.98f, 1.f);
     const FString PowStr = FString::Printf(TEXT("PWR %d/%d%s"), T->PowerMade, T->PowerUsed, T->HasLowPower() ? TEXT("!") : TEXT(""));
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PowStr, LX + 114.f, Y0 + 24.f, PowCol, 0.72f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PowStr, LX + 114.f, Y0 + 21.f, PowCol, 0.70f);
 
     const FString MorStr = FString::Printf(TEXT("MOR %.0f%%"), T->Morale);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MorStr, LX + 196.f, Y0 + 24.f, FLinearColor(0.42f, 0.92f, 0.56f, 1.f), 0.72f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MorStr, LX + 196.f, Y0 + 21.f, FLinearColor(0.42f, 0.92f, 0.56f, 1.f), 0.70f);
+
+    const UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    const int32 CurTechTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : (T->bTechTotalWar ? 3 : ((T->bTechHeavyGround || T->bTechAirFire) ? 2 : 1));
+    const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
+    const int32 TownsOwned = TownSys ? TownSys->GetTeamTownCount(PC->PlayerTeam) : 0;
+    const int32 TownsTotal = TownSys ? TownSys->GetTowns().Num() : 0;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("T%d | GP:%d | TOWNS:%d/%d"), CurTechTier, CurGP, TownsOwned, TownsTotal),
+        LX, Y0 + 39.f, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), 0.68f);
 
     // Center Plaque: CoH3 Strategic Sector Ticket Bar + Match Timer + Weather/Map
-    const float CX = X0 + BarW * 0.52f;
+    const float CX = X0 + BarW * 0.54f;
     const int32 PlyCaps = Terr ? Terr->CountCapturablesOwned(PC->PlayerTeam) : 0;
     const int32 EneCaps = Terr ? Terr->CountCapturablesOwned(1 - PC->PlayerTeam) : 0;
     const int32 TotCaps = FMath::Max(1, Terr ? Terr->GetCapturables().Num() : 7);
@@ -1030,11 +1129,11 @@ void AWW3HUD::DrawTopBar()
     const FString ModeStr = (GM->MatchMode == EWW3MatchMode::TestRange) ? TEXT("SANDBOX") : FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
 
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%s | %s | %s (%s)"), *MapName.Left(22).ToUpper(), *ModeStr, *GM->GetTimeOfDayString(), *GM->CurrentWeather.Name),
-        CX, Y0 + 5.f, FLinearColor(0.86f, 0.88f, 0.84f, 0.95f), 0.64f, false, true);
+        CX, Y0 + 7.f, FLinearColor(0.86f, 0.88f, 0.84f, 0.95f), 0.64f, false, true);
 
     // CoH3 Segmented Sector Control Bar (Player Green | Neutral Brass | Enemy Crimson)
-    const float SecBarW = FMath::Clamp(BarW * 0.20f, 124.f, 184.f), SecBarH = 9.f;
-    const float SecX = CX - SecBarW * 0.5f, SecY = Y0 + 25.f;
+    const float SecBarW = FMath::Clamp(BarW * 0.19f, 118.f, 176.f), SecBarH = 10.f;
+    const float SecX = CX - SecBarW * 0.5f, SecY = Y0 + 31.f;
     const float SegW = SecBarW / static_cast<float>(TotCaps);
     for (int32 s = 0; s < TotCaps; ++s)
     {
@@ -1049,18 +1148,18 @@ void AWW3HUD::DrawTopBar()
     // Right Wing: Superweapon Status + Enemy Badge + Kills/Losses + MENU button
     const float MenuW = 74.f;
     const float MenuX = X0 + BarW - MenuW - 6.f;
-    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MENU"), TEXT("Pause"), MenuX, Y0 + 6.f, MenuW, 34.f, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.24f), TEXT("ESC"));
-    RegisterClickRect(MenuX, Y0 + 6.f, MenuW, 34.f, TEXT("MenuToggle"));
+    FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MENU"), TEXT("Pause"), MenuX, Y0 + 8.f, MenuW, 44.f, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.24f), TEXT("ESC"));
+    RegisterClickRect(MenuX, Y0 + 8.f, MenuW, 44.f, TEXT("MenuToggle"));
 
     const float SWW = 148.f;
     const float SWX = MenuX - SWW - 10.f;
     const float SWPct = GM->SuperweaponChargeRatio(PC->PlayerTeam);
     const bool bSWReady = GM->CanFireSuperweapon(PC->PlayerTeam);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("K %d | L %d | VS %s"), T->Kills, T->Losses, EF ? *EF->Key.ToString() : TEXT("AI")),
-        SWX, Y0 + 5.f, FLinearColor(0.76f, 0.84f, 0.88f, 0.95f), 0.66f);
+        SWX, Y0 + 7.f, FLinearColor(0.76f, 0.84f, 0.88f, 0.95f), 0.66f);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, bSWReady ? TEXT("STRIKE READY [F6]") : FString::Printf(TEXT("STRIKE: %.0f%%"), SWPct * 100.f),
-        SWX, Y0 + 20.f, bSWReady ? FLinearColor(1.f, 0.84f, 0.22f, 1.f) : FLinearColor(0.68f, 0.76f, 0.80f, 0.92f), 0.66f);
-    FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, SWX, Y0 + 35.f, SWW, 4.5f, SWPct,
+        SWX, Y0 + 24.f, bSWReady ? FLinearColor(1.f, 0.84f, 0.22f, 1.f) : FLinearColor(0.68f, 0.76f, 0.80f, 0.92f), 0.66f);
+    FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, SWX, Y0 + 42.f, SWW, 5.f, SWPct,
         bSWReady ? FLinearColor(1.f, 0.34f, 0.16f, 1.f) : FLinearColor(0.86f, 0.68f, 0.24f, 0.95f),
         FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 6);
 }
@@ -1150,6 +1249,23 @@ void AWW3HUD::DrawTacticalMinimap()
         }
     }
 
+    UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+    if (TownSys)
+    {
+        for (const FWW3TownRecord& Town : TownSys->GetTowns())
+        {
+            FWW3MinimapBlip B;
+            B.WorldLoc = Town.Location;
+            B.Color = Town.bRazed ? FLinearColor(0.55f, 0.55f, 0.58f)
+                : (Town.OwnerTeam == PC->PlayerTeam ? FLinearColor(0.24f, 0.96f, 0.44f)
+                    : (Town.OwnerTeam >= 0 ? FLinearColor(0.96f, 0.28f, 0.22f) : FLinearColor(0.96f, 0.84f, 0.30f)));
+            B.bBuilding = true;
+            B.bHero = false;
+            B.SizePx = 4.5f;
+            CachedMinimapBlips.Add(B);
+        }
+    }
+
     CachedMinimapPings.Reset();
     for (const FWW3TacticalAlert& A : GM->TacticalAlerts)
     {
@@ -1168,6 +1284,24 @@ void AWW3HUD::DrawTacticalMinimap()
         CachedMinimapBlips, CachedMinimapPings,
         IsTextureReadyForCanvas(ReadyMinimapTex) ? ReadyMinimapTex : nullptr,
         PC->GetCameraYaw());
+
+    // Draw territorial town diamond markers over the minimap
+    if (TownSys)
+    {
+        for (const FWW3TownRecord& Town : TownSys->GetTowns())
+        {
+            const FVector2D P = Minimap.WorldToMinimap(Town.Location);
+            const FLinearColor TC = Town.bRazed ? FLinearColor(0.60f, 0.60f, 0.62f, 1.f)
+                : (Town.OwnerTeam == PC->PlayerTeam ? FLinearColor(0.26f, 0.98f, 0.48f, 1.f)
+                    : (Town.OwnerTeam >= 0 ? FLinearColor(0.98f, 0.30f, 0.24f, 1.f) : FLinearColor(0.98f, 0.86f, 0.32f, 1.f)));
+            const float R = (SelectedTownId == Town.TownId) ? 7.5f : 5.5f;
+            const FLinearColor OuterCol = (SelectedTownId == Town.TownId) ? FLinearColor(1.f, 0.96f, 0.50f, 1.f) : TC;
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X, P.Y - R, P.X + R, P.Y, OuterCol, 1.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X + R, P.Y, P.X, P.Y + R, OuterCol, 1.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X, P.Y + R, P.X - R, P.Y, OuterCol, 1.8f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, P.X - R, P.Y, P.X, P.Y - R, OuterCol, 1.8f);
+        }
+    }
 
     // Micro tactical radar controls right on the minimap header bar ([DZR] [HQ] [SUP] [N])
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
@@ -1311,6 +1445,11 @@ void AWW3HUD::DrawBottomConsole()
         FLinearColor(0.035f, 0.05f, 0.068f, 0.95f), FLinearColor(0.34f, 0.40f, 0.44f, 0.88f), F->Color, true);
 
     AWW3Entity* Primary = PC->GetPrimarySelectedEntity();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    const FWW3TownRecord* SelTown = (TownSys && SelectedTownId != INDEX_NONE) ? TownSys->GetTown(SelectedTownId) : nullptr;
+    if (SelectedTownId != INDEX_NONE && !SelTown) SelectedTownId = INDEX_NONE;
+
     UTexture2D* PortTex = GetRootedPortraitTexture(GM, F->Key, F->PortraitTextureKey);
     UTexture2D* ReadyPortTex = IsTextureReadyForCanvas(PortTex) ? PortTex : nullptr;
 
@@ -1378,6 +1517,85 @@ void AWW3HUD::DrawBottomConsole()
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Footer, LeftEdge + 10.f, Y0 + 114.f, FLinearColor(0.76f, 0.82f, 0.80f, 0.92f), 0.68f);
         }
     }
+    else if (SelTown)
+    {
+        FLinearColor TownCol(0.94f, 0.84f, 0.42f, 1.f);
+        const TCHAR* OwnerLbl = TEXT("NEUTRAL");
+        if (SelTown->bRazed)
+        {
+            TownCol = FLinearColor(0.55f, 0.56f, 0.60f, 1.f);
+            OwnerLbl = TEXT("RAZED");
+        }
+        else if (SelTown->OwnerTeam == PC->PlayerTeam)
+        {
+            TownCol = FLinearColor(0.26f, 0.95f, 0.46f, 1.f);
+            OwnerLbl = TEXT("FRIENDLY");
+        }
+        else if (SelTown->OwnerTeam >= 0)
+        {
+            TownCol = FLinearColor(0.96f, 0.28f, 0.22f, 1.f);
+            OwnerLbl = TEXT("HOSTILE");
+        }
+
+        FString TierLbl = TEXT("T1 OUTPOST");
+        if (SelTown->bRazed || SelTown->Tier == EWW3TownTier::None)      TierLbl = TEXT("RAZED");
+        else if (SelTown->Tier == EWW3TownTier::LogisticsTown)       TierLbl = TEXT("T2 TOWN");
+        else if (SelTown->Tier == EWW3TownTier::RegionalHub)         TierLbl = TEXT("T3 HUB");
+
+        const FString TownTitle = FString::Printf(TEXT("%s  [%s]"), *SelTown->DisplayName.ToUpper(), *TierLbl);
+        const float TitleScale = FMath::Clamp((InspW - 24.f) / FMath::Max(1.f, TownTitle.Len() * 8.6f), 0.62f, 0.80f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TownTitle, LeftEdge + 10.f, Y0 + 8.f, TownCol, TitleScale);
+
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%s  |  +$%.0f/s  |  GAR %d"), OwnerLbl, SelTown->IncomePerSec, SelTown->GarrisonSlots),
+            LeftEdge + 10.f, Y0 + 27.f, FLinearColor(0.88f, 0.92f, 0.90f, 0.96f), 0.66f);
+
+        const float HpRatio = SelTown->Health / FMath::Max(1.f, SelTown->MaxHealth);
+        FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 10.f, Y0 + 46.f, InspW - 20.f, 7.f, HpRatio,
+            TownCol, FLinearColor(0.08f, 0.09f, 0.11f, 0.92f), 5);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("HP %.0f/%.0f  |  SUPPLY %.0fm"), SelTown->Health, SelTown->MaxHealth, SelTown->SupplyRadiusUU * 0.01f),
+            LeftEdge + 10.f, Y0 + 57.f, FLinearColor(0.74f, 0.82f, 0.80f, 0.92f), 0.64f);
+
+        if (SelTown->bUpgrading)
+        {
+            const float UpgProg = FMath::Clamp(1.f - (SelTown->UpgradeRemainingSec / FMath::Max(0.1f, SelTown->UpgradeTotalSec)), 0.f, 1.f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("DEVELOPING TOWN... %.0fs LEFT"), SelTown->UpgradeRemainingSec),
+                LeftEdge + 10.f, Y0 + 82.f, FLinearColor(0.36f, 0.88f, 0.98f, 1.f), 0.72f);
+            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 10.f, Y0 + 102.f, InspW - 20.f, 10.f, UpgProg,
+                FLinearColor(0.30f, 0.86f, 0.98f, 1.f), FLinearColor(0.08f, 0.09f, 0.11f, 0.95f), 8);
+        }
+        else if (SelTown->OwnerTeam == PC->PlayerTeam && !SelTown->bRazed &&
+                 (SelTown->Tier == EWW3TownTier::Outpost || SelTown->Tier == EWW3TownTier::LogisticsTown))
+        {
+            const int32 NextCost = UWW3TownEconomySubsystem::GetNextUpgradeCost(SelTown->Tier);
+            const bool bToT2 = (SelTown->Tier == EWW3TownTier::Outpost);
+            const FString BtnLabel = bToT2 ? FString::Printf(TEXT("DEVELOP TO T2 ($%d)"), NextCost) : FString::Printf(TEXT("DEVELOP TO T3 ($%d)"), NextCost);
+            const bool bCanAfford = (T->Funds >= NextCost);
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, BtnLabel, TEXT(""), LeftEdge + 10.f, Y0 + 80.f, InspW - 20.f, 38.f, MousePos, false, bCanAfford, FLinearColor(0.32f, 0.90f, 0.54f)))
+            {
+                HoverTooltipTitle = BtnLabel;
+                HoverTooltipLine1 = bToT2 ? TEXT("Upgrades Outpost -> Logistics Town (+$30/s, 34m supply, unlocks Tech T2).") : TEXT("Upgrades Logistics Town -> Regional Hub (+$48/s, 48m supply, unlocks Tech T3).");
+                HoverTooltipLine2 = bCanAfford ? TEXT("Click to begin territorial development.") : FString::Printf(TEXT("Need $%d Funds."), NextCost);
+                HoverTooltipAccent = FLinearColor(0.32f, 0.90f, 0.54f, 1.f);
+            }
+            RegisterClickRect(LeftEdge + 10.f, Y0 + 80.f, InspW - 20.f, 38.f, TEXT("UpgradeTown"), SelTown->TownId, FVector::ZeroVector, FName(*FString::FromInt(SelTown->TownId)));
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, bToT2 ? TEXT("Next: +$30/s supply & Tech Tier 2") : TEXT("Next: +$48/s supply & Tech Tier 3"),
+                LeftEdge + 10.f, Y0 + 123.f, FLinearColor(0.64f, 0.74f, 0.76f, 0.90f), 0.62f);
+        }
+        else if (SelTown->Tier == EWW3TownTier::RegionalHub && !SelTown->bRazed)
+        {
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("MAX DEVELOPMENT — REGIONAL HUB (T3)"), LeftEdge + 10.f, Y0 + 90.f, FLinearColor(0.98f, 0.86f, 0.36f, 1.f), 0.70f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("Full regional supply & Tech Tier 3 enabled"), LeftEdge + 10.f, Y0 + 112.f, FLinearColor(0.64f, 0.74f, 0.76f, 0.88f), 0.64f);
+        }
+        else
+        {
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("Move friendly units into town radius to capture"), LeftEdge + 10.f, Y0 + 86.f, FLinearColor(0.76f, 0.82f, 0.80f, 0.92f), 0.66f);
+            if (SelTown->CapturingTeam >= 0 && SelTown->CaptureProgress > 0.01f)
+            {
+                const FLinearColor CapCol = (SelTown->CapturingTeam == PC->PlayerTeam) ? FLinearColor(0.28f, 0.94f, 0.48f, 1.f) : FLinearColor(0.98f, 0.32f, 0.22f, 1.f);
+                FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, LeftEdge + 10.f, Y0 + 108.f, InspW - 20.f, 8.f, SelTown->CaptureProgress, CapCol, FLinearColor(0.08f, 0.09f, 0.11f, 0.92f), 5);
+            }
+        }
+    }
     else
     {
         // Commander Overview Dossier when no unit is selected — FULL unclipped HeroName (e.g. AYATOLLAH MOJTABA KHAMENEI)!
@@ -1423,21 +1641,26 @@ void AWW3HUD::DrawBottomConsole()
         {
             const FName UK = Bld->Def.Produces[i];
             const FWW3EntityDef* U = F->Units.Find(UK);
+            const bool bTechUnlocked = !U || !TechSys || TechSys->IsEntityTechUnlocked(PC->PlayerTeam, U->TechTier);
             const FString Lbl = U ? FormatCommandLabel(UK, U->Name) : UK.ToString();
             const int32 Cost = U ? FMath::RoundToInt(U->CostFunds * F->CostMod) : 0;
-            const FString Sub = U ? FString::Printf(TEXT("$%d"), Cost) : TEXT("");
-            const bool bCan = U && (T->Funds >= Cost) && (U->Requires.IsNone() || GM->HasBuilding(PC->PlayerTeam, U->Requires));
+            const FString Sub = (U && !bTechUnlocked)
+                ? FString::Printf(TEXT("[T%d]"), FMath::Clamp(U->TechTier, 2, 3))
+                : (U ? FString::Printf(TEXT("$%d"), Cost) : TEXT(""));
+            const bool bCan = U && bTechUnlocked && (T->Funds >= Cost) && (U->Requires.IsNone() || GM->HasBuilding(PC->PlayerTeam, U->Requires));
             const float BX = CmdX + Pad + i * (BtnW + Gap);
             UTexture2D* Ic = GetCmdIcon(UK, U ? U->Category : EWW3Category::Infantry);
 
-            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, false, bCan, F->Color, FString::FromInt(i + 1), 0.f, Ic))
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, false, bCan, bTechUnlocked ? F->Color : FLinearColor(0.92f, 0.36f, 0.24f), FString::FromInt(i + 1), 0.f, Ic))
             {
                 if (U)
                 {
                     HoverTooltipTitle = FString::Printf(TEXT("TRAIN %s  ($%d)"), *U->Name.ToUpper(), Cost);
                     HoverTooltipLine1 = FString::Printf(TEXT("HP %.0f  |  DMG %.0f  |  RNG %.0f  |  ARMOR: %s"), U->HP, U->Weapon.Damage, U->Weapon.Range, *U->Armor.ToString().ToUpper());
-                    HoverTooltipLine2 = TEXT("Click or press hotkey (Shift+Click queues x5)");
-                    HoverTooltipAccent = F->Color;
+                    HoverTooltipLine2 = !bTechUnlocked
+                        ? FString::Printf(TEXT("TECH LOCKED [T%d]: Unlock Tech Tier %d in Doctrine Panel [T]."), U->TechTier, U->TechTier)
+                        : TEXT("Click or press hotkey (Shift+Click queues x5)");
+                    HoverTooltipAccent = bTechUnlocked ? F->Color : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
                 }
             }
             RegisterClickRect(BX, Row1Y, BtnW, BtnH, TEXT("Slot"), i);
@@ -1451,14 +1674,19 @@ void AWW3HUD::DrawBottomConsole()
             const FWW3EntityDef* D = F->Buildings.Find(Palette[i]);
             if (!D) continue;
             FString WhyNot;
-            const bool bCan = GM->CanBuild(PC->PlayerTeam, Palette[i], &WhyNot);
+            const bool bTechUnlocked = !TechSys || TechSys->IsEntityTechUnlocked(PC->PlayerTeam, D->TechTier);
+            const bool bCan = bTechUnlocked && GM->CanBuild(PC->PlayerTeam, Palette[i], &WhyNot);
+            if (!bTechUnlocked)
+            {
+                WhyNot = FString::Printf(TEXT("Requires Tech Tier %d"), D->TechTier);
+            }
             const int32 Cost = FMath::RoundToInt(D->CostFunds * F->CostMod);
             const FString Lbl = FormatCommandLabel(Palette[i], D->Name);
-            const FString Sub = FString::Printf(TEXT("$%d"), Cost);
+            const FString Sub = bTechUnlocked ? FString::Printf(TEXT("$%d"), Cost) : FString::Printf(TEXT("[T%d]"), FMath::Clamp(D->TechTier, 2, 3));
             const float BX = CmdX + Pad + i * (BtnW + Gap);
             UTexture2D* Ic = GetCmdIcon(Palette[i], EWW3Category::Building);
 
-            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, PC->PendingBuildingKey == Palette[i], bCan, BuildAccent, FString::FromInt(i + 1), 0.f, Ic))
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, PC->PendingBuildingKey == Palette[i], bCan, bTechUnlocked ? BuildAccent : FLinearColor(0.92f, 0.36f, 0.24f), FString::FromInt(i + 1), 0.f, Ic))
             {
                 HoverTooltipTitle = FString::Printf(TEXT("CONSTRUCT %s  ($%d)"), *D->Name.ToUpper(), Cost);
                 HoverTooltipLine1 = FString::Printf(TEXT("HP %.0f  |  Build %.0fs  |  Power %+d"), D->HP, D->BuildTimeSec, D->PowerDelta);

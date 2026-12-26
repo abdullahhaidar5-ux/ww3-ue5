@@ -1,6 +1,7 @@
 #include "WW3Entity.h"
 #include "WW3.h"
 #include "WW3GameMode.h"
+#include "WW3FX.h"
 #include "WW3CombatSubsystem.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3MoraleSubsystem.h"
@@ -18,6 +19,7 @@
 #include "WW3CoverPropActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
@@ -1171,6 +1173,38 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             CompoundProps.Add(BlurDisc);
         }
     }
+    // 3d. Cycle-2 Drone EO/IR optical targeting pod gimbal + subtle red/amber target-lock glint (only created on Drones!)
+    else if (IsDroneAircraft() && GM)
+    {
+        const FVector PodLocalPos(VisualRadius * 0.28f, 0.f, FMath::Max(10.f, VisualHeight * 0.16f));
+        if (GM->SphereMesh)
+        {
+            DroneSensorComp = NewObject<UStaticMeshComponent>(this, TEXT("DroneSensorComp"));
+            DroneSensorComp->SetupAttachment(ModelPivot);
+            DroneSensorComp->SetStaticMesh(GM->SphereMesh);
+            DroneSensorComp->SetRelativeLocation(PodLocalPos);
+            DroneSensorComp->SetRelativeScale3D(FVector(0.16f));
+            DroneSensorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            DroneSensorComp->SetGenerateOverlapEvents(false);
+            DroneSensorComp->CastShadow = false;
+            if (UMaterialInterface* FXMat = GM->GetFXMaterial())
+            {
+                DroneSensorMID = UMaterialInstanceDynamic::Create(FXMat, this);
+                DroneSensorMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.85f, 0.52f, 0.12f, 0.85f));
+                DroneSensorMID->SetScalarParameterValue(TEXT("EmissiveBoost"), 1.6f);
+                DroneSensorComp->SetMaterial(0, DroneSensorMID);
+            }
+            DroneSensorComp->RegisterComponent();
+        }
+        MuzzleLight = NewObject<UPointLightComponent>(this, TEXT("DroneMuzzleLight"));
+        MuzzleLight->SetupAttachment(ModelPivot);
+        MuzzleLight->SetRelativeLocation(PodLocalPos + FVector(12.f, 0.f, -4.f));
+        MuzzleLight->SetLightColor(FLinearColor(1.0f, 0.34f, 0.08f));
+        MuzzleLight->SetAttenuationRadius(340.f);
+        MuzzleLight->SetIntensity(160.f);
+        MuzzleLight->SetCastShadows(false);
+        MuzzleLight->RegisterComponent();
+    }
 
     // 4. Sleek CoH3 ground selection ring (tight footprint-hugging scale, muted emerald/gold opacity) + directional cover ring
     FactionRingColor = (Team == 0)
@@ -1568,22 +1602,36 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             }
         }
 
+        // Cycle 2: Biome-reactive vehicle track/wheel dust/snow/sand plumes every 0.24s when moving > 140 cm/s (zero GC!)
+        if (bIsCurrentlyMoving && Vel2D > 140.f && GM && W)
+        {
+            DustEmitAccum += Dt;
+            if (DustEmitAccum >= 0.24f)
+            {
+                DustEmitAccum -= 0.24f;
+                DustTrackSide = -DustTrackSide;
+                const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
+                const FVector Right = GetActorRightVector().GetSafeNormal2D();
+                const FVector RearDustPos = GetActorLocation()
+                    - Fwd * (VisualRadius * 0.86f)
+                    + Right * (static_cast<float>(DustTrackSide) * VisualRadius * 0.38f)
+                    + FVector(0.f, 0.f, 12.f);
+                const float SpeedNorm = FMath::Clamp(Vel2D / 420.f, 0.65f, 1.35f);
+                const float SizeNorm  = FMath::Clamp(VisualRadius / 185.f, 0.65f, 1.45f);
+                AWW3FXActor::SpawnDustPuff(W, RearDustPos, GM->GetBiomeDustTint(), SpeedNorm * SizeNorm, 0.82f);
+            }
+        }
+        else
+        {
+            DustEmitAccum = 0.f;
+        }
+
         if (bIsCurrentlyMoving && Vel2D > 45.f && GM)
         {
             DustTimer -= Dt;
             if (DustTimer <= 0.f)
             {
                 DustTimer = FMath::FRandRange(0.55f, 0.90f);
-                const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector RearDustPos = GetActorLocation() - Fwd * (VisualRadius * 0.84f) + FVector(0.f, 0.f, 14.f);
-                if (bUseNiagara)
-                {
-                    VfxSys->SpawnVehicleDust(RearDustPos, 0.38f);
-                }
-                else
-                {
-                    GM->SpawnDustPuff(RearDustPos, VisualRadius * 0.26f, 0.80f);
-                }
                 if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
                 {
                     Aud->PlayEnginePulse((Def.Cls == TEXT("harv") || Def.Cls == TEXT("dozer")) ? TEXT("truck") : TEXT("tank"), GetActorLocation(), 0.22f);
@@ -1603,6 +1651,32 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             TailRotorPivot->AddLocalRotation(FRotator(2400.f * Dt, 0.f, 0.f));
         }
         ModelPivot->SetRelativeRotation(FRotator(AircraftPitchDeg, 0.f, BankAngle));
+
+        // Cycle 2: Crisp subtle red/amber EO/IR targeting pod glint on Drones when locked onto a hostile target
+        if (IsDroneAircraft() && (DroneSensorComp || MuzzleLight))
+        {
+            const AWW3Entity* Tgt = AttackTarget.Get();
+            const bool bLockedHostile = (Tgt != nullptr && Tgt->IsAlive() && Tgt->Team != Team);
+            const float TimeSec = W ? W->TimeSeconds : 0.f;
+            const float Pulse = bLockedHostile ? (0.72f + 0.28f * FMath::Sin(TimeSec * 14.f)) : (0.85f + 0.15f * FMath::Sin(TimeSec * 3.5f));
+            if (DroneSensorComp)
+            {
+                DroneSensorComp->SetRelativeScale3D(FVector(bLockedHostile ? (0.20f + 0.05f * Pulse) : 0.14f));
+                if (DroneSensorMID)
+                {
+                    const FLinearColor GlintCol = bLockedHostile
+                        ? FLinearColor(1.0f, 0.20f, 0.05f, 1.0f)
+                        : FLinearColor(0.85f, 0.52f, 0.12f, 0.80f);
+                    DroneSensorMID->SetVectorParameterValue(TEXT("Color"), GlintCol);
+                    DroneSensorMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bLockedHostile ? (5.5f * Pulse) : 1.4f);
+                }
+            }
+            if (MuzzleLight)
+            {
+                MuzzleLight->SetLightColor(bLockedHostile ? FLinearColor(1.0f, 0.22f, 0.06f) : FLinearColor(0.95f, 0.62f, 0.16f));
+                MuzzleLight->SetIntensity(bLockedHostile ? (1450.f * Pulse) : 160.f);
+            }
+        }
 
         // Low-pass / hover helicopter rotor wash ground-dust ring directly beneath rotor disc
         if (IsHeliAircraft() && GM && W)
@@ -3351,11 +3425,12 @@ void AWW3Entity::TickMovement(float Dt)
         }
 
         // Compute aerodynamic BankAngle & Pitch ONCE per tick from actual YawRate & flight phase (zero fighting!)
+        // Cycle 2: Smooth proportional banking roll for orbiting/maneuvering Cycle-1 Drones (Reaper, Shahed, FPV)
         const float ActualYawRate = FRotator::NormalizeAxis(NewYawDeg - PrevRot.Yaw) / ClampedDt;
-        const float MaxBank = bIsJet ? 34.f : (bIsDrone ? 30.f : 18.f);
-        const float BankGain = bIsJet ? 0.44f : (bIsDrone ? 0.34f : 0.22f);
+        const float MaxBank = bIsJet ? 34.f : (bIsDrone ? 36.f : 18.f);
+        const float BankGain = bIsJet ? 0.44f : (bIsDrone ? 0.42f : 0.22f);
         const float TargetBank = FMath::Clamp(ActualYawRate * BankGain, -MaxBank, MaxBank);
-        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, 4.4f);
+        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, bIsDrone ? 5.2f : 4.4f);
 
         const float FwdSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(200.f, MaxSpeed), 0.f, 1.f);
         float TargetAirPitch = 0.f;
@@ -4465,6 +4540,19 @@ void AWW3Entity::Die(AWW3Entity* Killer)
             if (Body && Body->GetStaticMesh())
             {
                 GM->SpawnPhysicsWreckAndDebris(Body->GetStaticMesh(), GetActorLocation(), GetActorRotation(), Body->GetComponentScale(), VisualRadius, IsBuilding());
+            }
+            // Cycle 2: Catastrophic tank/IFV/artillery ammo-rack cook-off vertical fire jet + 6.5s black oil plume + ballistic turret pop-off spin!
+            if (Def.Category == EWW3Category::Vehicle && (Def.Cls == TEXT("tank") || Def.Cls == TEXT("arty") || Def.Cls == TEXT("ifv")))
+            {
+                GM->SpawnTankCookOffFX(GetActorLocation() + FVector(0.f, 0.f, VisualHeight * 0.45f), VisualRadius);
+                if (bHasIndependentTurret && TurretMesh && TurretMesh->GetStaticMesh())
+                {
+                    GM->SpawnPoppedTurretDebris(TurretMesh->GetStaticMesh(), TurretMesh->GetComponentLocation(), TurretMesh->GetComponentRotation(), TurretMesh->GetComponentScale());
+                }
+                else
+                {
+                    GM->SpawnPoppedTurretDebris(nullptr, GetActorLocation() + FVector(0.f, 0.f, VisualHeight * 0.65f), GetActorRotation(), FVector(1.35f, 1.15f, 0.65f));
+                }
             }
         }
         else

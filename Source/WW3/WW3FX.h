@@ -12,10 +12,18 @@ class UCameraComponent;
 class UMaterialInstanceDynamic;
 class AWW3GameMode;
 
+enum class EWW3FXStyle : uint8
+{
+    StandardBlast = 0,
+    AmmoRackCookOff = 1,
+    MachShockwave = 2
+};
+
 /** CoH3 Multi-Stage Combat VFX:
  *  - Stage 1: Incandescent blast fireball core + cinematic warm dynamic illumination flash
- *  - Stage 2: Crisp ground-hugging expanding shockwave / ember halo ring
- *  - Stage 3: Rising, asymmetric billowing soot/dust smoke plumes with wind drift & color evolution. */
+ *  - Stage 2: Crisp ground-hugging expanding shockwave / ember halo ring (or Mach condensation ring)
+ *  - Stage 3: Rising, asymmetric billowing soot/dust smoke plumes with wind drift, biome tinting & color evolution
+ *  - Cycle 2: Dedicated Ammo-Rack Cook-Off vertical fire jet + 6.5s black oil plume & biome-reactive dust puffs. */
 UCLASS()
 class WW3_API AWW3FXActor : public AActor
 {
@@ -26,7 +34,16 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     void Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInterface* FXMat, UMaterialInterface* RingMat,
               const FLinearColor& Color, float SizeUU, float Life, bool bIsSmokeOnly = false, bool bIsDustPuff = false,
-              AWW3GameMode* InOwnerGM = nullptr);
+              AWW3GameMode* InOwnerGM = nullptr, EWW3FXStyle InStyle = EWW3FXStyle::StandardBlast);
+
+    /** Lightweight biome-reactive dust/snow/sand puff spawner for moving ground vehicles. */
+    static AWW3FXActor* SpawnDustPuff(UWorld* World, const FVector& Loc, const FLinearColor& BiomeTint, float Scale = 1.0f, float Life = 0.85f);
+
+    /** Catastrophic tank/armored ammo-rack vertical fire jet + 6.5s rising billowing black oil wreck smoke plume. */
+    static AWW3FXActor* SpawnAmmoRackCookOff(UWorld* World, const FVector& Loc, float Scale = 1.0f);
+
+    /** Expanding supersonic Mach condensation shockwave pressure ring + towering black smoke column on Cruise/Ballistic impact. */
+    static AWW3FXActor* SpawnMachShockwave(UWorld* World, const FVector& Loc, float RadiusUU = 720.f);
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> FlashCore;
@@ -40,6 +57,7 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CoreMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SmokeMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
+    EWW3FXStyle FXStyle = EWW3FXStyle::StandardBlast;
     float Age = 0.f;
     float Lifetime = 0.8f;
     float Size = 120.f;

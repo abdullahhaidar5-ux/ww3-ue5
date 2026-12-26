@@ -25,6 +25,7 @@ enum class EWW3OrdnanceKind : uint8
 
 DECLARE_DELEGATE_ThreeParams(FWW3OnProjectileImpact, const FVector& /*ImpactPos*/, const FVector& /*ImpactDirNorm*/, bool /*bHitTerrain*/);
 DECLARE_DELEGATE_ThreeParams(FWW3OnProjectileContrailPuff, const FVector& /*PuffPos*/, float /*SizeUU*/, float /*LifeSec*/);
+DECLARE_DELEGATE_TwoParams(FWW3OnProjectileShockwave, const FVector& /*ImpactPos*/, EWW3OrdnanceKind /*Kind*/);
 
 /** Hyper-Realistic CoD MW + CoH3 + Zero Hour Newtonian Ballistic & Guided Ordnance Actor:
  *  - Integrates true velocity under gravity (-980 cm/s^2), quadratic aerodynamic drag & weather wind
@@ -92,6 +93,9 @@ public:
     /** Binds continuous volumetric smoke contrail puff spawner (invoked every 0.045s by powered ordnance). */
     void SetContrailCallback(FWW3OnProjectileContrailPuff InCallback) { OnContrailPuff = InCallback; }
 
+    /** Binds supersonic Mach condensation shockwave callback on CruiseMissile & BallisticStrike detonation. */
+    void SetShockwaveCallback(FWW3OnProjectileShockwave InCallback) { OnShockwave = InCallback; }
+
     /** Assigns an optional moving target actor for proportional-navigation terminal homing. */
     void SetHomingTarget(AActor* TargetActor);
 
@@ -132,6 +136,7 @@ private:
     bool bTopAttackDiving         = false;
     FWW3OnProjectileImpact OnImpact;
     FWW3OnProjectileContrailPuff OnContrailPuff;
+    FWW3OnProjectileShockwave OnShockwave;
 
     void SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMaterialInterface* TracerMat, const FLinearColor& Color, float ScaleUU);
     void UpdateExhaustVisuals(const FVector& Pos, const FVector& DirNorm);

@@ -682,6 +682,22 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
     // If the impact callback triggered a ricochet deflection, keep flying!
     if (bRicocheted) return;
 
+    // Supersonic Mach condensation shockwave ring + towering black smoke column on CruiseMissile / BallisticStrike detonation!
+    if (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
+    {
+        if (OnShockwave.IsBound())
+        {
+            OnShockwave.Execute(HitPos, OrdnanceKind);
+        }
+        else if (UWorld* W = GetWorld())
+        {
+            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            {
+                VfxSys->SpawnExplosion(HitPos, OrdnanceKind == EWW3OrdnanceKind::BallisticStrike ? 2.4f : 1.85f, true);
+            }
+        }
+    }
+
     if (bSpawnCrater)
     {
         if (UWorld* W = GetWorld())

@@ -12,6 +12,7 @@ class AWW3GameMode;
 class AWW3CoverPropActor;
 class UStaticMeshComponent;
 class USkeletalMeshComponent;
+class UPointLightComponent;
 class UMaterialInstanceDynamic;
 
 /** CoH3 Hyper-Realistic Battlefield Unit or Building:
@@ -156,6 +157,8 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> TurretMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> DroneSensorComp;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> MuzzleLight;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> AttachmentParts;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> CompoundProps;
@@ -170,6 +173,7 @@ private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CoverRingMID;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DroneSensorMID;
 
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
@@ -215,6 +219,8 @@ private:
     float CoverTimer = 0.f;
     float SmokeTimer = 0.f;
     float DustTimer = 0.f;
+    float DustEmitAccum = 0.f;
+    int32 DustTrackSide = 1;
     float ExhaustTimer = 0.f;
     float GroundTraceTimer = 0.f;
     float TerrainPitch = 0.f;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "WW3Types.h"
+#include "WW3CommandRouterSubsystem.h"
 #include "WW3PlayerController.generated.h"
 
 class AWW3Entity;
@@ -26,7 +27,9 @@ enum class EWW3CommandMode : uint8
     TargetNationPower,
     TargetBlocSignature,
     TargetGuardArea,
-    TargetUnitSpecial
+    TargetUnitSpecial,
+    TargetAttackMove,
+    TargetForceFire
 };
 
 /** CoH3 / WW3 RTS PlayerController:
@@ -85,6 +88,8 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FName PendingBuildingKey;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector CursorWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bPlacementValid = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") float BuildGhostYawDeg = 0.f;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FString PlacementFailReason;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector LastOrderWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") float OrderMarkerTimer = 0.f;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bLastOrderAttack = false;
@@ -102,6 +107,15 @@ public:
     void BeginBlocSignatureTargeting();
     void BeginGuardAreaTargeting();
     void BeginUnitSpecialTargeting();
+    void BeginAttackMoveTargeting();
+    void BeginForceFireTargeting();
+    void RotateBuildGhost(float DeltaYawDeg = 45.f);
+    void CycleActiveSubgroup();
+    void SetControlProfile(EWW3ControlProfile NewProfile);
+    void ToggleControlProfile();
+    int32 GetActiveMouseScheme() const;
+    UWW3CommandRouterSubsystem* GetCommandRouter() const;
+    void SyncSelectionToRouter();
     void SetSelectedSpyJob(EWW3SpyJob NewJob);
     void UnloadSelectedContainer();
     void ActivateLeaderAbility();
@@ -144,7 +158,7 @@ public:
     void ToggleMainMenu();
     void CancelCommandMode();
     void TriggerSlot(int32 SlotIndex);
-    void HandleNumberKey(int32 Num1To9);
+    void HandleNumberKey(int32 Num0To9);
     void JumpCameraToHQ();
     void JumpCameraToWorld(const FVector& WorldPos);
     void StopSelectedUnits();
@@ -174,10 +188,12 @@ private:
     bool bRightPanning = false;
     FVector2D PanAnchor = FVector2D::ZeroVector;
     FName LastGhostBuildingKey;
-    TArray<TWeakObjectPtr<AWW3Entity>> ControlGroups[9];
-    double LastGroupPressTime[9] = { 0 };
+    double LastGroupPressTime[10] = { 0 };
     double LastSellPressTime = 0.0;
     TWeakObjectPtr<AWW3Entity> LastSellTarget;
+    double LastMassClickTime = 0.0;
+    FVector LastMassClickWorld = FVector::ZeroVector;
+    FVector2D RightPanStartPos = FVector2D::ZeroVector;
     void ApplyVisionAndPhotoPostProcess();
 
     // Automated live playtest commander (only active with -WW3Playtest CLI flag)
@@ -218,7 +234,14 @@ private:
     void UpdateGhost();
     void PruneSelection();
     void ApplySelection();
-    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd);
+    bool IsShiftDown() const;
+    bool IsCtrlDown() const;
+    bool IsAltDown() const;
+    bool HasAnySelectedMobileUnits() const;
+    void CollectSelectedMassIds(TArray<uint32>& OutMassIds) const;
+    void UpdateCursorModeSync();
+    void IssueForceFireAt(const FVector& Pt, bool bQueueWaypoint);
+    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove = false, bool bQueueWaypoint = false);
 
     // input handlers
     void OnZoomIn();
@@ -230,6 +253,11 @@ private:
     void OnMiddlePressed();
     void OnMiddleReleased();
     void OnResetCameraYaw();
+    void OnTabPressed();
+    void OnKeyAPressed();
+    void OnKeySPressed();
+    void OnKeyRPressed();
+    void OnNum0() { HandleNumberKey(0); }
     void OnNum1() { HandleNumberKey(1); }
     void OnNum2() { HandleNumberKey(2); }
     void OnNum3() { HandleNumberKey(3); }

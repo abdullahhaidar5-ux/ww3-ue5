@@ -124,6 +124,12 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         if (IdL == TEXT("seoul_han_river"))      return TEXT("KoreanDMZ");
         if (IdL == TEXT("normandy_hedgerows"))   return TEXT("FuldaGap");
 
+        // Cycle 5 Iconic Global Conflict Maps (explicit AWS Terrarium DEM mappings)
+        if (IdL == TEXT("london_thames"))        return TEXT("DniproUrban");
+        if (IdL == TEXT("tokyo_bay"))            return TEXT("TaiwanStrait");
+        if (IdL == TEXT("donbas_industrial"))    return TEXT("DniproUrban");
+        if (IdL == TEXT("red_sea_convoy"))       return TEXT("HormuzStrait");
+
         // Exact 12 real AWS Terrarium DEM StaticMeshes at /Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>:
         // HormuzStrait, FuldaGap, SalangPass, TaiwanStrait, DniproUrban, CrimeaIsthmus,
         // KoreanDMZ, SuezCanal, SuwalkiGap, PanamaLocks, GibraltarRock, AlpineMountain
@@ -211,6 +217,35 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         {
             DemArch = TEXT("european_plains");
             Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        // Cycle 5 Iconic Global Conflict Maps
+        else if (IdL == TEXT("london_thames"))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("tokyo_bay"))
+        {
+            DemArch = TEXT("island_archipelago");
+            Biome = TEXT("tropical_pacific");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("donbas_industrial"))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("FuldaGap");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("red_sea_convoy"))
+        {
+            DemArch = TEXT("strait_channel");
+            Biome = TEXT("coastal_desert");
             LegacyTheater = TEXT("StraitsOfThunder");
             bSeaChannel = true;
         }

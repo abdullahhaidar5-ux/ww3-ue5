@@ -399,6 +399,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     UStaticMesh* SplitTurretMesh = nullptr;
     bool bResolvedCycle3TechnicalHD = false;
     bool bResolvedCycle3DozerHD = false;
+    bool bResolvedCycle4SAMLauncherHD = false;
+    bool bResolvedCycle4MLRSHD = false;
+    bool bResolvedCycle4MissileBoatHD = false;
+    bool bResolvedCycle4RadarSiteHD = false;
     TArray<UStaticMesh*> LoadedMeshes;
     if (GM)
     {
@@ -443,15 +447,46 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
         };
 
-        // Wave 5 Buildings: 0% cross-bloc overlap — resolve authoritative bloc StaticMesh FIRST before falling back to Def.MeshKey
+        const FString RawMeshKeyL = (!Def.MeshKey.IsEmpty()
+            ? Def.MeshKey
+            : (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
+        FString MeshShortL = FPackageName::GetShortName(RawMeshKeyL).ToLower();
+        {
+            int32 DotIdx = INDEX_NONE;
+            if (MeshShortL.FindChar(TEXT('.'), DotIdx))
+            {
+                MeshShortL = MeshShortL.Left(DotIdx);
+            }
+        }
+        const FString ClsL = Def.Cls.ToString().ToLower();
+        const FString KeyL = Def.Key.ToString().ToLower();
+        const FString NameL = Def.Name.ToLower();
+
+        // Cycle 4 HD Radar Site (buildings with b_radar / radar key) + Wave 5 Bloc Buildings
         if (Def.Category == EWW3Category::Building)
         {
-            const FString BlocPath = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FactionKey, Def.Key);
-            if (UStaticMesh* BlocMesh = ResolveWave5Mesh(BlocPath))
+            const bool bWantsRadarSiteHD =
+                (KeyL == TEXT("radar") || MeshShortL == TEXT("b_radar") || RawMeshKeyL.Contains(TEXT("b_radar")));
+            if (bWantsRadarSiteHD)
             {
-                SeenKeys.Add(BlocPath.ToLower());
-                SeenMeshes.Add(BlocMesh);
-                LoadedMeshes.Add(BlocMesh);
+                const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
+                if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                {
+                    SeenKeys.Add(RadarHDPath.ToLower());
+                    SeenMeshes.Add(RadarHDMesh);
+                    LoadedMeshes.Add(RadarHDMesh);
+                    bResolvedCycle4RadarSiteHD = true;
+                }
+            }
+            if (LoadedMeshes.Num() == 0)
+            {
+                const FString BlocPath = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FactionKey, Def.Key);
+                if (UStaticMesh* BlocMesh = ResolveWave5Mesh(BlocPath))
+                {
+                    SeenKeys.Add(BlocPath.ToLower());
+                    SeenMeshes.Add(BlocMesh);
+                    LoadedMeshes.Add(BlocMesh);
+                }
             }
         }
         // Cycle-1 Hyper-Realistic Drones (Reaper UCAV, Shahed Loitering Munition, FPV Quadrotor)
@@ -481,15 +516,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 LoadedMeshes.Add(DroneMesh);
             }
         }
-        // Cycle 3 HD Vehicles: prefer SM_WW3_Unit_MilTechnical_HD for m_hilux/technical & SM_WW3_Unit_MilDozer_HD for m_jd550/dozer (graceful fallback!)
+        // Cycle 3 & Cycle 4 HD Ground Vehicles: Technical, Dozer, Counter-Battery Radar, MLRS Rocket Artillery, Mobile SAM/AA
         if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
         {
-            const FString RawMeshKeyL = (!Def.MeshKey.IsEmpty()
-                ? Def.MeshKey
-                : (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
-            const FString ClsL = Def.Cls.ToString().ToLower();
-            const FString KeyL = Def.Key.ToString().ToLower();
-
             const bool bWantsTechnicalHD =
                 RawMeshKeyL.Contains(TEXT("m_hilux"))
                 || RawMeshKeyL.Contains(TEXT("technical"))
@@ -499,6 +528,26 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 RawMeshKeyL.Contains(TEXT("m_jd550"))
                 || ClsL == TEXT("dozer")
                 || KeyL == TEXT("dozer");
+            const bool bWantsRadarVehicleHD =
+                MeshShortL == TEXT("b_radar")
+                || RawMeshKeyL.Contains(TEXT("b_radar"))
+                || KeyL == TEXT("cbr")
+                || KeyL == TEXT("radar");
+            const bool bWantsMLRSHD =
+                ClsL == TEXT("mlrs")
+                || KeyL == TEXT("krb") || KeyL == TEXT("bmt")
+                || KeyL.Contains(TEXT("mlrs")) || KeyL.Contains(TEXT("himars")) || KeyL.Contains(TEXT("grad"))
+                || KeyL.Contains(TEXT("tornado")) || KeyL.Contains(TEXT("fajr")) || KeyL.Contains(TEXT("katyusha"))
+                || KeyL.Contains(TEXT("tos")) || KeyL.Contains(TEXT("smersh")) || KeyL.Contains(TEXT("fateh"))
+                || NameL.Contains(TEXT("mlrs")) || NameL.Contains(TEXT("himars")) || NameL.Contains(TEXT("grad"))
+                || NameL.Contains(TEXT("tornado")) || NameL.Contains(TEXT("fajr")) || NameL.Contains(TEXT("katyusha"))
+                || NameL.Contains(TEXT("tos")) || NameL.Contains(TEXT("smersh")) || NameL.Contains(TEXT("fateh"))
+                || NameL.Contains(TEXT("rocket"));
+            const bool bWantsSAMLauncherHD =
+                !IsBuilding()
+                && !bWantsRadarVehicleHD
+                && KeyL != TEXT("ew")
+                && (MeshShortL == TEXT("sam") || RawMeshKeyL == TEXT("sam") || ClsL == TEXT("aa") || ClsL == TEXT("sam"));
 
             if (bWantsTechnicalHD)
             {
@@ -520,6 +569,65 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     SeenMeshes.Add(DozerHDMesh);
                     LoadedMeshes.Add(DozerHDMesh);
                     bResolvedCycle3DozerHD = true;
+                }
+            }
+            else if (bWantsRadarVehicleHD)
+            {
+                const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
+                if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                {
+                    SeenKeys.Add(RadarHDPath.ToLower());
+                    SeenMeshes.Add(RadarHDMesh);
+                    LoadedMeshes.Add(RadarHDMesh);
+                    bResolvedCycle4RadarSiteHD = true;
+                }
+            }
+            else if (bWantsMLRSHD)
+            {
+                const FString MlrsHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD"));
+                if (UStaticMesh* MlrsHDMesh = ResolveWave5Mesh(MlrsHDPath))
+                {
+                    SeenKeys.Add(MlrsHDPath.ToLower());
+                    SeenMeshes.Add(MlrsHDMesh);
+                    LoadedMeshes.Add(MlrsHDMesh);
+                    bResolvedCycle4MLRSHD = true;
+                }
+            }
+            else if (bWantsSAMLauncherHD)
+            {
+                const FString SamHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_SAMLauncher_HD"));
+                if (UStaticMesh* SamHDMesh = ResolveWave5Mesh(SamHDPath))
+                {
+                    SeenKeys.Add(SamHDPath.ToLower());
+                    SeenMeshes.Add(SamHDMesh);
+                    LoadedMeshes.Add(SamHDMesh);
+                    bResolvedCycle4SAMLauncherHD = true;
+                }
+                else if (Def.MeshKey.IsEmpty())
+                {
+                    TryAddMeshKey(TEXT("/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"));
+                }
+            }
+        }
+        // Cycle 4 HD Patrol Gunboats / Missile Boats (graceful fallback to Wave 5 / BakedModels boat)
+        if (Def.Category == EWW3Category::Naval && LoadedMeshes.Num() == 0)
+        {
+            const bool bWantsMissileBoatHD =
+                MeshShortL == TEXT("boat")
+                || RawMeshKeyL == TEXT("boat")
+                || KeyL == TEXT("boat")
+                || KeyL == TEXT("gunboat")
+                || KeyL == TEXT("corvette")
+                || KeyL == TEXT("fast");
+            if (bWantsMissileBoatHD)
+            {
+                const FString BoatHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MissileBoat_HD"));
+                if (UStaticMesh* BoatHDMesh = ResolveWave5Mesh(BoatHDPath))
+                {
+                    SeenKeys.Add(BoatHDPath.ToLower());
+                    SeenMeshes.Add(BoatHDMesh);
+                    LoadedMeshes.Add(BoatHDMesh);
+                    bResolvedCycle4MissileBoatHD = true;
                 }
             }
         }
@@ -742,6 +850,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TargetDim = 540.f; // CoH3 real-world armored dozer proportion (~540 cm)
             }
+            else if (bResolvedCycle4MLRSHD)
+            {
+                TargetDim = 820.f; // CoH3 real-world heavy MLRS rocket launcher proportion (~820 cm)
+            }
+            else if (bResolvedCycle4SAMLauncherHD)
+            {
+                TargetDim = 760.f; // CoH3 real-world mobile SAM/AA launcher proportion (~760 cm)
+            }
+            else if (bResolvedCycle4RadarSiteHD)
+            {
+                TargetDim = 660.f; // CoH3 mobile counter-battery radar proportion (~660 cm)
+            }
             VisualRadius = TargetDim * 0.54f;
             VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
             break;
@@ -791,14 +911,16 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         else if (Def.Category == EWW3Category::Vehicle)
         {
-            const bool bNamedMBT = !bResolvedCycle3TechnicalHD && !bResolvedCycle3DozerHD && (
+            const bool bNamedMBT = !bResolvedCycle3TechnicalHD && !bResolvedCycle3DozerHD
+                && !bResolvedCycle4SAMLauncherHD && !bResolvedCycle4MLRSHD && !bResolvedCycle4RadarSiteHD && (
                 MKL.Contains(TEXT("m_oplot")) || MKL.Contains(TEXT("m_kf51"))
                 || MKL.Contains(TEXT("m_abrams")) || MKL.Contains(TEXT("m_t90"))
                 || UKL == TEXT("tank") || UKL == TEXT("mbt") || CKL == TEXT("tank"));
-            const bool bIsArtyOrAA = MKL.Contains(TEXT("m_msta")) || MKL.Contains(TEXT("m_ozelot"))
+            const bool bIsArtyOrAA = bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD
+                || MKL.Contains(TEXT("m_msta")) || MKL.Contains(TEXT("m_ozelot"))
                 || UKL.Contains(TEXT("arty")) || UKL == TEXT("mlrs") || UKL == TEXT("mortar")
                 || UKL == TEXT("aa") || UKL == TEXT("sam") || UKL == TEXT("dsam")
-                || UKL == TEXT("idome") || CKL == TEXT("arty");
+                || UKL == TEXT("idome") || CKL == TEXT("arty") || CKL == TEXT("mlrs");
             const bool bIsLightOrAPC = !bNamedMBT && !bIsArtyOrAA && (
                 bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD
                 || MKL.Contains(TEXT("m_hilux")) || MKL.Contains(TEXT("m_jd550"))
@@ -869,7 +991,20 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         bAlignYaw90 = true;
     }
 
-    const float BottomZ = (float)CombinedBox.Min.Z * MeshScale.Z;
+    float BottomZ = (float)CombinedBox.Min.Z * MeshScale.Z;
+    float GroundClearanceBiasZ = 0.f;
+    const bool bIsCycle3Or4GroundVehicle = (Def.Category == EWW3Category::Vehicle) && (
+        bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD ||
+        bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD);
+    if (bIsCycle3Or4GroundVehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Compute exact lowest tire/track vertex Z from Bounds.Origin.Z - Bounds.BoxExtent.Z + clean slope clearance bias
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
+        BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
+        // Cycle 4 Tire Grounding Polish: lift MilTechnical_HD +16cm so knobby treads sit crisply atop desert sand slopes!
+        GroundClearanceBiasZ = bResolvedCycle3TechnicalHD ? 16.f : 6.f;
+    }
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
     const FVector GroundOffset = MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
 
@@ -958,7 +1093,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     }
                 }
             }
-            Comp->SetRelativeLocation(FVector(GroundOffset.X, GroundOffset.Y, -BottomZ));
+            Comp->SetRelativeLocation(FVector(GroundOffset.X, GroundOffset.Y, -BottomZ + GroundClearanceBiasZ));
             Comp->SetRelativeScale3D(MeshScale);
             Comp->SetRelativeRotation(MeshRot);
             Comp->SetVisibility(true);
@@ -2835,6 +2970,10 @@ void AWW3Entity::Tick(float Dt)
     }
 
     TickMoraleAndSupply(Dt);
+    if (PendingSalvoCount > 0)
+    {
+        TickPendingSalvo(Dt);
+    }
     TickCombat(Dt);
     TickMovement(Dt);
 }
@@ -4085,6 +4224,21 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     TWeakObjectPtr<AWW3Entity> WeakTarget(T);
     TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
 
+    // Cycle 4 Zero Hour 3-Rocket MLRS Ripple-Fire Salvo!
+    if (IsRocketMLRSUnit())
+    {
+        const float RocketDmg = Dmg * 0.42f;
+        LaunchSingleMLRSRocket(T->GetActorLocation(), T, RocketDmg, SplashSim, false, 0);
+        PendingSalvoCount = 2;
+        SalvoDelayTimer = 0.14f;
+        SalvoTargetEntity = T;
+        SalvoTargetLocation = T->GetActorLocation();
+        SalvoRocketDamage = RocketDmg;
+        SalvoRocketSplash = SplashSim;
+        bSalvoDamageCoverProps = false;
+        return;
+    }
+
     // Exact barrel-tip directional muzzle blast + cannon ground-dust kickback + firing audio immediately at shot
     const bool bHeavyCannon = (Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
         && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f);
@@ -4278,6 +4432,21 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     TWeakObjectPtr<AWW3Entity> WeakSelf(this);
     TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
 
+    // Cycle 4 Zero Hour 3-Rocket MLRS Ripple-Fire Salvo (Force-Fire Ground / Mass Target)!
+    if (IsRocketMLRSUnit())
+    {
+        const float RocketDmg = Dmg * 0.42f;
+        LaunchSingleMLRSRocket(TargetWorldPos, nullptr, RocketDmg, SplashSim, bDamageCoverProps, 0);
+        PendingSalvoCount = 2;
+        SalvoDelayTimer = 0.14f;
+        SalvoTargetEntity.Reset();
+        SalvoTargetLocation = TargetWorldPos;
+        SalvoRocketDamage = RocketDmg;
+        SalvoRocketSplash = SplashSim;
+        bSalvoDamageCoverProps = bDamageCoverProps;
+        return;
+    }
+
     const bool bHeavyCannon = (Def.Category == EWW3Category::Vehicle || Def.Category == EWW3Category::Naval || IsBuilding())
         && (WepType == TEXT("tank") || WepType == TEXT("cannon") || WepType == TEXT("arty") || WepType == TEXT("ap") || WepType == TEXT("bb") || SplashSim >= 18.f);
     const float MuzzleBlastScale = bHeavyCannon
@@ -4367,6 +4536,193 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
                 }
             }
         });
+}
+
+bool AWW3Entity::IsRocketMLRSUnit() const
+{
+    if (IsBuilding()) return false;
+    const FString ClsL = Def.Cls.ToString().ToLower();
+    const FString WepL = Def.Weapon.Type.ToString().ToLower();
+    if (ClsL == TEXT("mlrs") || WepL == TEXT("mlrs"))
+    {
+        return true;
+    }
+    if (ClsL != TEXT("arty") && WepL != TEXT("rocket"))
+    {
+        return false;
+    }
+    if (WepL == TEXT("rocket"))
+    {
+        return true;
+    }
+    const FString KeyL = Def.Key.ToString().ToLower();
+    const FString NameL = Def.Name.ToLower();
+    return KeyL == TEXT("krb") || KeyL == TEXT("bmt")
+        || KeyL.Contains(TEXT("mlrs")) || KeyL.Contains(TEXT("himars")) || KeyL.Contains(TEXT("grad"))
+        || KeyL.Contains(TEXT("tornado")) || KeyL.Contains(TEXT("fajr")) || KeyL.Contains(TEXT("katyusha"))
+        || KeyL.Contains(TEXT("tos")) || KeyL.Contains(TEXT("smersh")) || KeyL.Contains(TEXT("fateh"))
+        || NameL.Contains(TEXT("mlrs")) || NameL.Contains(TEXT("himars")) || NameL.Contains(TEXT("grad"))
+        || NameL.Contains(TEXT("tornado")) || NameL.Contains(TEXT("fajr")) || NameL.Contains(TEXT("katyusha"))
+        || NameL.Contains(TEXT("tos")) || NameL.Contains(TEXT("smersh")) || NameL.Contains(TEXT("fateh"))
+        || NameL.Contains(TEXT("rocket")) || NameL.Contains(TEXT("zolfaghar"));
+}
+
+void AWW3Entity::TickPendingSalvo(float Dt)
+{
+    if (PendingSalvoCount <= 0 || !IsAlive() || !GM)
+    {
+        PendingSalvoCount = 0;
+        return;
+    }
+    SalvoDelayTimer -= Dt;
+    if (SalvoDelayTimer > 0.f)
+    {
+        return;
+    }
+
+    const int32 RocketIndex = FMath::Clamp(3 - PendingSalvoCount, 1, 2);
+    --PendingSalvoCount;
+    SalvoDelayTimer = (PendingSalvoCount > 0) ? 0.14f : 0.f;
+
+    AWW3Entity* LiveTarget = SalvoTargetEntity.Get();
+    FVector TargetPos = SalvoTargetLocation;
+    if (LiveTarget && LiveTarget->IsAlive())
+    {
+        TargetPos = LiveTarget->GetActorLocation();
+        SalvoTargetLocation = TargetPos;
+    }
+    else
+    {
+        LiveTarget = nullptr;
+    }
+
+    LaunchSingleMLRSRocket(TargetPos, LiveTarget, SalvoRocketDamage, SalvoRocketSplash, bSalvoDamageCoverProps, RocketIndex);
+}
+
+void AWW3Entity::LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity* OptionalTarget, float RocketDmg, float SplashSim, bool bDamageCoverProps, int32 RocketIndex)
+{
+    if (!GM) return;
+    UWorld* W = GetWorld();
+
+    const FVector AimDir2D = (AimTargetPos - GetActorLocation()).GetSafeNormal2D();
+    const FVector FwdDir = AimDir2D.IsNearlyZero() ? GetActorForwardVector().GetSafeNormal2D() : AimDir2D;
+    const FVector RightDir(-FwdDir.Y, FwdDir.X, 0.f);
+
+    // Staggered pod-rail launch offset so each of the 3 ripple rockets visibly leaves a distinct tube!
+    const FVector PodOffset = RightDir * ((static_cast<float>(RocketIndex) - 1.f) * 38.f) + FVector(0.f, 0.f, 22.f);
+    const FVector Muzzle = GetActorLocation() + FwdDir * (VisualRadius * 0.45f) + FVector(0.f, 0.f, VisualHeight * 0.78f) + PodOffset;
+
+    FVector LeadOffset = FVector::ZeroVector;
+    if (OptionalTarget && OptionalTarget->IsAlive())
+    {
+        const FVector2D TargetVel2D = OptionalTarget->GetVelocity2D();
+        const float LeadSec = FMath::Clamp(static_cast<float>(FVector::Dist2D(Muzzle, AimTargetPos)) / 4800.f, 0.f, 0.55f);
+        LeadOffset = FVector(TargetVel2D.X * LeadSec, TargetVel2D.Y * LeadSec, 0.f);
+    }
+
+    // Slight tactical salvo spread (±140 cm) across the impact zone
+    const float SpreadX = AWW3GameMode::SimRandRange(W, -140.f, 140.f);
+    const float SpreadY = AWW3GameMode::SimRandRange(W, -140.f, 140.f);
+    const FVector HitLoc = AimTargetPos + LeadOffset + FVector(SpreadX, SpreadY, 35.f);
+
+    RecoilAlpha = 0.85f;
+    if (Def.Category == EWW3Category::Vehicle)
+    {
+        const float FwdDot = static_cast<float>(FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), FwdDir));
+        Suspension.PitchVel += FwdDot * VehiclePhys.CannonRecoilPitch * 5.2f;
+        Suspension.HeaveVel -= 18.f;
+    }
+
+    // Ignition flash at pod mouth + backblast exhaust dust behind launcher
+    GM->SpawnMuzzleBlast(Muzzle, FwdDir, FMath::Clamp(VisualRadius * 0.44f, 120.f, 210.f), true);
+    const FVector BackblastPos = GetActorLocation() - FwdDir * (VisualRadius * 0.65f) + FVector(0.f, 0.f, 20.f);
+    if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    {
+        VfxSys->SpawnVehicleDust(BackblastPos, 0.90f);
+    }
+    else
+    {
+        GM->SpawnDustPuff(BackblastPos, 128.f, 0.95f);
+    }
+
+    if (W) LastFireTime = W->GetTimeSeconds();
+    if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+    {
+        Aud->ReportCombatEvent(0.08f);
+        Aud->PlayWeaponSFX(TEXT("rocket"), GetActorLocation(), 0.68f);
+    }
+
+    const int32 MyTeam = Team;
+    const FName RocketWepType = TEXT("rocket");
+    TWeakObjectPtr<AWW3Entity> WeakSelf(this);
+    TWeakObjectPtr<AWW3Entity> WeakTarget(OptionalTarget);
+    TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
+
+    // Launch visible unguided corkscrew rocket ("rocket") with glowing mach-diamond exhaust plume & smoke contrails!
+    GM->SpawnBallisticProjectile(Muzzle, HitLoc, RocketWepType, true,
+        [WeakSelf, WeakTarget, WeakGM, RocketDmg, RocketWepType, SplashSim, MyTeam, bDamageCoverProps](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
+        {
+            AWW3GameMode* LocalGM = WeakGM.Get();
+            if (!LocalGM) return;
+            AWW3Entity* Att = WeakSelf.Get();
+            AWW3Entity* Vic = WeakTarget.Get();
+
+            const float EffectiveSplash = FMath::Max(SplashSim, 26.f);
+            const float EffectiveRadiusUU = FMath::Max(EffectiveSplash * LocalGM->UUPerSimPx, 280.f);
+            const float R2 = EffectiveRadiusUU * EffectiveRadiusUU;
+
+            if (Vic && Vic->IsAlive() && FVector::DistSquared2D(Vic->GetActorLocation(), ImpactPos) <= FMath::Square(FMath::Max(240.f, Vic->GetSelectRadius() + 140.f)))
+            {
+                Vic->ApplyHit(RocketDmg, Att, RocketWepType, ImpactDir);
+            }
+
+            LocalGM->SpawnImpactFX(ImpactPos, 185.f + EffectiveSplash * 2.8f, FLinearColor(1.f, 0.56f, 0.14f), 0.85f);
+            LocalGM->SpawnImpactCrater(ImpactPos, FMath::Clamp(145.f + EffectiveSplash * 2.2f, 165.f, 320.f));
+            LocalGM->ApplyExplosionShockwaveToNearby(ImpactPos, FMath::Max(420.f, EffectiveRadiusUU * 1.35f), FMath::Clamp(RocketDmg * 0.28f, 10.f, 55.f));
+
+            if (UWorld* LW = LocalGM->GetWorld())
+            {
+                if (UWW3AudioSubsystem* LAud = LW->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    LAud->PlayExplosionSFX(ImpactPos, EffectiveSplash >= 40.f, 0.58f);
+                }
+                if (UWW3AISubsystem* LAI = LW->GetSubsystem<UWW3AISubsystem>())
+                {
+                    LAI->StampCombatHeat(ImpactPos, 0.9f);
+                }
+                if (UWW3MassBattleSubsystem* MassSys = LW->GetSubsystem<UWW3MassBattleSubsystem>())
+                {
+                    MassSys->ApplyExternalDamageInRadius(ImpactPos, EffectiveRadiusUU, RocketDmg, MyTeam, MapWeaponToMassClass(RocketWepType));
+                }
+            }
+
+            TArray<AWW3Entity*> SplashVictims;
+            LocalGM->QueryEntitiesInRadius(ImpactPos, EffectiveRadiusUU, SplashVictims);
+            for (AWW3Entity* E : SplashVictims)
+            {
+                if (IsValid(E) && E != Vic && E->IsAlive() && LocalGM->AreEnemies(MyTeam, E->Team))
+                {
+                    E->ApplyHit(RocketDmg * 0.60f, Att, RocketWepType, (E->GetActorLocation() - ImpactPos).GetSafeNormal());
+                }
+            }
+
+            if ((bDamageCoverProps || EffectiveSplash > 0.f) && LocalGM->CoverProps.Num() > 0)
+            {
+                TArray<AWW3CoverPropActor*, TInlineAllocator<16>> HitProps;
+                for (AWW3CoverPropActor* Prop : LocalGM->CoverProps)
+                {
+                    if (IsValid(Prop) && FVector::DistSquared2D(Prop->GetActorLocation(), ImpactPos) < R2)
+                    {
+                        HitProps.Add(Prop);
+                    }
+                }
+                for (AWW3CoverPropActor* Prop : HitProps)
+                {
+                    if (IsValid(Prop)) Prop->ApplyExplosiveDamage(RocketDmg * (bDamageCoverProps ? 0.65f : 0.40f));
+                }
+            }
+        },
+        nullptr, false);
 }
 
 void AWW3Entity::ApplyHit(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir)

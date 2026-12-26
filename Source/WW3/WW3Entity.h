@@ -264,6 +264,18 @@ private:
     TArray<FWW3NavAgentState> NeighborsScratch;
     uint8 CachedAirKind = 0; // 0=NotAircraft, 1=Jet, 2=Heli, 3=Drone
 
+    // --- Cycle 4: Zero Hour 3-Rocket MLRS Ripple-Fire Salvo state
+    int32 PendingSalvoCount = 0;
+    float SalvoDelayTimer = 0.f;
+    TWeakObjectPtr<AWW3Entity> SalvoTargetEntity;
+    FVector SalvoTargetLocation = FVector::ZeroVector;
+    float SalvoRocketDamage = 0.f;
+    float SalvoRocketSplash = 0.f;
+    bool bSalvoDamageCoverProps = false;
+    bool IsRocketMLRSUnit() const;
+    void TickPendingSalvo(float Dt);
+    void LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity* OptionalTarget, float RocketDmg, float SplashSim, bool bDamageCoverProps, int32 RocketIndex);
+
     void RequestPathTo(const FVector& DestWorld, bool bAvoidThreat = false);
     void BuildCompoundDressing(const FWW3FactionDef& Faction);
     void RebuildAttachmentVisuals();

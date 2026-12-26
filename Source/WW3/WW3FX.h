@@ -17,7 +17,8 @@ enum class EWW3FXStyle : uint8
     StandardBlast = 0,
     AmmoRackCookOff = 1,
     MachShockwave = 2,
-    ContrailPuff = 3
+    ContrailPuff = 3,
+    WeatherMote = 4
 };
 
 /** CoH3 Multi-Stage Combat VFX:
@@ -45,6 +46,9 @@ public:
 
     /** Expanding supersonic Mach condensation shockwave pressure ring + towering black smoke column on Cruise/Ballistic impact. */
     static AWW3FXActor* SpawnMachShockwave(UWorld* World, const FVector& Loc, float RadiusUU = 720.f);
+
+    /** Lightweight atmospheric weather mote spawner (snow flurry, desert sand wisp, or rain streak; capped & disabled in headless/NullRHI). */
+    static AWW3FXActor* SpawnWeatherMote(UWorld* World, const FVector& Loc, const FLinearColor& Tint, const FVector& WindDriftVel, float SizeUU = 36.f, float Life = 1.6f);
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> FlashCore;

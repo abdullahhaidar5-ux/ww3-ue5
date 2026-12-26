@@ -25,6 +25,8 @@ class AExponentialHeightFog;
 class ASkyLight;
 class APostProcessVolume;
 class UHierarchicalInstancedStaticMeshComponent;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class UDecalComponent;
 
 /** Compact per-frame spatial entry shared by WW3Entity, WW3GameMode & WW3PagesDevSystems O(k) queries. */
@@ -451,6 +453,21 @@ private:
     int32 ImpactCraterWriteIdx = 0;
     int32 ImpactCraterCount = 0;
     static constexpr int32 MaxImpactCraters = 64;
+
+    // Cycle 4: Zero-GC camera-relative dynamic atmospheric weather ISM (36 motes, 1 draw call, disabled in headless/NullRHI)
+    static constexpr int32 NumWeatherMotes = 36;
+    UPROPERTY(Transient) TObjectPtr<AActor> DynamicWeatherHost;
+    UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> DynamicWeatherISM;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DynamicWeatherMID;
+    uint8 ActiveDynamicWeatherMode = 0; // 0=None, 1=SnowFlurries, 2=DesertDust, 3=RainStreaks
+    bool bDynamicWeatherInitialized = false;
+    bool bHeadlessBenchmarkMode = false;
+    FVector WeatherMoteRelOffsets[NumWeatherMotes];
+    float WeatherMotePhases[NumWeatherMotes];
+    float WeatherMoteSpeeds[NumWeatherMotes];
+    float WeatherMoteScales[NumWeatherMotes];
+    TArray<FTransform> WeatherMoteTransformsScratch;
+    void TickDynamicWeather(float Dt);
 
     // Cycle 3: CoD Modern Warfare per-theater atmospheric lighting & sky grading cache
     struct FTheaterAtmoGrade

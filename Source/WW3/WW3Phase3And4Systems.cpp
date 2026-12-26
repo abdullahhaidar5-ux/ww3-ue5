@@ -66,8 +66,15 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("panama_canal"),    TEXT("Panama Canal - Miraflores Locks"),    TEXT("coastal"),   2, 4, true  },
         { TEXT("gibraltar"),       TEXT("Strait of Gibraltar - The Rock"),     TEXT("coastal"),   2, 4, true  },
         { TEXT("kashmir_lac"),     TEXT("Kashmir LAC - Siachen Glacier"),      TEXT("mountain"),  2, 4, false },
-        { TEXT("alcatraz_rock"),   TEXT("Alcatraz Rock - San Francisco Bay"),  TEXT("coastal"),   2, 2, true  },
-        { TEXT("downtown_metro"),  TEXT("Downtown Metro - Financial District"),TEXT("urban"),     2, 4, false }
+        { TEXT("alcatraz_rock"),        TEXT("Alcatraz Rock - San Francisco Bay"),    TEXT("coastal"),   2, 2, true  },
+        { TEXT("downtown_metro"),       TEXT("Downtown Metro - Financial District"),  TEXT("urban"),     2, 4, false },
+        // Cycle-4 New Iconic Global Conflict Maps (6 new maps)
+        { TEXT("manhattan_bridges"),    TEXT("Manhattan Bridges - East River"),       TEXT("urban"),     2, 4, true  },
+        { TEXT("arctic_convoy"),        TEXT("Arctic Convoy - Barents Sea"),          TEXT("snow"),      2, 4, true  },
+        { TEXT("kaliningrad_pocket"),   TEXT("Kaliningrad Pocket - Baltic Coast"),    TEXT("temperate"), 2, 4, true  },
+        { TEXT("bab_el_mandeb_strait"), TEXT("Bab el-Mandeb Strait - Red Sea Gate"),  TEXT("coastal"),   2, 4, true  },
+        { TEXT("seoul_han_river"),      TEXT("Seoul - Han River Crossing"),           TEXT("urban"),     2, 4, true  },
+        { TEXT("normandy_hedgerows"),   TEXT("Normandy Hedgerows - Bocage Coast"),    TEXT("green"),     2, 4, true  }
     };
 
     TSet<FName> Existing;

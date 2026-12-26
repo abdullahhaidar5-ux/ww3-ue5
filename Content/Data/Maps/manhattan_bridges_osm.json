@@ -1,0 +1,1447 @@
+{
+  "map_id": "manhattan_bridges",
+  "display_name": "Manhattan: Five Bridges",
+  "lat": 40.7081,
+  "lon": -73.9978,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_manhattan_bridges",
+  "town_names": [
+    "DUMBO",
+    "Lower East Side",
+    "Chinatown",
+    "Williamsburg",
+    "Two Bridges",
+    "Battery Park"
+  ],
+  "districts": [
+    {
+      "name": "DUMBO",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6519.6,
+          "y": 1791.1,
+          "yaw": 270.0,
+          "scale_cm": 1083.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5240.4,
+          "y": 1780.3,
+          "yaw": 0.0,
+          "scale_cm": 1165.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3762.3,
+          "y": 1701.9,
+          "yaw": 0.0,
+          "scale_cm": 1030.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6631.8,
+          "y": 3167.4,
+          "yaw": 0.0,
+          "scale_cm": 1092.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5265.7,
+          "y": 3037.4,
+          "yaw": 90.0,
+          "scale_cm": 1103.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3875.6,
+          "y": 3065.2,
+          "yaw": 270.0,
+          "scale_cm": 1007.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6614.7,
+          "y": 4495.7,
+          "yaw": 0.0,
+          "scale_cm": 1078.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5198.6,
+          "y": 4408.4,
+          "yaw": 0.0,
+          "scale_cm": 1088.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -4463.4,
+          "y": 3782.6,
+          "yaw": 270.0,
+          "scale_cm": 1032.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3281.5,
+          "y": 2449.6,
+          "yaw": 90.0,
+          "scale_cm": 1000.5
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Lower East Side",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3812.0,
+          "y": 1718.3,
+          "yaw": 270.0,
+          "scale_cm": 1135.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5162.9,
+          "y": 1673.2,
+          "yaw": 180.0,
+          "scale_cm": 1189.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6541.3,
+          "y": 1679.9,
+          "yaw": 0.0,
+          "scale_cm": 977.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3790.3,
+          "y": 3068.1,
+          "yaw": 270.0,
+          "scale_cm": 1131.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5241.7,
+          "y": 3047.1,
+          "yaw": 0.0,
+          "scale_cm": 1207.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6625.3,
+          "y": 3058.8,
+          "yaw": 0.0,
+          "scale_cm": 1052.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3784.4,
+          "y": 4433.7,
+          "yaw": 0.0,
+          "scale_cm": 1151.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5189.2,
+          "y": 4501.1,
+          "yaw": 180.0,
+          "scale_cm": 1193.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3296.7,
+          "y": 2382.7,
+          "yaw": 180.0,
+          "scale_cm": 1032.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4441.3,
+          "y": 3800.4,
+          "yaw": 270.0,
+          "scale_cm": 940.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Chinatown",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6575.2,
+          "y": -4487.8,
+          "yaw": 270.0,
+          "scale_cm": 942.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5217.1,
+          "y": -4428.8,
+          "yaw": 180.0,
+          "scale_cm": 895.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3798.3,
+          "y": -4450.9,
+          "yaw": 180.0,
+          "scale_cm": 922.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6564.4,
+          "y": -3075.3,
+          "yaw": 90.0,
+          "scale_cm": 1018.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5148.3,
+          "y": -3114.3,
+          "yaw": 0.0,
+          "scale_cm": 1027.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3866.3,
+          "y": -3139.8,
+          "yaw": 0.0,
+          "scale_cm": 1035.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6611.1,
+          "y": -1696.0,
+          "yaw": 0.0,
+          "scale_cm": 1003.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5149.5,
+          "y": -1725.9,
+          "yaw": 90.0,
+          "scale_cm": 953.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Williamsburg",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3848.0,
+          "y": -4519.8,
+          "yaw": 90.0,
+          "scale_cm": 1236.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5187.6,
+          "y": -4516.0,
+          "yaw": 180.0,
+          "scale_cm": 920.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6631.6,
+          "y": -4406.1,
+          "yaw": 180.0,
+          "scale_cm": 1240.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3817.2,
+          "y": -3083.5,
+          "yaw": 90.0,
+          "scale_cm": 994.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5235.9,
+          "y": -3060.8,
+          "yaw": 0.0,
+          "scale_cm": 1181.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6519.2,
+          "y": -3104.1,
+          "yaw": 90.0,
+          "scale_cm": 1060.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3830.1,
+          "y": -1788.4,
+          "yaw": 180.0,
+          "scale_cm": 1150.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5212.1,
+          "y": -1686.9,
+          "yaw": 0.0,
+          "scale_cm": 999.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Two Bridges",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15971.9,
+          "y": 3300.5,
+          "yaw": 90.0,
+          "scale_cm": 963.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14552.5,
+          "y": 3303.0,
+          "yaw": 270.0,
+          "scale_cm": 861.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13206.4,
+          "y": 3256.1,
+          "yaw": 270.0,
+          "scale_cm": 842.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15917.3,
+          "y": 4627.0,
+          "yaw": 90.0,
+          "scale_cm": 871.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14641.1,
+          "y": 4614.4,
+          "yaw": 90.0,
+          "scale_cm": 882.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13282.9,
+          "y": 4565.5,
+          "yaw": 90.0,
+          "scale_cm": 966.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16045.5,
+          "y": 5938.2,
+          "yaw": 270.0,
+          "scale_cm": 959.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14656.2,
+          "y": 5971.3,
+          "yaw": 0.0,
+          "scale_cm": 888.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16512.0,
+          "y": 3884.4,
+          "yaw": 270.0,
+          "scale_cm": 918.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13854.2,
+          "y": 5307.7,
+          "yaw": 270.0,
+          "scale_cm": 862.3
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Battery Park",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13183.0,
+          "y": -5925.8,
+          "yaw": 90.0,
+          "scale_cm": 939.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14624.8,
+          "y": -5960.1,
+          "yaw": 270.0,
+          "scale_cm": 932.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16000.0,
+          "y": -5923.8,
+          "yaw": 0.0,
+          "scale_cm": 986.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13237.3,
+          "y": -4603.8,
+          "yaw": 180.0,
+          "scale_cm": 987.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14596.4,
+          "y": -4554.1,
+          "yaw": 270.0,
+          "scale_cm": 910.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16003.3,
+          "y": -4653.1,
+          "yaw": 0.0,
+          "scale_cm": 886.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13205.5,
+          "y": -3271.8,
+          "yaw": 180.0,
+          "scale_cm": 994.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14559.6,
+          "y": -3181.3,
+          "yaw": 90.0,
+          "scale_cm": 1014.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15945.8,
+          "y": -3296.5,
+          "yaw": 90.0,
+          "scale_cm": 924.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "One World Trade Plaza",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Manhattan Bridge Arch",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Manhattan Bridge Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Brooklyn Bridge Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Williamsburg Bridge Approach",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "FDR Drive",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Canal Street",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "manhattan_skyscraper",
+  "hero_landmark_pos": [
+    -4761.2,
+    8311.2,
+    291.3
+  ],
+  "road_polylines": [
+    {
+      "name": "Manhattan Bridge Rd Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1330.1
+        ],
+        [
+          -15675.0,
+          2008.8
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2401.2
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2401.2
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -2008.8
+        ],
+        [
+          16200.0,
+          -1330.1
+        ]
+      ]
+    },
+    {
+      "name": "Brooklyn Bridge Causeway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5786.8,
+          4144.3
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5150.0,
+          6907.6
+        ],
+        [
+          -5011.2,
+          7791.2
+        ],
+        [
+          -4012.5,
+          7482.6
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1374.3,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5880.3
+        ],
+        [
+          5200.0,
+          4665.1
+        ],
+        [
+          6656.2,
+          3742.8
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Williamsburg Bridge Approach Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3686.6
+        ],
+        [
+          -5200.0,
+          -4565.1
+        ],
+        [
+          -3956.2,
+          -5824.1
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "FDR Drive Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Canal Street Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15514.5,
+      "y": 2582.1,
+      "yaw": 208.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8031.6,
+      "y": 853.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5354.0,
+      "y": 975.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6421.1,
+      "y": -1228.2,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9557.8,
+      "y": -2512.2,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3043.1,
+      "y": -387.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4750.8,
+      "y": 53.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6987.4,
+      "y": -1428.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11956.2,
+      "y": -2709.1,
+      "yaw": 348.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14615.0,
+      "y": -2174.5,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4817.8,
+      "y": 6043.3,
+      "yaw": 87.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2915.1,
+      "y": 6255.3,
+      "yaw": 320.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4870.1,
+      "y": -5418.4,
+      "yaw": 314.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4402.3,
+      "y": -8425.1,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5660.4,
+      "y": -6074.6,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7723.4,
+      "y": -4567.0,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15424.6,
+      "y": -2597.3,
+      "yaw": 208.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5473.3,
+      "y": 7008.0,
+      "yaw": 81.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3123.3,
+      "y": 6987.9,
+      "yaw": 320.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6217.4,
+      "y": 3624.2,
+      "yaw": 147.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7830.1,
+      "y": -4032.3,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11867.0,
+      "y": -3809.4,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 7212.5,
+      "y": 4457.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3246.6,
+      "y": -1706.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -13453.4,
+      "y": 6304.7,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3647.6,
+      "y": 585.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4668.1,
+      "y": -797.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13099.1,
+      "y": -2032.5,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

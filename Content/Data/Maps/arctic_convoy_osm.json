@@ -1,0 +1,1389 @@
+{
+  "map_id": "arctic_convoy",
+  "display_name": "Arctic Convoy: Svalbard Fjord",
+  "lat": 78.2232,
+  "lon": 15.6267,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "arctic_tundra",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_arctic_convoy",
+  "town_names": [
+    "Longyearbyen",
+    "Barentsburg",
+    "Ny-Alesund",
+    "Sveagruva",
+    "Pyramiden",
+    "Adventdalen"
+  ],
+  "districts": [
+    {
+      "name": "Longyearbyen",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6616.0,
+          "y": 2406.8,
+          "yaw": 0.0,
+          "scale_cm": 948.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5201.2,
+          "y": 2468.5,
+          "yaw": 0.0,
+          "scale_cm": 842.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3871.4,
+          "y": 2380.3,
+          "yaw": 0.0,
+          "scale_cm": 972.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6513.0,
+          "y": 3756.1,
+          "yaw": 90.0,
+          "scale_cm": 882.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5182.5,
+          "y": 3785.0,
+          "yaw": 0.0,
+          "scale_cm": 875.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3802.8,
+          "y": 3811.8,
+          "yaw": 180.0,
+          "scale_cm": 858.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4658.4,
+          "y": 1776.6,
+          "yaw": 90.0,
+          "scale_cm": 835.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5692.6,
+          "y": 1794.8,
+          "yaw": 90.0,
+          "scale_cm": 874.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4711.0,
+          "y": 4428.7,
+          "yaw": 270.0,
+          "scale_cm": 918.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Barentsburg",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3766.3,
+          "y": 2400.7,
+          "yaw": 0.0,
+          "scale_cm": 949.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5154.7,
+          "y": 2379.5,
+          "yaw": 270.0,
+          "scale_cm": 920.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6556.1,
+          "y": 2450.1,
+          "yaw": 90.0,
+          "scale_cm": 932.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3808.4,
+          "y": 3842.2,
+          "yaw": 180.0,
+          "scale_cm": 924.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5206.8,
+          "y": 3807.5,
+          "yaw": 90.0,
+          "scale_cm": 945.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6646.1,
+          "y": 3829.8,
+          "yaw": 0.0,
+          "scale_cm": 960.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4701.2,
+          "y": 1744.4,
+          "yaw": 90.0,
+          "scale_cm": 949.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5659.7,
+          "y": 1767.4,
+          "yaw": 90.0,
+          "scale_cm": 913.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Ny-Alesund",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6614.7,
+          "y": -3719.4,
+          "yaw": 0.0,
+          "scale_cm": 961.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5214.0,
+          "y": -3737.2,
+          "yaw": 0.0,
+          "scale_cm": 1036.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3750.9,
+          "y": -3807.8,
+          "yaw": 90.0,
+          "scale_cm": 954.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6549.3,
+          "y": -2376.6,
+          "yaw": 180.0,
+          "scale_cm": 1021.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5187.6,
+          "y": -2482.2,
+          "yaw": 0.0,
+          "scale_cm": 885.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3841.8,
+          "y": -2414.2,
+          "yaw": 270.0,
+          "scale_cm": 912.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4731.7,
+          "y": -1743.4,
+          "yaw": 270.0,
+          "scale_cm": 961.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5684.2,
+          "y": -1776.2,
+          "yaw": 270.0,
+          "scale_cm": 957.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Sveagruva",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3828.0,
+          "y": -3821.2,
+          "yaw": 180.0,
+          "scale_cm": 1127.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5213.6,
+          "y": -3845.4,
+          "yaw": 180.0,
+          "scale_cm": 965.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6535.0,
+          "y": -3711.1,
+          "yaw": 90.0,
+          "scale_cm": 1336.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3858.3,
+          "y": -2400.4,
+          "yaw": 0.0,
+          "scale_cm": 977.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5248.3,
+          "y": -2435.2,
+          "yaw": 270.0,
+          "scale_cm": 1346.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6646.7,
+          "y": -2415.9,
+          "yaw": 0.0,
+          "scale_cm": 1026.2
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Pyramiden",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15966.2,
+          "y": 3970.8,
+          "yaw": 180.0,
+          "scale_cm": 958.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14543.1,
+          "y": 3885.8,
+          "yaw": 0.0,
+          "scale_cm": 851.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13285.6,
+          "y": 3900.7,
+          "yaw": 180.0,
+          "scale_cm": 958.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15986.2,
+          "y": 5315.6,
+          "yaw": 270.0,
+          "scale_cm": 931.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14639.4,
+          "y": 5272.6,
+          "yaw": 180.0,
+          "scale_cm": 935.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13163.6,
+          "y": 5318.4,
+          "yaw": 0.0,
+          "scale_cm": 921.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16119.3,
+          "y": 3218.0,
+          "yaw": 90.0,
+          "scale_cm": 945.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14064.7,
+          "y": 5950.3,
+          "yaw": 270.0,
+          "scale_cm": 929.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15094.3,
+          "y": 5974.9,
+          "yaw": 270.0,
+          "scale_cm": 842.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15144.6,
+          "y": 3241.8,
+          "yaw": 90.0,
+          "scale_cm": 863.8
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Adventdalen",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13198.4,
+          "y": -5278.4,
+          "yaw": 90.0,
+          "scale_cm": 917.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14547.6,
+          "y": -5314.8,
+          "yaw": 270.0,
+          "scale_cm": 909.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15937.9,
+          "y": -5316.4,
+          "yaw": 270.0,
+          "scale_cm": 988.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13201.3,
+          "y": -3891.1,
+          "yaw": 90.0,
+          "scale_cm": 945.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14668.7,
+          "y": -3962.2,
+          "yaw": 270.0,
+          "scale_cm": 975.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16031.9,
+          "y": -3988.0,
+          "yaw": 270.0,
+          "scale_cm": 945.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15058.2,
+          "y": -5955.9,
+          "yaw": 90.0,
+          "scale_cm": 924.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14059.4,
+          "y": -5928.1,
+          "yaw": 90.0,
+          "scale_cm": 992.5
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Isfjorden Coastal Bunker",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Longyearbyen Ice Port",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Adventdalen Ice Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Isfjorden Coastal Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Barentsburg Pier Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Hotellneset Airfield Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Svalbard Ridge Route",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "alpine_bunker_fort",
+  "hero_landmark_pos": [
+    -4843.8,
+    8320.9,
+    299.4
+  ],
+  "road_polylines": [
+    {
+      "name": "Adventdalen Ice Highway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1309.1
+        ],
+        [
+          -15675.0,
+          1998.3
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2402.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2402.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1998.3
+        ],
+        [
+          16200.0,
+          -1309.1
+        ]
+      ]
+    },
+    {
+      "name": "Isfjorden Coastal Rd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5781.6,
+          4143.7
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5196.5,
+          6913.0
+        ],
+        [
+          -5093.8,
+          7800.9
+        ],
+        [
+          -4059.0,
+          7488.0
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1369.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5874.4
+        ],
+        [
+          5200.0,
+          4654.5
+        ],
+        [
+          6656.2,
+          3736.9
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Barentsburg Pier Causeway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3680.7
+        ],
+        [
+          -5200.0,
+          -4554.5
+        ],
+        [
+          -3956.2,
+          -5818.2
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Hotellneset Airfield Spur Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Svalbard Ridge Route Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15526.0,
+      "y": 2568.7,
+      "yaw": 209.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8044.6,
+      "y": 856.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5367.2,
+      "y": 978.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6193.8,
+      "y": 7870.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9555.8,
+      "y": -2512.7,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3056.4,
+      "y": -384.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4737.6,
+      "y": 56.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6974.4,
+      "y": -1424.6,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11942.5,
+      "y": -2707.3,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14601.0,
+      "y": -2173.1,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4833.8,
+      "y": 6054.8,
+      "yaw": 89.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2846.5,
+      "y": 6309.2,
+      "yaw": 320.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5222.3,
+      "y": 5143.9,
+      "yaw": 135.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6917.2,
+      "y": 3173.8,
+      "yaw": 330.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4868.1,
+      "y": -5412.0,
+      "yaw": 314.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4400.3,
+      "y": -8424.2,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5659.4,
+      "y": -6076.4,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6660.3,
+      "y": 1299.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6355.0,
+      "y": 4759.6,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6289.5,
+      "y": 4777.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4074.5,
+      "y": 4778.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6360.3,
+      "y": -4821.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 16601.4,
+      "y": -6035.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3660.9,
+      "y": 587.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4655.0,
+      "y": -794.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13085.1,
+      "y": -2032.2,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -14230.0,
+      "y": 2564.4,
+      "yaw": 354.5,
+      "scale": 1.0
+    }
+  ]
+}

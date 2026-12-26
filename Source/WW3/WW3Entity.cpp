@@ -491,43 +491,71 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
         }
 
-        // Wave 5 Infantry: 5 unmistakable role silhouettes FIRST; fall back to legacy GSoldierPoseCache ONLY if none of the 5 role meshes exist on disk
+        // CoH3 Infantry: standard Rifleman squads prefer articulated human GSoldierPoseCache (sol_w/e/m idle+run0..5+crouch) FIRST;
+        // specialized roles (ATGM, Sniper, Engineer, Commander) use real-human kitbashed SM_WW3_Inf_* meshes FIRST!
         if (Def.Category == EWW3Category::Infantry)
         {
             const EWW3InfantryRole InfRole = FWW3FactionVisualRegistry::ResolveInfantryRole(Def.Key, Def.Cls, Def.bLeader, Def.bForceCommander);
-            const FString RoleMeshPath = FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(InfRole);
-            UStaticMesh* RoleMesh = ResolveWave5Mesh(RoleMeshPath);
-            if (!RoleMesh && InfRole != EWW3InfantryRole::Rifleman)
-            {
-                RoleMesh = ResolveWave5Mesh(FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(EWW3InfantryRole::Rifleman));
-            }
-            if (RoleMesh)
-            {
-                SoldierArchetypeKey = NAME_None; // Wave 5 role silhouette active — disable legacy sol_* SetStaticMesh pose swapping
-                SeenKeys.Add(RoleMeshPath.ToLower());
-                SeenMeshes.Add(RoleMesh);
-                LoadedMeshes.Add(RoleMesh);
-            }
-            else
+
+            auto TryLoadArticulatedSoldier = [&]() -> bool
             {
                 const FString ProbeStr = (Def.MeshKey + TEXT(" ") + (Def.SubMeshKeys.Num() > 0 ? Def.SubMeshKeys[0] : FString())).ToLower();
-                if (ProbeStr.Contains(TEXT("sol_w")))      SoldierArchetypeKey = FName(TEXT("sol_w"));
-                else if (ProbeStr.Contains(TEXT("sol_e"))) SoldierArchetypeKey = FName(TEXT("sol_e"));
-                else if (ProbeStr.Contains(TEXT("sol_m"))) SoldierArchetypeKey = FName(TEXT("sol_m"));
+                FName CandidateArch = NAME_None;
+                if (ProbeStr.Contains(TEXT("sol_w")))      CandidateArch = FName(TEXT("sol_w"));
+                else if (ProbeStr.Contains(TEXT("sol_e"))) CandidateArch = FName(TEXT("sol_e"));
+                else if (ProbeStr.Contains(TEXT("sol_m"))) CandidateArch = FName(TEXT("sol_m"));
                 else
                 {
                     const FString FK = FactionKey.ToString().ToUpper();
                     const bool bWest = (FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("SA") || FK == TEXT("AE"));
                     const bool bEast = (FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") || FK == TEXT("IN") || FK == TEXT("PK"));
-                    SoldierArchetypeKey = bWest ? FName(TEXT("sol_w")) : (bEast ? FName(TEXT("sol_e")) : FName(TEXT("sol_m")));
+                    CandidateArch = bWest ? FName(TEXT("sol_w")) : (bEast ? FName(TEXT("sol_e")) : FName(TEXT("sol_m")));
                 }
 
-                if (const FSoldierPoseSet* PoseSet = GSoldierPoseCache.GetOrResolve(GM, SoldierArchetypeKey, Def.MeshKey))
+                if (const FSoldierPoseSet* PoseSet = GSoldierPoseCache.GetOrResolve(GM, CandidateArch, Def.MeshKey))
                 {
-                    if (UStaticMesh* IdleM = PoseSet->IdleMesh.Get())
+                    if (PoseSet->bHasArticulatedIdle)
                     {
-                        SeenMeshes.Add(IdleM);
-                        LoadedMeshes.Add(IdleM);
+                        if (UStaticMesh* IdleM = PoseSet->IdleMesh.Get())
+                        {
+                            SoldierArchetypeKey = CandidateArch;
+                            SeenMeshes.Add(IdleM);
+                            LoadedMeshes.Add(IdleM);
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            };
+
+            auto TryLoadRoleMesh = [&](EWW3InfantryRole RoleToLoad) -> bool
+            {
+                const FString RoleMeshPath = FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(RoleToLoad);
+                if (UStaticMesh* RoleMesh = ResolveWave5Mesh(RoleMeshPath))
+                {
+                    SoldierArchetypeKey = NAME_None;
+                    SeenKeys.Add(RoleMeshPath.ToLower());
+                    SeenMeshes.Add(RoleMesh);
+                    LoadedMeshes.Add(RoleMesh);
+                    return true;
+                }
+                return false;
+            };
+
+            if (InfRole == EWW3InfantryRole::Rifleman)
+            {
+                if (!TryLoadArticulatedSoldier())
+                {
+                    TryLoadRoleMesh(EWW3InfantryRole::Rifleman);
+                }
+            }
+            else
+            {
+                if (!TryLoadRoleMesh(InfRole))
+                {
+                    if (!TryLoadArticulatedSoldier())
+                    {
+                        TryLoadRoleMesh(EWW3InfantryRole::Rifleman);
                     }
                 }
             }
@@ -651,42 +679,43 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             Comp->SetStaticMesh(LoadedMeshes[i]);
             const int32 NumM = Comp->GetNumMaterials();
             const bool bIsPrimitiveFallback = GM && (LoadedMeshes[i] == GM->CubeMesh || LoadedMeshes[i] == GM->CylinderMesh);
-            bool bHasValidMaterial = false;
-            for (int32 mi = 0; mi < NumM; ++mi)
+            const bool bIsRealHumanSoldier = (Def.Category == EWW3Category::Infantry)
+                && (IsWave5RoleSilhouetteMesh(LoadedMeshes[i]) || !SoldierArchetypeKey.IsNone());
+            auto IsDefaultOrMissingSlotMat = [](const UMaterialInterface* M) -> bool
             {
-                if (Comp->GetMaterial(mi) != nullptr)
+                if (!M) return true;
+                const FString MatPath = M->GetPathName();
+                return MatPath.Contains(TEXT("/Engine/BasicShapes/")) || MatPath.Contains(TEXT("WorldGridMaterial"));
+            };
+
+            // Preserve real multi-textured PBR materials on ALL buildings & real human soldiers;
+            // ONLY apply MilContainerMat to a building slot if it is nullptr, an /Engine/BasicShapes/ default, or a primitive fallback!
+            const FLinearColor RawFacCol(
+                FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
+                FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
+                FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
+                1.f);
+            const FLinearColor TacticalFacCol = (Def.Category == EWW3Category::Building)
+                ? FMath::Lerp(BlocAccentCol, RawFacCol, 0.45f)
+                : RawFacCol;
+            const float TintStr = (Def.Category == EWW3Category::Building) ? 0.12f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.18f : 0.06f) : 0.12f);
+
+            const int32 SlotCount = FMath::Max(1, NumM);
+            for (int32 mi = 0; mi < SlotCount; ++mi)
+            {
+                UMaterialInterface* BaseM = (mi < NumM) ? Comp->GetMaterial(mi) : nullptr;
+                if (MilContainerMat && !bIsRealHumanSoldier && (bIsPrimitiveFallback || IsDefaultOrMissingSlotMat(BaseM)))
                 {
-                    bHasValidMaterial = true;
-                    break;
+                    Comp->SetMaterial(mi, MilContainerMat);
                 }
-            }
-            if (MilContainerMat && (!bHasValidMaterial || bIsPrimitiveFallback))
-            {
-                const int32 SlotsToFill = FMath::Max(1, NumM);
-                for (int32 mi = 0; mi < SlotsToFill; ++mi) Comp->SetMaterial(mi, MilContainerMat);
-            }
-            else
-            {
-                // Apply subtle bloc/faction accent tint so real baked PBR textures, camo & architecture stay crisp!
-                const FLinearColor RawFacCol(
-                    FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
-                    FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
-                    FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
-                    1.f);
-                const FLinearColor TacticalFacCol = (Def.Category == EWW3Category::Building)
-                    ? FMath::Lerp(BlocAccentCol, RawFacCol, 0.45f)
-                    : RawFacCol;
-                const float TintStr = (Def.Category == EWW3Category::Building) ? 0.14f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.24f : 0.08f) : 0.12f);
-                for (int32 mi = 0; mi < NumM; ++mi)
+                else if (BaseM && !bIsRealHumanSoldier)
                 {
-                    if (UMaterialInterface* BaseM = Comp->GetMaterial(mi))
+                    // Preserve authentic multi-textured building & vehicle PBR materials (only set optional FactionColor parameter if exposed)
+                    if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
                     {
-                        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
-                        {
-                            MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
-                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), TintStr);
-                            Comp->SetMaterial(mi, MID);
-                        }
+                        MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
+                        MID->SetScalarParameterValue(TEXT("FactionTintStrength"), TintStr);
+                        Comp->SetMaterial(mi, MID);
                     }
                 }
             }
@@ -1277,45 +1306,38 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
         }
 
-        // Throttled diesel exhaust puffs from rear engine deck (routed to Niagara VFXSubsystem first)
+        // Subtle moving-only vehicle tread dust (skip idle exhaust Niagara dust spam!)
         UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr;
         const bool bUseNiagara = (VfxSys && VfxSys->GetLoadedSystemCount() > 0);
-        ExhaustTimer -= Dt;
-        if (ExhaustTimer <= 0.f && GM)
+        const float Vel2D = static_cast<float>(CurrentVel2D.Size());
+        if (!bUseNiagara && bIsCurrentlyMoving && Vel2D > 45.f && GM)
         {
-            ExhaustTimer = bIsCurrentlyMoving ? FMath::FRandRange(0.55f, 0.95f) : FMath::FRandRange(1.25f, 2.20f);
-            const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-            const FVector Right = GetActorRightVector().GetSafeNormal2D();
-            const FVector ExhaustPos = GetActorLocation() - Fwd * (VisualRadius * 0.74f) + Right * (VisualRadius * 0.24f) + FVector(0.f, 0.f, VisualHeight * 0.42f);
-            if (bUseNiagara)
+            ExhaustTimer -= Dt;
+            if (ExhaustTimer <= 0.f)
             {
-                VfxSys->SpawnVehicleDust(ExhaustPos, bIsCurrentlyMoving ? 0.55f : 0.35f);
-            }
-            else
-            {
-                GM->SpawnSmokePuff(ExhaustPos, bIsCurrentlyMoving ? VisualRadius * 0.22f : VisualRadius * 0.14f, bIsCurrentlyMoving ? 0.75f : 0.55f);
+                ExhaustTimer = FMath::FRandRange(1.05f, 1.65f);
+                const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
+                const FVector Right = GetActorRightVector().GetSafeNormal2D();
+                const FVector ExhaustPos = GetActorLocation() - Fwd * (VisualRadius * 0.74f) + Right * (VisualRadius * 0.24f) + FVector(0.f, 0.f, VisualHeight * 0.42f);
+                GM->SpawnSmokePuff(ExhaustPos, VisualRadius * 0.18f, 0.60f);
             }
         }
 
-        if (bIsCurrentlyMoving && GM)
+        if (bIsCurrentlyMoving && Vel2D > 45.f && GM)
         {
             DustTimer -= Dt;
             if (DustTimer <= 0.f)
             {
-                DustTimer = FMath::FRandRange(0.32f, 0.52f);
+                DustTimer = FMath::FRandRange(0.55f, 0.90f);
                 const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector Right = GetActorRightVector().GetSafeNormal2D();
-                const FVector RearL = GetActorLocation() - Fwd * (VisualRadius * 0.82f) - Right * (VisualRadius * 0.36f) + FVector(0.f, 0.f, 16.f);
-                const FVector RearR = GetActorLocation() - Fwd * (VisualRadius * 0.82f) + Right * (VisualRadius * 0.36f) + FVector(0.f, 0.f, 16.f);
+                const FVector RearDustPos = GetActorLocation() - Fwd * (VisualRadius * 0.84f) + FVector(0.f, 0.f, 14.f);
                 if (bUseNiagara)
                 {
-                    VfxSys->SpawnVehicleDust(RearL, 0.65f);
-                    VfxSys->SpawnVehicleDust(RearR, 0.65f);
+                    VfxSys->SpawnVehicleDust(RearDustPos, 0.38f);
                 }
                 else
                 {
-                    GM->SpawnDustPuff(RearL, VisualRadius * 0.34f, 1.0f);
-                    GM->SpawnDustPuff(RearR, VisualRadius * 0.34f, 1.0f);
+                    GM->SpawnDustPuff(RearDustPos, VisualRadius * 0.26f, 0.80f);
                 }
                 if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
                 {
@@ -1347,7 +1369,7 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 RotorWashTimer -= Dt;
                 if (RotorWashTimer <= 0.f)
                 {
-                    RotorWashTimer = (AircraftPitchDeg > 5.5f) ? FMath::FRandRange(0.22f, 0.32f) : FMath::FRandRange(0.34f, 0.48f);
+                    RotorWashTimer = FMath::FRandRange(0.55f, 0.85f);
                     const FVector HLoc = GetActorLocation();
                     float WashGroundZ = 0.f;
                     if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
@@ -1361,13 +1383,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     const FVector BaseG(HLoc.X, HLoc.Y, WashGroundZ + 14.f);
                     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                     {
-                        VfxSys->SpawnVehicleDust(BaseG + OffA, 0.75f);
-                        VfxSys->SpawnVehicleDust(BaseG - OffA, 0.75f);
+                        VfxSys->SpawnVehicleDust(BaseG + OffA, 0.42f);
                     }
                     else
                     {
-                        GM->SpawnDustPuff(BaseG + OffA, VisualRadius * 0.36f, 0.85f);
-                        GM->SpawnDustPuff(BaseG - OffA, VisualRadius * 0.36f, 0.85f);
+                        GM->SpawnDustPuff(BaseG + OffA, VisualRadius * 0.28f, 0.75f);
                     }
                 }
             }
@@ -1382,25 +1402,21 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         const float SwellRoll  = FMath::Cos(TimeSec * 1.18f + NavalPhase * 0.7f) * 2.2f;
         ModelPivot->SetRelativeRotation(FRotator(SwellPitch, 0.f, SwellRoll));
 
-        if (bIsCurrentlyMoving && GM)
+        if (bIsCurrentlyMoving && static_cast<float>(CurrentVel2D.Size()) > 45.f && GM)
         {
             DustTimer -= Dt;
             if (DustTimer <= 0.f)
             {
-                DustTimer = FMath::FRandRange(0.38f, 0.62f);
+                DustTimer = FMath::FRandRange(0.55f, 0.90f);
                 const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector Right = GetActorRightVector().GetSafeNormal2D();
-                const FVector SternL = GetActorLocation() - Fwd * (VisualRadius * 0.82f) - Right * (VisualRadius * 0.22f) + FVector(0.f, 0.f, 6.f);
-                const FVector SternR = GetActorLocation() - Fwd * (VisualRadius * 0.82f) + Right * (VisualRadius * 0.22f) + FVector(0.f, 0.f, 6.f);
+                const FVector SternMid = GetActorLocation() - Fwd * (VisualRadius * 0.84f) + FVector(0.f, 0.f, 6.f);
                 if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                 {
-                    VfxSys->SpawnVehicleDust(SternL, 0.65f);
-                    VfxSys->SpawnVehicleDust(SternR, 0.65f);
+                    VfxSys->SpawnVehicleDust(SternMid, 0.38f);
                 }
                 else
                 {
-                    GM->SpawnSmokePuff(SternL, VisualRadius * 0.28f, 1.35f);
-                    GM->SpawnSmokePuff(SternR, VisualRadius * 0.28f, 1.35f);
+                    GM->SpawnSmokePuff(SternMid, VisualRadius * 0.24f, 1.15f);
                 }
             }
         }
@@ -1813,12 +1829,12 @@ void AWW3Entity::RebuildAttachmentVisuals()
     UMaterialInterface* KitMat = GM->BaseMaterial.Get() ? GM->BaseMaterial.Get() : GM->GetMilContainerMaterial();
     auto AddPart = [&](UStaticMesh* Mesh, const FVector& RelLoc, const FRotator& RelRot, const FVector& RelScale, const FLinearColor& Tint)
     {
-        if (!Mesh) return;
-        // Clamp BasicShape plate proportions strictly inside hull silhouette so no tall vertical black slab can ever appear
+        if (!Mesh || Mesh == GM->PlaneMesh) return;
+        // Clamp BasicShape plate proportions strictly inside hull silhouette so no tall vertical dark plane/slab can ever appear
         const FVector SafeScale(
-            FMath::Clamp(static_cast<float>(RelScale.X), 0.02f, 4.4f),
-            FMath::Clamp(static_cast<float>(RelScale.Y), 0.02f, 4.4f),
-            FMath::Clamp(static_cast<float>(RelScale.Z), 0.02f, 0.62f));
+            FMath::Clamp(static_cast<float>(RelScale.X), 0.04f, 3.6f),
+            FMath::Clamp(static_cast<float>(RelScale.Y), 0.04f, 3.6f),
+            FMath::Clamp(static_cast<float>(RelScale.Z), 0.04f, 0.36f));
         UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this);
         Comp->SetupAttachment(ModelPivot);
         Comp->SetStaticMesh(Mesh);
@@ -1833,6 +1849,7 @@ void AWW3Entity::RebuildAttachmentVisuals()
             {
                 MID->SetVectorParameterValue(TEXT("FactionColor"), Tint);
                 MID->SetVectorParameterValue(TEXT("Color"), Tint);
+                MID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.55f);
                 Comp->SetMaterial(0, MID);
             }
         }
@@ -1878,16 +1895,16 @@ void AWW3Entity::RebuildAttachmentVisuals()
     }
     else if (VehicleKit == EWW3VehicleKit::SlatCage)
     {
-        // Slim dark steel anti-ATGM / anti-drone slat rails hugging hull flanks & rear
-        AddPart(GM->CubeMesh, FVector(0.f, -R * 0.54f, H * 0.34f), FRotator::ZeroRotator, FVector(FMath::Clamp(R * 0.0095f, 1.6f, 3.8f), 0.035f, FMath::Clamp(H * 0.0016f, 0.24f, 0.48f)), FLinearColor(0.22f, 0.25f, 0.22f, 1.f));
-        AddPart(GM->CubeMesh, FVector(0.f,  R * 0.54f, H * 0.34f), FRotator::ZeroRotator, FVector(FMath::Clamp(R * 0.0095f, 1.6f, 3.8f), 0.035f, FMath::Clamp(H * 0.0016f, 0.24f, 0.48f)), FLinearColor(0.22f, 0.25f, 0.22f, 1.f));
-        AddPart(GM->CubeMesh, FVector(-R * 0.76f, 0.f, H * 0.36f), FRotator::ZeroRotator, FVector(0.035f, FMath::Clamp(R * 0.0085f, 1.4f, 3.2f), FMath::Clamp(H * 0.0016f, 0.24f, 0.48f)), FLinearColor(0.22f, 0.25f, 0.22f, 1.f));
+        // Low-profile olive-drab steel side skirt rails hugging hull flanks (zero tall vertical dark slabs!)
+        AddPart(GM->CubeMesh, FVector(0.f, -R * 0.48f, H * 0.24f), FRotator::ZeroRotator, FVector(FMath::Clamp(R * 0.0080f, 1.4f, 3.0f), 0.06f, FMath::Clamp(H * 0.0012f, 0.18f, 0.32f)), FLinearColor(0.38f, 0.39f, 0.31f, 1.f));
+        AddPart(GM->CubeMesh, FVector(0.f,  R * 0.48f, H * 0.24f), FRotator::ZeroRotator, FVector(FMath::Clamp(R * 0.0080f, 1.4f, 3.0f), 0.06f, FMath::Clamp(H * 0.0012f, 0.18f, 0.32f)), FLinearColor(0.38f, 0.39f, 0.31f, 1.f));
+        AddPart(GM->CubeMesh, FVector(-R * 0.68f, 0.f, H * 0.26f), FRotator::ZeroRotator, FVector(0.06f, FMath::Clamp(R * 0.0072f, 1.2f, 2.6f), FMath::Clamp(H * 0.0012f, 0.18f, 0.32f)), FLinearColor(0.38f, 0.39f, 0.31f, 1.f));
     }
     else if (VehicleKit == EWW3VehicleKit::HeavyArmor)
     {
         // Contoured low-profile ERA / composite side skirt plates
-        AddPart(GM->CubeMesh, FVector(R * 0.06f, -R * 0.52f, H * 0.28f), FRotator(0.f, 0.f, -6.f), FVector(FMath::Clamp(R * 0.0095f, 1.6f, 3.6f), 0.08f, FMath::Clamp(H * 0.0016f, 0.24f, 0.48f)), FLinearColor(0.28f, 0.30f, 0.25f, 1.f));
-        AddPart(GM->CubeMesh, FVector(R * 0.06f,  R * 0.52f, H * 0.28f), FRotator(0.f, 0.f,  6.f), FVector(FMath::Clamp(R * 0.0095f, 1.6f, 3.6f), 0.08f, FMath::Clamp(H * 0.0016f, 0.24f, 0.48f)), FLinearColor(0.28f, 0.30f, 0.25f, 1.f));
+        AddPart(GM->CubeMesh, FVector(R * 0.06f, -R * 0.48f, H * 0.24f), FRotator(0.f, 0.f, -6.f), FVector(FMath::Clamp(R * 0.0082f, 1.4f, 3.0f), 0.08f, FMath::Clamp(H * 0.0012f, 0.18f, 0.32f)), FLinearColor(0.40f, 0.40f, 0.32f, 1.f));
+        AddPart(GM->CubeMesh, FVector(R * 0.06f,  R * 0.48f, H * 0.24f), FRotator(0.f, 0.f,  6.f), FVector(FMath::Clamp(R * 0.0082f, 1.4f, 3.0f), 0.08f, FMath::Clamp(H * 0.0012f, 0.18f, 0.32f)), FLinearColor(0.40f, 0.40f, 0.32f, 1.f));
     }
 
     // 2. Authentic BakedModels Modular Roof Turrets (sam, b_turret, b_radar)

@@ -661,9 +661,11 @@ void AWW3HUD::DrawTestRangeConsole()
     // ---- A. TOP-CENTER DUAL-FACTION DIRECTOR BAR (Instant Blue <-> Red Command + Stage/Action + Clash!) ----
     const FWW3FactionDef* BF = GM->GetTeamFaction(0);
     const FWW3FactionDef* RF = GM->GetTeamFaction(1);
-    const float DirW = 608.f, DirH = 34.f;
-    const float MaxLeftZone = FMath::Max(DirW + 20.f, Canvas->ClipX - 420.f);
-    const float DirX = FMath::Clamp((MaxLeftZone - DirW) * 0.5f + 10.f, 10.f, FMath::Max(10.f, Canvas->ClipX - 420.f - DirW));
+    const float ViewportW = FMath::Max(320.f, static_cast<float>(Canvas->ClipX));
+    const float DirW = FMath::Min(608.f, FMath::Max(260.f, ViewportW - 20.f));
+    const float DirH = 34.f;
+    const float MaxLeftZone = FMath::Max(DirW + 20.f, ViewportW - 420.f);
+    const float DirX = FMath::Max(10.f, FMath::Clamp((MaxLeftZone - DirW) * 0.5f + 10.f, 10.f, FMath::Max(10.f, ViewportW - 420.f - DirW)));
     const float DirY = TopCenterBannerY;
     const FLinearColor ActiveCol = (PC->PlayerTeam == 0) ? FLinearColor(0.24f, 0.78f, 0.98f, 1.f) : FLinearColor(0.98f, 0.28f, 0.22f, 1.f);
     RegisterPanelBlocker(DirX, DirY, DirW, DirH);
@@ -690,10 +692,10 @@ void AWW3HUD::DrawTestRangeConsole()
     DirBtn(64.f, TEXT("CINE"), PC->bPhotoMode, FLinearColor(0.86f, 0.88f, 0.92f), TEXT("PhotoMode"), 0, TEXT("CINEMA CAM [F8]"), TEXT("Hide HUD for borderless live 360 cinematic viewing & photo capture."));
 
     // ---- B. LEFT 4-TAB TEST LABORATORY CONSOLE (SPAWN | LAB/CINE | ENEMY AI | GOD MODE) ----
-    const float PW = 286.f;
-    const float PX = 14.f;
-    const float PY = DirY + DirH + 6.f;
-    const float MaxLabBottom = Minimap.RectPos.Y - 28.f;
+    const float PW = FMath::Clamp(286.f, 220.f, FMath::Max(220.f, ViewportW - 24.f));
+    const float PX = FMath::Max(10.f, FMath::Clamp(14.f, 10.f, FMath::Max(10.f, ViewportW - PW - 10.f)));
+    const float PY = FMath::Max(DirY + DirH + 6.f, 52.f);
+    const float MaxLabBottom = (Minimap.RectPos.Y > PY + 140.f) ? (Minimap.RectPos.Y - 28.f) : (Canvas->ClipY - 120.f);
     const float DesiredPH = (Canvas->ClipY <= 820.f) ? 356.f : 380.f;
     const float PH = FMath::Clamp(MaxLabBottom - PY, 260.f, DesiredPH);
     RegisterPanelBlocker(PX, PY, PW, PH);

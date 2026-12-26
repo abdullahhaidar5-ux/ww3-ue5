@@ -90,7 +90,7 @@ void AWW3PlayerController::BeginPlay()
     {
         MinArmLength = 420.f;
         MaxArmLength = 18000.f;
-        DesiredArmLength = 5800.f;
+        DesiredArmLength = 4600.f;
         if (Cam->Arm) Cam->Arm->TargetArmLength = DesiredArmLength;
         SetViewTarget(Cam);
     }
@@ -421,7 +421,7 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         const float TargetLen = bGeneralsView ? 17200.f : DesiredArmLength;
         Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, TargetLen, Dt, 10.f);
         const float ZoomAlpha = FMath::Clamp((Cam->Arm->TargetArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
-        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-32.f, -62.f, ZoomAlpha);
+        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-28.f, -52.f, ZoomAlpha);
         const float FinalPitch = FMath::Clamp(BasePitch + ManualPitchOffset, -89.f, 12.f);
         Cam->Arm->SetRelativeRotation(FRotator(FinalPitch + ShakePitch, 0.f, ShakeRoll));
 
@@ -2855,7 +2855,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         GM->bInMainMenu = false;
         Hud->MenuSubPage = 0;
         JumpCameraToHQ();
-        DesiredArmLength = 5800.f;
+        DesiredArmLength = 4400.f;
         PlaytestStage = 4;
     }
     // Stage 4: Capture Opening Battle HQ + HUD + Minimap
@@ -2894,7 +2894,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         {
             JumpCameraToWorld(HQ->GetActorLocation() + FVector(3050.f, -120.f, 0.f));
         }
-        DesiredArmLength = 2500.f;
+        DesiredArmLength = 2100.f;
         PlaytestStage = 6;
     }
     // Stage 6: Close-up unit hyper-realism audit
@@ -2902,7 +2902,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     {
         Snap(TEXT("06_closeup_units_realism"));
         // Order entire battlegroup to advance & capture center Oil Derrick + engage enemy!
-        DesiredArmLength = 4200.f;
+        DesiredArmLength = 3800.f;
         bShowSupplyOverlay = false;
         const FVector Mid(0.f, 0.f, 0.f);
         IssueMoveOrAttackAt(Mid, nullptr, false, Mid, Mid);
@@ -2936,7 +2936,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         FString Msg;
         GM->TryUseGeneralPower(PlayerTeam, FVector(1100.f, 50.f, 0.f), &Msg);
         PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower: %s\n"), PlaytestTimer, *Msg);
-        DesiredArmLength = 4200.f;
+        DesiredArmLength = 3800.f;
         JumpCameraToWorld(FVector(420.f, 20.f, 0.f));
         PlaytestStage = 8;
     }

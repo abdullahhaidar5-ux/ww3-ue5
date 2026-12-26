@@ -1096,33 +1096,36 @@ void AWW3HUD::DrawUnitBars()
         if (!E || !E->IsAlive()) continue;
         if (E->Team != PC->PlayerTeam && FoW && !FoW->IsLocationVisible(E->GetActorLocation())) continue;
 
-        const FVector Anchor(E->GetActorLocation().X, E->GetActorLocation().Y, E->GetTopZ() + 34.f);
+        const FVector Anchor(E->GetActorLocation().X, E->GetActorLocation().Y, E->GetTopZ() + 26.f);
         const FVector Proj = Project(Anchor);
         if (Proj.Z <= 0.f || Proj.X < -60.f || Proj.X > Canvas->ClipX + 60.f || Proj.Y < 64.f || Proj.Y > Canvas->ClipY - 145.f) continue;
 
         const bool bFriendly = (E->Team == PC->PlayerTeam);
-        const float BW = E->IsBuilding() ? 60.f : (E->Def.Category == EWW3Category::Vehicle ? 48.f : 40.f);
-        const float HpH = 4.5f, MorH = 2.5f;
+        const float BW = E->IsBuilding() ? 54.f : (E->Def.Category == EWW3Category::Vehicle ? 44.f : 36.f);
+        const float HpH = 5.f, MorH = 2.f;
         const float X0 = Proj.X - BW * 0.5f;
-        const float Y0 = Proj.Y - 12.f;
+        const float Y0 = Proj.Y - 10.f;
 
         // Compact CoH3 unit class emblem pip on left of bar
         const FLinearColor TeamCol = bFriendly
-            ? (E->Def.bLeader ? FLinearColor(1.f, 0.84f, 0.22f, 0.98f) : FLinearColor(0.24f, 0.86f, 0.44f, 0.98f))
-            : FLinearColor(0.95f, 0.26f, 0.20f, 0.98f);
+            ? (E->Def.bLeader ? FLinearColor(1.f, 0.84f, 0.22f, 0.96f) : FLinearColor(0.24f, 0.86f, 0.44f, 0.96f))
+            : FLinearColor(0.95f, 0.26f, 0.20f, 0.96f);
         FString Badge = TEXT("I");
         if (E->Def.bLeader) Badge = TEXT("H");
         else if (E->IsBuilding()) Badge = TEXT("B");
         else if (E->Def.Category == EWW3Category::Vehicle) Badge = TEXT("A");
         else if (E->Def.Category == EWW3Category::Aircraft) Badge = TEXT("F");
 
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 13.f, Y0 - 1.f, 12.f, 12.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.92f));
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 12.f, Y0, 10.f, 10.f, TeamCol);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Badge, X0 - 7.f, Y0 - 2.f, FLinearColor(0.03f, 0.03f, 0.04f, 1.f), 0.62f, false, true);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 11.f, Y0 - 1.f, 10.f, 10.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.92f));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 10.f, Y0, 8.f, 8.f, TeamCol);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Badge, X0 - 6.f, Y0 - 2.f, FLinearColor(0.03f, 0.03f, 0.04f, 1.f), 0.56f, false, true);
 
-        // Dark tactical backing frame
-        const float TotalH = HpH + MorH + (E->MaxAmmo > 0.f && !E->IsBuilding() ? 5.f : 2.f);
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.f, Y0 - 1.f, BW + 2.f, TotalH + 2.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.88f));
+        // Crisp grounded dark backing frame + 1px hairline border
+        const float TotalH = HpH + MorH + (E->MaxAmmo > 0.f && !E->IsBuilding() && GM->MatchMode != EWW3MatchMode::TestRange ? 4.5f : 1.5f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.f, Y0 - 1.f, BW + 2.f, TotalH + 2.f, FLinearColor(0.03f, 0.04f, 0.05f, 0.90f));
+        const FLinearColor BorderCol(0.18f, 0.21f, 0.24f, 0.65f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 - 1.f, X0 + BW + 1.f, Y0 - 1.f, BorderCol, 1.f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 + TotalH + 1.f, X0 + BW + 1.f, Y0 + TotalH + 1.f, BorderCol, 1.f);
 
         // Segmented Health bar (4 segments for infantry squads!)
         const float HpR = E->GetHealthRatio();
@@ -1150,7 +1153,7 @@ void AWW3HUD::DrawUnitBars()
         // Cover Shield & Veterancy Stars
         if (E->CurrentCover != EWW3CoverLevel::None)
         {
-            FWW3TacticalHUDHelper::DrawCoverBadge(Canvas, X0 - 21.f, Y0 - 1.f, E->CurrentCover);
+            FWW3TacticalHUDHelper::DrawCoverBadge(Canvas, X0 - 19.f, Y0 - 1.f, E->CurrentCover);
         }
         if (E->VetRank > 0)
         {
@@ -1165,7 +1168,7 @@ void AWW3HUD::DrawUnitBars()
 
         if (E->bSelected)
         {
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 13.f, Y0 + TotalH + 2.f, X0 + BW + 1.f, Y0 + TotalH + 2.f, FLinearColor(0.96f, 0.86f, 0.36f, 0.96f), 1.6f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 11.f, Y0 + TotalH + 2.f, X0 + BW + 1.f, Y0 + TotalH + 2.f, FLinearColor(0.96f, 0.86f, 0.36f, 0.96f), 1.5f);
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, E->Def.Name, Proj.X, Y0 - (SupSt != EWW3SuppressionState::None ? 29.f : 15.f), FLinearColor(0.98f, 0.96f, 0.88f, 1.f), 0.68f, false, true);
         }
     }

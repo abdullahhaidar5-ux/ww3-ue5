@@ -13,18 +13,18 @@ struct WW3RTSCORE_API FWW3LightingPreset
     GENERATED_BODY()
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FName PresetId = TEXT("DayClear");
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunIntensityLux = 8.2f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunTempK = 5800.f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunPitchDeg = -40.f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunYawDeg = -52.f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SkyLightIntensity = 1.05f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunIntensityLux = 9.6f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunTempK = 5150.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunPitchDeg = -29.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunYawDeg = -46.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SkyLightIntensity = 1.45f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bSkyLightRealTimeCapture = true;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float FogDensity = 0.0042f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor FogInscattering = FLinearColor(0.62f, 0.56f, 0.46f, 1.f);
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float MinEV100 = -0.6f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float MaxEV100 = 1.4f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float ExposureBias = 0.0f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float BloomIntensity = 0.14f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float FogDensity = 0.0072f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor FogInscattering = FLinearColor(0.74f, 0.65f, 0.52f, 1.f);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float MinEV100 = -0.4f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float MaxEV100 = 1.5f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float ExposureBias = 0.05f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float BloomIntensity = 0.16f;
 
     static FORCEINLINE FWW3LightingPreset ForTimeAndWeather(const FName& ConditionKey, const FName& WeatherKey)
     {

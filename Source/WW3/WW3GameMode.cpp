@@ -19,6 +19,7 @@
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
 #include "WW3ScaleTable.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3TheaterConfig.h"
 #include "WW3VFXSubsystem.h"
 #include "WW3CapturableActor.h"
@@ -687,6 +688,15 @@ void AWW3GameMode::BeginPlay()
             FPlatformMisc::RequestExit(false);
         }
     }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave5")))
+    {
+        RunWave5SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
 }
 
 void AWW3GameMode::SetupEnvironment()
@@ -1171,6 +1181,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave4")))
     {
         RunWave4SelfTest();
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave5")))
+    {
+        RunWave5SelfTest();
         if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -1894,10 +1913,47 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
         if (TObjectPtr<UStaticMesh>* Found = MeshCache.Find(Key)) { if (*Found) return *Found; }
         else
         {
-            UStaticMesh* M = nullptr;
-            if (FPackageName::IsValidLongPackageName(Key) && FPackageName::DoesPackageExist(Key))
+            auto TryLoadPkg = [](const FString& PkgPath) -> UStaticMesh*
             {
-                M = LoadObject<UStaticMesh>(nullptr, *(Key + TEXT(".") + FPackageName::GetShortName(Key)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+                if (PkgPath.IsEmpty() || !FPackageName::IsValidLongPackageName(PkgPath) || !FPackageName::DoesPackageExist(PkgPath))
+                {
+                    return nullptr;
+                }
+                const FString ShortName = FPackageName::GetShortName(PkgPath);
+                UStaticMesh* Loaded = LoadObject<UStaticMesh>(nullptr, *(PkgPath + TEXT(".") + ShortName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+                if (!Loaded)
+                {
+                    Loaded = LoadObject<UStaticMesh>(nullptr, *PkgPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+                }
+                return Loaded;
+            };
+
+            UStaticMesh* M = TryLoadPkg(Key);
+            if (!M && FPackageName::IsValidLongPackageName(Key) && !Key.Contains(TEXT("/StaticMeshes/")))
+            {
+                const bool bWave5AssetRoot =
+                    Key.StartsWith(TEXT("/Game/Assets/Blocs/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Towns/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Infantry/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Units/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Environment/"));
+                if (bWave5AssetRoot)
+                {
+                    const FString ShortName = FPackageName::GetShortName(Key);
+                    const FString ParentDir = FPackageName::GetLongPackagePath(Key);
+                    const FString NestedCandidates[] = {
+                        FString::Printf(TEXT("%s/StaticMeshes/%s"), *Key, *ShortName),
+                        FString::Printf(TEXT("%s/StaticMeshes/%s"), *ParentDir, *ShortName),
+                        FString::Printf(TEXT("%s/%s/StaticMeshes/%s"), *Key, *ShortName, *ShortName)
+                    };
+                    for (const FString& Cand : NestedCandidates)
+                    {
+                        if ((M = TryLoadPkg(Cand)) != nullptr)
+                        {
+                            break;
+                        }
+                    }
+                }
             }
             MeshCache.Add(Key, M);
             if (M) return M;
@@ -4329,9 +4385,12 @@ void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base
         { TEXT("East Midfield Town"),    Mid + FVector( 3400.f, -2200.f, 0.f), -1 }
     };
 
-    UStaticMesh* OutpostMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), TEXT("Cube"));
-    UStaticMesh* TownWingMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact"), TEXT("Cube"));
-    UStaticMesh* FortMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), TEXT("Cube"));
+    UStaticMesh* OutpostMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::Outpost), NAME_None);
+    if (!OutpostMesh) OutpostMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), TEXT("Cube"));
+    UStaticMesh* TownWingMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::LogisticsTown), NAME_None);
+    if (!TownWingMesh) TownWingMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact"), TEXT("Cube"));
+    UStaticMesh* FortMesh = ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(EWW3TownTier::RegionalHub), NAME_None);
+    if (!FortMesh) FortMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), TEXT("Cube"));
 
     FActorSpawnParameters SP;
     SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -4929,5 +4988,167 @@ void AWW3GameMode::RunWave4SelfTest()
         NightPreset.MinEV100, NightPreset.MaxEV100,
         bPpvHistogramOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave4Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RunWave5SelfTest()
+{
+    UWorld* W = GetWorld();
+
+    // 1) Zero-Overlap Architectural Bloc Buildings: 4 representative blocs x 15 building keys = 60/60
+    static const FName RepFactions[4] = {
+        FName(TEXT("US")), FName(TEXT("RU")), FName(TEXT("IR")), FName(TEXT("JP"))
+    };
+    static const FName BuildingKeys[15] = {
+        FName(TEXT("hq")), FName(TEXT("barracks")), FName(TEXT("factory")), FName(TEXT("gen")),
+        FName(TEXT("airfield")), FName(TEXT("turret")), FName(TEXT("sam")), FName(TEXT("uplink")),
+        FName(TEXT("radio")), FName(TEXT("depot")), FName(TEXT("econ")), FName(TEXT("shipyard")),
+        FName(TEXT("coast")), FName(TEXT("tunnel")), FName(TEXT("fort"))
+    };
+    int32 BlocBuildingsLoaded = 0;
+    TSet<FString> UniqueBuildingPaths;
+    TSet<UStaticMesh*> UniqueBuildingMeshes;
+    for (const FName& FK : RepFactions)
+    {
+        for (const FName& BK : BuildingKeys)
+        {
+            const FString PkgPath = FWW3FactionVisualRegistry::ResolveBuildingMeshPath(FK, BK);
+            UniqueBuildingPaths.Add(PkgPath);
+            if (UStaticMesh* M = ResolveMesh(PkgPath, NAME_None))
+            {
+                ++BlocBuildingsLoaded;
+                UniqueBuildingMeshes.Add(M);
+            }
+        }
+    }
+    const int32 CrossBlocBuildingOverlap = (60 - UniqueBuildingPaths.Num()) + FMath::Max(0, BlocBuildingsLoaded - UniqueBuildingMeshes.Num());
+
+    // 2) 5 Distinct Infantry Role Silhouettes
+    static const EWW3InfantryRole InfRoles[5] = {
+        EWW3InfantryRole::Rifleman,
+        EWW3InfantryRole::ATGM,
+        EWW3InfantryRole::Sniper,
+        EWW3InfantryRole::Engineer,
+        EWW3InfantryRole::Commander
+    };
+    int32 InfantryRolesLoaded = 0;
+    for (EWW3InfantryRole Role : InfRoles)
+    {
+        if (ResolveMesh(FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(Role), NAME_None) != nullptr)
+        {
+            ++InfantryRolesLoaded;
+        }
+    }
+
+    // 3) 3 Distinct Territorial Town Hub Tiers
+    static const EWW3TownTier TownTiers[3] = {
+        EWW3TownTier::Outpost,
+        EWW3TownTier::LogisticsTown,
+        EWW3TownTier::RegionalHub
+    };
+    int32 TownTiersLoaded = 0;
+    for (EWW3TownTier Tier : TownTiers)
+    {
+        if (ResolveMesh(FWW3FactionVisualRegistry::ResolveTownTierMeshPath(Tier), NAME_None) != nullptr)
+        {
+            ++TownTiersLoaded;
+        }
+    }
+
+    // 4) 6 Realistic Unit Replacements (HeavyMBT, Gunboat, Frigate, Submarine_W, Submarine_E, Technical)
+    static const TCHAR* UnitReplacementPaths[6] = {
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_HeavyMBT"),
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_Gunboat"),
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_Frigate"),
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_Submarine_W"),
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_Submarine_E"),
+        TEXT("/Game/Assets/Units/SM_WW3_Unit_Technical")
+    };
+    int32 UnitReplacementsLoaded = 0;
+    for (const TCHAR* UPath : UnitReplacementPaths)
+    {
+        if (ResolveMesh(UPath, NAME_None) != nullptr)
+        {
+            ++UnitReplacementsLoaded;
+        }
+    }
+
+    // 5) GPU Vertex Animation Texture (VAT) Mass Soldier Mesh + Position Texture + Material + Active Mass Subsystem Binding
+    UStaticMesh* VatMesh = ResolveMesh(FWW3FactionVisualRegistry::GetMassSoldierVATMeshPath(), NAME_None);
+    const FString VatTexPkg = FWW3FactionVisualRegistry::GetMassSoldierVATTexturePath();
+    UTexture2D* VatTex = ResolveTexture(VatTexPkg);
+    if (!VatTex)
+    {
+        VatTex = LoadObject<UTexture2D>(nullptr, *(VatTexPkg + TEXT(".") + FPackageName::GetShortName(VatTexPkg)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    if (!VatTex)
+    {
+        VatTex = LoadObject<UTexture2D>(nullptr, *VatTexPkg, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    const FString VatMatPkg = FWW3FactionVisualRegistry::GetMassSoldierVATMaterialPath();
+    UMaterialInterface* VatMat = LoadObject<UMaterialInterface>(nullptr, *(VatMatPkg + TEXT(".") + FPackageName::GetShortName(VatMatPkg)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    if (!VatMat)
+    {
+        VatMat = LoadObject<UMaterialInterface>(nullptr, *VatMatPkg, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    UWW3MassBattleSubsystem* MassSys = W ? W->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
+    if (MassSys && MassSys->GetTotalUnitCount() == 0)
+    {
+        MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, 8, 20261225LL);
+    }
+    const bool bMassVatActive = (MassSys != nullptr) && MassSys->HasVATMaterialActive();
+    const bool bVatOk = (VatMesh != nullptr) && (VatTex != nullptr) && (VatMat != nullptr) && bMassVatActive;
+
+    // 6) Zero Legacy ImportedFromBrowser/Models References across all loaded Factions
+    int32 ImportedBrowserModelRefs = 0;
+    for (const TPair<FName, FWW3FactionDef>& FacPair : Factions)
+    {
+        for (const TPair<FName, FWW3EntityDef>& UnitPair : FacPair.Value.Units)
+        {
+            if (UnitPair.Value.MeshKey.Contains(TEXT("ImportedFromBrowser/Models"), ESearchCase::IgnoreCase))
+            {
+                ++ImportedBrowserModelRefs;
+            }
+        }
+        for (const TPair<FName, FWW3EntityDef>& BldPair : FacPair.Value.Buildings)
+        {
+            if (BldPair.Value.MeshKey.Contains(TEXT("ImportedFromBrowser/Models"), ESearchCase::IgnoreCase))
+            {
+                ++ImportedBrowserModelRefs;
+            }
+        }
+    }
+
+    const bool bPass =
+        (BlocBuildingsLoaded == 60) &&
+        (CrossBlocBuildingOverlap == 0) &&
+        (InfantryRolesLoaded == 5) &&
+        (TownTiersLoaded == 3) &&
+        (UnitReplacementsLoaded == 6) &&
+        bVatOk &&
+        (ImportedBrowserModelRefs == 0);
+
+    UE_LOG(LogTemp, Display, TEXT("WW3_WAVE5_VERIFY=%s Blocs=%d/60 Overlap=%d Infantry=%d/5 Towns=%d/3 UnitReps=%d/6 VAT=%d (Mesh=%d Tex=%d Mat=%d MassActive=%d) LegacyBrowserRefs=%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        BlocBuildingsLoaded, CrossBlocBuildingOverlap,
+        InfantryRolesLoaded, TownTiersLoaded, UnitReplacementsLoaded,
+        bVatOk ? 1 : 0, (VatMesh != nullptr) ? 1 : 0, (VatTex != nullptr) ? 1 : 0, (VatMat != nullptr) ? 1 : 0, bMassVatActive ? 1 : 0,
+        ImportedBrowserModelRefs);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"bloc_buildings_loaded\": %d,\n  \"cross_bloc_building_overlap\": %d,\n  \"infantry_roles_loaded\": %d,\n  \"town_tiers_loaded\": %d,\n  \"unit_replacements_loaded\": %d,\n  \"vat_ok\": %s,\n  \"vat_mesh_loaded\": %s,\n  \"vat_texture_loaded\": %s,\n  \"vat_material_loaded\": %s,\n  \"vat_mass_active\": %s,\n  \"imported_browser_model_refs\": %d\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        BlocBuildingsLoaded,
+        CrossBlocBuildingOverlap,
+        InfantryRolesLoaded,
+        TownTiersLoaded,
+        UnitReplacementsLoaded,
+        bVatOk ? TEXT("true") : TEXT("false"),
+        (VatMesh != nullptr) ? TEXT("true") : TEXT("false"),
+        (VatTex != nullptr) ? TEXT("true") : TEXT("false"),
+        (VatMat != nullptr) ? TEXT("true") : TEXT("false"),
+        bMassVatActive ? TEXT("true") : TEXT("false"),
+        ImportedBrowserModelRefs);
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave5Verify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

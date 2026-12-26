@@ -392,6 +392,7 @@ private:
     void RunWave2SelfTest();
     void RunWave3SelfTest();
     void RunWave4SelfTest();
+    void RunWave5SelfTest();
 
     // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
     uint32 NextEntityUniqueId = 1000000u;

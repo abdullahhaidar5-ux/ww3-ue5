@@ -489,30 +489,30 @@ bool AWW3GameMode::TryUseBunkerBuster(int32 TeamId, const FVector& Target, FStri
     if (!T) return false;
     if (T->BunkerBusterCooldown > 0.f) { if (OutMsg) *OutMsg = FString::Printf(TEXT("Bunker Buster ready in %.0fs"), T->BunkerBusterCooldown); return false; }
     T->BunkerBusterCooldown = 120.f;
+
     const FVector Origin = Target + FVector((TeamId == 0 ? -7200.f : 7200.f), 0.f, 4200.f);
-    SpawnProjectile(Origin, Target, TEXT("arty"), true, bRideMissileArmed);
-    SpawnImpactFX(Target + FVector(0, 0, 120.f), 820.f, FLinearColor(1.f, 0.36f, 0.08f, 1.f), 1.6f);
-    SpawnScorchMark(FVector(Target.X, Target.Y, 5.2f), 920.f);
-    TriggerCameraShake(Target, 1.2f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
-    QueryEntitiesInRadius(Target, 920.f, Nearby);
-    for (AWW3Entity* E : Nearby)
-    {
-        if (IsValid(E) && E->IsAlive() && AreEnemies(TeamId, E->Team))
+    const bool bTrackRide = bRideMissileArmed;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+    SpawnOffMapBallisticStrike(
+        Origin, Target, TEXT("bb"), bTrackRide ? 3.4f : 2.1f, 2600.f, true, bTrackRide,
+        [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
         {
-            const float Dmg = E->IsBuilding() ? 1600.f : 650.f;
-            E->ApplyHit(Dmg, nullptr, TEXT("bb"));
-            ++Hits;
-        }
-    }
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                LocalGM->ApplyDeferredBallisticExplosion(
+                    TeamId, nullptr, HitPos, HitDir,
+                    920.f, 650.f, 1600.f, TEXT("bb"), 3,
+                    640.f, 820.f, 1.2f);
+                LocalGM->PushTacticalAlert(TEXT("BUNKER BUSTER IMPACT"), TEXT("Deep-penetrating warhead detonated"), HitPos, FLinearColor(1.f, 0.42f, 0.14f, 1.f), 8.f);
+            }
+        });
     RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
-    PushTacticalAlert(TEXT("BUNKER BUSTER IMPACT"), FString::Printf(TEXT("%d fortified target(s) hit"), Hits), Target, FLinearColor(1.f, 0.42f, 0.14f, 1.f), 8.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("BUNKER BUSTER: Deep-penetrating strike (%d hits)!"), Hits);
+    PushTacticalAlert(TEXT("BUNKER BUSTER INBOUND"), TEXT("Deep-penetrating ordnance launched"), Target, FLinearColor(1.f, 0.42f, 0.14f, 1.f), 6.f);
+    if (OutMsg) *OutMsg = TEXT("BUNKER BUSTER: Deep-penetrating warhead inbound!");
     return true;
 }
 
@@ -999,20 +999,17 @@ bool AWW3GameMode::ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId 
             const FVector AimPt = (Enemies.Num() > 0)
                 ? Enemies[i % Enemies.Num()]->GetActorLocation() + FVector(SimRandRange(W, -120.f, 120.f), SimRandRange(W, -120.f, 120.f), 50.f)
                 : TargetWorldLoc + FVector(SimRandRange(W, -650.f, 650.f), SimRandRange(W, -650.f, 650.f), 50.f);
-            SpawnBallisticProjectile(Origin + FVector(0.f, (i - 2.5f) * 240.f, 0.f), AimPt, TEXT("rocket"), true,
+            SpawnOffMapBallisticStrike(
+                Origin + FVector(0.f, (i - 2.5f) * 240.f, 0.f), AimPt,
+                TEXT("rocket"), 1.45f + static_cast<float>(i) * 0.12f, 1300.f, true, false,
                 [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
                 {
-                    AWW3GameMode* LocalGM = WeakGM.Get();
-                    if (!LocalGM) return;
-                    LocalGM->SpawnImpactFX(ImpactPos, 320.f, FLinearColor(1.f, 0.48f, 0.14f, 1.f), 0.9f);
-                    TArray<AWW3Entity*> Splash;
-                    LocalGM->QueryEntitiesInRadius(ImpactPos, 460.f, Splash);
-                    for (AWW3Entity* V : Splash)
+                    if (AWW3GameMode* LocalGM = WeakGM.Get())
                     {
-                        if (IsValid(V) && V->IsAlive() && LocalGM->AreEnemies(TeamId, V->Team))
-                        {
-                            V->ApplyHit(220.f, nullptr, TEXT("rocket"), ImpactDir);
-                        }
+                        LocalGM->ApplyDeferredBallisticExplosion(
+                            TeamId, nullptr, ImpactPos, ImpactDir,
+                            460.f, 220.f, 220.f, TEXT("rocket"), 3,
+                            240.f, 320.f, 0.40f);
                     }
                 });
         }
@@ -1097,26 +1094,21 @@ bool AWW3GameMode::ExecuteCommanderPerkEffect(int32 TeamId, EWW3CommanderPerkId 
             const FVector AimPt = (ArmorTargets.Num() > 0)
                 ? ArmorTargets[i % ArmorTargets.Num()]->GetActorLocation() + FVector(0.f, 0.f, 60.f)
                 : TargetWorldLoc + FVector(SimRandRange(W, -500.f, 500.f), SimRandRange(W, -500.f, 500.f), 60.f);
-            SpawnBallisticProjectile(Origin + FVector(0.f, (i - 1.5f) * 320.f, 0.f), AimPt, TEXT("ap"), true,
+            SpawnOffMapBallisticStrike(
+                Origin + FVector(0.f, (i - 1.5f) * 320.f, 0.f), AimPt,
+                TEXT("ap"), 1.85f + static_cast<float>(i) * 0.16f, 2200.f, true, false,
                 [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
                 {
-                    AWW3GameMode* LocalGM = WeakGM.Get();
-                    if (!LocalGM) return;
-                    LocalGM->SpawnImpactFX(ImpactPos, 480.f, FLinearColor(1.f, 0.38f, 0.12f, 1.f), 1.2f);
-                    LocalGM->SpawnScorchMark(FVector(ImpactPos.X, ImpactPos.Y, ImpactPos.Z + 5.f), 460.f);
-                    TArray<AWW3Entity*> Splash;
-                    LocalGM->QueryEntitiesInRadius(ImpactPos, 540.f, Splash);
-                    for (AWW3Entity* V : Splash)
+                    if (AWW3GameMode* LocalGM = WeakGM.Get())
                     {
-                        if (IsValid(V) && V->IsAlive() && LocalGM->AreEnemies(TeamId, V->Team))
-                        {
-                            V->ApplyHit(380.f, nullptr, TEXT("ap"), ImpactDir);
-                        }
+                        LocalGM->ApplyDeferredBallisticExplosion(
+                            TeamId, nullptr, ImpactPos, ImpactDir,
+                            540.f, 380.f, 440.f, TEXT("ap"), 2,
+                            360.f, 480.f, 0.85f);
                     }
                 });
         }
         RecordSoundtrackStrike(TargetWorldLoc);
-        TriggerCameraShake(TargetWorldLoc, 1.0f);
         PushTacticalAlert(TEXT("PRECISION CRUISE SALVO"), TEXT("4 high-AP anti-armor missiles launched"), TargetWorldLoc, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 8.f);
         if (OutMsg) *OutMsg = TEXT("Launched 4 high-AP Precision Cruise Missiles!");
         return true;
@@ -1375,27 +1367,32 @@ bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target,
     Carrier->SpecialCooldown = 28.f;
     UWorld* W = GetWorld();
     const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 160.f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
+    const int32 AttTeam = Carrier->Team;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+    TWeakObjectPtr<AWW3Entity> WeakCarrier(Carrier);
     for (int32 i = 0; i < 5; ++i)
     {
         const float Dx = SimRandRange(W, -520.f, 520.f);
         const float Dy = SimRandRange(W, -520.f, 520.f);
         const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(Orig, Imp, TEXT("rocket"), true, i == 0 && bRideMissileArmed);
-        SpawnImpactFX(Imp + FVector(0, 0, 60.f), 380.f, FLinearColor(1.f, 0.58f, 0.14f, 1.f), 1.0f);
-        QueryEntitiesInRadius(Imp, 460.f, Nearby);
-        for (AWW3Entity* E : Nearby)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team))
+        const bool bTrackRide = (i == 0 && bRideMissileArmed);
+        const float Dist = FVector::Dist2D(Orig, Imp);
+        const float FlightSec = bTrackRide ? 3.2f : FMath::Clamp(Dist / 3600.f, 0.85f, 2.4f) + static_cast<float>(i) * 0.10f;
+        SpawnOffMapBallisticStrike(
+            Orig, Imp, TEXT("rocket"), FlightSec, FMath::Clamp(Dist * 0.22f, 650.f, 1600.f), true, bTrackRide,
+            [WeakGM, WeakCarrier, AttTeam](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
             {
-                E->ApplyHit(165.f, Carrier, TEXT("boom"));
-                ++Hits;
-            }
-        }
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->ApplyDeferredBallisticExplosion(
+                        AttTeam, WeakCarrier.Get(), HitPos, HitDir,
+                        460.f, 165.f, 165.f, TEXT("boom"), 3,
+                        240.f, 380.f, 0.35f);
+                }
+            });
     }
-    PushFloatingCombatText(TEXT("5x DRONE SALVO!"), Target + FVector(0, 0, 180.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (5x): Launched from %s (%d hits)!"), *Carrier->Def.Name, Hits);
+    PushFloatingCombatText(TEXT("5x DRONE SALVO LAUNCHED!"), Target + FVector(0, 0, 180.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (5x): Launched from %s!"), *Carrier->Def.Name);
     return true;
 }
 
@@ -1407,27 +1404,32 @@ bool AWW3GameMode::LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Targ
     Carrier->SpecialCooldown = 6.f;
     UWorld* W = GetWorld();
     const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 650.f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
+    const int32 AttTeam = Carrier->Team;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+    TWeakObjectPtr<AWW3Entity> WeakCarrier(Carrier);
     for (int32 i = 0; i < 4; ++i)
     {
         const float Dx = SimRandRange(W, -580.f, 580.f);
         const float Dy = SimRandRange(W, -580.f, 580.f);
         const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(Orig, Imp, TEXT("missile"), true, i == 0 && bRideMissileArmed);
-        SpawnImpactFX(Imp + FVector(0, 0, 80.f), 480.f, FLinearColor(1.f, 0.44f, 0.14f, 1.f), 1.2f);
-        QueryEntitiesInRadius(Imp, 560.f, Nearby);
-        for (AWW3Entity* E : Nearby)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Carrier->Team, E->Team))
+        const bool bTrackRide = (i == 0 && bRideMissileArmed);
+        const float Dist = FVector::Dist2D(Orig, Imp);
+        const float FlightSec = bTrackRide ? 3.4f : FMath::Clamp(Dist / 4200.f, 0.95f, 2.6f) + static_cast<float>(i) * 0.14f;
+        SpawnOffMapBallisticStrike(
+            Orig, Imp, TEXT("missile"), FlightSec, FMath::Clamp(Dist * 0.24f, 900.f, 2000.f), true, bTrackRide,
+            [WeakGM, WeakCarrier, AttTeam](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
             {
-                E->ApplyHit(260.f, Carrier, TEXT("bomb"));
-                ++Hits;
-            }
-        }
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->ApplyDeferredBallisticExplosion(
+                        AttTeam, WeakCarrier.Get(), HitPos, HitDir,
+                        560.f, 260.f, 260.f, TEXT("bomb"), 3,
+                        340.f, 480.f, 0.55f);
+                }
+            });
     }
     PushFloatingCombatText(FString::Printf(TEXT("CARRIER SORTIE (%d/4)"), Carrier->AirWingPips), Target + FVector(0, 0, 200.f), FLinearColor(0.36f, 0.88f, 1.f, 1.f), 2.2f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("CARRIER AIR WING: Precision sortie (%d hits, %d/4 pips left)!"), Hits, Carrier->AirWingPips);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("CARRIER AIR WING: Precision sortie launched (%d/4 pips left)!"), Carrier->AirWingPips);
     return true;
 }
 
@@ -1437,26 +1439,31 @@ bool AWW3GameMode::LaunchNavalBarrage(AWW3Entity* Ship, const FVector& Target, F
     Ship->SpecialCooldown = 32.f;
     UWorld* W = GetWorld();
     const FVector Orig = Ship->GetActorLocation() + FVector(0, 0, 180.f);
-    int32 Hits = 0;
-    TArray<AWW3Entity*> Nearby;
+    const int32 AttTeam = Ship->Team;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+    TWeakObjectPtr<AWW3Entity> WeakShip(Ship);
     for (int32 i = 0; i < 6; ++i)
     {
         const float Dx = SimRandRange(W, -640.f, 640.f);
         const float Dy = SimRandRange(W, -640.f, 640.f);
         const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        SpawnProjectile(Orig, Imp, TEXT("arty"), true, i == 0 && bRideMissileArmed);
-        SpawnImpactFX(Imp + FVector(0, 0, 70.f), 520.f, FLinearColor(1.f, 0.50f, 0.12f, 1.f), 1.1f);
-        QueryEntitiesInRadius(Imp, 580.f, Nearby);
-        for (AWW3Entity* E : Nearby)
-        {
-            if (IsValid(E) && E->IsAlive() && AreEnemies(Ship->Team, E->Team))
+        const bool bTrackRide = (i == 0 && bRideMissileArmed);
+        const float Dist = FVector::Dist2D(Orig, Imp);
+        const float FlightSec = bTrackRide ? 3.5f : FMath::Clamp(Dist / 4000.f, 1.0f, 2.8f) + static_cast<float>(i) * 0.14f;
+        SpawnOffMapBallisticStrike(
+            Orig, Imp, TEXT("arty"), FlightSec, FMath::Clamp(Dist * 0.25f, 850.f, 2100.f), true, bTrackRide,
+            [WeakGM, WeakShip, AttTeam](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
             {
-                E->ApplyHit(210.f, Ship, TEXT("shell"));
-                ++Hits;
-            }
-        }
+                if (AWW3GameMode* LocalGM = WeakGM.Get())
+                {
+                    LocalGM->ApplyDeferredBallisticExplosion(
+                        AttTeam, WeakShip.Get(), HitPos, HitDir,
+                        580.f, 210.f, 210.f, TEXT("shell"), 3,
+                        340.f, 520.f, 0.55f);
+                }
+            });
     }
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("NAVAL BARRAGE: 6 heavy naval shells (%d hits)!"), Hits);
+    if (OutMsg) *OutMsg = TEXT("NAVAL BARRAGE: 6 heavy naval shells inbound!");
     return true;
 }
 

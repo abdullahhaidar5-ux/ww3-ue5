@@ -224,24 +224,28 @@ FString UWW3CommonMenuWidget::DeriveRegionForMap(const FString& MapId, const FSt
         return TEXT("Red Sea / Southern Arabia");
     if (L.Contains(TEXT("hormuz")) || L.Contains(TEXT("gulf")) || L.Contains(TEXT("strait")) || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali")) || L.Contains(TEXT("hajar")) || L.Contains(TEXT("dubai")) || L.Contains(TEXT("marina")))
         return TEXT("Persian Gulf / Arabian Peninsula");
-    if (L.Contains(TEXT("euphrates")) || L.Contains(TEXT("mesopotamia")) || L.Contains(TEXT("marshes")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("zagros")) || L.Contains(TEXT("persia")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("beqaa")))
+    if (L.Contains(TEXT("euphrates")) || L.Contains(TEXT("mesopotamia")) || L.Contains(TEXT("marshes")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("zagros")) || L.Contains(TEXT("persia")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("golan_heights")) || L.Contains(TEXT("beqaa")))
         return TEXT("Levant / Mesopotamia / Zagros");
     if (L.Contains(TEXT("manhattan")))
         return TEXT("North America / Urban Metro");
     if (L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow")) || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine")))
         return TEXT("Western Europe");
+    if (L.Contains(TEXT("rome")) || L.Contains(TEXT("rome_tiber")) || L.Contains(TEXT("tiber")))
+        return TEXT("Southern Europe / Mediterranean");
     if (L.Contains(TEXT("fulda")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin")) || L.Contains(TEXT("alps")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("baltic")) || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("kaliningrad")))
         return TEXT("Central & Northern Europe");
-    if (L.Contains(TEXT("donbas")) || L.Contains(TEXT("blacksea")) || L.Contains(TEXT("crimea")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("ural")) || L.Contains(TEXT("taiga")))
+    if (L.Contains(TEXT("donbas")) || L.Contains(TEXT("blacksea")) || L.Contains(TEXT("black_sea")) || L.Contains(TEXT("black sea")) || L.Contains(TEXT("black_sea_crimea")) || L.Contains(TEXT("crimea")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("ural")) || L.Contains(TEXT("taiga")))
         return TEXT("Eastern Europe / Eurasia");
     if (L.Contains(TEXT("aegean")) || L.Contains(TEXT("mediterranean")) || L.Contains(TEXT("cyprus")) || L.Contains(TEXT("istanbul")) || L.Contains(TEXT("bosphorus")))
         return TEXT("Eastern Mediterranean");
     if (L.Contains(TEXT("salang")) || L.Contains(TEXT("khyber")) || L.Contains(TEXT("hindukush")) || L.Contains(TEXT("kabul")) || L.Contains(TEXT("afghan")))
         return TEXT("Central Asia / Hindu Kush");
-    if (L.Contains(TEXT("taiwan")) || L.Contains(TEXT("yangtze")) || L.Contains(TEXT("dmz")) || L.Contains(TEXT("korea")) || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river")) || L.Contains(TEXT("tokyo")) || L.Contains(TEXT("pacific")) || L.Contains(TEXT("atoll")) || L.Contains(TEXT("islands")))
+    if (L.Contains(TEXT("taiwan")) || L.Contains(TEXT("yangtze")) || L.Contains(TEXT("dmz")) || L.Contains(TEXT("korea")) || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river")) || L.Contains(TEXT("tokyo")) || L.Contains(TEXT("okinawa")) || L.Contains(TEXT("okinawa_naha")) || L.Contains(TEXT("naha")) || L.Contains(TEXT("sydney")) || L.Contains(TEXT("sydney_harbor")) || L.Contains(TEXT("pacific")) || L.Contains(TEXT("atoll")) || L.Contains(TEXT("islands")))
         return TEXT("Indo-Pacific Theater");
     if (L.Contains(TEXT("arctic")) || L.Contains(TEXT("polar")) || L.Contains(TEXT("fjord")))
         return TEXT("High Arctic Circle");
+    if (L.Contains(TEXT("panama")) || L.Contains(TEXT("panama_gatun")) || L.Contains(TEXT("gatun")) || L.Contains(TEXT("miraflores")))
+        return TEXT("Central America / Panama Canal");
     if (L.Contains(TEXT("caribbean")))
         return TEXT("Caribbean Maritime Basin");
     if (L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("sinai")) || L.Contains(TEXT("cairo")) || L.Contains(TEXT("nile")) || L.Contains(TEXT("desert")))
@@ -263,10 +267,10 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
     // 1 = CONFLICT (Major active geopolitical flashpoints & crisis corridors)
     if (FilterIdx == 1)
     {
-        return L.Contains(TEXT("dnipro")) || L.Contains(TEXT("donbas")) || L.Contains(TEXT("crimea"))
+        return L.Contains(TEXT("dnipro")) || L.Contains(TEXT("donbas")) || L.Contains(TEXT("crimea")) || L.Contains(TEXT("black_sea")) || L.Contains(TEXT("black sea")) || L.Contains(TEXT("black_sea_crimea"))
             || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("baltic_suwalki")) || L.Contains(TEXT("kaliningrad")) || L.Contains(TEXT("arctic_convoy")) || L.Contains(TEXT("arctic convoy"))
             || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("istanbul")) || L.Contains(TEXT("caucasus"))
-            || L.Contains(TEXT("gaza")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("aleppo"))
+            || L.Contains(TEXT("gaza")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("golan_heights")) || L.Contains(TEXT("aleppo"))
             || L.Contains(TEXT("beqaa")) || L.Contains(TEXT("lebanon")) || L.Contains(TEXT("beirut"))
             || L.Contains(TEXT("strait")) || L.Contains(TEXT("hormuz")) || L.Contains(TEXT("hormuz_island"))
             || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("bab_el_mandeb")) || L.Contains(TEXT("bab el-mandeb")) || L.Contains(TEXT("bab el mandeb"))
@@ -275,6 +279,8 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
             || L.Contains(TEXT("kuwait")) || L.Contains(TEXT("gulfoil")) || L.Contains(TEXT("iraq"))
             || L.Contains(TEXT("khyber")) || L.Contains(TEXT("taiwan")) || L.Contains(TEXT("dmz"))
             || L.Contains(TEXT("korea")) || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river"))
+            || L.Contains(TEXT("okinawa")) || L.Contains(TEXT("okinawa_naha")) || L.Contains(TEXT("naha"))
+            || L.Contains(TEXT("panama")) || L.Contains(TEXT("panama_gatun")) || L.Contains(TEXT("gatun"))
             || L.Contains(TEXT("kashmir")) || L.Contains(TEXT("south_china_sea"))
             || L.Contains(TEXT("spratly")) || L.Contains(TEXT("pangong"));
     }
@@ -285,7 +291,9 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
         return L.Contains(TEXT("fulda")) || L.Contains(TEXT("dnipro")) || L.Contains(TEXT("suwalki")) || L.Contains(TEXT("baltic_suwalki"))
             || L.Contains(TEXT("kaliningrad")) || L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow"))
             || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine"))
-            || L.Contains(TEXT("crimea")) || L.Contains(TEXT("gibraltar")) || L.Contains(TEXT("alps"))
+            || L.Contains(TEXT("rome")) || L.Contains(TEXT("rome_tiber")) || L.Contains(TEXT("tiber"))
+            || L.Contains(TEXT("crimea")) || L.Contains(TEXT("black_sea")) || L.Contains(TEXT("black sea")) || L.Contains(TEXT("black_sea_crimea"))
+            || L.Contains(TEXT("gibraltar")) || L.Contains(TEXT("alps"))
             || L.Contains(TEXT("donbas")) || L.Contains(TEXT("rhine")) || L.Contains(TEXT("berlin"))
             || L.Contains(TEXT("baltic")) || L.Contains(TEXT("danube")) || L.Contains(TEXT("bosphorus")) || L.Contains(TEXT("istanbul"))
             || L.Contains(TEXT("aegean")) || L.Contains(TEXT("caucasus")) || L.Contains(TEXT("caspian"))
@@ -304,7 +312,7 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
             || L.Contains(TEXT("tihama")) || L.Contains(TEXT("babelmandeb")) || L.Contains(TEXT("bab_el_mandeb"))
             || L.Contains(TEXT("bab el-mandeb")) || L.Contains(TEXT("bab el mandeb"))
             || L.Contains(TEXT("red_sea")) || L.Contains(TEXT("red sea")) || L.Contains(TEXT("redsea")) || L.Contains(TEXT("iraq"))
-            || L.Contains(TEXT("euphrates")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("golan"))
+            || L.Contains(TEXT("euphrates")) || L.Contains(TEXT("hawizeh")) || L.Contains(TEXT("golan")) || L.Contains(TEXT("golan_heights"))
             || L.Contains(TEXT("aleppo")) || L.Contains(TEXT("emirates")) || L.Contains(TEXT("kuwait"))
             || L.Contains(TEXT("gulfoil")) || L.Contains(TEXT("najd")) || L.Contains(TEXT("rubalkhali"))
             || L.Contains(TEXT("oasis")) || L.Contains(TEXT("sahara")) || L.Contains(TEXT("anatolia"))
@@ -317,9 +325,9 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
     {
         return L.Contains(TEXT("taiwan")) || L.Contains(TEXT("dmz")) || L.Contains(TEXT("korea"))
             || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river"))
-            || L.Contains(TEXT("tokyo"))
+            || L.Contains(TEXT("tokyo")) || L.Contains(TEXT("sydney")) || L.Contains(TEXT("sydney_harbor"))
             || L.Contains(TEXT("south_china_sea")) || L.Contains(TEXT("spratly")) || L.Contains(TEXT("kashmir"))
-            || L.Contains(TEXT("pangong")) || L.Contains(TEXT("okinawa")) || L.Contains(TEXT("malacca"))
+            || L.Contains(TEXT("pangong")) || L.Contains(TEXT("okinawa")) || L.Contains(TEXT("okinawa_naha")) || L.Contains(TEXT("naha")) || L.Contains(TEXT("malacca"))
             || L.Contains(TEXT("honshu")) || L.Contains(TEXT("yangtze")) || L.Contains(TEXT("indus"))
             || L.Contains(TEXT("punjab")) || L.Contains(TEXT("five rivers")) || L.Contains(TEXT("pacific"))
             || L.Contains(TEXT("atoll")) || L.Contains(TEXT("coral")) || L.Contains(TEXT("islands"));
@@ -332,11 +340,13 @@ bool UWW3CommonMenuWidget::DoesMapMatchRegionFilter(int32 FilterIdx, const FStri
             || L.Contains(TEXT("manhattan")) || L.Contains(TEXT("seoul")) || L.Contains(TEXT("han_river")) || L.Contains(TEXT("han river"))
             || L.Contains(TEXT("london")) || L.Contains(TEXT("thames")) || L.Contains(TEXT("tokyo"))
             || L.Contains(TEXT("paris")) || L.Contains(TEXT("seine"))
+            || L.Contains(TEXT("rome")) || L.Contains(TEXT("rome_tiber")) || L.Contains(TEXT("tiber"))
+            || L.Contains(TEXT("sydney")) || L.Contains(TEXT("sydney_harbor"))
             || L.Contains(TEXT("cairo")) || L.Contains(TEXT("nile"))
             || L.Contains(TEXT("dubai")) || L.Contains(TEXT("marina"))
             || L.Contains(TEXT("normandy")) || L.Contains(TEXT("hedgerow"))
             || L.Contains(TEXT("downtown_metro")) || L.Contains(TEXT("megacity"))
-            || L.Contains(TEXT("alcatraz")) || L.Contains(TEXT("panama_canal")) || L.Contains(TEXT("miraflores"))
+            || L.Contains(TEXT("alcatraz")) || L.Contains(TEXT("panama")) || L.Contains(TEXT("panama_canal")) || L.Contains(TEXT("panama_gatun")) || L.Contains(TEXT("gatun")) || L.Contains(TEXT("miraflores"))
             || L.Contains(TEXT("arena")) || L.Contains(TEXT("bridge")) || L.Contains(TEXT("fortress"))
             || L.Contains(TEXT("caribbean")) || L.Contains(TEXT("harbour")) || L.Contains(TEXT("harbor"))
             || L.Contains(TEXT("ferryquarter")) || L.Contains(TEXT("ferry quarter"))
@@ -1478,7 +1488,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
     // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — Clean CommonUI Stack: Skirmish/Play, Multiplayer, Tutorial, Settings, Quit) ===
     const int32 LiveTheaterCount = FMath::Max(MapCatalog.Num(), MapNames.Num());
-    const int32 TheaterCount = (LiveTheaterCount > 0) ? LiveTheaterCount : 114;
+    const int32 TheaterCount = (LiveTheaterCount > 0) ? LiveTheaterCount : 120;
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
         DynamicPanelBox->AddSlot().AutoHeight()

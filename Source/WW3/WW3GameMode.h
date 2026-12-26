@@ -6,6 +6,7 @@
 #include "WW3SpatialHashGrid.h"
 #include "WW3MassBattleSubsystem.h"
 #include "WW3TheaterConfig.h"
+#include "WW3HUDViewModel.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -76,6 +77,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedPlayerCountMode = 0;// 0=1v1 (500 cap), 1=2v2 (500 cap), 2=4v4 (300 cap)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") bool bFogOfWarEnabled = true;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MassUnitsPerSide = 500;
+    static constexpr int32 NumScriptedMissions = 6;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 ActiveMissionIndex = 0;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Match") bool bInMainMenu = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float UUPerSimPx = 10.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float BaseSeparation = 22000.f;
@@ -94,7 +97,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Comms") TArray<FWW3MapStroke> MapStrokes;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Meta") FWW3PlayerProfile PlayerProfile;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Meta") TArray<FWW3MedalDef> AllMedals;
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Tutorial") int32 TutorialStep = 0; // 0..5 (6 steps), 6 = complete
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Tutorial") int32 TutorialStep = 0; // 0..6 (7 steps), 7 = complete
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") bool bMapEditorActive = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") EWW3EditorBrush EditorBrush = EWW3EditorBrush::Forest;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Editor") int32 EditorBiome = 0;    // 0=Desert, 1=Green, 2=Snow
@@ -239,6 +242,7 @@ public:
     AWW3Entity* TryPlaceBuildingRotated(int32 TeamId, FName BuildingKey, const FVector& WorldLoc, float YawDeg);
     AWW3Entity* TryPlaceBuilding(int32 TeamId, FName BuildingKey, const FVector& Loc, AWW3Entity* Dozer = nullptr);
     bool TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* OutReason = nullptr);
+    bool CancelQueuedUnit(AWW3Entity* Building, int32 QueueIndex);
     void OnProductionComplete(AWW3Entity* Building, FName UnitKey);
     bool TryResearchUpgrade(int32 TeamId, int32 UpgradeIdx, FString* OutReason = nullptr);
     bool TryActivateLeaderAbility(int32 TeamId, FString* OutMsg = nullptr);
@@ -317,6 +321,10 @@ public:
     void PlayCustomMapNow();
     bool SaveBattleToSlot(const FString& SlotName, FString* OutMsg = nullptr);
     bool LoadBattleFromSlot(const FString& SlotName, FString* OutMsg = nullptr);
+    bool SaveQuickMatchSummary(FString* OutMsg = nullptr) const;
+    static bool WriteSaveSlotSummaryJson(const FWW3SaveSlotSummary& Summary, const FString& FilePath);
+    static bool ReadSaveSlotSummaryJson(const FString& FilePath, FWW3SaveSlotSummary& OutSummary);
+    FString GetScriptedMissionTitle(int32 MissionIdx) const;
     bool CanFireSuperweapon(int32 TeamId) const;
     float SuperweaponChargeRatio(int32 TeamId) const;
     bool FireSuperweapon(int32 TeamId, const FVector& Target);
@@ -393,6 +401,8 @@ private:
     void RunWave3SelfTest();
     void RunWave4SelfTest();
     void RunWave5SelfTest();
+    void RunWave6SelfTest();
+    void ApplyScriptedMissionSetup(const FVector& Base0, const FVector& Base1);
 
     // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
     uint32 NextEntityUniqueId = 1000000u;

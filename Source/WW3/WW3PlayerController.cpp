@@ -855,6 +855,10 @@ void AWW3PlayerController::OnRightPressed()
         const FVector2D MousePos(MX, MY);
         if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()))
         {
+            if (Hud->HandleRightClick(MousePos))
+            {
+                return;
+            }
             FVector MiniWorld;
             if (Hud->HandleMinimapRightClick(MousePos, MiniWorld))
             {
@@ -1628,7 +1632,31 @@ void AWW3PlayerController::CancelCommandMode()
 
 TArray<FName> AWW3PlayerController::GetDozerBuildPalette() const
 {
-    return { TEXT("gen"), TEXT("barracks"), TEXT("factory"), TEXT("airfield"), TEXT("turret"), TEXT("uplink"), TEXT("econ"), TEXT("sam") };
+    static const FName OrderedKeys[] = {
+        TEXT("gen"), TEXT("barracks"), TEXT("factory"), TEXT("airfield"),
+        TEXT("turret"), TEXT("uplink"), TEXT("econ"), TEXT("sam"),
+        TEXT("depot"), TEXT("shipyard")
+    };
+    if (AWW3GameMode* GM = GetWW3GM())
+    {
+        if (const FWW3FactionDef* Fac = GM->GetTeamFaction(PlayerTeam))
+        {
+            TArray<FName> Out;
+            Out.Reserve(UE_ARRAY_COUNT(OrderedKeys));
+            for (const FName& Key : OrderedKeys)
+            {
+                if (Fac->Buildings.Contains(Key))
+                {
+                    Out.Add(Key);
+                }
+            }
+            if (Out.Num() > 0)
+            {
+                return Out;
+            }
+        }
+    }
+    return { TEXT("gen"), TEXT("barracks"), TEXT("factory"), TEXT("airfield"), TEXT("turret"), TEXT("uplink"), TEXT("econ"), TEXT("sam"), TEXT("depot"), TEXT("shipyard") };
 }
 
 AWW3Entity* AWW3PlayerController::GetPrimarySelectedBuilding() const
@@ -2765,11 +2793,20 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         PlaytestLog += FString::Printf(TEXT("[t=%.1fs] SHOT %s\n"), PlaytestTimer, Name);
     };
 
-    // Stage 0: Open Main Menu War Room (Page 0) and capture cleanly on separate ticks
+    // Stage 0: Open CommonUI Main Menu (TopLevel with PauseMode=false) and capture real War Room, BattleSetup & Settings
     if (PlaytestStage == 0 && PlaytestTimer >= 1.5f)
     {
         GM->bInMainMenu = true;
         Hud->MenuSubPage = 0;
+        PlaytestStage = 10;
+    }
+    else if (PlaytestStage == 10 && PlaytestTimer >= 2.0f)
+    {
+        if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+        {
+            MenuW->SetPauseMenuMode(false);
+            MenuW->NavigateToScreen(EWW3MenuScreen::TopLevel);
+        }
         PlaytestStage = 1;
     }
     else if (PlaytestStage == 1 && PlaytestTimer >= 3.0f)
@@ -2780,9 +2817,14 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     else if (PlaytestStage == 11 && PlaytestTimer >= 3.4f)
     {
         Hud->MenuSubPage = 1;
+        if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+        {
+            MenuW->SetPauseMenuMode(false);
+            MenuW->NavigateToScreen(EWW3MenuScreen::BattleSetup);
+        }
         PlaytestStage = 2;
     }
-    // Stage 2: Capture Skirmish War Room (Page 1), then switch to Settings (Page 2)
+    // Stage 2: Capture Skirmish Battle Setup (with 22 Flags & Minimap preview), then switch to Settings
     else if (PlaytestStage == 2 && PlaytestTimer >= 4.4f)
     {
         Snap(TEXT("02_skirmish_setup"));
@@ -2791,6 +2833,11 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     else if (PlaytestStage == 12 && PlaytestTimer >= 4.8f)
     {
         Hud->MenuSubPage = 2;
+        if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+        {
+            MenuW->SetPauseMenuMode(false);
+            MenuW->NavigateToScreen(EWW3MenuScreen::Settings);
+        }
         PlaytestStage = 3;
     }
     else if (PlaytestStage == 3 && PlaytestTimer >= 5.6f)
@@ -2800,6 +2847,11 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     }
     else if (PlaytestStage == 13 && PlaytestTimer >= 6.0f)
     {
+        if (UWW3CommonMenuWidget* MenuW = Hud->GetCommonMenuWidget())
+        {
+            MenuW->SetPauseMenuMode(true);
+            MenuW->ResetToRootScreen();
+        }
         GM->bInMainMenu = false;
         Hud->MenuSubPage = 0;
         JumpCameraToHQ();

@@ -269,6 +269,15 @@ void AWW3HUD::DrawHUD()
     HoverTooltipTitle.Reset();
     HoverTooltipLine1.Reset();
     HoverTooltipLine2.Reset();
+    HoveredCmdTitle.Reset();
+    HoveredCmdDesc.Reset();
+    HoveredCmdCost = 0;
+    HoveredCmdPower = 0;
+    HoveredCmdRole.Reset();
+    HoveredCmdHotkey.Reset();
+    HoveredCmdReqWarning.Reset();
+    bHoveredCmdWarningCritical = false;
+    HoveredCmdIcon = nullptr;
     ActiveLayout = FWW3HUDLayoutMetrics::Compute(Canvas->ClipX, Canvas->ClipY);
     FloatingBarTopY = ActiveLayout.FloatingTacticalRect.Y;
     TopCenterBannerY = ActiveLayout.TopWarbarRect.Y + ActiveLayout.TopWarbarRect.W + FMath::RoundToFloat(6.f * ActiveLayout.HudScale);
@@ -1302,7 +1311,7 @@ void AWW3HUD::DrawTopBar()
     const float FontMd = FMath::Clamp(0.65f * S, 0.48f, 1.02f);
     const float FontSm = FMath::Clamp(0.61f * S, 0.46f, 0.96f);
     const float FlowGap = FMath::Max(6.f, 9.f * S);
-    const float MaxLeftWingX = FMath::Max(LX + 120.f * S, RightWingLeftEdge - 118.f * S);
+    const float MaxLeftWingX = FMath::Max(LX + 120.f * S, RightWingLeftEdge - 146.f * S);
 
     // Row 1: Nation Title (truncated gracefully if narrow)
     const FString NationTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, F->Name.ToUpper(), MaxLeftWingX - LX, FontLg);
@@ -1345,7 +1354,7 @@ void AWW3HUD::DrawTopBar()
 
     const FString MorStr = FString::Printf(TEXT("MOR %.0f%%"), T->Morale);
     const float MorTxtW = FWW3TacticalHUDHelper::MeasureText(Canvas, MorStr, FontMd).X;
-    if (FlowX + MorTxtW <= RightWingLeftEdge - 86.f * S)
+    if (FlowX + MorTxtW <= RightWingLeftEdge - 142.f * S)
     {
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, FlowX - FlowGap * 0.5f, Row2Y + 2.f * S, FlowX - FlowGap * 0.5f, Row2Y + 12.f * S, DivCol, 1.f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MorStr, FlowX, Row2Y, FLinearColor(0.42f, 0.92f, 0.56f, 1.f), FontMd);
@@ -1365,7 +1374,7 @@ void AWW3HUD::DrawTopBar()
     const float LeftWingRightEdge = FMath::Max(FlowX, Row3RightEdge);
 
     // Center Plaque: Dynamically fitted into [LeftWingRightEdge .. RightWingLeftEdge] so ZERO overlap ever occurs!
-    const float CenterSpan = FMath::Max(64.f, RightWingLeftEdge - LeftWingRightEdge);
+    const float CenterSpan = FMath::Max(88.f, RightWingLeftEdge - LeftWingRightEdge);
     const float CX = LeftWingRightEdge + CenterSpan * 0.5f;
     const int32 PlyCaps = Terr ? Terr->CountCapturablesOwned(PC->PlayerTeam) : 0;
     const int32 EneCaps = Terr ? Terr->CountCapturablesOwned(1 - PC->PlayerTeam) : 0;
@@ -1375,25 +1384,108 @@ void AWW3HUD::DrawTopBar()
     const int32 Secs = FMath::FloorToInt(GM->MatchTime) % 60;
     const FString MapName = GM->GetCurrentMap() ? GM->GetCurrentMap()->Name : TEXT("Skirmish");
     const FString ModeStr = (GM->MatchMode == EWW3MatchMode::TestRange) ? TEXT("SANDBOX") : FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
+    const FString WeatherBadge = FString::Printf(TEXT("%s  %s"), *ModeStr, *GM->CurrentWeather.Name.ToUpper());
 
-    const FString CenterTitleRaw = FString::Printf(TEXT("%s | %s | %s"), *MapName.ToUpper(), *ModeStr, *GM->CurrentWeather.Name);
-    const FString CenterTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, CenterTitleRaw, FMath::Max(48.f, CenterSpan - 8.f), FontSm);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CenterTitle, CX, Y0 + 6.f * S, FLinearColor(0.86f, 0.88f, 0.84f, 0.95f), FontSm, false, true);
+    // Top Center Row: Theater Name + Live Time/Weather Badge (strictly clamped inside CenterSpan)
+    const float BadgeFont = FMath::Clamp(0.54f * S, 0.44f, 0.88f);
+    const FVector2D WeatherSz = FWW3TacticalHUDHelper::MeasureText(Canvas, WeatherBadge, BadgeFont);
+    const float WeatherPillW = WeatherSz.X + 8.f * S;
+    const float WeatherPillH = FMath::Clamp(13.f * S, 10.f, 22.f);
+    const float TitleMaxW = FMath::Max(44.f, CenterSpan - WeatherPillW - 14.f * S);
 
-    // CoH3 Segmented Sector Control Bar (Player Green | Neutral Brass | Enemy Crimson)
-    const float SecBarW = FMath::Clamp(CenterSpan - 34.f * S, 46.f, 200.f);
-    const float SecBarH = FMath::Clamp(9.f * S, 6.f, 16.f);
-    const float SecX = CX - SecBarW * 0.5f, SecY = Y0 + 28.f * S;
+    if (CenterSpan >= WeatherPillW + 58.f * S)
+    {
+        const FString MapTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, MapName.ToUpper(), TitleMaxW, FontSm);
+        const float MapTitleW = FWW3TacticalHUDHelper::MeasureText(Canvas, MapTitle, FontSm).X;
+        const float RowTotalW = MapTitleW + 6.f * S + WeatherPillW;
+        const float RowLeftX = CX - RowTotalW * 0.5f;
+        const float RowTopY = Y0 + 4.f * S;
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MapTitle, RowLeftX, RowTopY + 1.f * S, FLinearColor(0.90f, 0.92f, 0.88f, 0.96f), FontSm, false, false);
+
+        const float PillX = RowLeftX + MapTitleW + 6.f * S;
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, RowTopY, WeatherPillW, WeatherPillH, FLinearColor(0.06f, 0.09f, 0.13f, 0.94f));
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY, PillX + WeatherPillW, RowTopY, FLinearColor(0.42f, 0.78f, 0.96f, 0.88f), 1.f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY + WeatherPillH, PillX + WeatherPillW, RowTopY + WeatherPillH, FLinearColor(0.24f, 0.34f, 0.42f, 0.80f), 0.8f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, WeatherBadge, PillX + WeatherPillW * 0.5f, RowTopY + FMath::Max(0.f, (WeatherPillH - WeatherSz.Y) * 0.38f),
+            FLinearColor(0.72f, 0.92f, 0.98f, 0.98f), BadgeFont, false, true);
+    }
+    else
+    {
+        const FString CenterTitleRaw = FString::Printf(TEXT("%s | %s"), *MapName.ToUpper(), *WeatherBadge);
+        const FString CenterTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, CenterTitleRaw, FMath::Max(48.f, CenterSpan - 8.f), FontSm);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CenterTitle, CX, Y0 + 5.f * S, FLinearColor(0.88f, 0.90f, 0.86f, 0.95f), FontSm, false, true);
+    }
+
+    // Dual Faction Flag Crests + Numeric VP Scores + Segmented VP / Town Control Tug-of-War Bar
+    UTexture2D* PlyFlagTex = GetRootedFlagTexture(GM, F->Key);
+    UTexture2D* EneFlagTex = EF ? GetRootedFlagTexture(GM, EF->Key) : nullptr;
+    const FLinearColor PlyFlagRim = FLinearColor(0.24f, 0.92f, 0.46f, 0.96f);
+    const FLinearColor EneFlagRim = FLinearColor(0.96f, 0.30f, 0.24f, 0.96f);
+
+    const FString PlyScoreStr = FString::Printf(TEXT("%d"), PlyCaps);
+    const FString EneScoreStr = FString::Printf(TEXT("%d"), EneCaps);
+    const float ScoreFont = FMath::Clamp(0.68f * S, 0.50f, 1.05f);
+    const float ScoreW = FMath::Max(12.f * S, FMath::Max(
+        FWW3TacticalHUDHelper::MeasureText(Canvas, PlyScoreStr, ScoreFont).X,
+        FWW3TacticalHUDHelper::MeasureText(Canvas, EneScoreStr, ScoreFont).X));
+
+    float FlagH = FMath::Clamp(15.f * S, 10.f, 26.f);
+    float FlagW = FMath::RoundToFloat(FlagH * 1.55f);
+    const float CrestGap = FMath::Max(3.f, 5.f * S);
+    float FlankEach = FlagW + CrestGap + ScoreW + CrestGap;
+    if (CenterSpan - FlankEach * 2.f < 42.f)
+    {
+        // Gracefully tighten flag crest size on ultra-narrow windows so zero overlap occurs
+        FlagH = FMath::Max(9.f, FlagH * 0.78f);
+        FlagW = FMath::RoundToFloat(FlagH * 1.50f);
+        FlankEach = FlagW + CrestGap + ScoreW + CrestGap;
+    }
+
+    const float SecBarW = FMath::Clamp(CenterSpan - FlankEach * 2.f - 6.f * S, 34.f, 220.f * S);
+    const float SecBarH = FMath::Clamp(10.f * S, 7.f, 16.f);
+    const float SecX = CX - SecBarW * 0.5f;
+    const float SecY = Y0 + 27.f * S;
+    const float FlagY = SecY + (SecBarH - FlagH) * 0.5f;
+
+    // Recessed backing rail for VP tug-of-war bar
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, SecX - 1.f, SecY - 1.f, SecBarW + 2.f, SecBarH + 2.f, FLinearColor(0.02f, 0.028f, 0.038f, 0.96f));
     const float SegW = SecBarW / static_cast<float>(TotCaps);
     for (int32 s = 0; s < TotCaps; ++s)
     {
-        FLinearColor C(0.28f, 0.30f, 0.30f, 0.90f);
+        FLinearColor C(0.24f, 0.27f, 0.30f, 0.92f);
         if (s < PlyCaps) C = FLinearColor(0.22f, 0.90f, 0.42f, 0.98f);
         else if (s >= TotCaps - EneCaps) C = FLinearColor(0.94f, 0.26f, 0.22f, 0.98f);
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, SecX + s * SegW + 1.f, SecY, FMath::Max(2.f, SegW - 2.f), SecBarH, C);
+        const float SegX = SecX + s * SegW + 1.f;
+        const float SegDrawW = FMath::Max(2.f, SegW - 2.f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, SegX, SecY, SegDrawW, SecBarH, C);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, SegX, SecY, SegDrawW, FMath::Max(1.f, SecBarH * 0.30f), FLinearColor(1.f, 1.f, 1.f, 0.14f));
     }
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%d"), PlyCaps), SecX - 10.f * S, SecY - 2.f * S, FLinearColor(0.32f, 0.96f, 0.50f, 1.f), FontMd, false, true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%d"), EneCaps), SecX + SecBarW + 10.f * S, SecY - 2.f * S, FLinearColor(0.98f, 0.34f, 0.28f, 1.f), FontMd, false, true);
+    // Crisp brass center tug-of-war tick
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, CX, SecY - 2.f, CX, SecY + SecBarH + 2.f, FLinearColor(0.95f, 0.82f, 0.36f, 0.86f), 1.2f);
+
+    // Numeric VP Scores flanking bar
+    const float ScoreTxtY = SecY + (SecBarH - FWW3TacticalHUDHelper::MeasureText(Canvas, PlyScoreStr, ScoreFont).Y) * 0.42f;
+    const float PlyScoreCX = SecX - CrestGap - ScoreW * 0.5f;
+    const float EneScoreCX = SecX + SecBarW + CrestGap + ScoreW * 0.5f;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PlyScoreStr, PlyScoreCX, ScoreTxtY, FLinearColor(0.32f, 0.96f, 0.50f, 1.f), ScoreFont, false, true);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, EneScoreStr, EneScoreCX, ScoreTxtY, FLinearColor(0.98f, 0.34f, 0.28f, 1.f), ScoreFont, false, true);
+
+    // Left Player Faction Flag Crest (T_Flag_<PlyKey>)
+    const float PlyFlagX = SecX - FlankEach;
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, PlyFlagTex, PlyFlagX, FlagY, FlagW, FlagH, PlyFlagRim);
+    if (!PlyFlagTex)
+    {
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, F->Key.ToString().Left(2).ToUpper(), PlyFlagX + FlagW * 0.5f, FlagY + 0.5f, FLinearColor(0.98f, 0.98f, 0.95f, 1.f), FMath::Clamp(0.46f * S, 0.38f, 0.70f), false, true);
+    }
+
+    // Right Enemy Faction Flag Crest (T_Flag_<EneKey>)
+    const float EneFlagX = SecX + SecBarW + CrestGap + ScoreW + CrestGap;
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, EneFlagTex, EneFlagX, FlagY, FlagW, FlagH, EneFlagRim);
+    if (!EneFlagTex)
+    {
+        const FString EneCode = EF ? EF->Key.ToString().Left(2).ToUpper() : TEXT("AI");
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, EneCode, EneFlagX + FlagW * 0.5f, FlagY + 0.5f, FLinearColor(0.98f, 0.98f, 0.95f, 1.f), FMath::Clamp(0.46f * S, 0.38f, 0.70f), false, true);
+    }
 
     // Right Wing: Superweapon Status + Enemy Badge + Kills/Losses + MENU button
     FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("MENU"), TEXT("[ESC]"), MenuX, MenuY, MenuW, MenuH, MousePos, false, true, FLinearColor(0.86f, 0.68f, 0.24f), TEXT(""));
@@ -1718,6 +1810,174 @@ void AWW3HUD::DrawBottomConsole()
         return IsTextureReadyForCanvas(Ic) ? Ic : nullptr;
     };
 
+    // Helper: resolve crisp Zero Hour / MW tactical role & counter hint for any unit or structure
+    auto ResolveTacticalRoleHint = [](const FWW3EntityDef& Def) -> FString
+    {
+        const FString K = Def.Key.ToString().ToLower();
+        const FString C = Def.Cls.ToString().ToLower();
+        const FString N = Def.Name.ToLower();
+        if (Def.IsBuilding())
+        {
+            if (K == TEXT("hq"))                                          return TEXT("Command HQ — Trains Dozers, unlocks base construction & anchors supply");
+            if (K == TEXT("gen") || Def.PowerDelta > 0)                   return TEXT("Power Plant — Generates grid energy; prevents radar & defense brownouts");
+            if (K == TEXT("barracks") || K == TEXT("rax"))                return TEXT("Infantry Barracks — Trains Riflemen, ATGM, Sniper & SpecOps squads");
+            if (K == TEXT("factory") || K == TEXT("warfactory"))          return TEXT("War Factory — Produces Tanks, IFVs, Artillery & Mobile Air Defense");
+            if (K == TEXT("airfield"))                                    return TEXT("Airfield — Deploys Fighters, Gunships & Strike Drones");
+            if (K == TEXT("shipyard"))                                    return TEXT("Naval Dockyard — Builds Destroyers, Submarines & Missile Craft");
+            if (K == TEXT("depot") || K == TEXT("econ"))                  return TEXT("Economic Hub — Generates wartime funds & sustains frontline logistics");
+            if (K == TEXT("sam") || Def.Weapon.AntiAir > 0 || Def.bIronDome) return TEXT("Air Defense Site — Intercepts aircraft, drones & incoming ordnance");
+            if (K == TEXT("turret") || Def.bMountainFortress)             return TEXT("Fortified Defense — Shreds enemy infantry & light armor on approach");
+            if (K == TEXT("uplink") || N.Contains(TEXT("silo")))          return TEXT("Strategic Silo — Charges theater-wide Superweapon strike capability");
+            if (Def.bTunnelNetwork)                                       return TEXT("Tunnel Network — Rapidly repositions forces & ambushes flanks");
+            return TEXT("Tactical Structure — Expands base infrastructure & regional control");
+        }
+        if (Def.bLeader || Def.IsForceCommanderUnit())
+            return TEXT("Force Commander — Boosts nearby squad morale & leads decisive breakthroughs");
+        if (K == TEXT("dozer") || K == TEXT("eng") || N.Contains(TEXT("dozer")) || N.Contains(TEXT("engineer")))
+            return TEXT("Combat Engineer — Constructs base structures & repairs armored vehicles");
+        if (K == TEXT("harv") || K == TEXT("ammot") || N.Contains(TEXT("supply")) || N.Contains(TEXT("ammo")))
+            return TEXT("Logistics Vehicle — Resupplies frontline ammo & bolsters war economy");
+        if (Def.Category == EWW3Category::Aircraft)
+        {
+            if (N.Contains(TEXT("drone")) || N.Contains(TEXT("uav")) || K.Contains(TEXT("uav")) || K.Contains(TEXT("drone")))
+                return TEXT("Strike UAV — Fast precision recon & harassment | Vulnerable to AA");
+            if (N.Contains(TEXT("heli")) || N.Contains(TEXT("gunship")) || N.Contains(TEXT("apache")) || N.Contains(TEXT("havoc")) || K.Contains(TEXT("heli")))
+                return TEXT("Attack Gunship — Strong vs Armor & Infantry | Vulnerable to SAM & AA");
+            return TEXT("Combat Aircraft — High-speed air superiority & strikes | Vulnerable to SAMs");
+        }
+        if (Def.Category == EWW3Category::Naval)
+        {
+            if (Def.bSubmarine) return TEXT("Attack Submarine — Stealth naval ambush | Vulnerable to ASW & Destroyers");
+            if (Def.bAircraftCarrier) return TEXT("Fleet Carrier — Projects maritime airpower | Escort against Submarines");
+            return TEXT("Naval Warship — Controls sea lanes & bombards coasts | Vulnerable to Subs & Air");
+        }
+        if (Def.bEWJammer)
+            return TEXT("Electronic Warfare — Disrupts enemy targeting & sensors | Protect with Escorts");
+        if (Def.bStealth || Def.bSpy || N.Contains(TEXT("sniper")) || N.Contains(TEXT("recon")))
+            return TEXT("Elite Recon / Stealth — Eliminates Infantry & scouts fog | Vulnerable to Armor");
+        if (Def.Weapon.AntiAir > 0 && Def.Category == EWW3Category::Vehicle)
+            return TEXT("Mobile Air Defense — Strong vs Aircraft & Drones | Vulnerable to Tanks & Artillery");
+        if (N.Contains(TEXT("artillery")) || N.Contains(TEXT("mlrs")) || N.Contains(TEXT("mortar")) || N.Contains(TEXT("howitzer")) || Def.Weapon.Range >= 340.f)
+            return TEXT("Long-Range Fire Support — Smashes Defenses & Troops | Vulnerable to Flanking & Air");
+        if (Def.Category == EWW3Category::Vehicle)
+        {
+            if (Def.Armor.ToString().Equals(TEXT("heavy"), ESearchCase::IgnoreCase) || N.Contains(TEXT("tank")) || C.Contains(TEXT("tank")))
+                return TEXT("Main Battle Tank — Strong vs Armor & Fortifications | Vulnerable to ATGM & Gunships");
+            if (Def.TransportCapacity > 0 || N.Contains(TEXT("ifv")) || N.Contains(TEXT("apc")))
+                return TEXT("Armored IFV — Strong vs Infantry & Light Armor | Vulnerable to MBTs & ATGM");
+            return TEXT("Fast Strike Vehicle — Raids flanks & scouts sectors | Vulnerable to Heavy Armor");
+        }
+        if (K == TEXT("at") || K == TEXT("atgm") || N.Contains(TEXT("atgm")) || N.Contains(TEXT("rpg")) || N.Contains(TEXT("anti-tank")))
+            return TEXT("Anti-Armor Squad — Strong vs Tanks & IFVs | Vulnerable to MG & Artillery");
+        return TEXT("Line Infantry — Captures Towns & holds cover | Vulnerable to Armor & Splash");
+    };
+
+    // Helper: draw the 4 crisp CoH3 / MW telemetry micro-gauges inside UnitInspectorRect (zero overflow even at 720p!)
+    auto DrawInspectorTelemetryGrid = [&](AWW3Entity* Ent, float GridX, float GridY, float GridW, float GridH)
+    {
+        if (!Ent || GridW <= 40.f || GridH <= 26.f) return;
+
+        const float ColGap = FMath::Max(4.f, FMath::RoundToFloat(6.f * CS));
+        const float RowGap = FMath::Max(2.5f, FMath::RoundToFloat(3.5f * CS));
+        const float CellW = (GridW - ColGap) * 0.5f;
+        const float CellH = FMath::Max(16.f, (GridH - RowGap) * 0.5f);
+
+        // 1. FIREPOWER (normalized DPS + numeric readout)
+        const float Cool = FMath::Max(0.15f, Ent->Def.Weapon.CooldownSec);
+        const float Dps = (Ent->Def.bNoAttack || Ent->Def.Weapon.Damage <= 0.f) ? 0.f : (Ent->Def.Weapon.Damage / Cool);
+        const float FpRatio = FMath::Clamp(Dps / 100.f, 0.f, 1.f);
+        const FString FpVal = (Dps > 0.1f) ? FString::Printf(TEXT("%.0f DPS"), Dps) : TEXT("NONE");
+        const FLinearColor FpCol = (Dps > 0.1f)
+            ? FLinearColor(0.96f, 0.74f, 0.24f, 0.98f)
+            : FLinearColor(0.42f, 0.48f, 0.54f, 0.85f);
+
+        // 2. ARMOR (Light / Med / Heavy / Bldg class + bar)
+        const FString ArmLow = Ent->Def.Armor.ToString().ToLower();
+        FString ArmLbl = TEXT("LIGHT");
+        float ArmRatio = 0.30f;
+        FLinearColor ArmCol(0.32f, 0.82f, 0.96f, 0.98f);
+        if (Ent->IsBuilding() || ArmLow.Contains(TEXT("bldg")) || ArmLow.Contains(TEXT("build")) || ArmLow.Contains(TEXT("struct")) || ArmLow.Contains(TEXT("fort")))
+        {
+            ArmLbl = TEXT("BLDG");
+            ArmRatio = 0.86f;
+            ArmCol = FLinearColor(0.76f, 0.84f, 0.42f, 0.98f);
+        }
+        else if (ArmLow.Contains(TEXT("heavy")) || ArmLow.Contains(TEXT("super")) || ArmLow.Contains(TEXT("tank")))
+        {
+            ArmLbl = TEXT("HEAVY");
+            ArmRatio = 0.94f;
+            ArmCol = FLinearColor(0.28f, 0.84f, 0.98f, 0.98f);
+        }
+        else if (ArmLow.Contains(TEXT("med")) || ArmLow.Contains(TEXT("armor")) || ArmLow.Contains(TEXT("veh")))
+        {
+            ArmLbl = TEXT("MED");
+            ArmRatio = 0.62f;
+            ArmCol = FLinearColor(0.34f, 0.80f, 0.92f, 0.96f);
+        }
+        else if (Ent->Def.Category == EWW3Category::Aircraft || ArmLow.Contains(TEXT("air")))
+        {
+            ArmLbl = TEXT("LIGHT");
+            ArmRatio = 0.42f;
+            ArmCol = FLinearColor(0.48f, 0.86f, 0.98f, 0.96f);
+        }
+
+        // 3. RANGE (weapon range bar + numeric m)
+        const float Rng = (Ent->Def.bNoAttack || Ent->Def.Weapon.Damage <= 0.f) ? 0.f : Ent->Def.Weapon.Range;
+        const float RngRatio = FMath::Clamp(Rng / 500.f, 0.f, 1.f);
+        const FString RngVal = (Rng > 1.f) ? FString::Printf(TEXT("%.0fm"), Rng) : TEXT("--");
+        const FLinearColor RngCol = (Rng > 1.f)
+            ? FLinearColor(0.28f, 0.90f, 0.52f, 0.98f)
+            : FLinearColor(0.42f, 0.48f, 0.54f, 0.85f);
+
+        // 4. MORALE / SUPP (live morale & suppression bar turning amber when suppressed/pinned!)
+        FString MorLabel = TEXT("MORALE");
+        FString MorVal = FString::Printf(TEXT("%.0f%%"), Ent->Morale);
+        float MorRatio = Ent->GetMoraleRatio();
+        FLinearColor MorCol(0.30f, 0.86f, 0.98f, 0.98f);
+
+        if (Ent->IsBuilding())
+        {
+            MorRatio = FMath::Clamp(T->Morale / 100.f, 0.f, 1.f);
+            if (T->HasLowPower())
+            {
+                MorLabel = TEXT("POWER");
+                MorVal = TEXT("LOW PWR");
+                MorCol = FLinearColor(0.98f, 0.62f, 0.16f, 0.98f);
+            }
+            else
+            {
+                MorVal = FString::Printf(TEXT("%.0f%%"), T->Morale);
+                MorCol = FLinearColor(0.30f, 0.88f, 0.62f, 0.98f);
+            }
+        }
+        else
+        {
+            const EWW3SuppressionState SuppState = Ent->GetSuppressionState();
+            if (SuppState == EWW3SuppressionState::Pinned)
+            {
+                MorLabel = TEXT("PINNED");
+                MorVal = FString::Printf(TEXT("SUP %.0f%%"), FMath::Clamp(Ent->Suppression, 0.f, 100.f));
+                MorRatio = FMath::Clamp(1.f - Ent->Suppression / 100.f, 0.14f, 1.f);
+                MorCol = FLinearColor(0.98f, 0.54f, 0.12f, 0.98f);
+            }
+            else if (SuppState == EWW3SuppressionState::Suppressed || Ent->Suppression >= 25.f)
+            {
+                MorLabel = TEXT("SUPP");
+                MorVal = FString::Printf(TEXT("%.0f%%"), Ent->Morale);
+                MorCol = FLinearColor(0.98f, 0.76f, 0.18f, 0.98f);
+            }
+            else if (Ent->Morale < 45.f)
+            {
+                MorCol = FLinearColor(0.98f, 0.68f, 0.18f, 0.98f);
+            }
+        }
+
+        FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, GridX, GridY, CellW, CellH, TEXT("FIREPOWER"), FpRatio, FpVal, FpCol);
+        FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, GridX + CellW + ColGap, GridY, CellW, CellH, TEXT("ARMOR"), ArmRatio, ArmLbl, ArmCol);
+        FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, GridX, GridY + CellH + RowGap, CellW, CellH, TEXT("RANGE"), RngRatio, RngVal, RngCol);
+        FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, GridX + CellW + ColGap, GridY + CellH + RowGap, CellW, CellH, MorLabel, MorRatio, MorVal, MorCol);
+    };
+
     // --- A. Bottom-Center Unit / Commander Inspector Card (Fully DPI-scaled across 720p..4K!) ---
     RegisterPanelBlocker(LeftEdge, Y0, InspW + 8.f, ConsoleH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, LeftEdge, Y0, InspW, ConsoleH,
@@ -1734,17 +1994,18 @@ void AWW3HUD::DrawBottomConsole()
     UTexture2D* ReadyPortTex = IsTextureReadyForCanvas(PortTex) ? PortTex : nullptr;
     UTexture2D* ReadyFlagTex = GetRootedFlagTexture(GM, F->Key);
 
-    const float IPad = FMath::RoundToFloat(9.f * CS);
-    const float CardDim = FMath::Clamp(FMath::RoundToFloat(56.f * CS), 40.f, 84.f);
+    const float IPad = FMath::RoundToFloat(8.f * CS);
+    const float CardDim = FMath::Clamp(FMath::RoundToFloat(52.f * CS), 38.f, 78.f);
     const float CardX = LeftEdge + IPad;
     const float CardY = Y0 + IPad;
     const float TX = CardX + CardDim + FMath::RoundToFloat(8.f * CS);
     const float RightW = FMath::Max(80.f, (LeftEdge + InspW - IPad) - TX);
-    const float FontTitle = FMath::Clamp(0.78f * CS, 0.58f, 1.15f);
-    const float FontBody  = FMath::Clamp(0.68f * CS, 0.52f, 1.00f);
-    const float FontSub   = FMath::Clamp(0.62f * CS, 0.48f, 0.92f);
-    const float LowerY0   = CardY + CardDim + FMath::RoundToFloat(6.f * CS);
+    const float FontTitle = FMath::Clamp(0.76f * CS, 0.56f, 1.12f);
+    const float FontBody  = FMath::Clamp(0.66f * CS, 0.50f, 0.98f);
+    const float FontSub   = FMath::Clamp(0.60f * CS, 0.46f, 0.90f);
+    const float LowerY0   = CardY + CardDim + FMath::RoundToFloat(5.f * CS);
     const float InnerW    = FMath::Max(100.f, InspW - IPad * 2.f);
+    const float PanelBotY = Y0 + ConsoleH - IPad;
 
     if (Primary)
     {
@@ -1768,21 +2029,49 @@ void AWW3HUD::DrawBottomConsole()
         }
 
         // Segmented Health Bar
-        const float HpBarY = CardY + FMath::RoundToFloat(18.f * CS);
-        const float HpBarH = FMath::Clamp(FMath::RoundToFloat(8.f * CS), 6.f, 12.f);
-        FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, TX, HpBarY, RightW, HpBarH, Primary->GetHealthRatio(),
-            FLinearColor(0.22f, 0.90f, 0.38f, 0.98f), FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), Primary->IsBuilding() ? 4 : 4);
-        const FString HpArmStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
-            FString::Printf(TEXT("HP %.0f/%.0f  |  ARM: %s"), Primary->Health, Primary->MaxHealth, *Primary->Def.Armor.ToString().ToUpper()),
-            RightW, FontBody);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HpArmStr, TX, HpBarY + HpBarH + FMath::RoundToFloat(3.f * CS), FLinearColor(0.76f, 0.84f, 0.80f, 0.95f), FontBody);
+        const float HpBarY = CardY + FMath::RoundToFloat(16.f * CS);
+        const float HpBarH = FMath::Clamp(FMath::RoundToFloat(7.5f * CS), 5.5f, 12.f);
+        const float HpRatio = Primary->GetHealthRatio();
+        const FLinearColor HpCol = (HpRatio > 0.55f)
+            ? FLinearColor(0.22f, 0.90f, 0.38f, 0.98f)
+            : ((HpRatio > 0.28f) ? FLinearColor(0.98f, 0.74f, 0.18f, 0.98f) : FLinearColor(0.96f, 0.24f, 0.18f, 0.98f));
+        FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, TX, HpBarY, RightW, HpBarH, HpRatio,
+            HpCol, FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 4);
+
+        FString HpMetaStr = FString::Printf(TEXT("HP %.0f/%.0f"), Primary->Health, Primary->MaxHealth);
+        if (!Primary->IsBuilding())
+        {
+            HpMetaStr += FString::Printf(TEXT("  |  KILLS %d"), Primary->KillCount);
+            if (!Primary->bInSupplyArea)
+            {
+                HpMetaStr += TEXT("  |  NO SUP");
+            }
+            else if (Primary->CurrentCover != EWW3CoverLevel::None)
+            {
+                HpMetaStr += TEXT("  |  COVER");
+            }
+        }
+        else if (Primary->Def.PowerDelta != 0)
+        {
+            HpMetaStr += FString::Printf(TEXT("  |  PWR %+d"), Primary->Def.PowerDelta);
+        }
+        const FString CleanHpMeta = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HpMetaStr, RightW, FontSub);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CleanHpMeta, TX, HpBarY + HpBarH + FMath::RoundToFloat(3.f * CS),
+            (!Primary->IsBuilding() && !Primary->bInSupplyArea) ? FLinearColor(0.98f, 0.56f, 0.24f, 0.98f) : FLinearColor(0.76f, 0.84f, 0.82f, 0.95f), FontSub);
 
         if (Primary->IsBuilding())
         {
             if (!Primary->bConstructed)
             {
                 FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("CONSTRUCTING: %.0f%%"), Primary->BuildProgress * 100.f), CardX, LowerY0 + 2.f * CS, FLinearColor(0.98f, 0.76f, 0.22f, 1.f), FontBody);
-                FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX, LowerY0 + 20.f * CS, InnerW, FMath::Clamp(10.f * CS, 7.f, 14.f), Primary->BuildProgress, FLinearColor(0.98f, 0.72f, 0.16f, 1.f), FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 8);
+                FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX, LowerY0 + 18.f * CS, InnerW, FMath::Clamp(9.f * CS, 6.f, 13.f), Primary->BuildProgress, FLinearColor(0.98f, 0.72f, 0.16f, 1.f), FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 8);
+                const float RemH = PanelBotY - (LowerY0 + 31.f * CS);
+                if (RemH >= 18.f)
+                {
+                    const float HalfW = (InnerW - 5.f) * 0.5f;
+                    FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, CardX, LowerY0 + 31.f * CS, HalfW, FMath::Min(RemH, 26.f * CS), TEXT("ARMOR"), 0.86f, TEXT("BLDG"), FLinearColor(0.76f, 0.84f, 0.42f, 0.98f));
+                    FWW3TacticalHUDHelper::DrawStatMicroBar(Canvas, CardX + HalfW + 5.f, LowerY0 + 31.f * CS, HalfW, FMath::Min(RemH, 26.f * CS), TEXT("MORALE"), FMath::Clamp(T->Morale / 100.f, 0.f, 1.f), FString::Printf(TEXT("%.0f%%"), T->Morale), FLinearColor(0.30f, 0.88f, 0.62f, 0.98f));
+                }
             }
             else if (Primary->Queue.Num() > 0)
             {
@@ -1794,13 +2083,13 @@ void AWW3HUD::DrawBottomConsole()
                     FString::Printf(TEXT("TRAINING: %s (%d queued)"), UDef ? *UDef->Name : *Cur.UnitKey.ToString(), Primary->Queue.Num()),
                     InnerW, FontBody);
                 FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TrainHdr, CardX, BarTopY, FLinearColor(0.42f, 0.88f, 0.98f, 1.f), FontBody);
-                FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX, BarTopY + 15.f * CS, InnerW, FMath::Clamp(7.f * CS, 5.f, 11.f), Prog, FLinearColor(0.28f, 0.82f, 0.98f, 1.f), FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 8);
+                FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX, BarTopY + 14.f * CS, InnerW, FMath::Clamp(6.5f * CS, 5.f, 10.f), Prog, FLinearColor(0.28f, 0.82f, 0.98f, 1.f), FLinearColor(0.09f, 0.10f, 0.12f, 0.95f), 8);
 
                 // Clickable ProdQueueStrip (up to 6 queued unit badges; LMB or RMB cancels & refunds 100%)
                 const int32 ShowQ = FMath::Min(Primary->Queue.Num(), 6);
                 const float QGap = FMath::Max(3.f, 4.f * CS);
-                const float QY = BarTopY + 25.f * CS;
-                const float QH = FMath::Clamp((Y0 + ConsoleH - IPad) - QY, 20.f, 44.f);
+                const float QY = BarTopY + 24.f * CS;
+                const float QH = FMath::Clamp(PanelBotY - QY, 20.f, 44.f);
                 const float QW = FMath::Max(24.f, (InnerW - QGap * 5.f) / 6.f);
                 for (int32 qi = 0; qi < ShowQ; ++qi)
                 {
@@ -1841,56 +2130,37 @@ void AWW3HUD::DrawBottomConsole()
             }
             else
             {
-                FWW3TacticalHUDHelper::DrawLine2D(Canvas, CardX, LowerY0, CardX + InnerW, LowerY0, FLinearColor(0.28f, 0.34f, 0.40f, 0.65f), 1.f);
-                const FString Ops1 = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("OPERATIONAL  —  CLICK UNIT CARD TO TRAIN"), InnerW, FontBody);
-                const FString Ops2 = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("RMB ground sets Rally Point  |  LMB ground deselects"), InnerW, FontSub);
-                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Ops1, CardX, LowerY0 + 8.f * CS, FLinearColor(0.66f, 0.78f, 0.74f, 0.94f), FontBody);
-                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Ops2, CardX, LowerY0 + 28.f * CS, FLinearColor(0.56f, 0.66f, 0.70f, 0.86f), FontSub);
+                // Operational Structure: 4 crisp MW/CoH3 telemetry micro-bars + compact operational footer
+                const float FooterH = FMath::Clamp(12.f * CS, 9.5f, 18.f);
+                const float GridH = FMath::Max(28.f, (PanelBotY - FooterH - 2.f) - LowerY0);
+                DrawInspectorTelemetryGrid(Primary, CardX, LowerY0, InnerW, GridH);
+
+                const FString OpsFooter = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
+                    TEXT("OPERATIONAL  |  RMB Rally Point  |  Click Card to Train"), InnerW, FMath::Clamp(0.54f * CS, 0.44f, 0.82f));
+                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, OpsFooter, CardX, PanelBotY - FooterH + 1.f, FLinearColor(0.62f, 0.76f, 0.76f, 0.90f), FMath::Clamp(0.54f * CS, 0.44f, 0.82f));
             }
         }
         else
         {
-            const FString StatStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
-                FString::Printf(TEXT("DMG %.0f | RNG %.0f | KILLS %d"), Primary->Def.Weapon.Damage, Primary->Def.Weapon.Range, Primary->KillCount),
-                RightW, FontBody);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, StatStr, TX, HpBarY + HpBarH + FMath::RoundToFloat(18.f * CS), FLinearColor(0.92f, 0.84f, 0.64f, 0.95f), FontBody);
-
-            const float GaugeGap = FMath::RoundToFloat(8.f * CS);
-            const float GaugeW = (InnerW - GaugeGap) * 0.5f;
-            const float MoraleLblY = LowerY0 + 1.f * CS;
-            const float MoraleBarY = MoraleLblY + FMath::RoundToFloat(13.f * CS);
-            const float GaugeH = FMath::Clamp(FMath::RoundToFloat(6.f * CS), 4.5f, 9.f);
-            const float FooterY = MoraleBarY + GaugeH + FMath::RoundToFloat(5.f * CS);
-            const float SubY = FooterY + FMath::RoundToFloat(14.f * CS);
-
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("MORALE %.0f%%"), Primary->Morale), CardX, MoraleLblY, FLinearColor(0.45f, 0.82f, 0.98f, 0.95f), FontSub);
-            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX, MoraleBarY, GaugeW, GaugeH, Primary->GetMoraleRatio(), FLinearColor(0.28f, 0.76f, 0.98f, 0.95f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
-
-            const FString AmmoLbl = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
-                Primary->bInSupplyArea ? TEXT("AMMO (SUPPLIED)") : TEXT("AMMO (CUT OFF!)"), GaugeW, FontSub);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, AmmoLbl, CardX + GaugeW + GaugeGap, MoraleLblY,
-                Primary->bInSupplyArea ? FLinearColor(0.34f, 0.92f, 0.54f, 0.95f) : FLinearColor(0.98f, 0.42f, 0.18f, 1.f), FontSub);
-            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, CardX + GaugeW + GaugeGap, MoraleBarY, GaugeW, GaugeH, Primary->GetAmmoRatio(),
-                Primary->bInSupplyArea ? FLinearColor(0.32f, 0.92f, 0.52f, 0.95f) : FLinearColor(0.96f, 0.72f, 0.22f, 0.95f), FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 5);
+            // Selected Combat/Support Unit: 4 crisp MW/CoH3 telemetry micro-bars (FIREPOWER, ARMOR, RANGE, MORALE/SUPP)
+            const float FooterH = FMath::Clamp(12.f * CS, 9.5f, 18.f);
+            const float GridH = FMath::Max(28.f, (PanelBotY - FooterH - 2.f) - LowerY0);
+            DrawInspectorTelemetryGrid(Primary, CardX, LowerY0, InnerW, GridH);
 
             const int32 TotalSel = (Router && Router->GetSelectedCount() > 0) ? Router->GetSelectedCount() : PC->Selected.Num();
-            FString Footer = FString::Printf(TEXT("SELECTED: %d UNIT(S)"), TotalSel);
+            FString Footer = FString::Printf(TEXT("SEL:%d"), TotalSel);
             if (Primary->Def.Category == EWW3Category::Infantry && !Primary->Def.bLeader)
             {
-                Footer += FString::Printf(TEXT("  |  SQUAD %d/4"), Primary->GetAliveSquadMembers());
+                Footer += FString::Printf(TEXT(" | SQ %d/4"), Primary->GetAliveSquadMembers());
             }
-            if (Primary->CurrentCover != EWW3CoverLevel::None)
+            Footer += FString::Printf(TEXT(" | AMMO %.0f%%"), Primary->GetAmmoRatio() * 100.f);
+            if (Router && Router->GetDistinctSubgroupCount() > 1)
             {
-                Footer += TEXT("  |  IN COVER");
+                Footer += FString::Printf(TEXT(" | [TAB] %s"), *Router->GetActiveSubgroupKey().ToString().ToUpper());
             }
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Footer, InnerW, FontSub), CardX, FooterY, FLinearColor(0.76f, 0.82f, 0.80f, 0.92f), FontSub);
-            if (Router && Router->GetDistinctSubgroupCount() > 1 && SubY + 11.f * CS < Y0 + ConsoleH)
-            {
-                const FString SubStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
-                    FString::Printf(TEXT("SUBGROUP [TAB]: %s (%d types)"), *Router->GetActiveSubgroupKey().ToString().ToUpper(), Router->GetDistinctSubgroupCount()),
-                    InnerW, FontSub);
-                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SubStr, CardX, SubY, FLinearColor(0.36f, 0.90f, 0.98f, 1.f), FontSub);
-            }
+            const float FootFont = FMath::Clamp(0.54f * CS, 0.44f, 0.82f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Footer, InnerW, FootFont),
+                CardX, PanelBotY - FooterH + 1.f, FLinearColor(0.74f, 0.84f, 0.86f, 0.92f), FootFont);
         }
     }
     else if (SelTown)
@@ -2068,17 +2338,44 @@ void AWW3HUD::DrawBottomConsole()
             const bool bCan = bTechUnlocked && (T->Funds >= Cost) && (U->Requires.IsNone() || GM->HasBuilding(PC->PlayerTeam, U->Requires));
             const float BX = CmdX + Pad + BtnSlot * (BtnW + Gap);
             UTexture2D* Ic = GetCmdIcon(UK, U->Category);
+            const FString SlotHK = FString::Printf(TEXT("%d"), BtnSlot + 1);
 
             if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, false, bCan,
                 bTechUnlocked ? F->Color : FLinearColor(0.92f, 0.36f, 0.24f), FString(), 0.f, Ic,
                 FString(), FLinearColor::White, LockTag))
             {
-                HoverTooltipTitle = FString::Printf(TEXT("TRAIN %s  ($%d)"), *U->Name.ToUpper(), Cost);
-                HoverTooltipLine1 = FString::Printf(TEXT("HP %.0f  |  DMG %.0f  |  RNG %.0f  |  ARMOR: %s"), U->HP, U->Weapon.Damage, U->Weapon.Range, *U->Armor.ToString().ToUpper());
-                HoverTooltipLine2 = !bTechUnlocked
-                    ? FString::Printf(TEXT("TECH LOCKED [T%d]: Unlock Tech Tier %d in Doctrine Panel [M]."), U->TechTier, U->TechTier)
-                    : TEXT("Click to train (Shift+Click queues x5)");
-                HoverTooltipAccent = bTechUnlocked ? F->Color : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
+                const float UnitCool = FMath::Max(0.15f, U->Weapon.CooldownSec);
+                const float UnitDps = (U->bNoAttack || U->Weapon.Damage <= 0.f) ? 0.f : (U->Weapon.Damage / UnitCool);
+                HoveredCmdTitle = FString::Printf(TEXT("TRAIN %s"), *U->Name.ToUpper());
+                HoveredCmdCost = Cost;
+                HoveredCmdPower = U->PowerDelta;
+                HoveredCmdHotkey = SlotHK;
+                HoveredCmdRole = ResolveTacticalRoleHint(*U);
+                HoveredCmdDesc = FString::Printf(TEXT("HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  ARMOR %s  |  Shift+Click queues x5"),
+                    U->HP, UnitDps, U->Weapon.Range, *U->Armor.ToString().ToUpper());
+                HoveredCmdIcon = Ic;
+                HoveredCmdAccent = bTechUnlocked ? F->Color : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
+
+                if (!bTechUnlocked)
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("REQUIRES TECH TIER %d  —  UNLOCK IN DOCTRINE [M]"), U->TechTier);
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (!U->Requires.IsNone() && !GM->HasBuilding(PC->PlayerTeam, U->Requires))
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("REQUIRES STRUCTURE: %s"), *U->Requires.ToString().ToUpper());
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (T->Funds < Cost)
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("INSUFFICIENT FUNDS  —  NEED $%d MORE"), Cost - FMath::FloorToInt(T->Funds));
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (T->HasLowPower())
+                {
+                    HoveredCmdReqWarning = TEXT("LOW POWER  —  TRAINING SPEED REDUCED (BUILD POWER GENERATOR)");
+                    bHoveredCmdWarningCritical = false;
+                }
             }
             RegisterClickRect(BX, Row1Y, BtnW, BtnH, TEXT("Slot"), i);
             ++BtnSlot;
@@ -2110,16 +2407,43 @@ void AWW3HUD::DrawBottomConsole()
                 : FLinearColor(0.98f, 0.42f, 0.36f, 1.f);  // coral for -Power
             const float BX = CmdX + Pad + i * (BtnW + Gap);
             UTexture2D* Ic = GetCmdIcon(Palette[i], EWW3Category::Building);
+            const FString SlotHK = (i < 9) ? FString::Printf(TEXT("%d"), i + 1) : TEXT("0");
 
             // PowerDelta is now drawn cleanly on the reserved bottom metadata row alongside $Cost — NEVER overlapping the title!
             if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, Sub, BX, Row1Y, BtnW, BtnH, MousePos, PC->PendingBuildingKey == Palette[i], bCan,
                 bTechUnlocked ? BuildAccent : FLinearColor(0.92f, 0.36f, 0.24f), FString(), 0.f, Ic,
                 PwrBadge, PwrCol, LockTag))
             {
-                HoverTooltipTitle = FString::Printf(TEXT("CONSTRUCT %s  ($%d)"), *D->Name.ToUpper(), Cost);
-                HoverTooltipLine1 = FString::Printf(TEXT("HP %.0f  |  Build %.0fs  |  Power %+d"), D->HP, D->BuildTimeSec, D->PowerDelta);
-                HoverTooltipLine2 = bCan ? TEXT("Left-click ground to deploy blueprint (R rotates +45 deg)") : FString::Printf(TEXT("LOCKED: %s"), *WhyNot);
-                HoverTooltipAccent = bCan ? BuildAccent : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
+                HoveredCmdTitle = FString::Printf(TEXT("CONSTRUCT %s"), *D->Name.ToUpper());
+                HoveredCmdCost = Cost;
+                HoveredCmdPower = D->PowerDelta;
+                HoveredCmdHotkey = SlotHK;
+                HoveredCmdRole = ResolveTacticalRoleHint(*D);
+                HoveredCmdDesc = FString::Printf(TEXT("HP %.0f  |  Build %.0fs  |  LMB ground to place (R rotates +45 deg)"), D->HP, D->BuildTimeSec);
+                HoveredCmdIcon = Ic;
+                HoveredCmdAccent = bCan ? BuildAccent : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
+
+                const bool bWillBrownout = (D->PowerDelta < 0) && (T->PowerMade < (T->PowerUsed - D->PowerDelta));
+                if (!bTechUnlocked)
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("REQUIRES TECH TIER %d  —  UNLOCK IN DOCTRINE [M]"), D->TechTier);
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (T->Funds < Cost)
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("INSUFFICIENT FUNDS  —  NEED $%d MORE"), Cost - FMath::FloorToInt(T->Funds));
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (!bCan && !WhyNot.IsEmpty())
+                {
+                    HoveredCmdReqWarning = WhyNot.ToUpper();
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (T->HasLowPower() || bWillBrownout)
+                {
+                    HoveredCmdReqWarning = TEXT("LOW POWER  —  BUILD POWER PLANT TO PREVENT GRID BROWNOUT");
+                    bHoveredCmdWarningCritical = false;
+                }
             }
             RegisterClickRect(BX, Row1Y, BtnW, BtnH, TEXT("Slot"), i);
         }
@@ -2150,15 +2474,22 @@ void AWW3HUD::DrawBottomConsole()
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, StanceX0 + StanceGroupW + GroupGap * 0.5f, Row2HdrY + 2.f, StanceX0 + StanceGroupW + GroupGap * 0.5f, Row2Y + AbH, FLinearColor(0.34f, 0.40f, 0.44f, 0.72f), 1.5f);
 
     auto DrawCmdSlot = [&](float X, float W, const FString& Hotkey, const FString& Label, const FString& Sub, bool bHi, bool bEn,
-                           const FLinearColor& Acc, FName Act, FName IconKey, const FString& Tip1, const FString& Tip2, int32 Param = 0, float CdRatio = 0.f)
+                           const FLinearColor& Acc, FName Act, FName IconKey, const FString& RoleHint, const FString& DescLine,
+                           int32 Param = 0, float CdRatio = 0.f, int32 CostFunds = 0, const FString& ReqWarn = FString(), bool bWarnCrit = true)
     {
         UTexture2D* Ic = GetCmdIcon(IconKey);
         if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Label, Sub, X, Row2Y, W, AbH, MousePos, bHi, bEn, Acc, Hotkey, CdRatio, Ic))
         {
-            HoverTooltipTitle = Label + (Hotkey.IsEmpty() ? TEXT("") : FString::Printf(TEXT("  [%s]"), *Hotkey));
-            HoverTooltipLine1 = Tip1;
-            HoverTooltipLine2 = Tip2;
-            HoverTooltipAccent = Acc;
+            HoveredCmdTitle = Label;
+            HoveredCmdHotkey = Hotkey;
+            HoveredCmdCost = CostFunds;
+            HoveredCmdPower = 0;
+            HoveredCmdRole = RoleHint;
+            HoveredCmdDesc = DescLine;
+            HoveredCmdReqWarning = ReqWarn;
+            bHoveredCmdWarningCritical = bWarnCrit;
+            HoveredCmdAccent = Acc;
+            HoveredCmdIcon = Ic;
         }
         RegisterClickRect(X, Row2Y, W, AbH, Act, Param);
     };
@@ -2166,26 +2497,47 @@ void AWW3HUD::DrawBottomConsole()
     const bool bHasSel = PC->Selected.Num() > 0 || (Router && Router->GetSelectedCount() > 0);
     const float StW = (StanceGroupW - Gap * 2.f) / 3.f;
     DrawCmdSlot(StanceX0 + 0.f * (StW + Gap), StW, TEXT("I"), TEXT("DIG IN"), TEXT("Cover"), false, bHasSel, FLinearColor(0.28f, 0.78f, 0.98f), TEXT("DigIn"), TEXT("digin"),
-                TEXT("Infantry build fortified sandbag dugout (-60% incoming damage, -85% suppression)."), TEXT("Dug-in squads stay put even on Ctrl+A."));
+                TEXT("Defensive Fortification — -60% incoming damage & -85% suppression in dugout"),
+                TEXT("Dug-in infantry hold position even during Ctrl+A army-wide moves."),
+                0, 0.f, 0, bHasSel ? FString() : TEXT("SELECT INFANTRY SQUAD TO FORTIFY"), false);
     DrawCmdSlot(StanceX0 + 1.f * (StW + Gap), StW, TEXT("R"), TEXT("RETREAT"), TEXT("To HQ"), false, bHasSel, FLinearColor(0.95f, 0.62f, 0.22f), TEXT("Retreat"), TEXT("retreat"),
-                TEXT("Emergency tactical withdrawal back to Command HQ at +32% sprint speed."), TEXT("Saves veteran squads from destruction."));
+                TEXT("Emergency Extraction — +32% sprint speed back to Command HQ to save veterans"),
+                TEXT("Breaks pin & withdraws damaged squads for reinforcement and resupply."),
+                0, 0.f, 0, bHasSel ? FString() : TEXT("SELECT UNIT(S) TO WITHDRAW"), false);
     DrawCmdSlot(StanceX0 + 2.f * (StW + Gap), StW, TEXT("S/X"), TEXT("HOLD"), TEXT("Stop"), false, bHasSel, FLinearColor(0.64f, 0.74f, 0.80f), TEXT("Stop"), TEXT("hold"),
-                TEXT("Halt selected units immediately and hold fire discipline."), TEXT("Units engage targets entering weapon range."));
+                TEXT("Fire Discipline — Halts movement immediately while engaging targets in range"),
+                TEXT("Prevents units from chasing into ambushes or enemy defensive killzones."),
+                0, 0.f, 0, bHasSel ? FString() : TEXT("SELECT UNIT(S) TO HOLD GROUND"), false);
 
     const float PwW = (PowerGroupW - Gap * 3.f) / 4.f;
+    const FString LeaderWarn = (T->LeaderAbilityCooldown > 0.f)
+        ? FString::Printf(TEXT("RECHARGING  —  READY IN %.0f SECONDS"), T->LeaderAbilityCooldown)
+        : FString();
     DrawCmdSlot(PowerX0 + 0.f * (PwW + Gap), PwW, TEXT("E"), TEXT("LEADER"), T->LeaderAbilityCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->LeaderAbilityCooldown) : TEXT("READY"),
                 false, T->LeaderAbilityCooldown <= 0.f, FLinearColor(0.96f, 0.80f, 0.22f), TEXT("Leader"), TEXT("leader"),
-                TEXT("Activate Commander Rally Aura: Fearless morale + firepower surge in sector."), TEXT("Anchored on your Hero unit or Command HQ."),
-                0, FMath::Clamp(T->LeaderAbilityCooldown / 60.f, 0.f, 1.f));
+                TEXT("Commander Rally Aura — Fearless morale surge + firepower boost across sector"),
+                TEXT("Anchored on your Force Commander Hero unit or Command HQ."),
+                0, FMath::Clamp(T->LeaderAbilityCooldown / 60.f, 0.f, 1.f), 0, LeaderWarn, false);
+
+    const FString BarrageWarn = (T->GeneralPowerCooldown > 0.f)
+        ? FString::Printf(TEXT("ARTILLERY RELOADING  —  READY IN %.0f SECONDS"), T->GeneralPowerCooldown)
+        : FString();
     DrawCmdSlot(PowerX0 + 1.f * (PwW + Gap), PwW, TEXT("B"), TEXT("BARRAGE"), T->GeneralPowerCooldown > 0.f ? FString::Printf(TEXT("%.0fs"), T->GeneralPowerCooldown) : TEXT("READY"),
                 PC->CommandMode == EWW3CommandMode::TargetGeneralPower, T->GeneralPowerCooldown <= 0.f, FLinearColor(0.98f, 0.44f, 0.16f), TEXT("GenPower"), TEXT("barrage"),
-                TEXT("Off-Map Saturation Artillery Barrage: 8 heavy shells that smash armor & crater roads."), TEXT("Right-click target zone to fire."),
-                0, FMath::Clamp(T->GeneralPowerCooldown / 70.f, 0.f, 1.f));
-    DrawCmdSlot(PowerX0 + 2.f * (PwW + Gap), PwW, TEXT("F6"), TEXT("STRIKE"), GM->CanFireSuperweapon(PC->PlayerTeam) ? TEXT("LAUNCH") : FString::Printf(TEXT("%.0f%%"), GM->SuperweaponChargeRatio(PC->PlayerTeam) * 100.f),
-                PC->CommandMode == EWW3CommandMode::TargetSuperweapon, GM->CanFireSuperweapon(PC->PlayerTeam), FLinearColor(0.98f, 0.20f, 0.16f), TEXT("Superweapon"), TEXT("strike"),
-                FString::Printf(TEXT("%s — Strategic Theater Superweapon."), *F->Superweapon.Name),
-                GM->HasBuilding(PC->PlayerTeam, TEXT("uplink")) ? TEXT("Right-click anywhere on battlefield to unleash salvo.") : TEXT("Requires Strike Center [6]."),
-                0, 1.f - GM->SuperweaponChargeRatio(PC->PlayerTeam));
+                TEXT("Off-Map Saturation Artillery — 8 heavy shells crush armor, defenses & bunkers"),
+                TEXT("Activate then right-click target coordinates to call fire mission."),
+                0, FMath::Clamp(T->GeneralPowerCooldown / 70.f, 0.f, 1.f), 0, BarrageWarn, false);
+
+    const bool bHasSilo = GM->HasBuilding(PC->PlayerTeam, TEXT("uplink"));
+    const bool bSWReady = GM->CanFireSuperweapon(PC->PlayerTeam);
+    const FString StrikeWarn = !bHasSilo
+        ? TEXT("REQUIRES STRATEGIC MISSILE SILO [6]")
+        : (!bSWReady ? FString::Printf(TEXT("CHARGING SUPERWEAPON  —  %.0f%% COMPLETE"), GM->SuperweaponChargeRatio(PC->PlayerTeam) * 100.f) : FString());
+    DrawCmdSlot(PowerX0 + 2.f * (PwW + Gap), PwW, TEXT("F6"), TEXT("STRIKE"), bSWReady ? TEXT("LAUNCH") : FString::Printf(TEXT("%.0f%%"), GM->SuperweaponChargeRatio(PC->PlayerTeam) * 100.f),
+                PC->CommandMode == EWW3CommandMode::TargetSuperweapon, bSWReady, FLinearColor(0.98f, 0.20f, 0.16f), TEXT("Superweapon"), TEXT("strike"),
+                FString::Printf(TEXT("%s — Strategic Theater Superweapon Strike"), *F->Superweapon.Name),
+                bHasSilo ? TEXT("Right-click anywhere on the battlefield to unleash devastating salvo.") : TEXT("Construct your faction Missile Silo to begin strategic strike charging."),
+                0, 1.f - GM->SuperweaponChargeRatio(PC->PlayerTeam), 0, StrikeWarn, !bHasSilo);
 
     // Next available faction doctrine upgrade (with full clean non-clipped name, e.g. "Mass Mobilize"!)
     bool bAddedUpg = false;
@@ -2195,10 +2547,14 @@ void AWW3HUD::DrawBottomConsole()
         {
             const FWW3UpgradeDef& Upg = F->Upgrades[ui];
             const FString CleanUpgLbl = FormatCommandLabel(Upg.Key, Upg.Name);
-            DrawCmdSlot(PowerX0 + 3.f * (PwW + Gap), PwW, TEXT("UP"), CleanUpgLbl, FString::Printf(TEXT("$%d"), Upg.CostFunds), false, T->Funds >= Upg.CostFunds,
+            const bool bCanUpg = (T->Funds >= Upg.CostFunds);
+            const FString UpgWarn = bCanUpg
+                ? FString()
+                : FString::Printf(TEXT("INSUFFICIENT FUNDS  —  NEED $%d MORE"), Upg.CostFunds - FMath::FloorToInt(T->Funds));
+            DrawCmdSlot(PowerX0 + 3.f * (PwW + Gap), PwW, TEXT("UP"), CleanUpgLbl, FString::Printf(TEXT("$%d"), Upg.CostFunds), false, bCanUpg,
                         FLinearColor(0.48f, 0.78f, 1.f), TEXT("Upgrade"), TEXT("upgrade"),
-                        FString::Printf(TEXT("%s ($%d): +10%% Army Firepower & +8%% Max HP."), *Upg.Name, Upg.CostFunds),
-                        Upg.Description.Left(78), ui);
+                        FString::Printf(TEXT("Faction Doctrine — %s (+10%% Army Firepower & +8%% Max HP)"), *Upg.Name),
+                        Upg.Description.Left(92), ui, 0.f, Upg.CostFunds, UpgWarn, true);
             bAddedUpg = true;
             break;
         }
@@ -2206,25 +2562,49 @@ void AWW3HUD::DrawBottomConsole()
     if (!bAddedUpg)
     {
         DrawCmdSlot(PowerX0 + 3.f * (PwW + Gap), PwW, TEXT("OK"), TEXT("MAX TECH"), TEXT("Done"), true, false, FLinearColor(0.45f, 0.85f, 0.55f), TEXT("None"), TEXT("upgrade"),
-                    TEXT("All faction military doctrines researched!"), TEXT("Your forces fight at peak upgraded strength."));
+                    TEXT("Full Doctrine Mastery — All faction military upgrades researched"),
+                    TEXT("Your forces fight at peak upgraded combat efficiency across the theater."));
     }
 }
 
 void AWW3HUD::DrawHoverTooltip()
 {
+    if (!HoveredCmdTitle.IsEmpty())
+    {
+        FWW3CommandTooltipData Tip;
+        Tip.Title = HoveredCmdTitle;
+        Tip.Desc = HoveredCmdDesc;
+        Tip.RoleHint = HoveredCmdRole;
+        Tip.Hotkey = HoveredCmdHotkey;
+        Tip.RequirementWarning = HoveredCmdReqWarning;
+        Tip.CostFunds = HoveredCmdCost;
+        Tip.PowerDelta = HoveredCmdPower;
+        Tip.bWarningCritical = bHoveredCmdWarningCritical;
+        Tip.AccentColor = HoveredCmdAccent;
+        Tip.IconTex = IsTextureReadyForCanvas(HoveredCmdIcon.Get()) ? HoveredCmdIcon.Get() : nullptr;
+
+        const float MinSafeX = ActiveLayout.MinimapRect.X + ActiveLayout.MinimapRect.Z + 8.f;
+        const float CeilingY = FMath::Min(ActiveLayout.CommandCardRect.Y, FloatingBarTopY);
+        FWW3TacticalHUDHelper::DrawCommandBriefingTooltip(Canvas, Tip, ActiveLayout.CommandCardRect, CeilingY, MinSafeX, ActiveLayout.HudScale);
+        return;
+    }
+
     if (HoverTooltipTitle.IsEmpty()) return;
-    const float TW = 440.f, TH = 62.f;
-    const float TX = Canvas->ClipX - TW - 14.f;
+    const float S = FMath::Clamp(ActiveLayout.HudScale, 0.70f, 1.50f);
+    const float TW = FMath::Min(440.f * S, Canvas->ClipX - 24.f);
+    const float TH = 62.f * S;
+    const float MinSafeX = ActiveLayout.MinimapRect.X + ActiveLayout.MinimapRect.Z + 8.f;
+    const float TX = FMath::Clamp(Canvas->ClipX - TW - 14.f, MinSafeX, FMath::Max(MinSafeX, Canvas->ClipX - TW - 8.f));
     // Always positioned cleanly above the Floating Tactical Bar (never overlapping pills!)
-    const float TY = FMath::Min(Canvas->ClipY - 258.f, FloatingBarTopY - TH - 8.f);
+    const float TY = FMath::Clamp(FMath::Min(Canvas->ClipY - 258.f, FloatingBarTopY - TH - 8.f), 8.f, Canvas->ClipY - TH - 8.f);
 
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, TX, TY, TW, TH,
         FLinearColor(0.03f, 0.045f, 0.06f, 0.96f), FLinearColor(0.36f, 0.42f, 0.46f, 0.9f), HoverTooltipAccent, false);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HoverTooltipTitle, TX + 10.f, TY + 6.f, HoverTooltipAccent, 0.82f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HoverTooltipTitle, TW - 20.f, 0.80f * S), TX + 10.f, TY + 6.f * S, HoverTooltipAccent, 0.80f * S);
     if (!HoverTooltipLine1.IsEmpty())
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HoverTooltipLine1, TX + 10.f, TY + 25.f, FLinearColor(0.92f, 0.94f, 0.92f, 0.96f), 0.72f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HoverTooltipLine1, TW - 20.f, 0.70f * S), TX + 10.f, TY + 25.f * S, FLinearColor(0.92f, 0.94f, 0.92f, 0.96f), 0.70f * S);
     if (!HoverTooltipLine2.IsEmpty())
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HoverTooltipLine2, TX + 10.f, TY + 42.f, FLinearColor(0.68f, 0.78f, 0.82f, 0.90f), 0.68f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, HoverTooltipLine2, TW - 20.f, 0.66f * S), TX + 10.f, TY + 42.f * S, FLinearColor(0.68f, 0.78f, 0.82f, 0.90f), 0.66f * S);
 }
 
 void AWW3HUD::DrawMarqueeAndMarkers()

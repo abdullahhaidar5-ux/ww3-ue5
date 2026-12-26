@@ -135,6 +135,220 @@ void FWW3TacticalHUDHelper::DrawSegmentedBar(UCanvas* Canvas, float X, float Y, 
     DrawLine2D(Canvas, X, Y + H, X + W, Y + H, FLinearColor(0.32f, 0.36f, 0.38f, 0.4f), 1.f);
 }
 
+void FWW3TacticalHUDHelper::DrawStatMicroBar(UCanvas* Canvas, float X, float Y, float W, float H,
+                                             const FString& Label, float Value01, const FString& ValueText,
+                                             const FLinearColor& BarCol)
+{
+    if (!Canvas || W <= 14.f || H <= 10.f) return;
+
+    const float Ratio = FMath::Clamp(Value01, 0.f, 1.f);
+    const float Chamfer = FMath::Clamp(H * 0.16f, 2.f, 4.5f);
+
+    // Chamfered dark-gunmetal recessed micro-gauge plate
+    DrawRectFill(Canvas, X, Y, W, H, FLinearColor(0.024f, 0.034f, 0.048f, 0.94f));
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, FMath::Max(2.f, H * 0.28f), FLinearColor(1.f, 1.f, 1.f, 0.035f));
+
+    // Steel border with chamfered top-right & bottom-left corner cuts + colored left telemetry rail
+    const FLinearColor FrameCol(0.24f, 0.31f, 0.38f, 0.88f);
+    DrawLine2D(Canvas, X, Y, X + W - Chamfer, Y, FrameCol, 1.f);
+    DrawLine2D(Canvas, X + W - Chamfer, Y, X + W, Y + Chamfer, BarCol, 1.1f);
+    DrawLine2D(Canvas, X + W, Y + Chamfer, X + W, Y + H, FrameCol, 1.f);
+    DrawLine2D(Canvas, X + W, Y + H, X + Chamfer, Y + H, FrameCol, 1.f);
+    DrawLine2D(Canvas, X + Chamfer, Y + H, X, Y + H - Chamfer, FrameCol, 1.f);
+    DrawLine2D(Canvas, X, Y + H - Chamfer, X, Y, FrameCol, 1.f);
+    DrawRectFill(Canvas, X, Y, 2.f, FMath::Max(4.f, H - Chamfer * 0.5f), BarCol);
+
+    // Inner layout: upper text strip (Label left, ValueText right) + lower segmented fill bar
+    const float PadX = FMath::Clamp(W * 0.04f, 4.f, 7.f);
+    const float InnerX = X + PadX + 1.f;
+    const float InnerW = FMath::Max(10.f, W - PadX * 2.f - 1.f);
+    const float BarH = FMath::Clamp(H * 0.26f, 3.5f, 7.f);
+    const float BarY = Y + H - BarH - FMath::Clamp(H * 0.11f, 2.f, 3.5f);
+    const float TextZoneH = FMath::Max(8.f, BarY - Y - 1.f);
+    const float TextScale = FMath::Clamp(TextZoneH / 18.5f, 0.44f, 0.72f);
+
+    const float ValMaxW = InnerW * 0.50f;
+    const FString CleanVal = ValueText.IsEmpty() ? FString() : TruncateToWidth(Canvas, ValueText, ValMaxW, TextScale);
+    const FVector2D ValSz = MeasureText(Canvas, CleanVal, TextScale);
+    const float LblMaxW = FMath::Max(12.f, InnerW - (ValSz.X > 0.f ? (ValSz.X + 4.f) : 0.f));
+    const FString CleanLbl = TruncateToWidth(Canvas, Label, LblMaxW, TextScale);
+    const float LblH = MeasureText(Canvas, CleanLbl, TextScale).Y;
+    const float TextY = Y + FMath::Max(0.5f, (TextZoneH - LblH) * 0.42f);
+
+    DrawTextStyled(Canvas, CleanLbl, InnerX, TextY, FLinearColor(0.74f, 0.81f, 0.85f, 0.96f), TextScale, false, false);
+    if (!CleanVal.IsEmpty())
+    {
+        const FLinearColor ValCol(
+            FMath::Clamp(BarCol.R * 0.65f + 0.35f, 0.f, 1.f),
+            FMath::Clamp(BarCol.G * 0.65f + 0.35f, 0.f, 1.f),
+            FMath::Clamp(BarCol.B * 0.65f + 0.35f, 0.f, 1.f),
+            1.f);
+        DrawTextStyled(Canvas, CleanVal, InnerX + InnerW - ValSz.X, TextY, ValCol, TextScale, false, false);
+    }
+
+    DrawSegmentedBar(Canvas, InnerX, BarY, InnerW, BarH, Ratio, BarCol, FLinearColor(0.06f, 0.08f, 0.10f, 0.96f), 4);
+}
+
+void FWW3TacticalHUDHelper::DrawCommandBriefingTooltip(UCanvas* Canvas, const FWW3CommandTooltipData& Tip,
+                                                       const FVector4& AnchorCommandCardRect, float CeilingY,
+                                                       float MinX, float Scale)
+{
+    if (!Canvas || Tip.Title.IsEmpty()) return;
+
+    const float S = FMath::Clamp(Scale, 0.68f, 1.55f);
+    const float Pad = FMath::RoundToFloat(9.f * S);
+    const float GapY = FMath::RoundToFloat(4.f * S);
+    const bool bHasRole = !Tip.RoleHint.IsEmpty();
+    const bool bHasDesc = !Tip.Desc.IsEmpty();
+    const bool bHasWarn = !Tip.RequirementWarning.IsEmpty();
+
+    const float HdrH = FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 44.f);
+    const float RoleLineH = bHasRole ? FMath::Clamp(FMath::RoundToFloat(15.f * S), 12.f, 24.f) : 0.f;
+    const float DescLineH = bHasDesc ? FMath::Clamp(FMath::RoundToFloat(15.f * S), 12.f, 24.f) : 0.f;
+    const float WarnBarH  = bHasWarn ? FMath::Clamp(FMath::RoundToFloat(19.f * S), 15.f, 30.f) : 0.f;
+
+    float TipW = FMath::Clamp(AnchorCommandCardRect.Z * 0.72f, 330.f * S, 540.f * S);
+    const float MaxSafeW = FMath::Max(220.f, Canvas->ClipX - MinX - 10.f);
+    TipW = FMath::Min(TipW, MaxSafeW);
+
+    const float TipH = Pad * 1.4f + HdrH
+        + (bHasRole ? (RoleLineH + GapY) : 0.f)
+        + (bHasDesc ? (DescLineH + GapY * 0.7f) : 0.f)
+        + (bHasWarn ? (WarnBarH + GapY) : 0.f)
+        + 4.f * S;
+
+    const float SafeMinX = FMath::Clamp(MinX, 8.f, FMath::Max(8.f, Canvas->ClipX - TipW - 8.f));
+    const float TipX = FMath::Clamp(AnchorCommandCardRect.X, SafeMinX, FMath::Max(SafeMinX, Canvas->ClipX - TipW - 8.f));
+    const float AnchorTop = FMath::Min(AnchorCommandCardRect.Y, CeilingY);
+    const float TipY = FMath::Clamp(AnchorTop - TipH - 8.f * S, 8.f, FMath::Max(8.f, Canvas->ClipY - TipH - 8.f));
+
+    // MW / Zero Hour beveled gunmetal tactical briefing panel
+    const FLinearColor TopStripCol = bHasWarn && Tip.bWarningCritical
+        ? FLinearColor(0.96f, 0.28f, 0.22f, 0.98f)
+        : Tip.AccentColor;
+    DrawBevelPanel(Canvas, TipX, TipY, TipW, TipH,
+        FLinearColor(0.026f, 0.038f, 0.054f, 0.97f),
+        FLinearColor(0.34f, 0.42f, 0.48f, 0.94f),
+        TopStripCol, true);
+
+    // Header band backing strip
+    DrawRectFill(Canvas, TipX + 2.f, TipY + 2.5f, TipW - 4.f, HdrH + 3.f, FLinearColor(0.048f, 0.068f, 0.092f, 0.95f));
+    DrawLine2D(Canvas, TipX + 3.f, TipY + HdrH + 5.5f, TipX + TipW - 3.f, TipY + HdrH + 5.5f, FLinearColor(0.26f, 0.34f, 0.40f, 0.85f), 1.f);
+
+    float CurX = TipX + Pad;
+    const float HdrTopY = TipY + 4.f;
+    const float IconDim = FMath::Clamp(HdrH - 4.f, 18.f, 36.f);
+    if (IsValid(Tip.IconTex) && Tip.IconTex->GetResource())
+    {
+        const float IcY = HdrTopY + (HdrH - IconDim) * 0.5f;
+        DrawRectFill(Canvas, CurX - 1.f, IcY - 1.f, IconDim + 2.f, IconDim + 2.f, FLinearColor(0.018f, 0.024f, 0.034f, 0.96f));
+        FCanvasTileItem IcTile(FVector2D(CurX, IcY), Tip.IconTex->GetResource(), FVector2D(IconDim, IconDim), FLinearColor::White);
+        IcTile.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(IcTile);
+        DrawLine2D(Canvas, CurX - 1.f, IcY - 1.f, CurX + IconDim + 1.f, IcY - 1.f, TopStripCol, 1.2f);
+        CurX += IconDim + 7.f * S;
+    }
+
+    // Right-aligned pills inside Header bar: [Power] [$Cost] [Hotkey] (right-to-left so zero overlap!)
+    const float PillScale = FMath::Clamp(0.60f * S, 0.48f, 0.86f);
+    const float PillH = FMath::Clamp(17.f * S, 13.f, 26.f);
+    const float PillY = HdrTopY + (HdrH - PillH) * 0.5f;
+    float RightEdge = TipX + TipW - Pad;
+
+    auto DrawHeaderPill = [&](const FString& Text, const FLinearColor& Fill, const FLinearColor& Rim, const FLinearColor& TxtCol)
+    {
+        if (Text.IsEmpty()) return;
+        const FVector2D Sz = MeasureText(Canvas, Text, PillScale);
+        const float PW = Sz.X + 10.f * S;
+        const float PX = RightEdge - PW;
+        DrawRectFill(Canvas, PX, PillY, PW, PillH, Fill);
+        DrawLine2D(Canvas, PX, PillY, PX + PW, PillY, Rim, 1.2f);
+        DrawLine2D(Canvas, PX + PW, PillY, PX + PW, PillY + PillH, Rim, 1.f);
+        DrawLine2D(Canvas, PX + PW, PillY + PillH, PX, PillY + PillH, Rim, 1.f);
+        DrawLine2D(Canvas, PX, PillY + PillH, PX, PillY, Rim, 1.f);
+        DrawTextStyled(Canvas, Text, PX + PW * 0.5f, PillY + FMath::Max(0.f, (PillH - Sz.Y) * 0.42f), TxtCol, PillScale, false, true);
+        RightEdge = PX - 5.f * S;
+    };
+
+    if (Tip.PowerDelta != 0)
+    {
+        const bool bPos = (Tip.PowerDelta > 0);
+        const FString PwrStr = FString::Printf(TEXT("%+d PWR"), Tip.PowerDelta);
+        DrawHeaderPill(PwrStr,
+            bPos ? FLinearColor(0.05f, 0.16f, 0.10f, 0.95f) : FLinearColor(0.20f, 0.06f, 0.06f, 0.95f),
+            bPos ? FLinearColor(0.24f, 0.92f, 0.50f, 0.95f) : FLinearColor(0.98f, 0.42f, 0.34f, 0.95f),
+            bPos ? FLinearColor(0.36f, 0.98f, 0.58f, 1.f)   : FLinearColor(1.0f, 0.56f, 0.48f, 1.f));
+    }
+    if (Tip.CostFunds > 0)
+    {
+        DrawHeaderPill(FString::Printf(TEXT("$%d"), Tip.CostFunds),
+            FLinearColor(0.18f, 0.14f, 0.04f, 0.95f),
+            FLinearColor(0.96f, 0.80f, 0.28f, 0.95f),
+            FLinearColor(1.0f, 0.88f, 0.36f, 1.f));
+    }
+    if (!Tip.Hotkey.IsEmpty())
+    {
+        const FString HK = Tip.Hotkey.StartsWith(TEXT("[")) ? Tip.Hotkey : FString::Printf(TEXT("[%s]"), *Tip.Hotkey);
+        DrawHeaderPill(HK,
+            FLinearColor(0.06f, 0.09f, 0.12f, 0.96f),
+            FLinearColor(0.76f, 0.68f, 0.40f, 0.92f),
+            FLinearColor(0.98f, 0.92f, 0.64f, 1.f));
+    }
+
+    // Bold Header Title truncated strictly before pills
+    const float TitleScale = FMath::Clamp(0.76f * S, 0.58f, 1.12f);
+    const float AvailTitleW = FMath::Max(40.f, RightEdge - CurX - 4.f);
+    const FString CleanTitle = TruncateToWidth(Canvas, Tip.Title.ToUpper(), AvailTitleW, TitleScale);
+    const float TitleH = MeasureText(Canvas, CleanTitle, TitleScale).Y;
+    DrawTextStyled(Canvas, CleanTitle, CurX, HdrTopY + FMath::Max(0.f, (HdrH - TitleH) * 0.45f), FLinearColor(0.98f, 0.97f, 0.92f, 1.f), TitleScale, false, false);
+
+    // Body rows
+    float BodyY = TipY + HdrH + 9.f * S;
+    const float BodyX = TipX + Pad;
+    const float BodyW = TipW - Pad * 2.f;
+
+    if (bHasRole)
+    {
+        const float RoleScale = FMath::Clamp(0.64f * S, 0.50f, 0.94f);
+        // Subtle cyan/brass role pip + counter hint line
+        DrawRectFill(Canvas, BodyX, BodyY + 2.f * S, 3.f, RoleLineH - 4.f * S, FLinearColor(0.32f, 0.86f, 0.98f, 0.95f));
+        const FString CleanRole = TruncateToWidth(Canvas, Tip.RoleHint, BodyW - 9.f, RoleScale);
+        DrawTextStyled(Canvas, CleanRole, BodyX + 8.f, BodyY, FLinearColor(0.68f, 0.92f, 0.98f, 0.98f), RoleScale, false, false);
+        BodyY += RoleLineH + GapY;
+    }
+
+    if (bHasDesc)
+    {
+        const float DescScale = FMath::Clamp(0.62f * S, 0.48f, 0.90f);
+        const FString CleanDesc = TruncateToWidth(Canvas, Tip.Desc, BodyW, DescScale);
+        DrawTextStyled(Canvas, CleanDesc, BodyX, BodyY, FLinearColor(0.84f, 0.88f, 0.86f, 0.94f), DescScale, false, false);
+        BodyY += DescLineH + GapY * 0.7f;
+    }
+
+    if (bHasWarn)
+    {
+        const FLinearColor WarnFill = Tip.bWarningCritical
+            ? FLinearColor(0.24f, 0.05f, 0.05f, 0.96f)
+            : FLinearColor(0.22f, 0.14f, 0.03f, 0.96f);
+        const FLinearColor WarnRim = Tip.bWarningCritical
+            ? FLinearColor(0.98f, 0.28f, 0.22f, 0.98f)
+            : FLinearColor(0.98f, 0.72f, 0.16f, 0.98f);
+        const FLinearColor WarnTxt = Tip.bWarningCritical
+            ? FLinearColor(1.0f, 0.52f, 0.44f, 1.f)
+            : FLinearColor(1.0f, 0.86f, 0.36f, 1.f);
+
+        DrawRectFill(Canvas, BodyX, BodyY, BodyW, WarnBarH, WarnFill);
+        DrawRectFill(Canvas, BodyX, BodyY, 3.5f, WarnBarH, WarnRim);
+        DrawLine2D(Canvas, BodyX, BodyY, BodyX + BodyW, BodyY, WarnRim, 1.f);
+        DrawLine2D(Canvas, BodyX, BodyY + WarnBarH, BodyX + BodyW, BodyY + WarnBarH, WarnRim, 1.f);
+
+        const float WarnScale = FMath::Clamp(0.62f * S, 0.48f, 0.90f);
+        const FString CleanWarn = TruncateToWidth(Canvas, Tip.RequirementWarning.ToUpper(), BodyW - 12.f, WarnScale);
+        const float WarnTxtH = MeasureText(Canvas, CleanWarn, WarnScale).Y;
+        DrawTextStyled(Canvas, CleanWarn, BodyX + 8.f, BodyY + FMath::Max(0.5f, (WarnBarH - WarnTxtH) * 0.45f), WarnTxt, WarnScale, false, false);
+    }
+}
+
 void FWW3TacticalHUDHelper::DrawTexturePortrait(UCanvas* Canvas, UTexture2D* Tex, float X, float Y, float W, float H,
                                                 const FLinearColor& FrameAccent, float Alpha)
 {

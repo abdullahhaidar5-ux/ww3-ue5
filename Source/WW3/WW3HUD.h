@@ -99,6 +99,18 @@ private:
     FString HoverTooltipLine2;
     FLinearColor HoverTooltipAccent = FLinearColor(0.84f, 0.68f, 0.28f, 1.f);
 
+    // Rich MW / Zero Hour Command Card hover briefing state (reset each DrawHUD frame)
+    FString HoveredCmdTitle;
+    FString HoveredCmdDesc;
+    int32 HoveredCmdCost = 0;
+    int32 HoveredCmdPower = 0;
+    FString HoveredCmdRole;
+    FString HoveredCmdHotkey;
+    FString HoveredCmdReqWarning;
+    bool bHoveredCmdWarningCritical = false;
+    FLinearColor HoveredCmdAccent = FLinearColor(0.86f, 0.70f, 0.28f, 1.f);
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> HoveredCmdIcon = nullptr;
+
     void DrawSupplyLineOverlay();
     void DrawCapturableBadges();
     void DrawTownBadges();

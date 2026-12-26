@@ -136,6 +136,7 @@ private:
     int32 PlayerFacIdx = 0;
     int32 EnemyFacIdx = 5;
     int32 SelectedMapIdx = 0;
+    int32 BattleSetupMapFilterIdx = 0; // 0=ALL, 1=CONFLICT, 2=EUROPE, 3=MIDEAST, 4=PACIFIC, 5=FUN/URBAN
     int32 DifficultyIdx = 1;       // Easy / Medium / Hard / Brutal
     int32 ConditionIdx = 1;        // Random / Day / Dusk / Night / Live day / Rain / Sandstorm / Snow
     int32 SeasonIdx = 0;           // Map default / Summer / Autumn mud / Winter snow
@@ -247,6 +248,8 @@ private:
     const FWW3MenuMapMeta* FindMapMeta(int32 MapIdx, const FString& MapName) const;
     static FString CleanTagString(const FString& InTag);
     static FString DeriveRegionForMap(const FString& MapId, const FString& MapName, const FString& Theme);
+    static bool DoesMapMatchRegionFilter(int32 FilterIdx, const FString& MapId, const FString& MapName, const FString& Theme);
+    TArray<int32> GetFilteredBattleSetupMapIndices() const;
     void RebuildCurrentScreenSlate();
     void PlayClickAudio() const;
     void EnsureRootMenuLayout();

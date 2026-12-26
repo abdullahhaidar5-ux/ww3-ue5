@@ -1,4 +1,5 @@
 #include "WW3TownSectorActor.h"
+#include "WW3ScaleTable.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
@@ -51,7 +52,7 @@ namespace
         Comp->SetRelativeLocation(FVector(OffsetUU.X - static_cast<float>(Bounds.Origin.X) * Scale,
                                           OffsetUU.Y - static_cast<float>(Bounds.Origin.Y) * Scale,
                                           OffsetUU.Z - BottomZ));
-        return FMath::Clamp(HeightZ * Scale + OffsetUU.Z, 200.f, 680.f);
+        return FMath::Clamp(HeightZ * Scale + OffsetUU.Z, 320.f, 1400.f);
     }
 }
 
@@ -112,20 +113,25 @@ void AWW3TownSectorActor::InitTown(int32 InTownId, const FString& InDisplayName,
     UMaterialInterface* ResolvedFlagMat = FlagBaseMat  ? FlagBaseMat       : GCachedTownFallbackMat.Get();
     UMaterialInterface* ResolvedRingMat = RingBaseMat  ? RingBaseMat       : GCachedTownFallbackMat.Get();
 
-    // Tier 1 core outpost centered at sector origin
-    const float CoreTopZ = PlaceNormalizedMesh(CoreOutpostMesh, ResolvedOutpost, 620.f, FVector::ZeroVector);
+    // Authoritative CoH town hub footprints from FWW3ScaleTable (1480 / 1960 / 2480 cm)
+    const float Tier1SizeCm = FWW3ScaleTable::ResolveTownSizeCm(EWW3TownTier::Outpost);
+    const float Tier2SizeCm = FWW3ScaleTable::ResolveTownSizeCm(EWW3TownTier::LogisticsTown);
+    const float Tier3SizeCm = FWW3ScaleTable::ResolveTownSizeCm(EWW3TownTier::RegionalHub);
 
-    // Tier 2 logistics wing positioned neatly beside the core compound
-    PlaceNormalizedMesh(Tier2WingMesh, ResolvedTier2, 460.f, FVector(380.f, -210.f, 0.f), FRotator(0.f, 16.f, 0.f));
+    // Tier 1 core outpost centered at sector origin
+    const float CoreTopZ = PlaceNormalizedMesh(CoreOutpostMesh, ResolvedOutpost, Tier1SizeCm, FVector::ZeroVector);
+
+    // Tier 2 logistics wing positioned neatly beside the core compound to expand footprint to Tier2SizeCm
+    PlaceNormalizedMesh(Tier2WingMesh, ResolvedTier2, Tier2SizeCm * 0.56f, FVector(Tier1SizeCm * 0.52f, -Tier1SizeCm * 0.28f, 0.f), FRotator(0.f, 16.f, 0.f));
     Tier2WingMesh->SetVisibility(false);
 
-    // Tier 3 elevated regional hub bunker/fortification
-    PlaceNormalizedMesh(Tier3FortressMesh, ResolvedTier3, 520.f, FVector(-340.f, 250.f, 24.f), FRotator(0.f, -14.f, 0.f));
+    // Tier 3 elevated regional hub bunker/fortification expanding footprint to Tier3SizeCm
+    PlaceNormalizedMesh(Tier3FortressMesh, ResolvedTier3, Tier3SizeCm * 0.54f, FVector(-Tier1SizeCm * 0.48f, Tier1SizeCm * 0.34f, 24.f), FRotator(0.f, -14.f, 0.f));
     Tier3FortressMesh->SetVisibility(false);
 
     // Flagpole + faction banner rising cleanly above the outpost roofline
-    const float PoleHeightUU = FMath::Clamp(CoreTopZ + 180.f, 440.f, 720.f);
-    const FVector PoleBase(230.f, 230.f, 0.f);
+    const float PoleHeightUU = FMath::Clamp(CoreTopZ + 220.f, 680.f, 1550.f);
+    const FVector PoleBase(Tier1SizeCm * 0.34f, Tier1SizeCm * 0.34f, 0.f);
     if (FlagPoleMesh && GCachedTownCylinderMesh.IsValid())
     {
         FlagPoleMesh->SetStaticMesh(GCachedTownCylinderMesh.Get());
@@ -152,7 +158,8 @@ void AWW3TownSectorActor::InitTown(int32 InTownId, const FString& InDisplayName,
     {
         CaptureRingMesh->SetStaticMesh(ResolvedRing);
         CaptureRingMesh->SetRelativeLocation(FVector(0.f, 0.f, 8.f));
-        CaptureRingMesh->SetRelativeScale3D(FVector(10.5f, 10.5f, 1.f));
+        const float InitRingScale = Tier1SizeCm / 92.f;
+        CaptureRingMesh->SetRelativeScale3D(FVector(InitRingScale, InitRingScale, 1.f));
         if (ResolvedRingMat)
         {
             RingMID = UMaterialInstanceDynamic::Create(ResolvedRingMat, this);
@@ -233,9 +240,10 @@ void AWW3TownSectorActor::SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor
     // Ground capture ring scaling & color feedback
     if (CaptureRingMesh)
     {
+        const float TierSpanCm = FWW3ScaleTable::ResolveTownSizeCm(NewTier);
         const float BaseRingScale = bRazed
-            ? 8.5f
-            : ((TierValue >= 3) ? 14.2f : ((TierValue == 2) ? 12.2f : 10.5f));
+            ? (FWW3ScaleTable::TownTier1SizeCm * 0.0085f)
+            : (TierSpanCm / 92.f);
         const float PulseMult = 1.f + 0.08f * ClampedProg + (bUpgrading ? 0.05f : 0.f);
         const float FinalRingScale = BaseRingScale * PulseMult;
         CaptureRingMesh->SetRelativeScale3D(FVector(FinalRingScale, FinalRingScale, 1.f));

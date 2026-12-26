@@ -7,6 +7,7 @@
 #include "WW3PathfindingSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
 #include "WW3SimMath.h"
+#include "WW3ScaleTable.h"
 #include "WW3CombatRules.h"
 #include "WW3RTSCoreModule.h"
 #include "MassEntitySubsystem.h"
@@ -418,17 +419,23 @@ uint8 UWW3MassBattleSubsystem::ResolveOrCreateVisualArchetype(int32 TeamId, FNam
     Vis.TeamId = TeamId;
     Vis.UnitClass = UnitClass;
 
-    float TargetDimCm = 165.f;
+    float TargetDimCm = FWW3ScaleTable::InfantryHeightCm;
     bool bScaleByHeight = false;
     Vis.ZOffset = 0.f;
     Vis.MeshYawOffsetDeg = (UnitClass == EWW3MassUnitClass::Infantry) ? -90.f : 0.f;
     switch (UnitClass)
     {
-    case EWW3MassUnitClass::Infantry:     TargetDimCm = 152.f; bScaleByHeight = true; break;
-    case EWW3MassUnitClass::LightVehicle: TargetDimCm = 520.f; break;
-    case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = 760.f; break;
-    case EWW3MassUnitClass::Artillery:    TargetDimCm = 720.f; break;
-    case EWW3MassUnitClass::Aircraft:     TargetDimCm = 860.f; break;
+    case EWW3MassUnitClass::Infantry:     TargetDimCm = FWW3ScaleTable::InfantryHeightCm; bScaleByHeight = true; break;
+    case EWW3MassUnitClass::LightVehicle: TargetDimCm = FWW3ScaleTable::LightVehicleLengthCm; break;
+    case EWW3MassUnitClass::HeavyArmor:   TargetDimCm = FWW3ScaleTable::MBTLengthCm; break;
+    case EWW3MassUnitClass::Artillery:    TargetDimCm = FWW3ScaleTable::IFVAndArtyLengthCm; break;
+    case EWW3MassUnitClass::Aircraft:
+    {
+        const FString UK = UnitKey.ToString().ToLower();
+        const bool bIsJet = UK.Contains(TEXT("jet")) || UK.Contains(TEXT("fighter")) || UK.Contains(TEXT("bomber")) || UK.Contains(TEXT("f16")) || UK.Contains(TEXT("f35")) || UK.Contains(TEXT("su"));
+        TargetDimCm = bIsJet ? FWW3ScaleTable::FighterJetLengthCm : FWW3ScaleTable::HelicopterLengthCm;
+        break;
+    }
     }
     Vis.VisualScale = 1.0f;
 

@@ -1,4 +1,5 @@
 #include "WW3CapturableActor.h"
+#include "WW3ScaleTable.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
@@ -56,29 +57,20 @@ void AWW3CapturableActor::InitSite(EWW3CapturableKind InKind, int32 InSiteId, US
     Kind = InKind;
     SiteId = InSiteId;
 
-    float StructTopZ = 340.f;
-    float StructSpan = 520.f;
+    const float TargetSpan = FWW3ScaleTable::ResolveCapturableSizeCm(Kind);
+    float StructTopZ = 520.f;
+    float StructSpan = TargetSpan;
     if (StructureMesh)
     {
         StructureMeshComp->SetStaticMesh(StructureMesh);
-        // Preserve authentic PBR materials on imported 3D structure meshes! Clamp both footprint AND height so towers never block the RTS camera.
+        // Preserve authentic PBR materials on imported 3D structure meshes and normalize against authoritative FWW3ScaleTable CoH proportions.
         const FBoxSphereBounds B = StructureMesh->GetBounds();
         const float MaxHoriz = FMath::Max3<float>((float)B.BoxExtent.X * 2.f, (float)B.BoxExtent.Y * 2.f, 1.f);
         const float HeightZ  = FMath::Max<float>((float)B.BoxExtent.Z * 2.f, 1.f);
         const float RefDim   = FMath::Max(MaxHoriz, HeightZ * 0.85f);
-        float TargetSpan = 520.f;
-        switch (Kind)
-        {
-            case EWW3CapturableKind::OilDerrick:    TargetSpan = 420.f; break;
-            case EWW3CapturableKind::Quarry:        TargetSpan = 600.f; break;
-            case EWW3CapturableKind::Mine:          TargetSpan = 580.f; break;
-            case EWW3CapturableKind::PowerPlant:    TargetSpan = 720.f; break;
-            case EWW3CapturableKind::FieldHospital: TargetSpan = 640.f; break;
-        }
-        StructSpan = TargetSpan;
         const float S = TargetSpan / RefDim;
         const float BottomZ = ((float)B.Origin.Z - (float)B.BoxExtent.Z) * S;
-        StructTopZ = FMath::Clamp(HeightZ * S, 240.f, 640.f);
+        StructTopZ = FMath::Clamp(HeightZ * S, 360.f, 1180.f);
         StructureMeshComp->SetRelativeScale3D(FVector(S));
         StructureMeshComp->SetRelativeLocation(FVector(-(float)B.Origin.X * S, -(float)B.Origin.Y * S, -BottomZ));
     }
@@ -106,7 +98,7 @@ void AWW3CapturableActor::InitSite(EWW3CapturableKind InKind, int32 InSiteId, US
     {
         CaptureRingComp->SetStaticMesh(RingPlaneMesh);
         CaptureRingComp->SetRelativeLocation(FVector(0.f, 0.f, 6.f));
-        const float RingScale = FMath::Clamp(StructSpan / 72.f, 6.4f, 10.2f);
+        const float RingScale = FMath::Clamp(StructSpan / 78.f, 12.5f, 18.5f);
         CaptureRingComp->SetRelativeScale3D(FVector(RingScale, RingScale, 1.f));
         CaptureRingComp->SetVisibility(true);
     }

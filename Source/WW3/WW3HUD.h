@@ -65,6 +65,7 @@ private:
     bool bCommonMenuVisible = false;
     bool bShowExtraToolsRow = false;
     float FloatingBarTopY = 530.f;
+    float ControlGroupBarTopY = 530.f;
     float TopCenterBannerY = 58.f;
     void SyncCommonMenuVisibility(bool bShouldShow);
     UTexture2D* GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath);
@@ -88,11 +89,51 @@ private:
     TArray<FClickableRect> ClickRects;
     TArray<FBox2D> PanelBlockerRects;
 
+    struct FWW3AirborneMissileInfo
+    {
+        FVector WorldLoc = FVector::ZeroVector;
+        float HeadingYawDeg = 0.f;
+        bool bHostile = false;
+        bool bBallistic = false;
+    };
+
+    struct FWW3KillfeedEntry
+    {
+        FString Tag;
+        FString Headline;
+        FLinearColor LeftTickColor = FLinearColor(0.28f, 0.92f, 0.48f, 1.f);
+        FLinearColor RightTickColor = FLinearColor(0.96f, 0.30f, 0.24f, 1.f);
+        FVector WorldLoc = FVector::ZeroVector;
+        float SpawnTime = 0.f;
+        float Duration = 6.5f;
+        bool bUrgent = false;
+    };
+
+    struct FWW3TrackedEntitySnap
+    {
+        FString DisplayName;
+        int32 Team = 0;
+        FName FactionKey = NAME_None;
+        bool bBuilding = false;
+        bool bLeader = false;
+        FVector LastWorldLoc = FVector::ZeroVector;
+        bool bWasAlive = true;
+    };
+
     // Reusable per-frame HUD buffers (zero per-frame heap allocations)
     TArray<FWW3MinimapBlip> CachedMinimapBlips;
     TArray<UWW3MassBattleSubsystem::FUnitSummary> CachedMassSnap;
     TArray<FWW3MinimapPing> CachedMinimapPings;
     TArray<const FWW3EntityDef*> CachedEncyItems;
+    TArray<FWW3UnitHandle> CachedGroupMembers;
+    TArray<FWW3AirborneMissileInfo> CachedAirborneMissiles;
+    TArray<FWW3KillfeedEntry> KillfeedEntries;
+    TMap<uint32, FWW3TrackedEntitySnap> TrackedEntitySnaps;
+    TSet<uint32> SeenHostileMissileIds;
+    TSet<FString> SeenAlertSignatures;
+    float LastKillfeedMatchTime = -1.f;
+    int32 LastKnownPlayerKills = 0;
+    int32 LastKnownPlayerLosses = 0;
 
     FString HoverTooltipTitle;
     FString HoverTooltipLine1;
@@ -111,6 +152,11 @@ private:
     FLinearColor HoveredCmdAccent = FLinearColor(0.86f, 0.70f, 0.28f, 1.f);
     UPROPERTY(Transient) TObjectPtr<UTexture2D> HoveredCmdIcon = nullptr;
 
+    void PushKillfeedEntry(const FString& Tag, const FString& Headline, const FLinearColor& LeftTick, const FLinearColor& RightTick, const FVector& WorldLoc, float MatchTime, bool bUrgent = false);
+    void ScanAirborneMissilesAndUpdateKillfeed();
+    void DrawIncomingMissileBanner();
+    void DrawTacticalKillfeed();
+    void DrawControlGroupBar();
     void DrawSupplyLineOverlay();
     void DrawCapturableBadges();
     void DrawTownBadges();

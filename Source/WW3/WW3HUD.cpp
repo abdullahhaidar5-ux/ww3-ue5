@@ -3,6 +3,7 @@
 #include "WW3GameInstance.h"
 #include "WW3PlayerController.h"
 #include "WW3Entity.h"
+#include "WW3ProjectileActor.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
 #include "WW3AudioSubsystem.h"
@@ -19,6 +20,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/Texture2D.h"
+#include "EngineUtils.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Misc/PackageName.h"
 
@@ -30,6 +32,9 @@ AWW3HUD::AWW3HUD()
     CachedMassSnap.Reserve(1024);
     CachedMinimapPings.Reserve(16);
     CachedEncyItems.Reserve(64);
+    CachedGroupMembers.Reserve(64);
+    CachedAirborneMissiles.Reserve(32);
+    KillfeedEntries.Reserve(8);
 }
 
 UTexture2D* AWW3HUD::GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath)
@@ -280,6 +285,7 @@ void AWW3HUD::DrawHUD()
     HoveredCmdIcon = nullptr;
     ActiveLayout = FWW3HUDLayoutMetrics::Compute(Canvas->ClipX, Canvas->ClipY);
     FloatingBarTopY = ActiveLayout.FloatingTacticalRect.Y;
+    ControlGroupBarTopY = ActiveLayout.UnitInspectorRect.Y;
     TopCenterBannerY = ActiveLayout.TopWarbarRect.Y + ActiveLayout.TopWarbarRect.W + FMath::RoundToFloat(6.f * ActiveLayout.HudScale);
     {
         // Fit FWW3MinimapRenderer bezel (-5px X, -22px top, +5px bottom) strictly inside ActiveLayout.MinimapRect
@@ -312,6 +318,7 @@ void AWW3HUD::DrawHUD()
         return;
     }
 
+    ScanAirborneMissilesAndUpdateKillfeed();
     if (PC && PC->bShowSupplyOverlay) DrawSupplyLineOverlay();
     DrawCapturableBadges();
     DrawTownBadges();
@@ -320,9 +327,12 @@ void AWW3HUD::DrawHUD()
     DrawTeamPingsAndStrokes();
     DrawMarqueeAndMarkers();
     DrawTopBar();
+    DrawIncomingMissileBanner();
     if (GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
     DrawVisionAndCameraOverlays();
+    DrawTacticalKillfeed();
     DrawTacticalMinimap();
+    DrawControlGroupBar();
     DrawTacticalAlertFeed();
     DrawFloatingTacticalBar();
     DrawBottomConsole();
@@ -689,6 +699,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("JumpHQ"))      PC->JumpCameraToHQ();
             else if (R.Action == TEXT("IdleDozer"))   PC->JumpCameraToIdleDozer();
             else if (R.Action == TEXT("NorthCam"))    PC->ResetCameraNorth();
+            else if (R.Action == TEXT("ControlGroup")) PC->HandleNumberKey(R.Param);
             else if (R.Action == TEXT("JumpAlert"))   PC->JumpCameraToWorld(R.WorldTarget);
             else if (R.Action == TEXT("GenView"))     PC->ToggleGeneralsView();
             else if (R.Action == TEXT("Vision"))      PC->CycleVisionMode();
@@ -1561,12 +1572,27 @@ void AWW3HUD::DrawTacticalMinimap()
         if (E->Team != PC->PlayerTeam && FoW && !FoW->IsLocationVisible(E->GetActorLocation())) continue;
         FWW3MinimapBlip B;
         B.WorldLoc = E->GetActorLocation();
-        B.Color = (E->Team == PC->PlayerTeam)
-            ? (E->Def.bLeader ? FLinearColor(1.f, 0.88f, 0.22f) : FLinearColor(0.24f, 0.96f, 0.44f))
-            : FLinearColor(0.96f, 0.26f, 0.20f);
-        B.bBuilding = E->IsBuilding();
-        B.bHero = E->Def.bLeader;
-        B.SizePx = (E->Def.Category == EWW3Category::Vehicle) ? 4.2f : 3.0f;
+        const bool bIsAir = (E->Def.Category == EWW3Category::Aircraft);
+        if (bIsAir)
+        {
+            B.BlipKind = (E->Team == PC->PlayerTeam) ? EWW3MinimapBlipKind::AirFriendly : EWW3MinimapBlipKind::AirHostile;
+            const FVector2D Vel2D = E->GetVelocity2D();
+            B.HeadingYawDeg = (Vel2D.SizeSquared() > 25.f)
+                ? FMath::RadiansToDegrees(FMath::Atan2(Vel2D.Y, Vel2D.X))
+                : E->GetActorRotation().Yaw;
+            B.Color = (E->Team == PC->PlayerTeam) ? FLinearColor(0.22f, 0.94f, 1.0f, 1.f) : FLinearColor(1.0f, 0.24f, 0.16f, 1.f);
+            B.SizePx = 5.0f;
+        }
+        else
+        {
+            B.Color = (E->Team == PC->PlayerTeam)
+                ? (E->Def.bLeader ? FLinearColor(1.f, 0.88f, 0.22f) : FLinearColor(0.24f, 0.96f, 0.44f))
+                : FLinearColor(0.96f, 0.26f, 0.20f);
+            B.bBuilding = E->IsBuilding();
+            B.bHero = E->Def.bLeader;
+            B.BlipKind = B.bHero ? EWW3MinimapBlipKind::Hero : (B.bBuilding ? EWW3MinimapBlipKind::Building : EWW3MinimapBlipKind::Ground);
+            B.SizePx = (E->Def.Category == EWW3Category::Vehicle) ? 4.2f : 3.0f;
+        }
         CachedMinimapBlips.Add(B);
     }
 
@@ -1579,10 +1605,20 @@ void AWW3HUD::DrawTacticalMinimap()
             if (U.TeamId != PC->PlayerTeam && FoW && !FoW->IsLocationVisible(U.WorldPos)) continue;
             FWW3MinimapBlip B;
             B.WorldLoc = U.WorldPos;
-            B.Color = (U.TeamId == PC->PlayerTeam) ? FLinearColor(0.26f, 0.96f, 0.48f) : FLinearColor(0.96f, 0.28f, 0.22f);
+            if (U.UnitClass == EWW3MassUnitClass::Aircraft)
+            {
+                B.BlipKind = (U.TeamId == PC->PlayerTeam) ? EWW3MinimapBlipKind::AirFriendly : EWW3MinimapBlipKind::AirHostile;
+                B.Color = (U.TeamId == PC->PlayerTeam) ? FLinearColor(0.22f, 0.94f, 1.0f) : FLinearColor(1.0f, 0.24f, 0.16f);
+                B.SizePx = 4.6f;
+            }
+            else
+            {
+                B.Color = (U.TeamId == PC->PlayerTeam) ? FLinearColor(0.26f, 0.96f, 0.48f) : FLinearColor(0.96f, 0.28f, 0.22f);
+                B.BlipKind = EWW3MinimapBlipKind::Ground;
+                B.SizePx = (U.UnitClass == EWW3MassUnitClass::HeavyArmor) ? 3.5f : 2.2f;
+            }
             B.bBuilding = false;
             B.bHero = false;
-            B.SizePx = (U.UnitClass == EWW3MassUnitClass::HeavyArmor) ? 3.5f : 2.2f;
             CachedMinimapBlips.Add(B);
         }
     }
@@ -1602,6 +1638,18 @@ void AWW3HUD::DrawTacticalMinimap()
             B.SizePx = 4.5f;
             CachedMinimapBlips.Add(B);
         }
+    }
+
+    // Append airborne Cruise & Ballistic missiles as radar threat markers (always visible on early-warning radar!)
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        FWW3MinimapBlip B;
+        B.WorldLoc = M.WorldLoc;
+        B.BlipKind = M.bHostile ? EWW3MinimapBlipKind::MissileHostile : EWW3MinimapBlipKind::MissileFriendly;
+        B.HeadingYawDeg = M.HeadingYawDeg;
+        B.Color = M.bHostile ? FLinearColor(1.0f, 0.24f, 0.16f, 1.f) : FLinearColor(0.26f, 0.94f, 1.0f, 1.f);
+        B.SizePx = 5.0f;
+        CachedMinimapBlips.Add(B);
     }
 
     CachedMinimapPings.Reset();
@@ -1638,7 +1686,8 @@ void AWW3HUD::DrawTacticalMinimap()
         bHasTopoMinimap ? nullptr : Terr, FoW,
         CachedMinimapBlips, CachedMinimapPings,
         bHasTopoMinimap ? ReadyMinimapTex : nullptr,
-        PC->GetCameraYaw());
+        PC->GetCameraYaw(),
+        GM->MatchTime);
 
     // Draw territorial town diamond markers over the minimap
     if (TownSys)
@@ -1698,6 +1747,535 @@ void AWW3HUD::DrawTacticalMinimap()
     RegisterClickRect(BX, BtnY, WN, BtnH, TEXT("NorthCam"));
 }
 
+void AWW3HUD::PushKillfeedEntry(const FString& Tag, const FString& Headline, const FLinearColor& LeftTick, const FLinearColor& RightTick, const FVector& WorldLoc, float MatchTime, bool bUrgent)
+{
+    FWW3KillfeedEntry E;
+    E.Tag = Tag;
+    E.Headline = Headline;
+    E.LeftTickColor = LeftTick;
+    E.RightTickColor = RightTick;
+    E.WorldLoc = WorldLoc;
+    E.SpawnTime = MatchTime;
+    E.Duration = 6.5f;
+    E.bUrgent = bUrgent;
+    KillfeedEntries.Insert(E, 0);
+    if (KillfeedEntries.Num() > 4)
+    {
+        KillfeedEntries.SetNum(4, EAllowShrinking::No);
+    }
+}
+
+void AWW3HUD::ScanAirborneMissilesAndUpdateKillfeed()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!W || !GM || !PC) return;
+
+    const float Now = GM->MatchTime;
+    const FWW3TeamState* PlyTeamState = GM->GetTeamConst(PC->PlayerTeam);
+    if (LastKillfeedMatchTime < 0.f || Now < LastKillfeedMatchTime - 0.5f)
+    {
+        KillfeedEntries.Reset();
+        TrackedEntitySnaps.Reset();
+        SeenHostileMissileIds.Reset();
+        SeenAlertSignatures.Reset();
+        LastKnownPlayerKills = PlyTeamState ? PlyTeamState->Kills : 0;
+        LastKnownPlayerLosses = PlyTeamState ? PlyTeamState->Losses : 0;
+    }
+    LastKillfeedMatchTime = Now;
+
+    // Expire killfeed entries smoothly after 6.5s
+    for (int32 i = KillfeedEntries.Num() - 1; i >= 0; --i)
+    {
+        if ((Now - KillfeedEntries[i].SpawnTime) >= KillfeedEntries[i].Duration)
+        {
+            KillfeedEntries.RemoveAt(i, EAllowShrinking::No);
+        }
+    }
+
+    const FWW3FactionDef* PlyFac = GM->GetTeamFaction(PC->PlayerTeam);
+    const FWW3FactionDef* EneFac = GM->GetTeamFaction(1 - PC->PlayerTeam);
+    const FLinearColor PlyCol = PlyFac ? PlyFac->Color : FLinearColor(0.24f, 0.94f, 0.48f, 1.f);
+    const FLinearColor EneCol = EneFac ? EneFac->Color : FLinearColor(0.96f, 0.28f, 0.22f, 1.f);
+
+    AWW3Entity* PlyHQ = GM->FindHQ(PC->PlayerTeam);
+    AWW3Entity* EneHQ = GM->FindHQ(1 - PC->PlayerTeam);
+
+    // 1. Single-pass scan of airborne Cruise Missiles & Ballistic Strikes (feeds BOTH MW warning banner & Radar Minimap)
+    CachedAirborneMissiles.Reset();
+    for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It)
+    {
+        AWW3ProjectileActor* Proj = *It;
+        if (!IsValid(Proj)) continue;
+        const EWW3OrdnanceKind Kind = Proj->GetOrdnanceKind();
+        if (Kind != EWW3OrdnanceKind::CruiseMissile && Kind != EWW3OrdnanceKind::BallisticStrike)
+        {
+            continue;
+        }
+
+        const FVector Pos = Proj->GetActorLocation();
+        const FVector Vel = Proj->GetVelocityUU();
+        const FVector2D Vel2D(Vel.X, Vel.Y);
+        const FVector2D Dir2D = Vel2D.IsNearlyZero(1.f)
+            ? FVector2D(Proj->GetActorForwardVector().X, Proj->GetActorForwardVector().Y).GetSafeNormal()
+            : Vel2D.GetSafeNormal();
+
+        bool bHostile = false;
+        if (const AWW3Entity* OwnerEnt = Cast<AWW3Entity>(Proj->GetOwner()))
+        {
+            bHostile = (OwnerEnt->Team != PC->PlayerTeam);
+        }
+        else
+        {
+            // Infer inbound target allegiance along the projectile's forward flight corridor
+            float BestPlyScore = TNumericLimits<float>::Max();
+            float BestEneScore = TNumericLimits<float>::Max();
+            for (AWW3Entity* E : GM->Entities)
+            {
+                if (!E || !E->IsAlive()) continue;
+                const FVector2D ToE(E->GetActorLocation().X - Pos.X, E->GetActorLocation().Y - Pos.Y);
+                const float Along = FVector2D::DotProduct(ToE, Dir2D);
+                if (Along < -200.f || Along > 14000.f) continue;
+                const float PerpSq = FMath::Max(0.f, ToE.SizeSquared() - Along * Along);
+                if (PerpSq > (2400.f * 2400.f)) continue;
+                const float Score = PerpSq + Along * Along * 0.12f;
+                if (E->Team == PC->PlayerTeam)
+                {
+                    BestPlyScore = FMath::Min(BestPlyScore, Score);
+                }
+                else
+                {
+                    BestEneScore = FMath::Min(BestEneScore, Score);
+                }
+            }
+
+            if (BestPlyScore < TNumericLimits<float>::Max() || BestEneScore < TNumericLimits<float>::Max())
+            {
+                bHostile = (BestPlyScore < BestEneScore);
+            }
+            else if (PlyHQ && EneHQ)
+            {
+                const FVector2D ToPlyHQ = FVector2D(PlyHQ->GetActorLocation().X - Pos.X, PlyHQ->GetActorLocation().Y - Pos.Y).GetSafeNormal();
+                const FVector2D ToEneHQ = FVector2D(EneHQ->GetActorLocation().X - Pos.X, EneHQ->GetActorLocation().Y - Pos.Y).GetSafeNormal();
+                const float DotPly = FVector2D::DotProduct(Dir2D, ToPlyHQ);
+                const float DotEne = FVector2D::DotProduct(Dir2D, ToEneHQ);
+                bHostile = (DotPly > 0.35f && DotPly > DotEne + 0.15f);
+            }
+        }
+
+        FWW3AirborneMissileInfo Info;
+        Info.WorldLoc = Pos;
+        Info.HeadingYawDeg = (Vel2D.SizeSquared() > 10.f)
+            ? FMath::RadiansToDegrees(FMath::Atan2(Vel.Y, Vel.X))
+            : Proj->GetActorRotation().Yaw;
+        Info.bHostile = bHostile;
+        Info.bBallistic = (Kind == EWW3OrdnanceKind::BallisticStrike);
+        CachedAirborneMissiles.Add(Info);
+
+        if (bHostile)
+        {
+            const uint32 ProjId = Proj->GetUniqueID();
+            if (!SeenHostileMissileIds.Contains(ProjId))
+            {
+                if (SeenHostileMissileIds.Num() > 128) SeenHostileMissileIds.Reset();
+                SeenHostileMissileIds.Add(ProjId);
+                PushKillfeedEntry(
+                    TEXT("WARN"),
+                    Info.bBallistic ? TEXT("HOSTILE BALLISTIC STRIKE INBOUND!") : TEXT("HOSTILE CRUISE MISSILE INBOUND!"),
+                    FLinearColor(1.0f, 0.24f, 0.16f, 1.f),
+                    FLinearColor(1.0f, 0.72f, 0.18f, 1.f),
+                    Pos, Now, true);
+            }
+        }
+    }
+
+    // 2. Scan live AWW3Entity deaths/destructions for Modern Warfare Tactical Killfeed
+    bool bEmittedActorKill = false;
+    bool bEmittedActorLoss = false;
+    for (AWW3Entity* E : GM->Entities)
+    {
+        if (!E) continue;
+        const uint32 Id = E->GetUniqueID();
+        if (E->IsAlive())
+        {
+            FWW3TrackedEntitySnap& Snap = TrackedEntitySnaps.FindOrAdd(Id);
+            Snap.DisplayName = E->Def.Name;
+            Snap.Team = E->Team;
+            Snap.FactionKey = E->FactionKey;
+            Snap.bBuilding = E->IsBuilding();
+            Snap.bLeader = E->Def.bLeader;
+            Snap.LastWorldLoc = E->GetActorLocation();
+            Snap.bWasAlive = true;
+        }
+        else if (FWW3TrackedEntitySnap* Snap = TrackedEntitySnaps.Find(Id))
+        {
+            if (Snap->bWasAlive)
+            {
+                Snap->bWasAlive = false;
+                // Ignore transport/tunnel boarding (which sets bDead=true while Health > 0)
+                if (E->Health <= 0.f)
+                {
+                    const bool bEnemyDied = (Snap->Team != PC->PlayerTeam);
+                    const FString FacCode = Snap->FactionKey.IsNone()
+                        ? (bEnemyDied ? TEXT("ENY") : TEXT("PLY"))
+                        : Snap->FactionKey.ToString().ToUpper();
+                    const FString UnitNm = Snap->DisplayName.IsEmpty() ? TEXT("UNIT") : Snap->DisplayName.ToUpper();
+                    const FString Verb = Snap->bLeader
+                        ? TEXT("KIA!")
+                        : (Snap->bBuilding ? TEXT("DESTROYED") : (bEnemyDied ? TEXT("ELIMINATED") : TEXT("LOST")));
+                    const FString Head = FString::Printf(TEXT("%s %s"), *UnitNm, *Verb);
+                    if (bEnemyDied)
+                    {
+                        PushKillfeedEntry(FacCode, Head, FLinearColor(0.24f, 0.94f, 0.48f, 1.f), EneCol, Snap->LastWorldLoc, Now, Snap->bLeader);
+                        bEmittedActorKill = true;
+                    }
+                    else
+                    {
+                        PushKillfeedEntry(FacCode, Head, FLinearColor(0.98f, 0.28f, 0.22f, 1.f), PlyCol, Snap->LastWorldLoc, Now, Snap->bLeader || Snap->bBuilding);
+                        bEmittedActorLoss = true;
+                    }
+                }
+            }
+        }
+    }
+    if (TrackedEntitySnaps.Num() > 512)
+    {
+        for (auto It = TrackedEntitySnaps.CreateIterator(); It; ++It)
+        {
+            if (!It.Value().bWasAlive) It.RemoveCurrent();
+        }
+    }
+
+    // 3. Fallback kill/loss delta feed for 500v500 Mass ECS battles
+    if (PlyTeamState)
+    {
+        const int32 DK = PlyTeamState->Kills - LastKnownPlayerKills;
+        const int32 DL = PlyTeamState->Losses - LastKnownPlayerLosses;
+        LastKnownPlayerKills = PlyTeamState->Kills;
+        LastKnownPlayerLosses = PlyTeamState->Losses;
+        if (DK > 0 && !bEmittedActorKill)
+        {
+            const FString EneCode = EneFac ? EneFac->Key.ToString().ToUpper() : TEXT("ENY");
+            const FString Head = (DK == 1)
+                ? FString::Printf(TEXT("%s TARGET ELIMINATED"), *EneCode)
+                : FString::Printf(TEXT("+%d %s TARGETS ELIMINATED"), DK, *EneCode);
+            PushKillfeedEntry(TEXT("ELIM"), Head, FLinearColor(0.24f, 0.94f, 0.48f, 1.f), EneCol, FVector::ZeroVector, Now, false);
+        }
+        if (DL > 0 && !bEmittedActorLoss)
+        {
+            const FString PlyCode = PlyFac ? PlyFac->Key.ToString().ToUpper() : TEXT("ALLY");
+            const FString Head = (DL == 1)
+                ? FString::Printf(TEXT("%s SQUAD LOST"), *PlyCode)
+                : FString::Printf(TEXT("%d %s SQUADS LOST"), DL, *PlyCode);
+            PushKillfeedEntry(TEXT("LOSS"), Head, FLinearColor(0.98f, 0.28f, 0.22f, 1.f), PlyCol, FVector::ZeroVector, Now, false);
+        }
+    }
+
+    // 4. Mirror high-signal live combat/capture/strike alerts from GM->TacticalAlerts
+    for (const FWW3TacticalAlert& A : GM->TacticalAlerts)
+    {
+        if (A.TimeRemaining < A.TotalTime - 0.65f) continue;
+        const bool bIsCombatEvent =
+            A.Title.Contains(TEXT("ATTACK")) ||
+            A.Title.Contains(TEXT("SUPERWEAPON")) ||
+            A.Title.Contains(TEXT("KILLED")) ||
+            A.Title.Contains(TEXT("LAST STAND")) ||
+            A.Title.Contains(TEXT("SECTOR")) ||
+            A.Title.Contains(TEXT("TOWN CAPTURED")) ||
+            A.Title.Contains(TEXT("TOWN LOST")) ||
+            A.Title.Contains(TEXT("TOWN NEUTRALIZED"));
+        if (!bIsCombatEvent) continue;
+
+        const FString Sig = FString::Printf(TEXT("%s|%s|%d"), *A.Title, *A.Detail, FMath::RoundToInt(Now * 0.5f));
+        if (!SeenAlertSignatures.Contains(Sig))
+        {
+            if (SeenAlertSignatures.Num() > 96) SeenAlertSignatures.Reset();
+            SeenAlertSignatures.Add(Sig);
+            const bool bUrgent = A.Title.Contains(TEXT("LOST")) || A.Title.Contains(TEXT("ATTACK")) ||
+                                 A.Title.Contains(TEXT("SUPERWEAPON")) || A.Title.Contains(TEXT("KILLED"));
+            const FString Tag = A.Title.Contains(TEXT("SUPERWEAPON")) ? TEXT("STRIKE")
+                : (A.Title.Contains(TEXT("TOWN")) ? TEXT("TOWN")
+                : (A.Title.Contains(TEXT("SECTOR")) ? TEXT("SECTOR") : TEXT("COMBAT")));
+            const FString Head = A.Detail.IsEmpty() ? A.Title.ToUpper() : FString::Printf(TEXT("%s — %s"), *A.Title.ToUpper(), *A.Detail);
+            PushKillfeedEntry(Tag, Head, A.Accent, bUrgent ? EneCol : PlyCol, A.WorldLoc, Now, bUrgent);
+        }
+    }
+}
+
+void AWW3HUD::DrawIncomingMissileBanner()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!GM || !PC || !Canvas) return;
+
+    int32 HostileCount = 0;
+    FVector NearestThreatLoc = FVector::ZeroVector;
+    float BestDistSq = TNumericLimits<float>::Max();
+    const FVector CamFocus = PC->GetCameraFocusWorld();
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        if (!M.bHostile) continue;
+        ++HostileCount;
+        const float D2 = FVector::DistSquared2D(M.WorldLoc, CamFocus);
+        if (D2 < BestDistSq)
+        {
+            BestDistSq = D2;
+            NearestThreatLoc = M.WorldLoc;
+        }
+    }
+    if (HostileCount <= 0) return;
+
+    float MX = 0.f, MY = 0.f;
+    PC->GetMousePosition(MX, MY);
+    const FVector2D MousePos(MX, MY);
+
+    const float S = ActiveLayout.HudScale;
+    const float BannerH = FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 44.f);
+    float MaxBannerW = FMath::Clamp(ActiveLayout.TopWarbarRect.Z - 16.f, 240.f, FMath::RoundToFloat(450.f * S));
+    float BX = 0.f;
+    if (GM->MatchMode == EWW3MatchMode::TestRange)
+    {
+        const float SafeLeft = 310.f;
+        const float SafeRight = FMath::Max(SafeLeft + 240.f, ActiveLayout.TopUtilityRect.X - 10.f);
+        MaxBannerW = FMath::Min(MaxBannerW, SafeRight - SafeLeft);
+        BX = SafeLeft + (SafeRight - SafeLeft - MaxBannerW) * 0.5f;
+    }
+    else
+    {
+        BX = ActiveLayout.TopWarbarRect.X + (ActiveLayout.TopWarbarRect.Z - MaxBannerW) * 0.5f;
+    }
+    const float BY = TopCenterBannerY;
+    const float Pulse01 = 0.5f + 0.5f * FMath::Sin(GM->MatchTime * 11.f);
+
+    RegisterPanelBlocker(BX, BY, MaxBannerW, BannerH);
+    if (FWW3TacticalHUDHelper::DrawIncomingMissileBanner(Canvas, BX, BY, MaxBannerW, BannerH,
+        TEXT("! INCOMING MISSILE STRIKE — EVADE !"), Pulse01, HostileCount, MousePos))
+    {
+        HoverTooltipTitle = TEXT("INCOMING HOSTILE ORDNANCE");
+        HoverTooltipLine1 = FString::Printf(TEXT("%d hostile missile(s) inbound! Click to jump camera to threat."), HostileCount);
+        HoverTooltipAccent = FLinearColor(1.0f, 0.30f, 0.18f, 1.f);
+    }
+    RegisterClickRect(BX, BY, MaxBannerW, BannerH, TEXT("JumpAlert"), 0, NearestThreatLoc);
+    TopCenterBannerY += BannerH + FMath::RoundToFloat(6.f * S);
+}
+
+void AWW3HUD::DrawTacticalKillfeed()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!GM || !PC || !Canvas || KillfeedEntries.Num() == 0) return;
+
+    // Avoid overlapping Map Editor dock when active on the right edge
+    if (GM->bMapEditorActive) return;
+
+    float MX = 0.f, MY = 0.f;
+    PC->GetMousePosition(MX, MY);
+    const FVector2D MousePos(MX, MY);
+
+    const float S = ActiveLayout.HudScale;
+    const float RightMargin = FMath::RoundToFloat(8.f * S);
+    const float FeedW = FMath::Clamp(ActiveLayout.TopUtilityRect.Z * 0.84f, 200.f, FMath::RoundToFloat(340.f * S));
+    const float FeedX = FMath::Max(8.f, Canvas->ClipX - FeedW - RightMargin);
+    const float ExtraToolsH = bShowExtraToolsRow ? (FMath::Clamp(FMath::RoundToFloat(22.f * S), 18.f, 34.f) + 6.f) : 0.f;
+    float CurY = ActiveLayout.TopUtilityRect.Y + ActiveLayout.TopUtilityRect.W + ExtraToolsH + FMath::RoundToFloat(6.f * S);
+    const float RowH = FMath::Clamp(FMath::RoundToFloat(22.f * S), 18.f, 36.f);
+    const float RowGap = FMath::Clamp(FMath::RoundToFloat(3.f * S), 2.f, 6.f);
+    const float MaxBottomY = FMath::Min(FloatingBarTopY, ActiveLayout.CommandCardRect.Y) - 8.f;
+
+    const float Now = GM->MatchTime;
+    const int32 ShowN = FMath::Min(KillfeedEntries.Num(), 4);
+    for (int32 i = 0; i < ShowN; ++i)
+    {
+        if (CurY + RowH > MaxBottomY) break;
+        const FWW3KillfeedEntry& E = KillfeedEntries[i];
+        const float Age = FMath::Max(0.f, Now - E.SpawnTime);
+        const float Rem = E.Duration - Age;
+        if (Rem <= 0.f) continue;
+
+        const float FadeIn = FMath::Clamp(Age / 0.22f, 0.f, 1.f);
+        const float FadeOut = FMath::Clamp(Rem / 1.5f, 0.f, 1.f);
+        const float Alpha = FadeIn * FadeOut;
+
+        RegisterPanelBlocker(FeedX, CurY, FeedW, RowH);
+        const bool bHovered = FWW3TacticalHUDHelper::DrawKillfeedRow(
+            Canvas, FeedX, CurY, FeedW, RowH,
+            E.Tag, E.Headline, E.LeftTickColor, E.RightTickColor,
+            Alpha, MousePos, E.bUrgent);
+        if (!E.WorldLoc.IsNearlyZero())
+        {
+            RegisterClickRect(FeedX, CurY, FeedW, RowH, TEXT("JumpAlert"), i, E.WorldLoc);
+            if (bHovered)
+            {
+                HoverTooltipTitle = E.Headline;
+                HoverTooltipLine1 = TEXT("Click to snap tactical camera to combat event.");
+                HoverTooltipAccent = E.LeftTickColor;
+            }
+        }
+        CurY += RowH + RowGap;
+    }
+}
+
+void AWW3HUD::DrawControlGroupBar()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!GM || !PC || !Canvas) return;
+
+    UWW3CommandRouterSubsystem* Router = PC->GetCommandRouter();
+    if (!Router) return;
+
+    struct FActiveGroupPill
+    {
+        int32 GroupIdx = 1;
+        int32 LiveCount = 0;
+        bool bSelected = false;
+        FName RepKey = NAME_None;
+        EWW3Category RepCat = EWW3Category::Infantry;
+        FString RepName;
+    };
+
+    TArray<FActiveGroupPill, TInlineAllocator<9>> ActiveGroups;
+    const int32 TotalRouterSelected = Router->GetSelectedCount();
+
+    for (int32 g = 1; g <= 9; ++g)
+    {
+        if (Router->GetControlGroupCount(g) <= 0) continue;
+
+        CachedGroupMembers.Reset();
+        if (!Router->RecallControlGroup(g, CachedGroupMembers) || CachedGroupMembers.Num() == 0) continue;
+
+        int32 LiveCount = 0;
+        int32 SelectedInGroup = 0;
+        FName RepKey = NAME_None;
+        EWW3Category RepCat = EWW3Category::Infantry;
+        FString RepName;
+
+        for (const FWW3UnitHandle& H : CachedGroupMembers)
+        {
+            if (H.Kind == EWW3SimEntityKind::MassUnit)
+            {
+                for (const UWW3MassBattleSubsystem::FUnitSummary& U : CachedMassSnap)
+                {
+                    if (U.DeterministicId == H.DeterministicId)
+                    {
+                        ++LiveCount;
+                        if (U.bSelected) ++SelectedInGroup;
+                        if (RepKey.IsNone())
+                        {
+                            switch (U.UnitClass)
+                            {
+                            case EWW3MassUnitClass::HeavyArmor:   RepKey = TEXT("tank"); RepCat = EWW3Category::Vehicle;  RepName = TEXT("Armor"); break;
+                            case EWW3MassUnitClass::LightVehicle: RepKey = TEXT("jeep"); RepCat = EWW3Category::Vehicle;  RepName = TEXT("Light Armor"); break;
+                            case EWW3MassUnitClass::Artillery:    RepKey = TEXT("arty"); RepCat = EWW3Category::Vehicle;  RepName = TEXT("Artillery"); break;
+                            case EWW3MassUnitClass::Aircraft:     RepKey = TEXT("jet");  RepCat = EWW3Category::Aircraft; RepName = TEXT("Air Wing"); break;
+                            default:                              RepKey = TEXT("inf");  RepCat = EWW3Category::Infantry; RepName = TEXT("Infantry"); break;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                for (AWW3Entity* E : GM->Entities)
+                {
+                    if (E && E->IsAlive() && E->GetUniqueID() == H.DeterministicId)
+                    {
+                        ++LiveCount;
+                        if (E->bSelected) ++SelectedInGroup;
+                        if (RepKey.IsNone())
+                        {
+                            RepKey = E->Def.Key;
+                            RepCat = E->Def.Category;
+                            RepName = E->Def.Name;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (LiveCount > 0)
+        {
+            FActiveGroupPill Pill;
+            Pill.GroupIdx = g;
+            Pill.LiveCount = LiveCount;
+            Pill.bSelected = (SelectedInGroup == LiveCount && TotalRouterSelected > 0 && TotalRouterSelected <= LiveCount);
+            Pill.RepKey = RepKey;
+            Pill.RepCat = RepCat;
+            Pill.RepName = RepName.IsEmpty() ? TEXT("Combat Group") : RepName;
+            ActiveGroups.Add(Pill);
+        }
+    }
+
+    // Keep completely hidden when no control groups 1..9 contain live units (zero opening-screen clutter!)
+    if (ActiveGroups.Num() == 0)
+    {
+        ControlGroupBarTopY = ActiveLayout.UnitInspectorRect.Y;
+        return;
+    }
+
+    float MX = 0.f, MY = 0.f;
+    PC->GetMousePosition(MX, MY);
+    const FVector2D MousePos(MX, MY);
+
+    // Anchored neatly directly above UnitInspectorRect, strictly to the LEFT of FloatingTacticalRect (zero overlap across 720p..4K!)
+    const float S = ActiveLayout.HudScale;
+    const float BarX = ActiveLayout.UnitInspectorRect.X;
+    const float MaxBarW = ActiveLayout.UnitInspectorRect.Z;
+    const float MaxBarX = BarX + MaxBarW;
+    const float PillH = FMath::Clamp(ActiveLayout.FloatingTacticalRect.W, 20.f, 40.f);
+    const float BaseY = ActiveLayout.FloatingTacticalRect.Y;
+    const float PillGap = FMath::Clamp(FMath::RoundToFloat(4.f * S), 3.f, 7.f);
+
+    const float IdealPillW = FMath::Clamp(FMath::RoundToFloat(58.f * S), 42.f, 94.f);
+    const float SingleRowFitW = (MaxBarW - PillGap * FMath::Max(0, ActiveGroups.Num() - 1)) / static_cast<float>(ActiveGroups.Num());
+    const float MinCompactW = FMath::Clamp(FMath::RoundToFloat(40.f * S), 34.f, 64.f);
+    const float PillW = (SingleRowFitW >= MinCompactW) ? FMath::Min(IdealPillW, SingleRowFitW) : IdealPillW;
+
+    float X = BarX;
+    float CurY = BaseY;
+    ControlGroupBarTopY = BaseY;
+
+    for (const FActiveGroupPill& G : ActiveGroups)
+    {
+        if (X + PillW > MaxBarX + 0.5f && X > BarX)
+        {
+            RegisterPanelBlocker(BarX, CurY, (X - PillGap) - BarX, PillH);
+            X = BarX;
+            CurY -= (PillH + PillGap);
+            ControlGroupBarTopY = FMath::Min(ControlGroupBarTopY, CurY);
+        }
+
+        UTexture2D* ClassIcon = G.RepKey.IsNone() ? nullptr : GetRootedCommandIcon(GM, G.RepKey, G.RepCat);
+        FString FallbackGlyph = TEXT("I");
+        if (G.RepCat == EWW3Category::Vehicle)       FallbackGlyph = TEXT("V");
+        else if (G.RepCat == EWW3Category::Aircraft) FallbackGlyph = TEXT("A");
+        else if (G.RepCat == EWW3Category::Naval)    FallbackGlyph = TEXT("N");
+        else if (G.RepCat == EWW3Category::Building) FallbackGlyph = TEXT("B");
+
+        if (FWW3TacticalHUDHelper::DrawControlGroupPill(Canvas, G.GroupIdx, G.LiveCount, X, CurY, PillW, PillH,
+            MousePos, G.bSelected, ClassIcon, FallbackGlyph))
+        {
+            HoverTooltipTitle = FString::Printf(TEXT("CONTROL GROUP [%d]  —  %d UNIT(S)"), G.GroupIdx, G.LiveCount);
+            HoverTooltipLine1 = FString::Printf(TEXT("Lead: %s  |  Click: Select  |  Double-Click: Focus Camera"), *G.RepName);
+            HoverTooltipLine2 = TEXT("Ctrl+1..9: Assign selection  |  Shift+1..9: Append selection");
+            HoverTooltipAccent = FLinearColor(0.98f, 0.84f, 0.32f, 1.f);
+        }
+        RegisterClickRect(X, CurY, PillW, PillH, TEXT("ControlGroup"), G.GroupIdx);
+        X += PillW + PillGap;
+    }
+
+    if (X > BarX)
+    {
+        RegisterPanelBlocker(BarX, CurY, (X - PillGap) - BarX, PillH);
+    }
+}
+
 void AWW3HUD::DrawTacticalAlertFeed()
 {
     UWorld* W = GetWorld();
@@ -1720,7 +2298,7 @@ void AWW3HUD::DrawTacticalAlertFeed()
     {
         X = FMath::Max(308.f, ActiveLayout.UnitInspectorRect.X);
         FeedW = FMath::Min(FeedW, FMath::Max(180.f, ActiveLayout.UnitInspectorRect.Z));
-        Y = ActiveLayout.UnitInspectorRect.Y - ItemH - 6.f;
+        Y = FMath::Min(ActiveLayout.UnitInspectorRect.Y, ControlGroupBarTopY) - ItemH - 6.f;
         MinY = ActiveLayout.TopWarbarRect.Y + ActiveLayout.TopWarbarRect.W + 8.f;
     }
 
@@ -2584,7 +3162,7 @@ void AWW3HUD::DrawHoverTooltip()
         Tip.IconTex = IsTextureReadyForCanvas(HoveredCmdIcon.Get()) ? HoveredCmdIcon.Get() : nullptr;
 
         const float MinSafeX = ActiveLayout.MinimapRect.X + ActiveLayout.MinimapRect.Z + 8.f;
-        const float CeilingY = FMath::Min(ActiveLayout.CommandCardRect.Y, FloatingBarTopY);
+        const float CeilingY = FMath::Min(ActiveLayout.CommandCardRect.Y, FMath::Min(FloatingBarTopY, ControlGroupBarTopY));
         FWW3TacticalHUDHelper::DrawCommandBriefingTooltip(Canvas, Tip, ActiveLayout.CommandCardRect, CeilingY, MinSafeX, ActiveLayout.HudScale);
         return;
     }
@@ -2595,8 +3173,9 @@ void AWW3HUD::DrawHoverTooltip()
     const float TH = 62.f * S;
     const float MinSafeX = ActiveLayout.MinimapRect.X + ActiveLayout.MinimapRect.Z + 8.f;
     const float TX = FMath::Clamp(Canvas->ClipX - TW - 14.f, MinSafeX, FMath::Max(MinSafeX, Canvas->ClipX - TW - 8.f));
-    // Always positioned cleanly above the Floating Tactical Bar (never overlapping pills!)
-    const float TY = FMath::Clamp(FMath::Min(Canvas->ClipY - 258.f, FloatingBarTopY - TH - 8.f), 8.f, Canvas->ClipY - TH - 8.f);
+    // Always positioned cleanly above both the Floating Tactical Bar and Control Group Pills (never overlapping pills!)
+    const float SafeBarTop = FMath::Min(FloatingBarTopY, ControlGroupBarTopY);
+    const float TY = FMath::Clamp(FMath::Min(Canvas->ClipY - 258.f, SafeBarTop - TH - 8.f), 8.f, Canvas->ClipY - TH - 8.f);
 
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, TX, TY, TW, TH,
         FLinearColor(0.03f, 0.045f, 0.06f, 0.96f), FLinearColor(0.36f, 0.42f, 0.46f, 0.9f), HoverTooltipAccent, false);

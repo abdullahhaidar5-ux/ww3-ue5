@@ -17,6 +17,17 @@ FORCEINLINE bool IsTextureReadyForCanvas(const UTexture* Tex)
     return IsValid(Tex) && !Tex->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) && Tex->GetResource() != nullptr;
 }
 
+enum class EWW3MinimapBlipKind : uint8
+{
+    Ground = 0,
+    Building,
+    Hero,
+    AirFriendly,
+    AirHostile,
+    MissileFriendly,
+    MissileHostile
+};
+
 struct WW3RTSUI_API FWW3MinimapBlip
 {
     FVector WorldLoc = FVector::ZeroVector;
@@ -24,6 +35,8 @@ struct WW3RTSUI_API FWW3MinimapBlip
     float SizePx = 3.f;
     bool bBuilding = false;
     bool bHero = false;
+    EWW3MinimapBlipKind BlipKind = EWW3MinimapBlipKind::Ground;
+    float HeadingYawDeg = 0.f;
 };
 
 struct WW3RTSUI_API FWW3MinimapPing
@@ -57,7 +70,8 @@ public:
               const TArray<FWW3MinimapBlip>& Blips,
               const TArray<FWW3MinimapPing>& Pings = TArray<FWW3MinimapPing>(),
               UTexture2D* TerrainMapTex = nullptr,
-              float CameraYawDeg = 0.f) const;
+              float CameraYawDeg = 0.f,
+              float TimeSec = 0.f) const;
 
 private:
     mutable TArray<FCanvasUVTri> CachedTerrainTris;

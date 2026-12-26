@@ -1,0 +1,1401 @@
+{
+  "map_id": "black_sea_crimea",
+  "display_name": "Crimea: Sevastopol Bay",
+  "lat": 44.6166,
+  "lon": 33.5254,
+  "terrain_archetype": "CrimeaIsthmus",
+  "biome": "steppe_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_black_sea_crimea",
+  "town_names": [
+    "Sevastopol Bay",
+    "Inkerman",
+    "Balaklava",
+    "Severnaya",
+    "Chersonesus",
+    "Streletskaya"
+  ],
+  "districts": [
+    {
+      "name": "Sevastopol Bay",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6517.7,
+          "y": 2483.1,
+          "yaw": 180.0,
+          "scale_cm": 977.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5191.7,
+          "y": 2392.7,
+          "yaw": 180.0,
+          "scale_cm": 855.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3879.5,
+          "y": 2424.1,
+          "yaw": 90.0,
+          "scale_cm": 892.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6578.8,
+          "y": 3779.2,
+          "yaw": 180.0,
+          "scale_cm": 874.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5130.7,
+          "y": 3796.2,
+          "yaw": 0.0,
+          "scale_cm": 973.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3767.4,
+          "y": 3756.1,
+          "yaw": 180.0,
+          "scale_cm": 925.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4690.6,
+          "y": 1750.1,
+          "yaw": 90.0,
+          "scale_cm": 835.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4664.8,
+          "y": 4441.9,
+          "yaw": 270.0,
+          "scale_cm": 888.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5727.2,
+          "y": 1752.6,
+          "yaw": 90.0,
+          "scale_cm": 830.9
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Inkerman",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3799.2,
+          "y": 2429.6,
+          "yaw": 90.0,
+          "scale_cm": 920.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5138.0,
+          "y": 2382.1,
+          "yaw": 90.0,
+          "scale_cm": 938.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6582.6,
+          "y": 2423.1,
+          "yaw": 180.0,
+          "scale_cm": 896.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3819.9,
+          "y": 3717.4,
+          "yaw": 270.0,
+          "scale_cm": 902.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5178.9,
+          "y": 3737.8,
+          "yaw": 90.0,
+          "scale_cm": 895.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6609.6,
+          "y": 3751.9,
+          "yaw": 180.0,
+          "scale_cm": 888.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5734.2,
+          "y": 1772.3,
+          "yaw": 90.0,
+          "scale_cm": 959.1
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Balaklava",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6618.6,
+          "y": -3805.7,
+          "yaw": 90.0,
+          "scale_cm": 1019.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5237.4,
+          "y": -3848.2,
+          "yaw": 0.0,
+          "scale_cm": 1001.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3797.1,
+          "y": -3751.1,
+          "yaw": 270.0,
+          "scale_cm": 998.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6567.1,
+          "y": -2439.7,
+          "yaw": 0.0,
+          "scale_cm": 882.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5157.1,
+          "y": -2389.3,
+          "yaw": 270.0,
+          "scale_cm": 1019.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3752.3,
+          "y": -2485.9,
+          "yaw": 180.0,
+          "scale_cm": 923.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4663.2,
+          "y": -1735.6,
+          "yaw": 270.0,
+          "scale_cm": 909.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5676.8,
+          "y": -1788.7,
+          "yaw": 270.0,
+          "scale_cm": 922.3
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Severnaya",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3843.0,
+          "y": -3752.3,
+          "yaw": 90.0,
+          "scale_cm": 1123.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5196.3,
+          "y": -3776.2,
+          "yaw": 90.0,
+          "scale_cm": 977.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6538.5,
+          "y": -3777.6,
+          "yaw": 270.0,
+          "scale_cm": 1302.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3854.4,
+          "y": -2435.3,
+          "yaw": 0.0,
+          "scale_cm": 1039.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5152.6,
+          "y": -2427.6,
+          "yaw": 0.0,
+          "scale_cm": 1273.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6512.2,
+          "y": -2401.5,
+          "yaw": 0.0,
+          "scale_cm": 925.9
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Chersonesus",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16012.8,
+          "y": 3990.0,
+          "yaw": 270.0,
+          "scale_cm": 899.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14579.7,
+          "y": 3974.2,
+          "yaw": 0.0,
+          "scale_cm": 908.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13171.0,
+          "y": 3889.8,
+          "yaw": 270.0,
+          "scale_cm": 886.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15986.8,
+          "y": 5346.0,
+          "yaw": 180.0,
+          "scale_cm": 917.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14545.5,
+          "y": 5299.4,
+          "yaw": 0.0,
+          "scale_cm": 857.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13166.9,
+          "y": 5218.4,
+          "yaw": 90.0,
+          "scale_cm": 942.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14123.0,
+          "y": 5979.0,
+          "yaw": 270.0,
+          "scale_cm": 856.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15063.8,
+          "y": 3301.2,
+          "yaw": 90.0,
+          "scale_cm": 891.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15099.7,
+          "y": 5947.2,
+          "yaw": 270.0,
+          "scale_cm": 839.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Streletskaya",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13167.1,
+          "y": -5222.9,
+          "yaw": 270.0,
+          "scale_cm": 967.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14558.4,
+          "y": -5281.3,
+          "yaw": 180.0,
+          "scale_cm": 954.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15936.6,
+          "y": -5316.1,
+          "yaw": 0.0,
+          "scale_cm": 1005.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13187.9,
+          "y": -3930.1,
+          "yaw": 90.0,
+          "scale_cm": 912.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14549.4,
+          "y": -3953.7,
+          "yaw": 180.0,
+          "scale_cm": 905.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15985.7,
+          "y": -3987.7,
+          "yaw": 270.0,
+          "scale_cm": 913.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14132.3,
+          "y": -5914.5,
+          "yaw": 90.0,
+          "scale_cm": 898.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15145.0,
+          "y": -5895.5,
+          "yaw": 90.0,
+          "scale_cm": 911.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Sevastopol Naval Pier",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Chersonesus Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Tavrida Approach Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Nakhimova Quay Ave",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Inkerman Viaduct Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Balaklava Naval Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Heroiv Sevastopolya",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "kremlin_tower",
+  "hero_landmark_pos": [
+    -4656.6,
+    8306.3,
+    306.8
+  ],
+  "road_polylines": [
+    {
+      "name": "Tavrida Approach Hwy Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1166.3
+        ],
+        [
+          -15675.0,
+          1926.9
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2411.5
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2411.5
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1926.9
+        ],
+        [
+          16200.0,
+          -1166.3
+        ]
+      ]
+    },
+    {
+      "name": "Nakhimova Quay Ave Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5793.3,
+          4144.6
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5091.2,
+          6904.8
+        ],
+        [
+          -4906.6,
+          7786.3
+        ],
+        [
+          -3953.7,
+          7479.8
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1380.8,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5834.3
+        ],
+        [
+          5200.0,
+          4583.2
+        ],
+        [
+          6656.2,
+          3696.8
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Inkerman Viaduct Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3640.5
+        ],
+        [
+          -5200.0,
+          -4483.2
+        ],
+        [
+          -3956.2,
+          -5778.0
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Balaklava Naval Spur Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Heroiv Sevastopolya Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15603.2,
+      "y": 2473.3,
+      "yaw": 212.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13013.3,
+      "y": 2027.3,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8135.9,
+      "y": 884.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3306.6,
+      "y": 7856.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3405.3,
+      "y": -6284.5,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5279.4,
+      "y": -5620.8,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9540.9,
+      "y": -2516.3,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5459.5,
+      "y": 1001.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3150.1,
+      "y": -367.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4645.2,
+      "y": 79.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6883.2,
+      "y": -1397.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11846.4,
+      "y": -2693.3,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14503.3,
+      "y": -2164.3,
+      "yaw": 174.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4798.1,
+      "y": 6027.8,
+      "yaw": 85.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2972.9,
+      "y": 6189.9,
+      "yaw": 319.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5322.1,
+      "y": 4978.1,
+      "yaw": 134.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7064.7,
+      "y": 3072.0,
+      "yaw": 332.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6751.5,
+      "y": 1326.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6316.8,
+      "y": -1197.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15329.9,
+      "y": -2609.0,
+      "yaw": 212.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5408.8,
+      "y": 7022.8,
+      "yaw": 78.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 2200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7816.1,
+      "y": -4042.7,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 4714.2,
+      "y": 5071.8,
+      "yaw": 314.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6231.0,
+      "y": 4812.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6345.4,
+      "y": 4766.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4092.7,
+      "y": 1325.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6364.6,
+      "y": -4886.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3754.6,
+      "y": 605.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4562.6,
+      "y": -770.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12986.8,
+      "y": -2029.9,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15832.6,
+      "y": -2323.7,
+      "yaw": 212.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

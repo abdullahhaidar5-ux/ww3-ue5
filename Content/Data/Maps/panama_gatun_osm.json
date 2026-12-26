@@ -1,0 +1,1394 @@
+{
+  "map_id": "panama_gatun",
+  "display_name": "Panama: Gatun Locks",
+  "lat": 9.2719,
+  "lon": -79.9225,
+  "terrain_archetype": "PanamaLocks",
+  "biome": "tropical_canal",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_panama_gatun",
+  "town_names": [
+    "Gatun",
+    "Cristobal",
+    "Colon",
+    "Margarita",
+    "Escobal",
+    "Davis"
+  ],
+  "districts": [
+    {
+      "name": "Gatun",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6632.2,
+          "y": 2394.7,
+          "yaw": 180.0,
+          "scale_cm": 892.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5149.0,
+          "y": 2427.1,
+          "yaw": 270.0,
+          "scale_cm": 958.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3874.8,
+          "y": 2407.4,
+          "yaw": 270.0,
+          "scale_cm": 967.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6561.4,
+          "y": 3716.8,
+          "yaw": 270.0,
+          "scale_cm": 860.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5207.1,
+          "y": 3796.8,
+          "yaw": 180.0,
+          "scale_cm": 927.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3819.4,
+          "y": 3765.9,
+          "yaw": 0.0,
+          "scale_cm": 851.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5664.2,
+          "y": 1758.2,
+          "yaw": 90.0,
+          "scale_cm": 834.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4742.1,
+          "y": 4438.7,
+          "yaw": 270.0,
+          "scale_cm": 897.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4725.1,
+          "y": 1742.0,
+          "yaw": 90.0,
+          "scale_cm": 931.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Cristobal",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3845.1,
+          "y": 2420.4,
+          "yaw": 180.0,
+          "scale_cm": 967.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5207.7,
+          "y": 2358.5,
+          "yaw": 180.0,
+          "scale_cm": 843.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6603.1,
+          "y": 2468.2,
+          "yaw": 90.0,
+          "scale_cm": 957.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3777.8,
+          "y": 3795.5,
+          "yaw": 0.0,
+          "scale_cm": 906.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5183.2,
+          "y": 3809.6,
+          "yaw": 90.0,
+          "scale_cm": 886.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6582.3,
+          "y": 3714.6,
+          "yaw": 180.0,
+          "scale_cm": 916.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4656.3,
+          "y": 1717.2,
+          "yaw": 90.0,
+          "scale_cm": 913.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5737.5,
+          "y": 1754.3,
+          "yaw": 90.0,
+          "scale_cm": 924.0
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Colon",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6571.8,
+          "y": -3797.1,
+          "yaw": 0.0,
+          "scale_cm": 1071.4
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5182.6,
+          "y": -3790.7,
+          "yaw": 90.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3844.5,
+          "y": -3817.9,
+          "yaw": 0.0,
+          "scale_cm": 1025.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6559.3,
+          "y": -2359.2,
+          "yaw": 0.0,
+          "scale_cm": 1116.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5248.0,
+          "y": -2412.6,
+          "yaw": 270.0,
+          "scale_cm": 1093.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3762.0,
+          "y": -2432.6,
+          "yaw": 270.0,
+          "scale_cm": 1167.4
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Margarita",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3881.4,
+          "y": -3810.2,
+          "yaw": 270.0,
+          "scale_cm": 1344.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5152.4,
+          "y": -3752.0,
+          "yaw": 90.0,
+          "scale_cm": 941.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6633.5,
+          "y": -3825.6,
+          "yaw": 180.0,
+          "scale_cm": 1188.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3798.1,
+          "y": -2422.2,
+          "yaw": 270.0,
+          "scale_cm": 1006.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5263.5,
+          "y": -2414.8,
+          "yaw": 90.0,
+          "scale_cm": 1250.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6607.0,
+          "y": -2411.8,
+          "yaw": 0.0,
+          "scale_cm": 1001.3
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Escobal",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16037.2,
+          "y": 3962.2,
+          "yaw": 270.0,
+          "scale_cm": 956.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14583.7,
+          "y": 3892.9,
+          "yaw": 180.0,
+          "scale_cm": 963.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13237.6,
+          "y": 3922.1,
+          "yaw": 180.0,
+          "scale_cm": 890.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16035.6,
+          "y": 5344.1,
+          "yaw": 90.0,
+          "scale_cm": 963.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14574.0,
+          "y": 5301.9,
+          "yaw": 90.0,
+          "scale_cm": 961.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13243.0,
+          "y": 5216.4,
+          "yaw": 90.0,
+          "scale_cm": 967.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15107.0,
+          "y": 3258.4,
+          "yaw": 90.0,
+          "scale_cm": 837.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14115.3,
+          "y": 5974.7,
+          "yaw": 270.0,
+          "scale_cm": 902.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15090.9,
+          "y": 5911.2,
+          "yaw": 270.0,
+          "scale_cm": 873.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Davis",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 13260.0,
+          "y": -5316.3,
+          "yaw": 180.0,
+          "scale_cm": 907.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14661.2,
+          "y": -5212.6,
+          "yaw": 90.0,
+          "scale_cm": 943.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 16012.9,
+          "y": -5321.0,
+          "yaw": 90.0,
+          "scale_cm": 959.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 13201.4,
+          "y": -3855.3,
+          "yaw": 90.0,
+          "scale_cm": 989.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 14542.8,
+          "y": -3928.9,
+          "yaw": 270.0,
+          "scale_cm": 897.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 16027.5,
+          "y": -3929.6,
+          "yaw": 90.0,
+          "scale_cm": 904.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15120.0,
+          "y": -3249.6,
+          "yaw": 270.0,
+          "scale_cm": 982.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15093.7,
+          "y": -5965.6,
+          "yaw": 90.0,
+          "scale_cm": 992.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Gatun Triple Locks",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Cristobal Container Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Gatun Locks Causeway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Atlantic Bridge Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Transisthmian Corridor",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Cristobal Port Ave",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Chagres Spillway Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "miraflores_locks",
+  "hero_landmark_pos": [
+    -4955.5,
+    8336.0,
+    293.9
+  ],
+  "road_polylines": [
+    {
+      "name": "Gatun Locks Causeway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1252.9
+        ],
+        [
+          -15675.0,
+          1970.2
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2406.1
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2406.1
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1970.2
+        ],
+        [
+          16200.0,
+          -1252.9
+        ]
+      ]
+    },
+    {
+      "name": "Atlantic Bridge Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5774.7,
+          4142.8
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5259.3,
+          6921.5
+        ],
+        [
+          -5205.5,
+          7816.0
+        ],
+        [
+          -4121.8,
+          7496.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1362.2,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5858.6
+        ],
+        [
+          5200.0,
+          4626.4
+        ],
+        [
+          6656.2,
+          3721.1
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Transisthmian Corridor Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3664.9
+        ],
+        [
+          -5200.0,
+          -4526.4
+        ],
+        [
+          -3956.2,
+          -5802.4
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Cristobal Port Ave Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Chagres Spillway Rd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15556.7,
+      "y": 2532.1,
+      "yaw": 210.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12957.3,
+      "y": 2017.7,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8080.0,
+      "y": 867.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5402.9,
+      "y": 987.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3092.7,
+      "y": -377.7,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4701.9,
+      "y": 65.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6939.1,
+      "y": -1414.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11905.2,
+      "y": -2702.0,
+      "yaw": 347.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14563.2,
+      "y": -2169.6,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4855.7,
+      "y": 6069.2,
+      "yaw": 92.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2746.2,
+      "y": 6387.6,
+      "yaw": 320.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5123.1,
+      "y": 5216.4,
+      "yaw": 135.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4862.9,
+      "y": -5395.1,
+      "yaw": 314.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6695.6,
+      "y": 1310.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6372.7,
+      "y": -1213.7,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15380.2,
+      "y": -2600.7,
+      "yaw": 210.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5591.9,
+      "y": 6972.0,
+      "yaw": 86.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6305.5,
+      "y": 7886.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3605.5,
+      "y": 7886.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 7133.8,
+      "y": 4507.5,
+      "yaw": 328.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3412.8,
+      "y": -6290.4,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5284.1,
+      "y": -5612.4,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9550.2,
+      "y": -2514.0,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -7836.9,
+      "y": 3333.5,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6294.6,
+      "y": 4866.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4079.8,
+      "y": 4734.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6349.9,
+      "y": 4745.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 13481.7,
+      "y": -6333.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3697.2,
+      "y": 594.6,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4619.2,
+      "y": -785.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13047.0,
+      "y": -2031.2,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -4246.8,
+      "y": -6020.0,
+      "yaw": 134.3,
+      "scale": 1.0
+    }
+  ]
+}

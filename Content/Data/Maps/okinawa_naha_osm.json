@@ -1,0 +1,1408 @@
+{
+  "map_id": "okinawa_naha",
+  "display_name": "Okinawa: Naha Beachhead",
+  "lat": 26.2124,
+  "lon": 127.6809,
+  "terrain_archetype": "HormuzStrait",
+  "biome": "tropical_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_okinawa_naha",
+  "town_names": [
+    "Naha Port",
+    "Shuri Ridge",
+    "Omoromachi",
+    "Tomigusuku",
+    "Oroku",
+    "Urasoe"
+  ],
+  "districts": [
+    {
+      "name": "Naha Port",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6527.0,
+          "y": 2472.8,
+          "yaw": 180.0,
+          "scale_cm": 898.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5236.7,
+          "y": 2432.2,
+          "yaw": 90.0,
+          "scale_cm": 914.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3815.6,
+          "y": 2403.6,
+          "yaw": 270.0,
+          "scale_cm": 955.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6572.6,
+          "y": 3741.7,
+          "yaw": 270.0,
+          "scale_cm": 907.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5242.0,
+          "y": 3769.3,
+          "yaw": 0.0,
+          "scale_cm": 856.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3834.1,
+          "y": 3827.5,
+          "yaw": 180.0,
+          "scale_cm": 866.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4663.8,
+          "y": 1751.6,
+          "yaw": 90.0,
+          "scale_cm": 928.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5703.2,
+          "y": 1749.5,
+          "yaw": 90.0,
+          "scale_cm": 948.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4720.6,
+          "y": 4468.7,
+          "yaw": 270.0,
+          "scale_cm": 953.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Shuri Ridge",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3766.9,
+          "y": 2361.2,
+          "yaw": 270.0,
+          "scale_cm": 957.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5173.7,
+          "y": 2419.2,
+          "yaw": 0.0,
+          "scale_cm": 921.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6618.0,
+          "y": 2395.7,
+          "yaw": 90.0,
+          "scale_cm": 927.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3774.9,
+          "y": 3734.3,
+          "yaw": 270.0,
+          "scale_cm": 866.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5243.2,
+          "y": 3816.0,
+          "yaw": 270.0,
+          "scale_cm": 848.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6638.8,
+          "y": 3737.8,
+          "yaw": 0.0,
+          "scale_cm": 869.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4693.4,
+          "y": 1771.1,
+          "yaw": 90.0,
+          "scale_cm": 869.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5720.9,
+          "y": 1804.6,
+          "yaw": 90.0,
+          "scale_cm": 849.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Omoromachi",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6635.4,
+          "y": -3736.4,
+          "yaw": 90.0,
+          "scale_cm": 904.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5222.4,
+          "y": -3757.4,
+          "yaw": 0.0,
+          "scale_cm": 883.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3835.7,
+          "y": -3814.0,
+          "yaw": 270.0,
+          "scale_cm": 1010.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6580.4,
+          "y": -2405.1,
+          "yaw": 270.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5240.7,
+          "y": -2484.6,
+          "yaw": 0.0,
+          "scale_cm": 891.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3870.7,
+          "y": -2350.1,
+          "yaw": 0.0,
+          "scale_cm": 896.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5673.3,
+          "y": -1801.5,
+          "yaw": 270.0,
+          "scale_cm": 926.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4664.6,
+          "y": -1749.1,
+          "yaw": 270.0,
+          "scale_cm": 890.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Tomigusuku",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3784.4,
+          "y": -3836.5,
+          "yaw": 270.0,
+          "scale_cm": 1333.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5185.3,
+          "y": -3711.8,
+          "yaw": 180.0,
+          "scale_cm": 1015.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6615.1,
+          "y": -3808.8,
+          "yaw": 90.0,
+          "scale_cm": 1160.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3835.7,
+          "y": -2468.2,
+          "yaw": 90.0,
+          "scale_cm": 978.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5192.1,
+          "y": -2439.3,
+          "yaw": 180.0,
+          "scale_cm": 1175.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6514.0,
+          "y": -2355.8,
+          "yaw": 270.0,
+          "scale_cm": 977.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Oroku",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15987.3,
+          "y": 3895.1,
+          "yaw": 180.0,
+          "scale_cm": 938.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14542.6,
+          "y": 3940.8,
+          "yaw": 270.0,
+          "scale_cm": 853.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13219.3,
+          "y": 3875.1,
+          "yaw": 0.0,
+          "scale_cm": 870.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15965.7,
+          "y": 5260.4,
+          "yaw": 180.0,
+          "scale_cm": 976.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14564.1,
+          "y": 5332.6,
+          "yaw": 0.0,
+          "scale_cm": 948.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13271.5,
+          "y": 5248.4,
+          "yaw": 270.0,
+          "scale_cm": 951.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15132.4,
+          "y": 5959.7,
+          "yaw": 270.0,
+          "scale_cm": 872.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15093.2,
+          "y": 3251.7,
+          "yaw": 90.0,
+          "scale_cm": 931.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14098.5,
+          "y": 5967.9,
+          "yaw": 270.0,
+          "scale_cm": 886.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Urasoe",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13266.0,
+          "y": -5314.0,
+          "yaw": 90.0,
+          "scale_cm": 972.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14563.9,
+          "y": -5267.4,
+          "yaw": 90.0,
+          "scale_cm": 1026.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16020.8,
+          "y": -5293.4,
+          "yaw": 180.0,
+          "scale_cm": 896.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13248.3,
+          "y": -3881.1,
+          "yaw": 90.0,
+          "scale_cm": 951.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14572.4,
+          "y": -3879.5,
+          "yaw": 180.0,
+          "scale_cm": 1011.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15961.9,
+          "y": -3930.2,
+          "yaw": 270.0,
+          "scale_cm": 1024.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14110.2,
+          "y": -5923.7,
+          "yaw": 90.0,
+          "scale_cm": 907.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15086.8,
+          "y": -3252.9,
+          "yaw": 270.0,
+          "scale_cm": 996.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Shuri Command Bunker",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Naha Container Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Route 58 Coastal Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Naha Port Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Shuri Castle Bypass",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Kokusai-dori Avenue",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Tomigusuku Ring Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "alpine_bunker_fort",
+  "hero_landmark_pos": [
+    -4944.6,
+    8305.2,
+    299.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Route 58 Coastal Hwy Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1308.2
+        ],
+        [
+          -15675.0,
+          1997.8
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2402.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2402.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1997.8
+        ],
+        [
+          16200.0,
+          -1308.2
+        ]
+      ]
+    },
+    {
+      "name": "Naha Port Causeway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5775.3,
+          4144.7
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5253.2,
+          6904.2
+        ],
+        [
+          -5194.6,
+          7785.2
+        ],
+        [
+          -4115.7,
+          7479.2
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1362.8,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5874.2
+        ],
+        [
+          5200.0,
+          4654.1
+        ],
+        [
+          6656.2,
+          3736.7
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Shuri Castle Bypass Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3680.4
+        ],
+        [
+          -5200.0,
+          -4554.1
+        ],
+        [
+          -3956.2,
+          -5817.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Kokusai-dori Avenue Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Tomigusuku Ring Rd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15526.5,
+      "y": 2568.1,
+      "yaw": 209.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8045.2,
+      "y": 857.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5367.7,
+      "y": 978.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3594.6,
+      "y": 7855.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3417.3,
+      "y": -6294.0,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5286.9,
+      "y": -5607.5,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9555.7,
+      "y": -2512.7,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3057.0,
+      "y": -384.4,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4737.1,
+      "y": 56.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6973.9,
+      "y": -1424.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11941.9,
+      "y": -2707.2,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14600.5,
+      "y": -2173.1,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4853.8,
+      "y": 6068.4,
+      "yaw": 92.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2790.3,
+      "y": 6355.1,
+      "yaw": 320.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5170.4,
+      "y": 5194.5,
+      "yaw": 135.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6853.8,
+      "y": 3209.0,
+      "yaw": 330.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4868.0,
+      "y": -5411.8,
+      "yaw": 314.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4400.3,
+      "y": -8424.2,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6660.8,
+      "y": 1299.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6407.5,
+      "y": -1224.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15412.1,
+      "y": -2597.8,
+      "yaw": 209.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 2200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5339.3,
+      "y": -7325.0,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6364.0,
+      "y": 4788.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6381.2,
+      "y": 4851.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4013.7,
+      "y": 4793.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6308.7,
+      "y": -4772.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4068.4,
+      "y": -4770.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 15679.8,
+      "y": -6300.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3661.5,
+      "y": 587.9,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4654.4,
+      "y": -794.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13084.5,
+      "y": -2032.1,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

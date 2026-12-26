@@ -1,102 +1,98 @@
 {
-  "wave": "W2-TownEconTechPerks",
-  "contract_commit": "PENDING_W2_000",
+  "wave": "W3-ZeroHourMicro",
+  "contract_commit": "PENDING_W3_000",
   "tasks": [
     {
-      "id": "W2-000",
+      "id": "W3-000",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-ECO-01, P0-ECO-02",
+      "audit_ref": "P0-GPY-01, P1-GPY-01",
       "owned_paths": [
-        "Source/WW3RTSCore/Public/WW3CoreTypes.h",
-        "Source/WW3RTSCore/Public/WW3TownEconomySubsystem.h",
-        "Source/WW3RTSCore/Public/WW3TechAndPerkSubsystem.h",
-        "Source/WW3RTSUnits/Public/WW3TownSectorActor.h"
+        "Source/WW3RTSCore/Public/WW3CommandRouterSubsystem.h"
       ],
       "depends_on": [],
-      "acceptance_criteria": "Freeze Wave 2 C++ headers on master before worktree fan-out.",
+      "acceptance_criteria": "Freeze Wave 3 UWW3CommandRouterSubsystem header on master before worktree fan-out.",
       "status": "PASSED",
       "strike_count": 0
     },
     {
-      "id": "W2-001",
+      "id": "W3-001",
       "lane": "lane-sim",
       "type": "code",
-      "audit_ref": "P0-ECO-01, P0-ECO-02, P2-GPY-03",
+      "audit_ref": "P0-GPY-01, P1-GPY-02, P2-GPY-02",
       "owned_paths": [
-        "Source/WW3RTSCore/Private/WW3TownEconomySubsystem.cpp",
-        "Source/WW3RTSCore/Private/WW3TechAndPerkSubsystem.cpp",
-        "Source/WW3RTSCore/Public/WW3TerritorySubsystem.h",
-        "Source/WW3RTSCore/Private/WW3TerritorySubsystem.cpp",
-        "Source/WW3RTSUnits/Private/WW3TownSectorActor.cpp",
-        "Source/WW3RTSUnits/Public/WW3UnitDataAssets.h"
+        "Source/WW3RTSCore/Private/WW3CommandRouterSubsystem.cpp",
+        "Source/WW3RTSCore/Public/WW3MassBattleSubsystem.h",
+        "Source/WW3RTSCore/Private/WW3MassBattleSubsystem.cpp",
+        "Source/WW3RTSCore/Private/WW3MassProcessors.cpp",
+        "Source/WW3RTSCore/Public/WW3PathfindingSubsystem.h",
+        "Source/WW3RTSCore/Private/WW3PathfindingSubsystem.cpp"
       ],
-      "depends_on": ["W2-000"],
-      "acceptance_criteria": "Implement UWW3TownEconomySubsystem (T1/T2/T3 capture, upgrade, raze, symmetric income, FNV-1a checksum), UWW3TechAndPerkSubsystem (strict 1->2->3 gating, parsed differentiated upgrade modifiers, 12 asymmetric perks spending GeneralPoints), AWW3TownSectorActor (non-ticking 3-tier visuals), and Town supply radius registration in UWW3TerritorySubsystem.",
+      "depends_on": ["W3-000"],
+      "acceptance_criteria": "Implement UWW3CommandRouterSubsystem (unified 0..9 groups, Tab subgroups, Mass order dispatch); add single-click & double-click Mass selection, Mass waypoint queue execution (FWW3OrderQueueFragment), ForceFireGround/AttackTarget/Guard/Retreat for Mass units, paired turret ISM rendering using TurretYawDeg, external target proxy injection for Mass<->Entity cross-combat, dynamic world-actor bridge detection (removing hardcoded Straits sine curve), and congestion-inflated stuck replanning.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W2-002",
+      "id": "W3-002",
       "lane": "lane-gameplay",
       "type": "code",
-      "audit_ref": "P0-ECO-01, P0-ECO-02, P0-FAC-02, P2-GPY-03",
+      "audit_ref": "P0-GPY-01, P1-GPY-02, P1-GPY-04, P1-GPY-05",
       "owned_paths": [
-        "Source/WW3/WW3Types.h",
+        "Source/WW3/WW3Entity.h",
+        "Source/WW3/WW3Entity.cpp",
         "Source/WW3/WW3GameMode.h",
         "Source/WW3/WW3GameMode.cpp",
         "Source/WW3/WW3PagesDevSystems.cpp",
-        "Source/WW3/WW3Entity.h",
-        "Source/WW3/WW3Entity.cpp"
+        "Source/WW3RTSUnits/Public/WW3ProjectileActor.h",
+        "Source/WW3RTSUnits/Private/WW3ProjectileActor.cpp"
       ],
-      "depends_on": ["W2-000"],
-      "acceptance_criteria": "Spawn 6 symmetric Territorial Towns via UWW3TownEconomySubsystem + AWW3TownSectorActor; replace fake harv shuttle trickle & invisible BlocEconBuilt clicker with Town economy income; enforce strict sequential TechTier gating in CanBuild/TryQueueUnit + low-power disabling of radar/SAM/uplink/airfield; apply real FWW3TeamModifiers & CashBounty/SalvageRefund on kills; implement all 12 asymmetric commander perks + reachable BattlePlan; filter canonical 22-nation roster (exclude EU); add automated -WW3VerifyWave2 headless self-test.",
+      "depends_on": ["W3-000"],
+      "acceptance_criteria": "Add multi-waypoint TArray<FWW3UnifiedWaypoint> queue + ForceFireGround + independent TurretPivot/TurretMesh rotation on AWW3Entity; bridge AWW3Entity<->Mass combat so both universes target/damage each other; convert ALL off-map strikes & superweapons to deferred ballistic impact callbacks (zero Frame-0 instant damage); implement unified ValidateBuildingPlacement() checking traversability, slope<15deg, water/bridge/town/building clearance, grid snap, and rotation; add headless -WW3VerifyWave3 self-test.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W2-003",
+      "id": "W3-003",
       "lane": "lane-ui",
       "type": "code",
-      "audit_ref": "P0-ECO-01, P0-ECO-02, P1-UI-04",
+      "audit_ref": "P1-GPY-01, P1-GPY-05, P2-UI-01",
       "owned_paths": [
+        "Source/WW3/WW3PlayerController.h",
+        "Source/WW3/WW3PlayerController.cpp",
         "Source/WW3/WW3HUD.h",
         "Source/WW3/WW3HUD.cpp",
-        "Source/WW3/WW3HUDPagesDev.cpp",
-        "Source/WW3/WW3PlayerController.cpp",
-        "Source/WW3RTSUI/Public/WW3HUDViewModel.h"
+        "Source/WW3/WW3HUDPagesDev.cpp"
       ],
-      "depends_on": ["W2-000"],
-      "acceptance_criteria": "Expose 3-Tier Town HUD status & upgrade button ([DEVELOP TOWN T2/T3] click rect & world badges + minimap Town icons), strict Tech Tier 1/2/3 status + GeneralPoints (GP) & asymmetric Commander Perk unlock/activate buttons in Doctrine/Command UI, wire previously orphaned BattlePlan click rects, and show clear Tech-Tier lock hints on Tier 2/3 build/train buttons.",
+      "depends_on": ["W3-000"],
+      "acceptance_criteria": "Wire UWW3CommandRouterSubsystem into WW3PlayerController: A/F Attack-Move cursor mode, S/X Stop, Ctrl+Click Force-Fire, Shift/Alt multi-waypoint queue (rendered as 3D dotted ground paths & pips), Tab subgroup cycling, dedicated 0..9 + Shift+0..9 control groups never colliding with building production, wired MouseScheme & ControlProfile toggle, R/wheel building ghost rotation via ValidateBuildingPlacement, clean LMB deselect on buildings (RMB sets rally), and filter Barracks Produces buttons by F->Units.Contains(Key).",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W2-004",
+      "id": "W3-004",
       "lane": "lane-tools",
       "type": "code",
-      "audit_ref": "P0-FAC-02, P2-VIS-01",
+      "audit_ref": "P1-GPY-02",
       "owned_paths": [
-        "Tools/ww3_asset_pipeline/clean_22_nation_manifest.py",
-        "Tools/ww3_asset_pipeline/validate_w2_manifest.py",
-        "WW3_GameData_Manifest.json"
+        "Tools/ww3_asset_pipeline/blender_split_turrets.py",
+        "Tools/ww3_asset_pipeline/ue5_import_turrets.py"
       ],
-      "depends_on": ["W2-000"],
-      "acceptance_criteria": "Author deterministic clean_22_nation_manifest.py & validate_w2_manifest.py: enforce exact 22 playable nations (remove EU), de-clone OB (authentic fictionalized roster) & KR (K2/K9/K21/KF-21/Chunma), strip leaked cleric/saka/commissar from mismatched factions, assign tech_tier 1/2/3 across units & buildings, fix UTF-8 mojibake, and delete corrupt WW3_GameData_Manifest.json.",
+      "depends_on": ["W3-000"],
+      "acceptance_criteria": "Author Blender 5.3.1 headless bpy script blender_split_turrets.py to split vehicle GLBs (m_abrams, m_t90, m_t72, m_leo2, m_kf51, m_merkava, m_oplot, m_t62, m_msta) cleanly at turret-ring Z height into separate *_hull.glb and *_turret.glb meshes (turret pivot centered at turret ring, +X barrel forward) + ue5_import_turrets.py to batch-import them into /Game/Assets/Turrets/.",
       "status": "IN_PROGRESS",
       "strike_count": 0
     },
     {
-      "id": "W2-005",
+      "id": "W3-005",
       "lane": "lane-content",
       "type": "content",
-      "audit_ref": "P0-ECO-01, P0-ECO-02, P0-FAC-02",
+      "audit_ref": "P0-GPY-01, P1-GPY-01, P1-GPY-02, P1-GPY-04, P1-GPY-05",
       "owned_paths": [
-        "Content/Data/ww3_spec_manifest.json",
-        "Content/ww3_spec_manifest.json"
+        "Content/Assets/Turrets/*"
       ],
-      "depends_on": ["W2-001", "W2-002", "W2-003", "W2-004"],
-      "acceptance_criteria": "Merge W2-001..W2-004; execute clean_22_nation_manifest.py & validate_w2_manifest.py --verify (0 errors), delete duplicate Content/ww3_spec_manifest.json; compile UBT WW3Editor 0 errors; run headless -WW3VerifyWave2 + 500v500 soak + live DX12 playtest verifying 3-tier towns, tech gating, asymmetric perks, and 22/22 clean nations.",
+      "depends_on": ["W3-001", "W3-002", "W3-003", "W3-004"],
+      "acceptance_criteria": "Merge W3-001..W3-004; run Blender 5.3.1 turret-split + UE 5.8 headless turret import into /Game/Assets/Turrets/; compile UBT WW3Editor 0 errors; run -WW3VerifyWave3 + 500v500 soak + live DX12 playtest verifying independent turret rotation, deferred missile impacts, unified Mass<->Entity combat, waypoint queues, control groups, and clean Barracks buttons.",
       "status": "PENDING",
       "strike_count": 0
     }

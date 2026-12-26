@@ -44,6 +44,9 @@ public:
     /** Active 4-tab EndScreen index: 0=Score, 1=Timeline, 2=Awards, 3=Map. */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 VictoryTabIdx = 0;
 
+    /** Allows playtest/QA to inspect the [TAB] Tactical Match Scoreboard cleanly. */
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") bool bForceShowScoreboard = false;
+
     UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
 
 private:
@@ -180,8 +183,14 @@ private:
     void DrawMapEditorOverlay();
     void DrawTestRangeConsole();
     void DrawHoverTooltip();
+    void DrawTacticalScoreboard();
     void DrawVictoryOverlay();
     void DrawMainMenuOverlay();
+    static FORCEINLINE int32 ResolveEffectiveVetRank(int32 VetRank, int32 KillCount)
+    {
+        const int32 KillDerived = (KillCount >= 6) ? 3 : ((KillCount >= 4) ? 2 : ((KillCount >= 2) ? 1 : 0));
+        return FMath::Clamp(FMath::Max(VetRank, KillDerived), 0, 3);
+    }
     void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector, FName Payload = NAME_None);
     void RegisterPanelBlocker(float X, float Y, float W, float H);
 };

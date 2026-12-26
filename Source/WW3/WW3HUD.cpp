@@ -22,6 +22,7 @@
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameUserSettings.h"
+#include "InputCoreTypes.h"
 #include "Misc/PackageName.h"
 
 AWW3HUD::AWW3HUD()
@@ -344,6 +345,13 @@ void AWW3HUD::DrawHUD()
     if (PC && PC->bShowMedalsProfilePanel) DrawMedalsProfilePanel();
     if (GM && GM->bMapEditorActive) DrawMapEditorOverlay();
     DrawHoverTooltip();
+
+    const bool bShowTabScoreboard = PC && GM && !GM->bInMainMenu && !bCommonMenuVisible && GM->WinnerTeam < 0 &&
+        (bForceShowScoreboard || (PC->IsInputKeyDown(EKeys::Tab) && !PC->IsInputKeyDown(EKeys::LeftShift) && !PC->IsInputKeyDown(EKeys::RightShift)));
+    if (bShowTabScoreboard)
+    {
+        DrawTacticalScoreboard();
+    }
 
     if (GM && GM->WinnerTeam >= 0)
     {
@@ -1215,14 +1223,31 @@ void AWW3HUD::DrawUnitBars()
         const float ShieldSz = 11.f;
         FWW3TacticalHUDHelper::DrawUnitClassShield(Canvas, X0 - ShieldSz - 2.5f, Y0 - 1.f, ShieldSz, TeamCol, Badge, bIsHero);
 
-        // Crisp dark 1px backing frame around segmented HP / morale / ammo bars
+        const int32 EffectiveVetRank = ResolveEffectiveVetRank(E->VetRank, E->KillCount);
+
+        // Crisp dark 1px backing frame around segmented HP / morale / ammo bars (with subtle gold-brass accent for veterans!)
         const float TotalH = HpH + MorH + (E->MaxAmmo > 0.f && !E->IsBuilding() && GM->MatchMode != EWW3MatchMode::TestRange ? 4.5f : 1.5f);
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.f, Y0 - 1.f, BW + 2.f, TotalH + 2.f, FLinearColor(0.02f, 0.026f, 0.036f, 0.92f));
-        const FLinearColor BorderCol = E->bSelected ? FLinearColor(0.98f, 0.86f, 0.34f, 0.95f) : FLinearColor(0.22f, 0.27f, 0.32f, 0.78f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 - 1.f, X0 + BW + 1.f, Y0 - 1.f, BorderCol, 1.f);
+        const FLinearColor BorderCol = E->bSelected
+            ? FLinearColor(1.0f, 0.90f, 0.36f, 0.98f)
+            : ((EffectiveVetRank >= 3)
+                ? FLinearColor(0.98f, 0.84f, 0.30f, 0.96f)
+                : ((EffectiveVetRank >= 1)
+                    ? FLinearColor(0.86f, 0.70f, 0.24f, 0.88f)
+                    : FLinearColor(0.22f, 0.27f, 0.32f, 0.78f)));
+        const float FrameThick = (EffectiveVetRank >= 1 || E->bSelected) ? 1.25f : 1.f;
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 - 1.f, X0 + BW + 1.f, Y0 - 1.f, BorderCol, FrameThick);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 + BW + 1.f, Y0 - 1.f, X0 + BW + 1.f, Y0 + TotalH + 1.f, BorderCol, 1.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 + TotalH + 1.f, X0 + BW + 1.f, Y0 + TotalH + 1.f, BorderCol, 1.f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 + TotalH + 1.f, X0 + BW + 1.f, Y0 + TotalH + 1.f, BorderCol, FrameThick);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - 1.f, Y0 - 1.f, X0 - 1.f, Y0 + TotalH + 1.f, BorderCol, 1.f);
+        if (EffectiveVetRank >= 1)
+        {
+            const FLinearColor BrassAccent = (EffectiveVetRank >= 3)
+                ? FLinearColor(1.0f, 0.90f, 0.36f, 0.98f)
+                : FLinearColor(0.92f, 0.76f, 0.26f, 0.90f);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.5f, Y0 - 1.5f, 4.f, 1.5f, BrassAccent);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 + BW - 2.5f, Y0 - 1.5f, 4.f, 1.5f, BrassAccent);
+        }
 
         // Clean segmented Health bar (4 for infantry squads & buildings, 3 for armor/naval)
         const float HpR = E->GetHealthRatio();
@@ -1253,9 +1278,9 @@ void AWW3HUD::DrawUnitBars()
         {
             FWW3TacticalHUDHelper::DrawCoverBadge(Canvas, X0 - ShieldSz - 11.f, Y0 - 1.f, E->CurrentCover);
         }
-        if (E->VetRank > 0)
+        if (EffectiveVetRank >= 1)
         {
-            FWW3TacticalHUDHelper::DrawVetStars(Canvas, X0 + BW + 3.5f, Y0 - 1.f, E->VetRank, 0.85f);
+            FWW3TacticalHUDHelper::DrawVetStars(Canvas, X0 + BW + 3.5f, Y0 - 1.f, EffectiveVetRank, 0.85f);
         }
 
         const EWW3SuppressionState SupSt = E->GetSuppressionState();
@@ -2598,12 +2623,16 @@ void AWW3HUD::DrawBottomConsole()
             FWW3TacticalHUDHelper::DrawIconCard(Canvas, UnitIcon, CardX, CardY, CardDim, CardDim, F->Color, ReadyFlagTex, F->Key.ToString());
         }
 
-        const float VetReserveW = (Primary->VetRank > 0) ? (18.f * CS) : 0.f;
-        const FString FullEntName = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Primary->Def.Name.ToUpper(), FMath::Max(40.f, RightW - VetReserveW), FontTitle);
+        const int32 EffectiveVetRank = ResolveEffectiveVetRank(Primary->VetRank, Primary->KillCount);
+        const float VetPillW = (EffectiveVetRank >= 1)
+            ? FWW3TacticalHUDHelper::MeasureVetRankBadgePillWidth(Canvas, EffectiveVetRank, CS)
+            : 0.f;
+        const float VetReserveW = (VetPillW > 0.f) ? (VetPillW + FMath::RoundToFloat(6.f * CS)) : 0.f;
+        const FString FullEntName = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Primary->Def.Name.ToUpper(), FMath::Max(36.f, RightW - VetReserveW), FontTitle);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FullEntName, TX, CardY - 1.f, FLinearColor(0.96f, 0.95f, 0.88f, 1.f), FontTitle);
-        if (Primary->VetRank > 0)
+        if (EffectiveVetRank >= 1)
         {
-            FWW3TacticalHUDHelper::DrawVetStars(Canvas, LeftEdge + InspW - IPad - 12.f * CS, CardY, Primary->VetRank, FMath::Clamp(CS, 0.82f, 1.35f));
+            FWW3TacticalHUDHelper::DrawVetRankBadgePill(Canvas, LeftEdge + InspW - IPad, CardY - 1.f, EffectiveVetRank, CS);
         }
 
         // Segmented Health Bar
@@ -3428,6 +3457,78 @@ void AWW3HUD::DrawMarqueeAndMarkers()
             }
         }
     }
+}
+
+void AWW3HUD::DrawTacticalScoreboard()
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!W || !GM || !PC || !Canvas) return;
+
+    const int32 PlyTeam = PC->PlayerTeam;
+    const int32 EneTeam = 1 - PlyTeam;
+    const FWW3TeamState* PT = GM->GetTeamConst(PlyTeam);
+    const FWW3TeamState* ET = GM->GetTeamConst(EneTeam);
+    const FWW3FactionDef* PF = GM->GetTeamFaction(PlyTeam);
+    const FWW3FactionDef* EF = GM->GetTeamFaction(EneTeam);
+    const UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>();
+    const UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+    const UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>();
+
+    int32 PlyMassCount = 0;
+    int32 EneMassCount = 0;
+    for (const UWW3MassBattleSubsystem::FUnitSummary& U : CachedMassSnap)
+    {
+        if (U.TeamId == PlyTeam) ++PlyMassCount;
+        else if (U.TeamId == EneTeam) ++EneMassCount;
+    }
+
+    const int32 Mins = FMath::FloorToInt(GM->MatchTime / 60.f);
+    const int32 Secs = FMath::FloorToInt(GM->MatchTime) % 60;
+    const int32 TotCaps = FMath::Max(1, Terr ? Terr->GetCapturables().Num() : 7);
+    const int32 TotTowns = TownSys ? TownSys->GetTowns().Num() : 0;
+
+    FWW3TacticalScoreboardData Data;
+    Data.TheaterName = GM->GetCurrentMap() ? GM->GetCurrentMap()->Name : TEXT("Skirmish Theater");
+    Data.MatchClock = FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
+    Data.WeatherTimeText = FString::Printf(TEXT("%s  |  %s HRS"),
+        *GM->CurrentWeather.Name.ToUpper(), *GM->GetTimeOfDayString());
+    switch (GM->MatchMode)
+    {
+    case EWW3MatchMode::TestRange: Data.ModeText = TEXT("TEST RANGE"); break;
+    case EWW3MatchMode::Mission:   Data.ModeText = TEXT("OPERATION"); break;
+    case EWW3MatchMode::Tutorial:  Data.ModeText = TEXT("TRAINING"); break;
+    default:                       Data.ModeText = TEXT("SKIRMISH"); break;
+    }
+
+    auto PopulateCommander = [&](FWW3ScoreboardCommanderData& Out, int32 TeamId, const FWW3TeamState* TS, const FWW3FactionDef* FD, int32 MassUnits, bool bIsPlayer)
+    {
+        Out.SideTag = bIsPlayer ? TEXT("ALLIED COMMAND (YOU)") : TEXT("HOSTILE COMMAND (AI)");
+        Out.FactionCode = FD ? FD->Key.ToString().ToUpper() : (bIsPlayer ? TEXT("PLY") : TEXT("AI"));
+        Out.FactionName = FD ? FD->Name : (bIsPlayer ? TEXT("Allied Forces") : TEXT("Hostile Forces"));
+        Out.CommanderName = FD ? (!FD->Commander.Name.IsEmpty() ? FD->Commander.Name : FD->HeroName) : TEXT("Field Commander");
+        Out.CommanderTitle = FD ? (!FD->Commander.Title.IsEmpty() ? FD->Commander.Title : FD->HeroTitle) : FString();
+        Out.AccentColor = FD ? FD->Color : (bIsPlayer ? FLinearColor(0.24f, 0.92f, 0.48f, 1.f) : FLinearColor(0.96f, 0.30f, 0.24f, 1.f));
+        Out.PortraitTex = FD ? GetRootedPortraitTexture(GM, FD->Key, FD->PortraitTextureKey) : nullptr;
+        Out.FlagTex = FD ? GetRootedFlagTexture(GM, FD->Key) : nullptr;
+        Out.VictoryPoints = Terr ? Terr->CountCapturablesOwned(TeamId) : 0;
+        Out.TotalVictoryPoints = TotCaps;
+        Out.TownsControlled = TownSys ? TownSys->GetTeamTownCount(TeamId) : (TS ? TS->TownsOwned : 0);
+        Out.TotalTowns = TotTowns;
+        Out.TechTier = TechSys
+            ? TechSys->GetTeamTechTier(TeamId)
+            : (TS ? (TS->bTechTotalWar ? 3 : ((TS->bTechHeavyGround || TS->bTechAirFire) ? 2 : FMath::Clamp(TS->TechTier, 1, 3))) : 1);
+        Out.ActiveForces = GM->CountUnits(TeamId) + MassUnits;
+        Out.UnitsEliminated = TS ? TS->Kills : 0;
+        Out.UnitsLost = TS ? TS->Losses : 0;
+        Out.IncomePerSec = TS ? TS->LastIncomePerSec : 0.f;
+    };
+
+    PopulateCommander(Data.Player, PlyTeam, PT, PF, PlyMassCount, true);
+    PopulateCommander(Data.Enemy, EneTeam, ET, EF, EneMassCount, false);
+
+    FWW3TacticalHUDHelper::DrawTacticalScoreboard(Canvas, Data, ActiveLayout.HudScale);
 }
 
 void AWW3HUD::DrawVictoryOverlay()

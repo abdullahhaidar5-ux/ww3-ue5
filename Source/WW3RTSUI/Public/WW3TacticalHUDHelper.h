@@ -21,6 +21,39 @@ struct WW3RTSUI_API FWW3CommandTooltipData
     UTexture2D* IconTex = nullptr;
 };
 
+/** Side commander summary card for the [TAB] Tactical Match Scoreboard overlay. */
+struct WW3RTSUI_API FWW3ScoreboardCommanderData
+{
+    FString SideTag;
+    FString FactionCode;
+    FString FactionName;
+    FString CommanderName;
+    FString CommanderTitle;
+    FLinearColor AccentColor = FLinearColor(0.24f, 0.92f, 0.46f, 1.f);
+    UTexture2D* PortraitTex = nullptr;
+    UTexture2D* FlagTex = nullptr;
+    int32 VictoryPoints = 0;
+    int32 TotalVictoryPoints = 7;
+    int32 TownsControlled = 0;
+    int32 TotalTowns = 0;
+    int32 TechTier = 1;
+    int32 ActiveForces = 0;
+    int32 UnitsEliminated = 0;
+    int32 UnitsLost = 0;
+    float IncomePerSec = 0.f;
+};
+
+/** Full payload for the centered Zero Hour / Modern Warfare [TAB] Tactical Match Scoreboard. */
+struct WW3RTSUI_API FWW3TacticalScoreboardData
+{
+    FString TheaterName;
+    FString MatchClock;
+    FString WeatherTimeText;
+    FString ModeText;
+    FWW3ScoreboardCommanderData Player;
+    FWW3ScoreboardCommanderData Enemy;
+};
+
 /** Company of Heroes 3-grade tactical HUD drawing utilities:
  *  beveled gunmetal/brass military panels, segmented bars, commander portraits,
  *  cover shields, suppression badges, veterancy stars, and responsive command cards. */
@@ -64,6 +97,8 @@ public:
     static void DrawCoverBadge(UCanvas* Canvas, float CenterX, float TopY, EWW3CoverLevel Cover);
     static void DrawSuppressionBadge(UCanvas* Canvas, float CenterX, float TopY, EWW3SuppressionState State);
     static void DrawVetStars(UCanvas* Canvas, float LeftX, float TopY, int32 VetRank, float Scale = 1.f);
+    static float MeasureVetRankBadgePillWidth(UCanvas* Canvas, int32 VetRank, float Scale = 1.f);
+    static float DrawVetRankBadgePill(UCanvas* Canvas, float RightX, float TopY, int32 VetRank, float Scale = 1.f);
     static void DrawAmmoDots(UCanvas* Canvas, float LeftX, float TopY, float Width, float AmmoRatio01, bool bInSupply);
 
     static bool DrawTacticalButton(UCanvas* Canvas, const FString& Label, const FString& SubLabel, float X, float Y, float W, float H,
@@ -90,4 +125,7 @@ public:
     static bool DrawIncomingMissileBanner(UCanvas* Canvas, float X, float Y, float W, float H,
                                           const FString& BannerText, float Pulse01, int32 ThreatCount,
                                           const FVector2D& MousePos);
+
+    /** Centered translucent Call of Duty: Modern Warfare / Zero Hour [TAB] Tactical Match Scoreboard (~620x310 responsive). */
+    static void DrawTacticalScoreboard(UCanvas* Canvas, const FWW3TacticalScoreboardData& Data, float HudScale = 1.f);
 };

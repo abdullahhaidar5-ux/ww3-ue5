@@ -3291,27 +3291,27 @@ void AWW3HUD::DrawTacticalAlertFeed()
     const float RowH = FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 56.f);
     const float RowGap = FMath::Max(3.f, FMath::RoundToFloat(4.f * S));
 
-    // CoH-style concise event phrasing helper
+    // CoH-style concise ALL-CAPS event phrasing helper
     auto FormatCohAlert = [](const FWW3TacticalAlert& A) -> FString
     {
         const FString TL = A.Title.ToLower();
         if (TL.Contains(TEXT("town")) || TL.Contains(TEXT("sector")) || TL.Contains(TEXT("captur")) || TL.Contains(TEXT("lost")))
         {
-            return TEXT("Losing Territory!");
+            return TEXT("LOSING TERRITORY!");
         }
         if (TL.Contains(TEXT("tank")) || TL.Contains(TEXT("vehicle")) || TL.Contains(TEXT("armor")) || TL.Contains(TEXT("truck")))
         {
-            return TEXT("Vehicle Attacked!");
+            return TEXT("VEHICLE ATTACKED!");
         }
         if (TL.Contains(TEXT("infantry")) || TL.Contains(TEXT("squad")) || TL.Contains(TEXT("unit")) || TL.Contains(TEXT("attack")) || TL.Contains(TEXT("contact")))
         {
-            return TEXT("Infantry Attacked!");
+            return TEXT("INFANTRY ATTACKED!");
         }
         if (TL.Contains(TEXT("base")) || TL.Contains(TEXT("building")) || TL.Contains(TEXT("hq")) || TL.Contains(TEXT("structure")))
         {
-            return TEXT("Base Under Attack!");
+            return TEXT("BASE UNDER ATTACK!");
         }
-        return A.Title;
+        return A.Title.ToUpper();
     };
 
     int32 Drawn = 0;
@@ -3408,10 +3408,10 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
         }
 
         const float TxtX = RX + IcSz + 6.f * S;
-        const float VScale = FMath::Clamp(0.95f * S, 0.68f, 1.88f);
-        const float RScale = FMath::Clamp(0.71f * S, 0.54f, 1.40f);
+        const float VScale = FMath::Clamp(1.02f * S, 0.74f, 1.96f);
+        const float RScale = FMath::Clamp(0.78f * S, 0.58f, 1.48f);
         const FVector2D RSz = FWW3TacticalHUDHelper::MeasureText(Canvas, RateStr, RScale);
-        const float RateX = RX + InnerW - 8.f * S - RSz.X;
+        const float RateX = RX + InnerW - 6.f * S - RSz.X;
         const float MaxValW = FMath::Max(24.f, RateX - TxtX - 4.f * S);
         const FString SafeVal = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, ValStr, MaxValW, VScale);
         const FVector2D VSz = FWW3TacticalHUDHelper::MeasureText(Canvas, SafeVal, VScale);
@@ -3430,12 +3430,16 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
         }
     };
 
+    const FLinearColor ManpowerCol = FLinearColor::FromSRGBColor(FColor(0x78, 0xF5, 0x8C, 255));
+    const FLinearColor MunitionsCol = FLinearColor::FromSRGBColor(FColor(0xFF, 0xD9, 0x66, 255));
+    const FLinearColor FuelCol = FLinearColor::FromSRGBColor(FColor(0x78, 0xCC, 0xFF, 255));
+
     // Row 1: Manpower -> War Funds (+income/s)
     DrawResRow(0, Tex.IconManpower, TEXT("$"),
         FString::Printf(TEXT("%d"), FMath::FloorToInt(T->Funds)),
         FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(T->LastIncomePerSec))),
-        FLinearColor(0.96f, 0.86f, 0.44f, 1.f),
-        bLowPower ? FLinearColor(0.90f, 0.64f, 0.24f, 1.f) : FLinearColor(0.32f, 0.90f, 0.44f, 1.f),
+        ManpowerCol,
+        bLowPower ? FLinearColor::FromSRGBColor(FColor(0xFF, 0xAA, 0x44, 255)) : FLinearColor::FromSRGBColor(FColor(0x96, 0xFF, 0xA8, 255)),
         TEXT("MANPOWER / WAR FUNDS"),
         FString::Printf(TEXT("Funds: $%d  |  Income: +$%.1f/s"), FMath::FloorToInt(T->Funds), T->LastIncomePerSec),
         bLowPower ? TEXT("Low power slows economy and training!") : TEXT("Used to construct structures and train squads."));
@@ -3444,8 +3448,8 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     DrawResRow(1, Tex.IconMunitions, TEXT("M"),
         FString::Printf(TEXT("%d"), FMath::FloorToInt(T->BattlePoints)),
         FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(0.85f * CdMul))),
-        FLinearColor(0.96f, 0.66f, 0.30f, 1.f),
-        FLinearColor(0.32f, 0.90f, 0.44f, 1.f),
+        MunitionsCol,
+        FLinearColor::FromSRGBColor(FColor(0xFF, 0xE6, 0x8C, 255)),
         TEXT("MUNITIONS / COMMAND"),
         FString::Printf(TEXT("Battle Pts: %d  |  General Pts (GP): %d"), FMath::FloorToInt(T->BattlePoints), CurGP),
         TEXT("Tracks operational readiness and commander progression."));
@@ -3455,30 +3459,30 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     DrawResRow(2, Tex.IconFuel, TEXT("F"),
         FString::Printf(TEXT("%d"), T->PowerMade),
         FString::Printf(TEXT("%+d"), PowerBal),
-        bLowPower ? FLinearColor(1.f, 0.28f + 0.25f * LowPulse, 0.22f, 1.f) : FLinearColor(0.46f, 0.78f, 0.94f, 1.f),
-        bLowPower ? FLinearColor(1.f, 0.28f + 0.25f * LowPulse, 0.22f, 1.f) : FLinearColor(0.32f, 0.90f, 0.44f, 1.f),
+        bLowPower ? FLinearColor(1.f, 0.34f + 0.25f * LowPulse, 0.26f, 1.f) : FuelCol,
+        bLowPower ? FLinearColor(1.f, 0.34f + 0.25f * LowPulse, 0.26f, 1.f) : FLinearColor::FromSRGBColor(FColor(0x9A, 0xE0, 0xFF, 255)),
         TEXT("FUEL / POWER GRID"),
         FString::Printf(TEXT("Power Made: %d  |  Used: %d  |  Net: %+d"), T->PowerMade, T->PowerUsed, PowerBal),
         bLowPower ? TEXT("BROWNOUT! Build a Power Generator immediately.") : TEXT("Positive grid margin maintains full build & radar speed."));
 
-    // Bottom Pop Cap row ("pop x/200")
+    // Bottom Pop Cap row ("POP x/200")
     const float PY = R.Y + R.W - Pad - PopH;
     const float PX = R.X + Pad;
-    FWW3CohHudDraw::DrawInsetBox(Canvas, PX, PY, InnerW, PopH, FLinearColor(0.024f, 0.027f, 0.033f, 0.96f));
+    FWW3CohHudDraw::DrawInsetBox(Canvas, PX, PY, InnerW, PopH, FLinearColor(0.020f, 0.023f, 0.028f, 0.97f));
     const int32 PopUsed = GM->GetTeamPopUsed(PC->PlayerTeam, true);
     const int32 PopCap = FMath::Max(1, GM->GetTeamPopCap(PC->PlayerTeam));
     const float PopRatio = static_cast<float>(PopUsed) / static_cast<float>(PopCap);
     const FLinearColor PopCol = (PopUsed >= PopCap)
-        ? FLinearColor(1.f, 0.26f + 0.22f * (0.5f + 0.5f * FMath::Sin(RealSec * 6.8f)), 0.20f, 1.f)
-        : ((PopRatio >= 0.85f) ? FLinearColor(0.98f, 0.78f, 0.26f, 1.f) : FLinearColor(0.922f, 0.902f, 0.855f, 1.f));
+        ? FLinearColor(1.f, 0.30f + 0.24f * (0.5f + 0.5f * FMath::Sin(RealSec * 6.8f)), 0.24f, 1.f)
+        : ((PopRatio >= 0.85f) ? MunitionsCol : FLinearColor::FromSRGBColor(FColor(0xF6, 0xF4, 0xEC, 255)));
 
     const float PopIcSz = FMath::Clamp(PopH - 6.f * S, 14.f, 36.f);
     if (IsTextureReadyForCanvas(Tex.IconPop))
     {
         FWW3CohHudDraw::DrawTex(Canvas, Tex.IconPop, PX + 4.f * S, PY + (PopH - PopIcSz) * 0.5f, PopIcSz, PopIcSz, FLinearColor::White);
     }
-    const FString PopStr = FString::Printf(TEXT("pop %d/%d"), PopUsed, PopCap);
-    const float PScale = FMath::Clamp(0.77f * S, 0.58f, 1.50f);
+    const FString PopStr = FString::Printf(TEXT("POP %d/%d"), PopUsed, PopCap);
+    const float PScale = FMath::Clamp(0.84f * S, 0.64f, 1.56f);
     const FVector2D PopSz = FWW3TacticalHUDHelper::MeasureText(Canvas, PopStr, PScale);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
         FWW3TacticalHUDHelper::TruncateToWidth(Canvas, PopStr, FMath::Max(32.f, InnerW - PopIcSz - 10.f * S), PScale),
@@ -3541,43 +3545,42 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
         }
 
         // Subtle dark upper hotkey strip so top hotkey & bottom label sit in clean distinct rows
-        const float TopStripH = FMath::RoundToFloat(FMath::Clamp(UtilH * 0.36f, 13.f, 19.f * S));
+        const float TopStripH = FMath::RoundToFloat(FMath::Clamp(UtilH * 0.38f, 14.f, 20.f * S));
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, UX + 2.f, SlotY + 2.f, FMath::Max(1.f, UtilW - 4.f), TopStripH,
-            FLinearColor(0.012f, 0.015f, 0.020f, 0.72f));
+            FLinearColor(0.008f, 0.010f, 0.014f, 0.86f));
 
         // Machined gunmetal / brass bevel rim
         const FLinearColor RimOuter = FLinearColor::FromSRGBColor(FColor(0x0B, 0x0D, 0x10, 255));
         const FLinearColor RimTop = bHoverUtil
-            ? FLinearColor::FromSRGBColor(FColor(0xC8, 0xAA, 0x64, 250))
-            : (bOn ? FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 250)) : FLinearColor::FromSRGBColor(FColor(0x64, 0x6B, 0x74, 240)));
+            ? FLinearColor::FromSRGBColor(FColor(0xFF, 0xDF, 0x70, 255))
+            : (bOn ? FLinearColor::FromSRGBColor(FColor(0xC8, 0xA8, 0x56, 255)) : FLinearColor::FromSRGBColor(FColor(0x6E, 0x76, 0x80, 245)));
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY, UX + UtilW, SlotY, RimOuter, 1.8f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY, UX, SlotY + UtilH, RimOuter, 1.8f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + 1.3f, SlotY + 1.3f, UX + UtilW - 1.3f, SlotY + 1.3f, RimTop, bHoverUtil ? 1.9f : 1.4f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + 1.3f, SlotY + 1.3f, UX + UtilW - 1.3f, SlotY + 1.3f, RimTop, bHoverUtil ? 2.0f : 1.4f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + 1.3f, SlotY + 1.3f, UX + 1.3f, SlotY + UtilH - 1.3f, RimTop, 1.3f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY + UtilH, UX + UtilW, SlotY + UtilH, RimOuter, 2.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + UtilW, SlotY, UX + UtilW, SlotY + UtilH, RimOuter, 1.9f);
         if (bOn || bHoverUtil)
         {
             FWW3TacticalHUDHelper::DrawRectFill(Canvas, UX + 2.f, SlotY + UtilH - 3.f, FMath::Max(1.f, UtilW - 4.f), 2.f,
-                FLinearColor::FromSRGBColor(FColor(0xC6, 0xA6, 0x5E, 250)));
+                FLinearColor::FromSRGBColor(FColor(0xFF, 0xDA, 0x64, 255)));
         }
 
-        // Top row: amber-gold hotkey (Y + 3*S); Bottom row: crisp off-white label (Y + H - 15*S) with >= 4px guaranteed vertical separation
-        const float HkScale = FMath::Clamp(0.82f * S, 0.80f, 1.15f);
-        const float LblScale = FMath::Clamp(0.86f * S, 0.80f, 1.20f);
+        // Top row: crisp bright gold hotkey; Bottom row: crisp bright white label with clean padding
+        const float HkScale = FMath::Clamp(0.86f * S, 0.80f, 1.18f);
+        const float LblScale = FMath::Clamp(0.90f * S, 0.82f, 1.24f);
         const FVector2D HkSz = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, Hk, HkScale);
         const FVector2D LblSz = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, Lbl, LblScale);
-        const float HkY = SlotY + FMath::RoundToFloat(3.f * S);
-        const float IdealLblY = SlotY + UtilH - FMath::RoundToFloat(15.f * S);
-        const float MinLblY = HkY + HkSz.Y + 4.f;
-        const float MaxLblY = FMath::Max(MinLblY, SlotY + UtilH - LblSz.Y - 2.f);
-        const float LblY = FMath::Clamp(IdealLblY, MinLblY, MaxLblY);
+        const float HkY = SlotY + FMath::Max(2.f, (TopStripH - HkSz.Y) * 0.5f + 1.5f);
+        const float BotRegionY = SlotY + TopStripH + 2.f;
+        const float BotRegionH = FMath::Max(12.f, UtilH - TopStripH - 4.f);
+        const float LblY = FMath::Max(HkY + HkSz.Y + 2.f, BotRegionY + (BotRegionH - LblSz.Y) * 0.48f);
         const float BtnCX = UX + UtilW * 0.5f;
 
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, Hk, BtnCX, HkY,
-            FLinearColor::FromSRGBColor(FColor(0xFA, 0xDF, 0x7A, 255)), HkScale, true, true);
+            FLinearColor::FromSRGBColor(FColor(0xFF, 0xE4, 0x7A, 255)), HkScale, true, true);
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, Lbl, BtnCX, LblY,
-            FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255)), LblScale, true, true);
+            FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255)), LblScale, true, true);
 
         if (bHoverUtil)
         {
@@ -3715,21 +3718,68 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
         }
     }
 
-    // Sleek riveted gunmetal Theater / Doctrine Header Plate filling the middle-right span between Slot 9 and STAT/PAUS/MENU
+    // Clickable riveted gunmetal Theater / [M] Tech Tree Button Plate filling the middle-right span between Slot 9 and STATS/PAUSE/MENU
     const float PlateX = SX + Gap;
     const float PlateW = (MaxSX - Gap) - PlateX;
     if (PlateW >= 78.f * S && SlotH >= 22.f)
     {
-        const FLinearColor PlateFill  = FLinearColor::FromSRGBColor(FColor(0x14, 0x17, 0x1A, 248));
-        const FLinearColor BrassCol   = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
-        const FLinearColor WarmIvory  = FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255));
-        const FLinearColor SteelAmber = FLinearColor::FromSRGBColor(FColor(0xC9, 0xB9, 0x8A, 255));
+        const bool bHoverPlate = (MousePos.X >= PlateX && MousePos.X <= PlateX + PlateW && MousePos.Y >= SlotY && MousePos.Y <= SlotY + SlotH);
+        const bool bDoctrineOpen = PC->bShowDoctrinePanel;
+
+        const UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>();
+        const UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+        const int32 CurTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : FMath::Clamp(T->TechTier, 1, 3);
+        const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
+        const bool bHasFac = GM->HasBuilding(PC->PlayerTeam, TEXT("factory"));
+        const bool bHasAir = GM->HasBuilding(PC->PlayerTeam, TEXT("airfield"));
+        const int32 T2Towns = TownSys ? TownSys->GetTeamTownCountAtOrAboveTier(PC->PlayerTeam, EWW3TownTier::LogisticsTown) : 0;
+        const int32 T3Towns = TownSys ? TownSys->GetTeamTownCountAtOrAboveTier(PC->PlayerTeam, EWW3TownTier::RegionalHub) : 0;
+        const bool bT2Ready = (CurTier == 1) && (bHasFac || T2Towns > 0) && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier2Cost);
+        const bool bT3Ready = (CurTier == 2) && (bHasAir || T3Towns > 0) && (T->Funds >= UWW3TechAndPerkSubsystem::TechTier3Cost);
+        bool bTownUpgReady = false;
+        if (TownSys)
+        {
+            for (const FWW3TownRecord& TR : TownSys->GetTowns())
+            {
+                if (TR.OwnerTeam == PC->PlayerTeam && !TR.bRazed && !TR.bUpgrading &&
+                    (TR.Tier == EWW3TownTier::Outpost || TR.Tier == EWW3TownTier::LogisticsTown) &&
+                    T->Funds >= UWW3TownEconomySubsystem::GetNextUpgradeCost(TR.Tier))
+                {
+                    bTownUpgReady = true;
+                    break;
+                }
+            }
+        }
+        const bool bUpgradeReady = bT2Ready || bT3Ready || bTownUpgReady;
+        const float ReadyPulse = bUpgradeReady ? (0.5f + 0.5f * FMath::Sin(RealSec * 4.0f)) : 0.f;
+
+        const FLinearColor PlateFill  = bHoverPlate
+            ? FLinearColor::FromSRGBColor(FColor(0x22, 0x27, 0x2E, 252))
+            : (bDoctrineOpen ? FLinearColor::FromSRGBColor(FColor(0x1D, 0x22, 0x28, 252)) : FLinearColor::FromSRGBColor(FColor(0x14, 0x17, 0x1A, 250)));
+        const FLinearColor BrightGold = FLinearColor::FromSRGBColor(FColor(0xFF, 0xDA, 0x5C, 255));
+        const FLinearColor BrassCol   = (bHoverPlate || bDoctrineOpen || bUpgradeReady)
+            ? BrightGold
+            : FLinearColor::FromSRGBColor(FColor(0xB8, 0x9A, 0x58, 255));
+        const FLinearColor WarmIvory  = FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255));
+        const FLinearColor SubGold    = bUpgradeReady
+            ? FLinearColor(1.0f, FMath::Lerp(0.84f, 0.96f, ReadyPulse), FMath::Lerp(0.32f, 0.58f, ReadyPulse), 1.f)
+            : FLinearColor::FromSRGBColor(FColor(0xFF, 0xDF, 0x7A, 255));
         const FLinearColor GrooveCol  = FLinearColor::FromSRGBColor(FColor(0x09, 0x0B, 0x0D, 255));
         const FLinearColor RivetCol   = FLinearColor::FromSRGBColor(FColor(0x5E, 0x64, 0x6B, 250));
         const FLinearColor RivetHi    = FLinearColor::FromSRGBColor(FColor(0xAE, 0xB4, 0xBA, 245));
 
         FWW3CohHudDraw::DrawInsetBox(Canvas, PlateX, SlotY, PlateW, SlotH, PlateFill);
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PlateX + 2.f, SlotY + 1.5f, FMath::Max(1.f, PlateW - 4.f), 1.8f, BrassCol);
+        if (bHoverPlate || bDoctrineOpen || bUpgradeReady)
+        {
+            const float RimAlpha = bHoverPlate ? 1.0f : (bDoctrineOpen ? 0.94f : FMath::Lerp(0.55f, 0.95f, ReadyPulse));
+            const FLinearColor HiRim(BrightGold.R, BrightGold.G, BrightGold.B, RimAlpha);
+            const float RimThick = bHoverPlate ? 1.8f : 1.5f;
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, PlateX, SlotY, PlateX + PlateW, SlotY, HiRim, RimThick);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, PlateX, SlotY + SlotH, PlateX + PlateW, SlotY + SlotH, HiRim, RimThick);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, PlateX, SlotY, PlateX, SlotY + SlotH, HiRim, RimThick);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, PlateX + PlateW, SlotY, PlateX + PlateW, SlotY + SlotH, HiRim, RimThick);
+        }
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PlateX + 2.f, SlotY + 1.5f, FMath::Max(1.f, PlateW - 4.f), 2.0f, BrassCol);
 
         // Four distinct stamped corner rivets on the nameplate (R >= 2.8px)
         const float RR = FMath::Clamp(3.0f * S, 2.4f, 4.0f);
@@ -3770,28 +3820,39 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
             DoctrineHeader = FString::Printf(TEXT("%s COMMAND // %s"), *F->Name.ToUpper(), BlocTag);
         }
 
-        const UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>();
-        const int32 CurTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : FMath::Clamp(T->TechTier, 1, 3);
-        const FString SubHeader = FString::Printf(TEXT("THEATER: %s | TIER T%d"),
-            *GM->GetActiveMapDisplayName().ToUpper(), CurTier);
+        const FString SubHeader = (PlateW >= 180.f * S)
+            ? FString::Printf(TEXT("TECH TREE [M]: TIER T%d  (CLICK)"), CurTier)
+            : FString::Printf(TEXT("TECH TREE [M]: T%d"), CurTier);
 
-        const float TxtMaxW = FMath::Max(32.f, PlateW - 26.f * S);
-        const float HScale = FMath::Clamp(0.90f * S, 0.82f, 1.32f);
-        const float SubScale = FMath::Clamp(0.84f * S, 0.80f, 1.24f);
+        const float TxtMaxW = FMath::Max(32.f, PlateW - 24.f * S);
+        const float HScale = FMath::Clamp(0.92f * S, 0.82f, 1.34f);
+        const float SubScale = FMath::Clamp(0.88f * S, 0.80f, 1.28f);
         const float PlateCX = PlateX + PlateW * 0.5f;
         const FString SafeHead = FWW3CohHudDraw::TruncateCrispSmallText(Canvas, DoctrineHeader, TxtMaxW, HScale);
         const FString SafeSub  = FWW3CohHudDraw::TruncateCrispSmallText(Canvas, SubHeader, TxtMaxW, SubScale);
         const FVector2D HeadSz = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, SafeHead, HScale);
         const FVector2D SubSz  = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, SafeSub, SubScale);
-        const float LineGap = 3.f;
-        const bool bTwoLine = (SlotH >= HeadSz.Y + SubSz.Y + LineGap + 8.f);
+        const float LineGap = 2.5f;
+        const bool bTwoLine = (SlotH >= HeadSz.Y + SubSz.Y + LineGap + 6.f);
         const float BlockH = bTwoLine ? (HeadSz.Y + LineGap + SubSz.Y) : HeadSz.Y;
         const float Line1Y = SlotY + (SlotH - BlockH) * 0.5f + 1.f;
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeHead, PlateCX, Line1Y, WarmIvory, HScale, true, false);
         if (bTwoLine)
         {
-            FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeSub, PlateCX, Line1Y + HeadSz.Y + LineGap, SteelAmber, SubScale, true, false);
+            FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeSub, PlateCX, Line1Y + HeadSz.Y + LineGap, SubGold, SubScale, true, false);
         }
+
+        if (bHoverPlate)
+        {
+            HoverTooltipTitle = FString::Printf(TEXT("TECH TREE & DOCTRINE [M]  —  TIER T%d"), CurTier);
+            HoverTooltipLine1 = TEXT("Click or press [M] to advance Tech Tier (T1->T2->T3), develop Towns & unlock Commander Perks.");
+            HoverTooltipLine2 = bUpgradeReady
+                ? TEXT("READY: Tech Tier advancement or Town upgrade available now!")
+                : FString::Printf(TEXT("Theater: %s  |  General Points: %d"), *GM->GetActiveMapDisplayName(), CurGP);
+            HoverTooltipAccent = BrightGold;
+            LastHoveredButtonRect = FVector4(PlateX, SlotY, PlateW, SlotH);
+        }
+        RegisterClickRect(PlateX, SlotY, PlateW, SlotH, TEXT("DoctrineToggle"));
     }
 }
 
@@ -3846,11 +3907,11 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
         const TCHAR* Lbls[4] = { L0, L1, L2, L3 };
         const FString Vals[4] = { V0, V1, V2, V3 };
         const FLinearColor Cols[4] = { C0, C1, C2, C3 };
-        const float LScale = FMath::Clamp(0.84f * S, 0.80f, 1.28f);
-        const float VScale = FMath::Clamp(0.88f * S, 0.82f, 1.34f);
-        const float PadRight = FMath::RoundToFloat(8.f * S);
-        const FLinearColor IvoryTxt = FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255));
-        const FLinearColor LabelTxt = FLinearColor::FromSRGBColor(FColor(0xC9, 0xB9, 0x8A, 255));
+        const float LScale = FMath::Clamp(0.88f * S, 0.80f, 1.32f);
+        const float VScale = FMath::Clamp(0.94f * S, 0.84f, 1.38f);
+        const float PadRight = FMath::RoundToFloat(7.f * S);
+        const FLinearColor IvoryTxt = FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255));
+        const FLinearColor LabelTxt = FLinearColor::FromSRGBColor(FColor(0xD8, 0xD6, 0xCE, 255));
         for (int32 i = 0; i < 4; ++i)
         {
             const float RY = PortY + i * RH;
@@ -4033,21 +4094,21 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
         }
 
         const float TitleMaxW = FMath::Max(60.f, StatusRightX - InfoX - 6.f * S);
-        const float TitleScale = FMath::Clamp(0.84f * S, 0.78f, 1.50f);
+        const float TitleScale = FMath::Clamp(0.92f * S, 0.82f, 1.56f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TitleStr, TitleMaxW, TitleScale),
-            InfoX, PortY, FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255)), TitleScale);
+            InfoX, PortY - 1.f, FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255)), TitleScale);
 
-        const float HpY = PortY + 18.f * S;
+        const float HpY = PortY + 19.f * S;
         const float HpH = FMath::Clamp(7.f * S, 5.f, 14.f);
         const float HpR = Primary->GetHealthRatio();
         const FLinearColor HpCol = HpR > 0.55f ? FLinearColor(0.24f, 0.88f, 0.42f, 1.f) : (HpR > 0.28f ? FLinearColor(0.96f, 0.76f, 0.18f, 1.f) : FLinearColor(0.96f, 0.24f, 0.18f, 1.f));
         FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, InfoX, HpY, FMath::Min(InfoW, 280.f * S), HpH, HpR, HpCol, FLinearColor(0.06f, 0.07f, 0.09f, 0.95f), 4);
 
         const float MetaY = HpY + HpH + 3.f * S;
-        const float MScale = FMath::Clamp(0.86f * S, 0.80f, 1.32f);
+        const float MScale = FMath::Clamp(0.92f * S, 0.82f, 1.36f);
         const FString MetaStr = FString::Printf(TEXT("HP %.0f/%.0f | RNG %s | AMMO %.0f%%"), Primary->Health, Primary->MaxHealth, *RngStr, Primary->GetAmmoRatio() * 100.f);
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, FWW3CohHudDraw::TruncateCrispSmallText(Canvas, MetaStr, InfoW, MScale),
-            InfoX, MetaY, FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255)), MScale, false, false);
+            InfoX, MetaY, FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255)), MScale, false, false);
 
         const float BadgesY = MetaY + 16.f * S;
         const float BadgesH = FMath::Max(20.f, (PortY + InnerH) - BadgesY);
@@ -4264,10 +4325,10 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
 
             const float SumPadX = SummaryStartX + 10.f * S;
             const float SumTextW = FMath::Max(40.f, SummaryW - 15.f * S);
-            const float L1Scale = FMath::Clamp(0.90f * S, 0.82f, 1.34f);
-            const float L2Scale = FMath::Clamp(0.84f * S, 0.80f, 1.26f);
-            const FLinearColor WarmIvory  = FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255));
-            const FLinearColor SteelAmber = FLinearColor::FromSRGBColor(FColor(0xC9, 0xB9, 0x8A, 255));
+            const float L1Scale = FMath::Clamp(0.94f * S, 0.84f, 1.38f);
+            const float L2Scale = FMath::Clamp(0.88f * S, 0.82f, 1.30f);
+            const FLinearColor WarmIvory  = FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255));
+            const FLinearColor CrispLabel = FLinearColor::FromSRGBColor(FColor(0xD8, 0xD6, 0xCE, 255));
             const FString SafeL1 = FWW3CohHudDraw::TruncateCrispSmallText(Canvas, LoadoutLine, SumTextW, L1Scale);
             const FString SafeL2 = FWW3CohHudDraw::TruncateCrispSmallText(Canvas, StatusLine, SumTextW, L2Scale);
             const FVector2D Sz1 = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, SafeL1, L1Scale);
@@ -4276,7 +4337,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             const float BlockH = Sz1.Y + LineGap + Sz2.Y;
             const float Y1 = BadgesY + FMath::Max(2.f, (BadgeDim - BlockH) * 0.5f);
             FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeL1, SumPadX, Y1, WarmIvory, L1Scale, false, false);
-            FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeL2, SumPadX, Y1 + Sz1.Y + LineGap, SteelAmber, L2Scale, false, false);
+            FWW3CohHudDraw::DrawCrispSmallText(Canvas, SafeL2, SumPadX, Y1 + Sz1.Y + LineGap, CrispLabel, L2Scale, false, false);
         }
     }
     else if (SelTown)
@@ -4332,17 +4393,17 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             TEXT("TECH"),  FString::Printf(TEXT("T%d"), T->TechTier), FLinearColor(0.56f, 0.78f, 0.94f, 1.f),
             TEXT("UPG"),   FString::Printf(TEXT("%d"), T->ResearchedUpgrades.Num()), FLinearColor(0.32f, 0.88f, 0.50f, 1.f));
 
-        const float HeroScale = FMath::Clamp(0.86f * S, 0.80f, 1.48f);
-        const float BodyScale = FMath::Clamp(0.86f * S, 0.80f, 1.32f);
-        const float HintScale = FMath::Clamp(0.82f * S, 0.80f, 1.24f);
+        const float HeroScale = FMath::Clamp(0.94f * S, 0.84f, 1.54f);
+        const float BodyScale = FMath::Clamp(0.90f * S, 0.82f, 1.36f);
+        const float HintScale = FMath::Clamp(0.86f * S, 0.80f, 1.28f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, F->HeroName.ToUpper(), InfoW, HeroScale),
-            InfoX, PortY, FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255)), HeroScale);
+            InfoX, PortY - 1.f, FLinearColor::FromSRGBColor(FColor(0xFA, 0xF8, 0xF0, 255)), HeroScale);
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, FWW3CohHudDraw::TruncateCrispSmallText(Canvas, F->PassiveName, InfoW, BodyScale),
-            InfoX, PortY + 22.f * S, FLinearColor::FromSRGBColor(FColor(0xC9, 0xB9, 0x8A, 255)), BodyScale, false, false);
+            InfoX, PortY + 23.f * S, FLinearColor::FromSRGBColor(FColor(0xFF, 0xE2, 0x7A, 255)), BodyScale, false, false);
         FWW3CohHudDraw::DrawCrispSmallText(Canvas, FWW3CohHudDraw::TruncateCrispSmallText(Canvas, FString::Printf(TEXT("MORALE: %s"), *F->Morale.Name.ToUpper()), InfoW, BodyScale),
-            InfoX, PortY + 40.f * S, FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 240)), BodyScale, false, false);
-        FWW3CohHudDraw::DrawCrispSmallText(Canvas, FWW3CohHudDraw::TruncateCrispSmallText(Canvas, TEXT("LMB Select | RMB Orders | Ctrl+1..9 Groups | [TAB] Score"), InfoW, HintScale),
-            InfoX, PortY + InnerH - 16.f * S, FLinearColor::FromSRGBColor(FColor(0xC9, 0xB9, 0x8A, 230)), HintScale, false, false);
+            InfoX, PortY + 42.f * S, FLinearColor::FromSRGBColor(FColor(0xF6, 0xF4, 0xEC, 255)), BodyScale, false, false);
+        FWW3CohHudDraw::DrawCrispSmallText(Canvas, FWW3CohHudDraw::TruncateCrispSmallText(Canvas, TEXT("LMB Select | RMB Orders | [M] Tech Tree | [TAB] Score"), InfoW, HintScale),
+            InfoX, PortY + InnerH - 17.f * S, FLinearColor::FromSRGBColor(FColor(0xD8, 0xD6, 0xCE, 255)), HintScale, false, false);
     }
 }
 
@@ -4613,8 +4674,8 @@ void AWW3HUD::DrawHoverTooltip()
             MetaLine = FString::Printf(TEXT("HOTKEY: [%s]"), *HoveredCmdHotkey);
 
         const FString Line2 = !HoveredCmdReqWarning.IsEmpty() ? HoveredCmdReqWarning : HoveredCmdRole;
-        const float TW = FMath::Min(Canvas->ClipX - 24.f, FMath::RoundToFloat(340.f * S));
-        const float TH = FMath::RoundToFloat((!MetaLine.IsEmpty() ? 78.f : 62.f) * S);
+        const float TW = FMath::Min(Canvas->ClipX - 24.f, FMath::RoundToFloat(380.f * S));
+        const float TH = FMath::RoundToFloat((!MetaLine.IsEmpty() ? 94.f : 76.f) * S);
 
         const float AnchorX = (LastHoveredButtonRect.Z > 0.f) ? LastHoveredButtonRect.X : ActiveCohLayout.CommandGridRect.X;
         const float AnchorY = (LastHoveredButtonRect.W > 0.f) ? FMath::Min(LastHoveredButtonRect.Y, ActiveCohLayout.BottomBarRect.Y) : ActiveCohLayout.BottomBarRect.Y;
@@ -4623,13 +4684,13 @@ void AWW3HUD::DrawHoverTooltip()
 
         FWW3CohHudDraw::DrawCohTooltip(Canvas, Tex, TX, TY, TW, TH,
             HoveredCmdTitle, MetaLine, HoveredCmdDesc, Line2,
-            (!HoveredCmdReqWarning.IsEmpty() && bHoveredCmdWarningCritical) ? FLinearColor(0.96f, 0.30f, 0.22f, 1.f) : HoveredCmdAccent, S);
+            (!HoveredCmdReqWarning.IsEmpty() && bHoveredCmdWarningCritical) ? FLinearColor(1.0f, 0.44f, 0.34f, 1.f) : HoveredCmdAccent, S);
         return;
     }
 
     if (HoverTooltipTitle.IsEmpty()) return;
-    const float TW = FMath::Min(Canvas->ClipX - 24.f, FMath::RoundToFloat(320.f * S));
-    const float TH = FMath::RoundToFloat((!HoverTooltipLine2.IsEmpty() ? 66.f : 50.f) * S);
+    const float TW = FMath::Min(Canvas->ClipX - 24.f, FMath::RoundToFloat(360.f * S));
+    const float TH = FMath::RoundToFloat((!HoverTooltipLine2.IsEmpty() ? 80.f : 62.f) * S);
     const float AnchorX = (LastHoveredButtonRect.Z > 0.f) ? LastHoveredButtonRect.X : (Canvas->ClipX - TW - 12.f);
     const float AnchorY = (LastHoveredButtonRect.W > 0.f) ? FMath::Min(LastHoveredButtonRect.Y, ActiveCohLayout.BottomBarRect.Y) : ActiveCohLayout.BottomBarRect.Y;
     const float TX = FMath::Clamp(AnchorX, 10.f, FMath::Max(10.f, Canvas->ClipX - TW - 10.f));

@@ -32,31 +32,37 @@
 
 namespace WW3MenuStyle
 {
-    // Dark brushed-gunmetal / obsidian palette matching the CoH MW3 bottom bar
-    static const FLinearColor BackdropDim(0.008f, 0.010f, 0.012f, 0.24f);
-    static const FLinearColor GlassBg(0.036f, 0.040f, 0.046f, 0.94f);     // #090A0C obsidian gunmetal
-    static const FLinearColor InsetBg(0.022f, 0.025f, 0.030f, 0.96f);     // #060608 recessed steel plate
-    static const FLinearColor CardNormal(0.062f, 0.068f, 0.076f, 0.95f);  // #101113 machined gunmetal
-    static const FLinearColor CardHover(0.118f, 0.128f, 0.142f, 0.98f);
-    static const FLinearColor CardPress(0.040f, 0.044f, 0.050f, 0.98f);
+    // High-contrast dark brushed-gunmetal / obsidian palette matching the CoH MW3 bottom bar
+    static const FLinearColor BackdropDim(0.008f, 0.010f, 0.012f, 0.30f);
+    static const FLinearColor GlassBg(0.028f, 0.032f, 0.038f, 0.96f);     // deep obsidian gunmetal
+    static const FLinearColor InsetBg(0.018f, 0.021f, 0.026f, 0.97f);     // recessed steel plate
+    static const FLinearColor CardNormal(0.056f, 0.062f, 0.070f, 0.96f);  // machined gunmetal
+    static const FLinearColor CardHover(0.118f, 0.128f, 0.144f, 0.99f);
+    static const FLinearColor CardPress(0.038f, 0.042f, 0.048f, 0.99f);
 
-    static const FLinearColor PrimaryNormal(0.115f, 0.155f, 0.105f, 0.96f); // olive-drab steel
-    static const FLinearColor PrimaryHover(0.175f, 0.235f, 0.150f, 1.00f);
-    static const FLinearColor PrimaryPress(0.085f, 0.115f, 0.078f, 1.00f);
+    static const FLinearColor PrimaryNormal(0.115f, 0.158f, 0.105f, 0.97f); // olive-drab steel
+    static const FLinearColor PrimaryHover(0.175f, 0.240f, 0.152f, 1.00f);
+    static const FLinearColor PrimaryPress(0.085f, 0.118f, 0.078f, 1.00f);
 
-    static const FLinearColor DangerNormal(0.22f, 0.07f, 0.065f, 0.96f);
-    static const FLinearColor DangerHover(0.34f, 0.10f, 0.09f, 1.00f);
-    static const FLinearColor DangerPress(0.16f, 0.05f, 0.045f, 1.00f);
+    static const FLinearColor DangerNormal(0.24f, 0.072f, 0.066f, 0.97f);
+    static const FLinearColor DangerHover(0.36f, 0.105f, 0.092f, 1.00f);
+    static const FLinearColor DangerPress(0.16f, 0.050f, 0.045f, 1.00f);
 
-    static const FLinearColor GoldAccent(0.90f, 0.74f, 0.28f, 1.0f);      // brushed brass
-    static const FLinearColor SteelBorder(0.30f, 0.33f, 0.37f, 0.92f);    // thin steel 1px rim
-    static const FLinearColor OliveBorder(0.52f, 0.45f, 0.28f, 0.90f);    // weathered brass-steel rim
-    static const FLinearColor CrispWhite(0.95f, 0.94f, 0.90f, 1.0f);
-    static const FLinearColor MutedText(0.68f, 0.71f, 0.74f, 0.96f);
+    static const FLinearColor GoldAccent(0.98f, 0.82f, 0.34f, 1.0f);      // bright brushed brass
+    static const FLinearColor SteelBorder(0.46f, 0.44f, 0.36f, 0.95f);    // crisp steel-brass rim
+    static const FLinearColor OliveBorder(0.64f, 0.54f, 0.32f, 0.95f);    // weathered brass-steel rim
+    static const FLinearColor CrispWhite(0.98f, 0.97f, 0.94f, 1.0f);      // bright warm ivory
+    static const FLinearColor SubtitleSilver(0.88f, 0.90f, 0.92f, 1.0f);  // crisp silver-white
+    static const FLinearColor MutedText(0.86f, 0.88f, 0.91f, 1.0f);       // high-contrast light slate
+
+    static const FVector2D TextShadowOffset(1.f, 1.f);
+    static const FLinearColor TextShadowColor(0.f, 0.f, 0.f, 0.85f);
+    static const FVector2D TitleShadowOffset(1.5f, 1.5f);
+    static const FLinearColor TitleShadowColor(0.f, 0.f, 0.f, 0.88f);
 
     static FSlateFontInfo Font(int32 Size, bool bBold = false)
     {
-        return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+        return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::Max(11, Size));
     }
 
     static FSlateBrush MakeSolidBrush(const FLinearColor& Fill, const FLinearColor& Outline, float OutlinePx = 1.f)
@@ -1249,29 +1255,38 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
         + SOverlay::Slot()
         .HAlign(HAlign_Left)
         .VAlign(VAlign_Fill)
-        .Padding(FMargin(36.f, 20.f, 36.f, 20.f))
+        .Padding(FMargin(32.f, 16.f, 32.f, 16.f))
         [
             SNew(SBox)
             .VAlign(VAlign_Center)
-            .WidthOverride_Lambda([]() -> FOptionalSize
+            .WidthOverride_Lambda([WeakThis]() -> FOptionalSize
             {
+                bool bWideScreen = false;
+                if (const UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    bWideScreen = (Self->CurrentScreen == EWW3MenuScreen::BattleSetup
+                        || Self->CurrentScreen == EWW3MenuScreen::Settings
+                        || Self->CurrentScreen == EWW3MenuScreen::ExtrasEncyclopedia
+                        || Self->CurrentScreen == EWW3MenuScreen::ExtrasMapInfo
+                        || Self->CurrentScreen == EWW3MenuScreen::ExtrasMedals);
+                }
                 if (GEngine && GEngine->GameViewport)
                 {
                     FVector2D ViewSize(1920.f, 1080.f);
                     GEngine->GameViewport->GetViewportSize(ViewSize);
                     if (ViewSize.X > 100.f)
                     {
-                        if (ViewSize.X <= 1366.f) return FOptionalSize(456.f);
-                        if (ViewSize.X >= 2560.f) return FOptionalSize(540.f);
+                        if (ViewSize.X <= 1366.f) return FOptionalSize(bWideScreen ? 512.f : 444.f);
+                        if (ViewSize.X >= 2560.f) return FOptionalSize(bWideScreen ? 580.f : 510.f);
                     }
                 }
-                return FOptionalSize(500.f);
+                return FOptionalSize(bWideScreen ? 540.f : 470.f);
             })
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
                 .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
-                .Padding(FMargin(1.0f))
+                .Padding(FMargin(1.5f))
                 [
                     SNew(SVerticalBox)
                     // Signature top brushed-brass tactical command rail
@@ -1289,7 +1304,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                         SNew(SBorder)
                         .BorderImage(WhiteBrush)
                         .BorderBackgroundColor(WW3MenuStyle::GlassBg)
-                        .Padding(FMargin(18.f, 14.f))
+                        .Padding(FMargin(18.f, 12.f))
                         [
                             SAssignNew(PanelScrollBox, SScrollBox)
                             .Orientation(Orient_Vertical)
@@ -1339,7 +1354,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                             }
                             return FReply::Handled();
                         }))
-                        [ SNew(STextBlock).Text(FText::FromString(TEXT("|<"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT("|<"))).Font(WW3MenuStyle::Font(11, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent).ShadowOffset(WW3MenuStyle::TextShadowOffset).ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor) ]
                     ]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
                     [
@@ -1370,8 +1385,10 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                 }
                                 return FText::FromString(TEXT(">"));
                             })
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                     ]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
@@ -1388,11 +1405,11 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                             }
                             return FReply::Handled();
                         }))
-                        [ SNew(STextBlock).Text(FText::FromString(TEXT(">|"))).Font(WW3MenuStyle::Font(10, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent) ]
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT(">|"))).Font(WW3MenuStyle::Font(11, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent).ShadowOffset(WW3MenuStyle::TextShadowOffset).ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor) ]
                     ]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
                     [
-                        SNew(SBox).MaxDesiredWidth(210.f)
+                        SNew(SBox).MaxDesiredWidth(230.f)
                         [
                             SNew(STextBlock)
                             .Text_Lambda([WeakThis]()
@@ -1409,8 +1426,10 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                 }
                                 return FText::FromString(TEXT("[MENU] Soundtrack"));
                             })
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                     ]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
@@ -1440,8 +1459,10 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                 }
                                 return FText::FromString(TEXT("Mix"));
                             })
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                     ]
                 ]
@@ -1456,7 +1477,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
 TSharedRef<SWidget> UWW3CommonMenuWidget::MakeSectionHeader(const FString& Title, const FString& Subtitle)
 {
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
-    const int32 TitlePt = (Title.Len() > 20) ? 17 : 22;
+    const int32 TitlePt = (Title.Len() > 22) ? 22 : 25;
     return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()
         [
@@ -1464,23 +1485,27 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeSectionHeader(const FString& Title
             .Text(FText::FromString(Title))
             .Font(WW3MenuStyle::Font(TitlePt, true))
             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            .ShadowOffset(WW3MenuStyle::TitleShadowOffset)
+            .ShadowColorAndOpacity(WW3MenuStyle::TitleShadowColor)
             .AutoWrapText(true)
         ]
-        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 9.f))
+        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 6.f))
         [
             SNew(STextBlock)
             .Text(FText::FromString(Subtitle))
-            .Font(WW3MenuStyle::Font(10, true))
-            .ColorAndOpacity(WW3MenuStyle::MutedText)
+            .Font(WW3MenuStyle::Font(12, true))
+            .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             .AutoWrapText(true)
         ]
-        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 11.f))
+        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
         [
-            SNew(SBox).HeightOverride(1.f)
+            SNew(SBox).HeightOverride(1.5f)
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.86f, 0.70f, 0.28f, 0.50f))
+                .BorderBackgroundColor(FLinearColor(0.96f, 0.80f, 0.34f, 0.65f))
             ]
         ];
 }
@@ -1491,11 +1516,11 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeMenuButton(const FString& Label, c
     const FButtonStyle* StylePtr = bDanger ? &DangerBtnStyle : (bPrimary ? &PrimaryBtnStyle : &SecondaryBtnStyle);
 
     return SNew(SBox)
-        .Padding(FMargin(0.f, 4.f))
+        .Padding(FMargin(0.f, 3.f))
         [
             SNew(SButton)
             .ButtonStyle(StylePtr)
-            .ContentPadding(FMargin(16.f, bPrimary ? 12.f : 9.f))
+            .ContentPadding(FMargin(14.f, bPrimary ? 10.f : 7.f))
             .OnClicked(OnClick)
             [
                 SNew(SVerticalBox)
@@ -1503,16 +1528,20 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeMenuButton(const FString& Label, c
                 [
                     SNew(STextBlock)
                     .Text(FText::FromString(Label))
-                    .Font(WW3MenuStyle::Font(bPrimary ? 15 : 13, true))
+                    .Font(WW3MenuStyle::Font(bPrimary ? 17 : 14, true))
                     .ColorAndOpacity(bPrimary ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
-                + SVerticalBox::Slot().AutoHeight()
+                + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
                 [
                     SNew(STextBlock)
                     .Visibility(SubLabel.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)
                     .Text(FText::FromString(SubLabel))
-                    .Font(WW3MenuStyle::Font(10, false))
+                    .Font(WW3MenuStyle::Font(12, false))
                     .ColorAndOpacity(WW3MenuStyle::MutedText)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                     .AutoWrapText(true)
                 ]
             ]
@@ -1523,41 +1552,57 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeOptionRow(const FString& Label, co
 {
     InitButtonStyles();
     return SNew(SBox)
-        .Padding(FMargin(0.f, 3.f))
+        .Padding(FMargin(0.f, 2.5f))
         [
             SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center)
+            + SHorizontalBox::Slot().FillWidth(0.40f).VAlign(VAlign_Center)
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(Label))
-                .Font(WW3MenuStyle::Font(12, true))
-                .ColorAndOpacity(WW3MenuStyle::MutedText)
+                .Font(WW3MenuStyle::Font(13, true))
+                .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
             + SHorizontalBox::Slot().AutoWidth().Padding(FMargin(4.f, 0.f))
             [
                 SNew(SButton)
                 .ButtonStyle(&StepBtnStyle)
-                .ContentPadding(FMargin(8.f, 4.f))
+                .ContentPadding(FMargin(9.f, 3.f))
                 .OnClicked(OnPrev)
                 [
-                    SNew(STextBlock).Text(FText::FromString(TEXT("<"))).Font(WW3MenuStyle::Font(12, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    SNew(STextBlock)
+                    .Text(FText::FromString(TEXT("<")))
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
-            + SHorizontalBox::Slot().FillWidth(0.58f).VAlign(VAlign_Center).HAlign(HAlign_Center)
+            + SHorizontalBox::Slot().FillWidth(0.60f).VAlign(VAlign_Center).HAlign(HAlign_Center).Padding(FMargin(4.f, 0.f))
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(ValueText))
-                .Font(WW3MenuStyle::Font(12, true))
+                .Font(WW3MenuStyle::Font(13, true))
+                .Justification(ETextJustify::Center)
+                .AutoWrapText(true)
                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
             + SHorizontalBox::Slot().AutoWidth().Padding(FMargin(4.f, 0.f))
             [
                 SNew(SButton)
                 .ButtonStyle(&StepBtnStyle)
-                .ContentPadding(FMargin(8.f, 4.f))
+                .ContentPadding(FMargin(9.f, 3.f))
                 .OnClicked(OnNext)
                 [
-                    SNew(STextBlock).Text(FText::FromString(TEXT(">"))).Font(WW3MenuStyle::Font(12, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    SNew(STextBlock)
+                    .Text(FText::FromString(TEXT(">")))
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
         ];
@@ -1569,18 +1614,20 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
     const FString CompactValue = WW3MenuStyle::FormatCompactFactionLabel(ValueText);
     return SNew(SBox)
-        .Padding(FMargin(0.f, 3.f))
+        .Padding(FMargin(0.f, 2.5f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
                 SNew(SBox)
-                .WidthOverride(74.f)
+                .WidthOverride(78.f)
                 [
                     SNew(STextBlock)
                     .Text(FText::FromString(Label))
-                    .Font(WW3MenuStyle::Font(12, true))
-                    .ColorAndOpacity(WW3MenuStyle::MutedText)
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(4.f, 0.f))
@@ -1603,29 +1650,41 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
             [
                 SNew(SButton)
                 .ButtonStyle(&StepBtnStyle)
-                .ContentPadding(FMargin(8.f, 4.f))
+                .ContentPadding(FMargin(9.f, 3.f))
                 .OnClicked(OnPrev)
                 [
-                    SNew(STextBlock).Text(FText::FromString(TEXT("<"))).Font(WW3MenuStyle::Font(12, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    SNew(STextBlock)
+                    .Text(FText::FromString(TEXT("<")))
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
             + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).HAlign(HAlign_Fill).Padding(FMargin(4.f, 0.f))
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(CompactValue))
-                .Font(WW3MenuStyle::Font(11, true))
+                .Font(WW3MenuStyle::Font(13, true))
                 .Justification(ETextJustify::Center)
                 .AutoWrapText(true)
                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(4.f, 0.f))
             [
                 SNew(SButton)
                 .ButtonStyle(&StepBtnStyle)
-                .ContentPadding(FMargin(8.f, 4.f))
+                .ContentPadding(FMargin(9.f, 3.f))
                 .OnClicked(OnNext)
                 [
-                    SNew(STextBlock).Text(FText::FromString(TEXT(">"))).Font(WW3MenuStyle::Font(12, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    SNew(STextBlock)
+                    .Text(FText::FromString(TEXT(">")))
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
         ];
@@ -1693,8 +1752,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(StatusBannerText))
-                .Font(WW3MenuStyle::Font(11, true))
+                .Font(WW3MenuStyle::Font(12, true))
                 .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 .AutoWrapText(true)
             ];
         }
@@ -1871,15 +1932,17 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             InitButtonStyles();
             return SNew(SButton)
                 .ButtonStyle(bRed ? &DangerBtnStyle : &SecondaryBtnStyle)
-                .ContentPadding(FMargin(4.f, 8.f))
+                .ContentPadding(FMargin(6.f, 8.f))
                 .HAlign(HAlign_Center)
                 .VAlign(VAlign_Center)
                 .OnClicked(Click)
                 [
                     SNew(STextBlock)
                     .Text(FText::FromString(Txt))
-                    .Font(WW3MenuStyle::Font(11, true))
+                    .Font(WW3MenuStyle::Font(13, true))
                     .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ];
         };
 
@@ -2056,24 +2119,30 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(RoleTag))
-                                    .Font(WW3MenuStyle::Font(8, true))
+                                    .Font(WW3MenuStyle::Font(11, true))
                                     .ColorAndOpacity(Accent)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 ]
                             ]
                             + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
                             [
                                 SNew(STextBlock)
                                 .Text(FText::FromString(FacLabel))
-                                .Font(WW3MenuStyle::Font(10, true))
+                                .Font(WW3MenuStyle::Font(13, true))
                                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 .AutoWrapText(true)
                             ]
                             + SVerticalBox::Slot().AutoHeight()
                             [
                                 SNew(STextBlock)
                                 .Text(FText::FromString(CmdrSub))
-                                .Font(WW3MenuStyle::Font(8, false))
+                                .Font(WW3MenuStyle::Font(11, false))
                                 .ColorAndOpacity(WW3MenuStyle::MutedText)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 .AutoWrapText(true)
                             ]
                         ]
@@ -2081,23 +2150,25 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 ];
         };
 
-        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f)
             [
-                MakeMatchupCard(TEXT("PLAYER COMMAND"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.28f, 0.62f, 0.94f, 0.92f))
+                MakeMatchupCard(TEXT("PLAYER COMMAND"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
             ]
-            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f))
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(5.f, 0.f))
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(TEXT("VS")))
-                .Font(WW3MenuStyle::Font(11, true))
+                .Font(WW3MenuStyle::Font(12, true))
                 .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
             + SHorizontalBox::Slot().FillWidth(1.f)
             [
-                MakeMatchupCard(TEXT("HOSTILE AI"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(0.88f, 0.28f, 0.22f, 0.92f))
+                MakeMatchupCard(TEXT("HOSTILE AI"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(1.00f, 0.40f, 0.34f, 1.0f))
             ]
         ];
 
@@ -2110,9 +2181,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
-        // Dynamic Global Theater Regional Filter Pill Bar + Live Theater Counter (compact abbreviations for zero clipping at 720p..4K)
+        // Dynamic Global Theater Regional Filter Pill Bar + Live Theater Counter (11pt Bold with generous padding)
         static const TCHAR* FilterLabels[6] = { TEXT("ALL"), TEXT("CONFLICT"), TEXT("EU"), TEXT("MIDEAST"), TEXT("PAC"), TEXT("URBAN") };
-        static const float FilterWeights[6] = { 0.72f, 1.28f, 0.68f, 1.18f, 0.78f, 1.04f };
+        static const float FilterWeights[6] = { 0.72f, 1.40f, 0.68f, 1.32f, 0.80f, 1.08f };
 
         TSharedRef<SHorizontalBox> FilterPillRow = SNew(SHorizontalBox);
         for (int32 fi = 0; fi < 6; ++fi)
@@ -2124,7 +2195,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(SButton)
                 .ButtonStyle(bActiveTab ? &PrimaryBtnStyle : &SecondaryBtnStyle)
-                .ContentPadding(FMargin(3.f, 4.f))
+                .ContentPadding(FMargin(4.f, 5.f))
                 .HAlign(HAlign_Center)
                 .VAlign(VAlign_Center)
                 .OnClicked(FOnClicked::CreateLambda([WeakThis, fi]()
@@ -2145,22 +2216,26 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 [
                     SNew(STextBlock)
                     .Text(FText::FromString(FilterLabels[fi]))
-                    .Font(WW3MenuStyle::Font(8, true))
+                    .Font(WW3MenuStyle::Font(11, true))
                     .Justification(ETextJustify::Center)
-                    .ColorAndOpacity(bActiveTab ? WW3MenuStyle::GoldAccent : WW3MenuStyle::MutedText)
+                    .ColorAndOpacity(bActiveTab ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ];
         }
 
-        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 2.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(TEXT("THEATER REGION FILTER")))
-                .Font(WW3MenuStyle::Font(8, true))
+                .Font(WW3MenuStyle::Font(11, true))
                 .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
@@ -2168,8 +2243,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 .Text(FText::FromString(bUseLegacyMaps
                     ? FString::Printf(TEXT("Showing %d / %d Theaters"), FilteredMapIndices.Num(), TotalTheaterNum)
                     : FString::Printf(TEXT("Showing %d / %d Curated Maps"), FilteredMapIndices.Num(), TotalTheaterNum)))
-                .Font(WW3MenuStyle::Font(8, true))
-                .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 0.96f))
+                .Font(WW3MenuStyle::Font(11, true))
+                .ColorAndOpacity(FLinearColor(0.44f, 0.96f, 0.62f, 1.0f))
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
             ]
         ];
 
@@ -2219,12 +2296,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         const FString RegionStr = MapMeta ? MapMeta->Region : DeriveRegionForMap(FString(), MName, FString());
         const FString LandmarkTagStr = (MapMeta && !MapMeta->Tag.IsEmpty()) ? MapMeta->Tag : TEXT("strategic roads | supply towns | terrain cover");
 
-        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f))
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
         [
             SNew(SBorder)
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
-            .Padding(FMargin(1.0f))
+            .Padding(FMargin(1.5f))
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
@@ -2240,8 +2317,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         .Padding(FMargin(1.f))
                         [
                             SNew(SBox)
-                            .WidthOverride(168.f)
-                            .HeightOverride(126.f)
+                            .WidthOverride(152.f)
+                            .HeightOverride(114.f)
                             [
                                 SNew(SImage)
                                 .Image(MinimapBrush ? MinimapBrush : &FallbackMinimapBrush)
@@ -2255,32 +2332,40 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("THEATER INTEL  //  %s"), *BiomeBadge)))
-                            .Font(WW3MenuStyle::Font(9, true))
+                            .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 2.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(MName))
-                            .Font(WW3MenuStyle::Font(13, true))
+                            .Font(WW3MenuStyle::Font(15, true))
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                            .AutoWrapText(true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 2.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(FString::Printf(TEXT("REGION: %s"), *RegionStr)))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(FLinearColor(0.56f, 0.90f, 1.00f, 1.0f))
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 3.f))
                         [
                             SNew(STextBlock)
-                            .Text(FText::FromString(FString::Printf(TEXT("REGION: %s"), *RegionStr)))
-                            .Font(WW3MenuStyle::Font(9, true))
-                            .ColorAndOpacity(FLinearColor(0.45f, 0.86f, 0.98f, 0.96f))
-                            .AutoWrapText(true)
-                        ]
-                        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
-                        [
-                            SNew(STextBlock)
                             .Text(FText::FromString(LandmarkTagStr.ToUpper()))
-                            .Font(WW3MenuStyle::Font(8, true))
-                            .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 0.96f))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(FLinearColor(0.46f, 0.96f, 0.64f, 1.0f))
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight()
@@ -2291,8 +2376,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                 DiffNames[DifficultyIdx % 4],
                                 PlayerModes[PlayerCountIdx % 3],
                                 bFogOfWar ? TEXT("ON") : TEXT("OFF"))))
-                            .Font(WW3MenuStyle::Font(9, false))
+                            .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                     ]
@@ -2396,7 +2483,13 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 10.f))
             [
-                SNew(STextBlock).Text(FText::FromString(StatusBannerText)).Font(WW3MenuStyle::Font(11)).ColorAndOpacity(WW3MenuStyle::GoldAccent).AutoWrapText(true)
+                SNew(STextBlock)
+                .Text(FText::FromString(StatusBannerText))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                .AutoWrapText(true)
             ];
         }
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
@@ -2497,8 +2590,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(TEXT("No saved operations on disk yet — save during a match from Pause Menu")))
-                .Font(WW3MenuStyle::Font(11))
+                .Font(WW3MenuStyle::Font(12))
                 .ColorAndOpacity(WW3MenuStyle::MutedText)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 .AutoWrapText(true)
             ];
         }
@@ -2535,15 +2630,19 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(TitleStr))
-                                    .Font(WW3MenuStyle::Font(12, true))
+                                    .Font(WW3MenuStyle::Font(13, true))
                                     .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 ]
                                 + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MetaStr))
-                                    .Font(WW3MenuStyle::Font(10, false))
+                                    .Font(WW3MenuStyle::Font(11, false))
                                     .ColorAndOpacity(WW3MenuStyle::MutedText)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 ]
                             ]
                             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(8.f, 0.f, 0.f, 0.f))
@@ -2563,8 +2662,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(TEXT("LOAD")))
-                                    .Font(WW3MenuStyle::Font(11, true))
+                                    .Font(WW3MenuStyle::Font(12, true))
                                     .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 ]
                             ]
                         ]
@@ -2663,8 +2764,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     }
                     return FText::FromString(TEXT("Soundtrack ready"));
                 })
-                .Font(WW3MenuStyle::Font(10, false))
+                .Font(WW3MenuStyle::Font(11, false))
                 .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 .AutoWrapText(true)
             ];
         }
@@ -2749,15 +2852,19 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(TEXT("ACTIVE KEYBIND SUMMARY")))
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Font(WW3MenuStyle::Font(12, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 0.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(KeybindDetail))
-                            .Font(WW3MenuStyle::Font(9, false))
+                            .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                     ]
@@ -2833,7 +2940,13 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f))
             [
-                SNew(STextBlock).Text(FText::FromString(StatusBannerText)).Font(WW3MenuStyle::Font(11)).ColorAndOpacity(WW3MenuStyle::GoldAccent).AutoWrapText(true)
+                SNew(STextBlock)
+                .Text(FText::FromString(StatusBannerText))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                .AutoWrapText(true)
             ];
         }
         AddBackButton();
@@ -2880,32 +2993,40 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("COMMANDER: %s  (%s)"), *FM.HeroName.ToUpper(), *FM.HeroTitle)))
-                            .Font(WW3MenuStyle::Font(11, true))
+                            .Font(WW3MenuStyle::Font(13, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("DOCTRINE: %s  |  MORALE: %s"), *FM.Doctrine, *FM.MoraleName)))
-                            .Font(WW3MenuStyle::Font(10, true))
-                            .ColorAndOpacity(FLinearColor(0.42f, 0.88f, 0.98f, 1.f))
+                            .Font(WW3MenuStyle::Font(12, true))
+                            .ColorAndOpacity(FLinearColor(0.54f, 0.92f, 1.00f, 1.f))
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 0.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FM.MoraleDesc.IsEmpty() ? TEXT("Combined-arms discipline and sector morale control.") : FM.MoraleDesc))
-                            .Font(WW3MenuStyle::Font(9, false))
+                            .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 5.f, 0.f, 0.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("SUPERWEAPON: %s  |  ECONOMY: %s"), *FM.SuperweaponName, *FM.EconBuilding)))
-                            .Font(WW3MenuStyle::Font(10, true))
-                            .ColorAndOpacity(FLinearColor(0.98f, 0.62f, 0.24f, 1.f))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(FLinearColor(1.00f, 0.70f, 0.34f, 1.f))
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                     ]
@@ -2919,8 +3040,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.26f, 0.34f, 0.40f, 0.9f))
-                .Padding(FMargin(1.f))
+                .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
+                .Padding(FMargin(1.5f))
                 [
                     SNew(SBorder)
                     .BorderImage(WhiteBrush)
@@ -2932,30 +3053,38 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("COMBAT UNITS (%d total)"), FM.UnitCount)))
-                            .Font(WW3MenuStyle::Font(10, true))
-                            .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 1.f))
+                            .Font(WW3MenuStyle::Font(12, true))
+                            .ColorAndOpacity(FLinearColor(0.46f, 0.96f, 0.64f, 1.f))
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 6.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(UnitsList))
-                            .Font(WW3MenuStyle::Font(9, false))
+                            .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(FString::Printf(TEXT("BASE STRUCTURES (%d total)"), FM.BuildingCount)))
-                            .Font(WW3MenuStyle::Font(10, true))
+                            .Font(WW3MenuStyle::Font(12, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(BldsList))
-                            .Font(WW3MenuStyle::Font(9, false))
+                            .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::MutedText)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                     ]
@@ -3021,16 +3150,20 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                             [
                                 SNew(STextBlock)
                                 .Text(FText::FromString((M.bUnlocked ? TEXT("[UNLOCKED] ") : TEXT("")) + M.Name))
-                                .Font(WW3MenuStyle::Font(11, true))
+                                .Font(WW3MenuStyle::Font(13, true))
                                 .ColorAndOpacity(M.bUnlocked ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 .AutoWrapText(true)
                             ]
                             + SVerticalBox::Slot().AutoHeight()
                             [
                                 SNew(STextBlock)
                                 .Text(FText::FromString(M.Description))
-                                .Font(WW3MenuStyle::Font(9, false))
+                                .Font(WW3MenuStyle::Font(11, false))
                                 .ColorAndOpacity(WW3MenuStyle::MutedText)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 .AutoWrapText(true)
                             ]
                         ]
@@ -3044,8 +3177,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(TEXT("No commendations earned yet — win Skirmish Battles & Missions to unlock service ribbons.")))
-                .Font(WW3MenuStyle::Font(11, false))
+                .Font(WW3MenuStyle::Font(12, false))
                 .ColorAndOpacity(WW3MenuStyle::MutedText)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 .AutoWrapText(true)
             ];
         }
@@ -3142,31 +3277,39 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(FString::Printf(TEXT("ID: %s  |  %s"), *MM.Id.ToUpper(), *MM.Theme.ToUpper())))
-                                    .Font(WW3MenuStyle::Font(9, true))
+                                    .Font(WW3MenuStyle::Font(11, true))
                                     .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                     .AutoWrapText(true)
                                 ]
                                 + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 3.f, 0.f, 3.f))
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MM.Region))
-                                    .Font(WW3MenuStyle::Font(11, true))
-                                    .ColorAndOpacity(FLinearColor(0.45f, 0.88f, 0.98f, 1.f))
+                                    .Font(WW3MenuStyle::Font(13, true))
+                                    .ColorAndOpacity(FLinearColor(0.56f, 0.90f, 1.00f, 1.f))
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                     .AutoWrapText(true)
                                 ]
                                 + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MM.bHasWater ? TEXT("DOMAINS: LAND + AIR + NAVAL") : TEXT("DOMAINS: LAND + AIR")))
-                                    .Font(WW3MenuStyle::Font(9, true))
-                                    .ColorAndOpacity(MM.bHasWater ? FLinearColor(0.32f, 0.88f, 0.98f, 1.f) : FLinearColor(0.92f, 0.78f, 0.36f, 1.f))
+                                    .Font(WW3MenuStyle::Font(11, true))
+                                    .ColorAndOpacity(MM.bHasWater ? FLinearColor(0.46f, 0.92f, 1.00f, 1.f) : WW3MenuStyle::GoldAccent)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                 ]
                                 + SVerticalBox::Slot().AutoHeight()
                                 [
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MM.Tag.IsEmpty() ? TEXT("Strategic supply corridors & key towns") : MM.Tag.ToUpper()))
-                                    .Font(WW3MenuStyle::Font(8, true))
-                                    .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 1.f))
+                                    .Font(WW3MenuStyle::Font(11, true))
+                                    .ColorAndOpacity(FLinearColor(0.46f, 0.96f, 0.64f, 1.f))
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                                     .AutoWrapText(true)
                                 ]
                             ]
@@ -3175,8 +3318,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         [
                             SNew(STextBlock)
                             .Text(FText::FromString(MM.Desc.IsEmpty() ? TEXT("Full combined-arms operational theater.") : MM.Desc))
-                            .Font(WW3MenuStyle::Font(10, false))
+                            .Font(WW3MenuStyle::Font(12, false))
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                             .AutoWrapText(true)
                         ]
                     ]
@@ -3209,7 +3354,13 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
             [
-                SNew(STextBlock).Text(FText::FromString(Line)).Font(WW3MenuStyle::Font(11)).ColorAndOpacity(WW3MenuStyle::CrispWhite).AutoWrapText(true)
+                SNew(STextBlock)
+                .Text(FText::FromString(Line))
+                .Font(WW3MenuStyle::Font(12))
+                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                .AutoWrapText(true)
             ];
         }
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];

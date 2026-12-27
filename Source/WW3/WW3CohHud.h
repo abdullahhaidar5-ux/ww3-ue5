@@ -140,7 +140,22 @@ public:
                               bool bEnabled, bool bActive, bool bPulseReady,
                               float CooldownFrac01, const FLinearColor& AccentColor,
                               float Scale, const FString& LockTag = FString(),
-                              float RealTimeSec = 0.f);
+                              float RealTimeSec = 0.f,
+                              const FLinearColor& IconCategoryTint = FLinearColor(1.f, 1.f, 1.f, 1.f));
+
+    /** Draws razor-sharp small-font HUD text (>= 0.80 scale, integer-pixel snapped) with 1px black shadow or bold dark backing. */
+    static void DrawCrispSmallText(UCanvas* Canvas, const FString& Text, float X, float Y,
+                                   const FLinearColor& Color, float Scale = 0.88f,
+                                   bool bCentered = false, bool bBoldShadow = false);
+
+    /** Measures crisp small-font HUD text dimensions at clamped legible scale (>= 0.80). */
+    static FVector2D MeasureCrispSmallText(UCanvas* Canvas, const FString& Text, float Scale = 0.88f);
+
+    /** Truncates text to fit MaxWidthPx using crisp small-font metrics (>= 0.80 scale). */
+    static FString TruncateCrispSmallText(UCanvas* Canvas, const FString& Text, float MaxWidthPx, float Scale = 0.88f);
+
+    /** Draws a crisp amber CoH field-repair wrench icon next to damaged friendly vehicle badges. */
+    static void DrawRepairWrenchIcon(UCanvas* Canvas, float CenterX, float CenterY, float Size, float Pulse01 = 0.f);
 
     /** Draws a dark clock-sector radial cooldown sweep strictly inside a square/rect button. */
     static void DrawCooldownSweep(UCanvas* Canvas, float X, float Y, float W, float H, float RemainingFrac01);

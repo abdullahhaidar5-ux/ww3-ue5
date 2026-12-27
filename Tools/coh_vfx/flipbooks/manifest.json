@@ -33,7 +33,7 @@
       "duration_sec": 3.2,
       "loop": true,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 56^3 SMOKE (crossfaded)"
+      "sim_source": "Procedural 3D 80x64x128 curl-advected column (seamless)"
     },
     {
       "name": "Smoke_Puff_Grey",
@@ -49,7 +49,7 @@
       "duration_sec": 2.67,
       "loop": false,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 48^3 SMOKE"
+      "sim_source": "Mantaflow 112x92x112 upres multi-jet SMOKE"
     },
     {
       "name": "Dust_Burst_Tan",
@@ -65,7 +65,7 @@
       "duration_sec": 1.78,
       "loop": false,
       "is_ground_aligned": true,
-      "sim_source": "Mantaflow 56^3 SMOKE torus shockwave"
+      "sim_source": "Procedural 3D 128x128x28 radial debris-jet skirt (curl-warped)"
     },
     {
       "name": "Dust_Trail_Tan",
@@ -81,7 +81,7 @@
       "duration_sec": 3.2,
       "loop": true,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 48^3 SMOKE (crossfaded)"
+      "sim_source": "Procedural 3D 112x54x60 curl-advected dust drift (seamless)"
     },
     {
       "name": "Muzzle_Smoke_White",
@@ -97,7 +97,7 @@
       "duration_sec": 1.33,
       "loop": false,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 48^3 SMOKE jet"
+      "sim_source": "Mantaflow 92x78x112 upres muzzle-brake jet"
     },
     {
       "name": "Fire_Loop",
@@ -129,7 +129,7 @@
       "duration_sec": 4.0,
       "loop": true,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 56^3 SMOKE (crossfaded)"
+      "sim_source": "Procedural 3D 96x68x92 curl-advected smoke bank (seamless)"
     },
     {
       "name": "Debris_Chunks",

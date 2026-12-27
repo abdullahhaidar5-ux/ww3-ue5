@@ -13,6 +13,7 @@
 #include "WW3TechAndPerkSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
 #include "WW3TheaterConfig.h"
+#include "WW3MapAuthoring.h"
 #include "WW3CommonMenuWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Kismet/GameplayStatics.h"

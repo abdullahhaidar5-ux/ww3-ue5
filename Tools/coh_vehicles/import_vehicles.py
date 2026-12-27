@@ -273,6 +273,8 @@ def build_master_material(def_bc, def_n, def_orm) -> unreal.Material:
     _conn(c1, "", r_cl, "Max")
 
     _add_dust_and_scorch_nodes(mat, bc_tint, "", r_cl, "", p_orm, "B")
+    mat.set_editor_property("used_with_nanite", True)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
     print(f"Built master material: {path}")
@@ -314,6 +316,8 @@ def build_decal_material(def_bc, def_n, def_orm) -> unreal.Material:
     c0 = _expr(mat, unreal.MaterialExpressionConstant, -180, 480)
     c0.set_editor_property("r", 0.0)
     _add_dust_and_scorch_nodes(mat, p_bc, "RGB", p_orm, "G", c0, "")
+    mat.set_editor_property("used_with_nanite", True)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
 
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)

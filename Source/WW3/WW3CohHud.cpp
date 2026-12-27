@@ -1130,16 +1130,16 @@ void FWW3CohHudDraw::DrawCircularMinimap(UCanvas* Canvas,
         }
     }
 
-    // 4. Fog of War shading clipped inside the circular disc
-    if (FoW && !FoW->bFogDisabled)
+    // 4. Fog of War shading clipped inside the circular disc (seamless tilted quads aligned with minimap basis, single batched draw call)
+    if (FoW && !FoW->bFogDisabled && WhiteRes)
     {
         const TArray<uint8>& Grid = FoW->GetGridData();
         if (Grid.Num() == UWW3FogOfWarSubsystem::GridSize * UWW3FogOfWarSubsystem::GridSize)
         {
             constexpr int32 Step = 4;
-            const int32 Cells = UWW3FogOfWarSubsystem::GridSize / Step;
-            const float CellWorld = WorldExtentUU / static_cast<float>(Cells);
-            const float HalfDot = FMath::Max(2.f, (R * 2.f / static_cast<float>(Cells)) * 0.62f);
+            const float HalfCellWorld = (WorldExtentUU / static_cast<float>(UWW3FogOfWarSubsystem::GridSize)) * (static_cast<float>(Step) * 0.5f);
+            TArray<FCanvasUVTri> FogTris;
+            FogTris.Reserve(1024);
             for (int32 gy = 0; gy < UWW3FogOfWarSubsystem::GridSize; gy += Step)
             {
                 for (int32 gx = 0; gx < UWW3FogOfWarSubsystem::GridSize; gx += Step)
@@ -1148,14 +1148,41 @@ void FWW3CohHudDraw::DrawCircularMinimap(UCanvas* Canvas,
                     if (St == static_cast<uint8>(EWW3FoWState::Visible)) continue;
                     const float WX = ((static_cast<float>(gx + Step * 0.5f) / UWW3FogOfWarSubsystem::GridSize) - 0.5f) * WorldExtentUU;
                     const float WY = ((static_cast<float>(gy + Step * 0.5f) / UWW3FogOfWarSubsystem::GridSize) - 0.5f) * WorldExtentUU;
-                    const FVector2D P = WorldToCircularMinimap(Layout, WorldExtentUU, FVector(WX, WY, 0.f));
-                    if (!PointInCircle(P, C, R - HalfDot * 0.5f)) continue;
-                    const float Alpha = (St == static_cast<uint8>(EWW3FoWState::Explored)) ? 0.14f : 0.34f;
-                    FWW3TacticalHUDHelper::DrawRectFill(Canvas, P.X - HalfDot, P.Y - HalfDot, HalfDot * 2.f, HalfDot * 2.f,
-                        FLinearColor(0.02f, 0.025f, 0.032f, Alpha));
+                    const FVector2D P00 = WorldToCircularMinimap(Layout, WorldExtentUU, FVector(WX - HalfCellWorld, WY - HalfCellWorld, 0.f));
+                    const FVector2D P10 = WorldToCircularMinimap(Layout, WorldExtentUU, FVector(WX + HalfCellWorld, WY - HalfCellWorld, 0.f));
+                    const FVector2D P11 = WorldToCircularMinimap(Layout, WorldExtentUU, FVector(WX + HalfCellWorld, WY + HalfCellWorld, 0.f));
+                    const FVector2D P01 = WorldToCircularMinimap(Layout, WorldExtentUU, FVector(WX - HalfCellWorld, WY + HalfCellWorld, 0.f));
+                    const FVector2D Center = (P00 + P10 + P11 + P01) * 0.25f;
+                    if (!PointInCircle(Center, C, R - 1.5f)) continue;
+                    auto ClampToDisc = [&](const FVector2D& Pt) -> FVector2D
+                    {
+                        const FVector2D D = Pt - C;
+                        const float LenSq = D.SizeSquared();
+                        const float MaxR = R - 1.0f;
+                        return (LenSq > MaxR * MaxR && LenSq > 1e-4f) ? (C + D * (MaxR / FMath::Sqrt(LenSq))) : Pt;
+                    };
+                    const FVector2D Q00 = ClampToDisc(P00);
+                    const FVector2D Q10 = ClampToDisc(P10);
+                    const FVector2D Q11 = ClampToDisc(P11);
+                    const FVector2D Q01 = ClampToDisc(P01);
+                    const float Alpha = (St == static_cast<uint8>(EWW3FoWState::Explored)) ? 0.16f : 0.36f;
+                    const FLinearColor FogCol(0.02f, 0.024f, 0.030f, Alpha);
+                    FCanvasUVTri& T1 = FogTris.AddDefaulted_GetRef();
+                    T1.V0_Pos = Q00; T1.V0_UV = FVector2D(0.5f, 0.5f); T1.V0_Color = FogCol;
+                    T1.V1_Pos = Q10; T1.V1_UV = FVector2D(0.5f, 0.5f); T1.V1_Color = FogCol;
+                    T1.V2_Pos = Q11; T1.V2_UV = FVector2D(0.5f, 0.5f); T1.V2_Color = FogCol;
+                    FCanvasUVTri& T2 = FogTris.AddDefaulted_GetRef();
+                    T2.V0_Pos = Q00; T2.V0_UV = FVector2D(0.5f, 0.5f); T2.V0_Color = FogCol;
+                    T2.V1_Pos = Q11; T2.V1_UV = FVector2D(0.5f, 0.5f); T2.V1_Color = FogCol;
+                    T2.V2_Pos = Q01; T2.V2_UV = FVector2D(0.5f, 0.5f); T2.V2_Color = FogCol;
                 }
             }
-            (void)CellWorld;
+            if (FogTris.Num() > 0)
+            {
+                FCanvasTriangleItem FogItem(FogTris, WhiteRes);
+                FogItem.BlendMode = SE_BLEND_Translucent;
+                Canvas->DrawItem(FogItem);
+            }
         }
     }
 

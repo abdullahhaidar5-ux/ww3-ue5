@@ -38,14 +38,15 @@ def main() -> None:
 
     _remove_existing(("Start_Team", "Sector_", "NoBuild_", "Cover_"))
 
-    # 1. Two PlayerStart markers (Team 0 = Compound West, Team 1 = Refinery East)
+    # 1. Two PlayerStart markers on open flat pads clear of walls/tanks/T-walls
+    #    Team 0: (-114, -18) dead flat (delta 0.23m/48m) beside FOB Hesco east flank, facing East toward wadi/oasis
+    #    Team 1: (104, -12) open flat west of Refinery T-walls, facing West toward wadi/oasis
     starts = [
-        ("Start_Team0_Compound", 0, layout["compound"]["cx"], layout["compound"]["cy"]),
-        ("Start_Team1_Refinery", 1, layout["refinery"]["cx"], layout["refinery"]["cy"]),
+        ("Start_Team0_Compound", 0, -114.0, -18.0, -8.0),
+        ("Start_Team1_Refinery", 1, 104.0, -12.0, 175.0),
     ]
-    for label, team, xm, ym in starts:
+    for label, team, xm, ym, yaw in starts:
         zm = sampler.height_m(xm, ym)
-        yaw = math.degrees(math.atan2(-ym, -xm))  # face toward map center (0, 0)
         act = ell.spawn_actor_from_class(
             unreal.WW3PlayerStartMarker,
             unreal.Vector(xm * 100.0, ym * 100.0, zm * 100.0 + 40.0),
@@ -158,7 +159,7 @@ def main() -> None:
             ch = ell.spawn_actor_from_class(
                 unreal.WW3CoverHint,
                 unreal.Vector(xm * 100.0, ym * 100.0, zm * 100.0 + 30.0),
-                unreal.Rotator(0.0, yaw, 0.0),
+                unreal.Rotator(pitch=0.0, yaw=yaw, roll=0.0),
             )
             ch.set_actor_label(label)
             ch.set_folder_path("Gameplay/Cover")

@@ -2152,7 +2152,29 @@ void AWW3HUD::DrawTacticalMinimap()
         ? FWW3TheaterTerrainProfile::ResolveForMap(CurMap->Id, CurMap->Theme, CurMap->bHasWater)
         : FWW3TheaterTerrainProfile::ResolveForMap(NAME_None, NAME_None, true);
     FString MinimapPath = TheaterProfile.MinimapTexturePath;
-    if (CurMap && !CurMap->Id.IsNone())
+    if (GM->bIsAuthoredMap)
+    {
+        FString AuthSlug = !GM->ActiveAuthoredMapId.IsNone()
+            ? GM->ActiveAuthoredMapId.ToString().ToLower()
+            : FString();
+        if (AuthSlug.IsEmpty() && W)
+        {
+            FWW3CuratedMapEntry CurEntry;
+            if (UWW3CuratedMapConfig::FindCuratedMapByLevelPath(W->GetMapName(), CurEntry) && !CurEntry.Id.IsNone())
+            {
+                AuthSlug = CurEntry.Id.ToString().ToLower();
+            }
+        }
+        if (!AuthSlug.IsEmpty())
+        {
+            const FString AuthPath = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *AuthSlug);
+            if (FPackageName::DoesPackageExist(AuthPath))
+            {
+                MinimapPath = AuthPath;
+            }
+        }
+    }
+    else if (CurMap && !CurMap->Id.IsNone())
     {
         const FString PerMapPath = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *CurMap->Id.ToString().ToLower());
         if (FPackageName::DoesPackageExist(PerMapPath))
@@ -4744,7 +4766,15 @@ void AWW3HUD::DrawVictoryOverlay()
             ? FWW3TheaterTerrainProfile::ResolveForMap(CurMap->Id, CurMap->Theme, CurMap->bHasWater)
             : FWW3TheaterTerrainProfile::ResolveForMap(NAME_None, NAME_None, true);
         FString VictoryMinimapPath = TheaterProf.MinimapTexturePath;
-        if (CurMap && !CurMap->Id.IsNone())
+        if (GM->bIsAuthoredMap && !GM->ActiveAuthoredMapId.IsNone())
+        {
+            const FString AuthPath = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *GM->ActiveAuthoredMapId.ToString().ToLower());
+            if (FPackageName::DoesPackageExist(AuthPath))
+            {
+                VictoryMinimapPath = AuthPath;
+            }
+        }
+        else if (CurMap && !CurMap->Id.IsNone())
         {
             const FString PerMapPath = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *CurMap->Id.ToString().ToLower());
             if (FPackageName::DoesPackageExist(PerMapPath))

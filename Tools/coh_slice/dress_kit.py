@@ -193,7 +193,7 @@ def dress_all(sampler: TerrainSampler) -> int:
         rsm = unreal.EditorAssetLibrary.load_asset(rp)
         if isinstance(rsm, unreal.StaticMesh):
             rz = sampler.height_m(rx, ry) - 0.04
-            ra = eas.spawn_actor_from_object(rsm, unreal.Vector(rx * 100.0, ry * 100.0, rz * 100.0), unreal.Rotator(0.0, ri * 53.0, 0.0))
+            ra = eas.spawn_actor_from_object(rsm, unreal.Vector(rx * 100.0, ry * 100.0, rz * 100.0), unreal.Rotator(pitch=0.0, yaw=ri * 53.0, roll=0.0))
             if ra:
                 ra.set_actor_label(f"Kit_Rubble_{ri}")
                 ra.set_folder_path(fc)
@@ -207,7 +207,7 @@ def dress_all(sampler: TerrainSampler) -> int:
         psm = unreal.EditorAssetLibrary.load_asset(pp)
         if isinstance(psm, unreal.StaticMesh):
             pz = sampler.height_m(px, py) + 0.01
-            pa = eas.spawn_actor_from_object(psm, unreal.Vector(px * 100.0, py * 100.0, pz * 100.0), unreal.Rotator(0.0, pyaw, 0.0))
+            pa = eas.spawn_actor_from_object(psm, unreal.Vector(px * 100.0, py * 100.0, pz * 100.0), unreal.Rotator(pitch=0.0, yaw=pyaw, roll=0.0))
             if pa:
                 pa.set_actor_label(f"Kit_DebrisWood_{pi}")
                 pa.set_folder_path(fc)
@@ -234,7 +234,7 @@ def dress_all(sampler: TerrainSampler) -> int:
             m_char = unreal.EditorAssetLibrary.load_asset(m_char_path)
         for hi, (hx, hy, hyaw, hpitch, hroll) in enumerate([(-127.0, -9.0, 38.0, 3.0, -6.0), (-52.0, -18.0, -142.0, -4.0, 8.0)]):
             hz = sampler.height_m(hx, hy) - 0.10
-            ha = eas.spawn_actor_from_object(hulk_sm, unreal.Vector(hx * 100.0, hy * 100.0, hz * 100.0), unreal.Rotator(hpitch, hyaw, hroll))
+            ha = eas.spawn_actor_from_object(hulk_sm, unreal.Vector(hx * 100.0, hy * 100.0, hz * 100.0), unreal.Rotator(pitch=hpitch, yaw=hyaw, roll=hroll))
             if ha:
                 ha.set_actor_label(f"Kit_BurntHulk_{hi}")
                 ha.set_folder_path("Kit/Wrecks")

@@ -530,7 +530,7 @@ def build_pcg_graph(manifest: dict) -> unreal.PCGGraph | None:
 
             xf_node = graph.add_node_of_type(unreal.PCGTransformPointsSettings)[0]
             x_set = xf_node.get_settings()
-            x_set.set_editor_property("rotation_max", unreal.Rotator(0.0, 360.0, 0.0))
+            x_set.set_editor_property("rotation_max", unreal.Rotator(pitch=0.0, yaw=360.0, roll=0.0))
             x_set.set_editor_property("scale_min", unreal.Vector(0.6, 0.6, 0.6))
             x_set.set_editor_property("scale_max", unreal.Vector(1.5, 1.5, 1.5))
 
@@ -1272,20 +1272,7 @@ def main() -> None:
     # 5. Lighting & PostProcess
     setup_lighting_and_ppv()
 
-    # 6. PCG Volume referencing PCG_DesertScatter
-    if pcg_graph:
-        pcg_vol = ell.spawn_actor_from_class(unreal.PCGVolume, unreal.Vector(0, 0, 500))
-        pcg_vol.set_actor_label("PCG_Volume_DesertScatter")
-        pcg_vol.set_folder_path("Scatter")
-        pcg_vol.set_actor_scale3d(unreal.Vector(400.0, 400.0, 30.0))
-        for bc in pcg_vol.get_components_by_class(unreal.PrimitiveComponent):
-            bc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-        pcg_comp = pcg_vol.get_component_by_class(unreal.PCGComponent)
-        if pcg_comp:
-            try:
-                pcg_comp.set_graph(pcg_graph)
-            except Exception as e:
-                print(f"WARN: pcg_comp.set_graph: {e}")
+    # 6. PCG Volume skipped (deterministic HISM scatter handles rocks/scrub/palms; avoids No surfaces found log)
 
     # 7. Deterministic terrain-aware HISM scatter (boulders, cliffs, rocks, scrub clusters, palms)
     scatter_environment(manifest, layout, sampler)

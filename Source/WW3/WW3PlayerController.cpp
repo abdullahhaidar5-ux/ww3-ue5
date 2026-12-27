@@ -2906,11 +2906,59 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         PlaytestLog += FString::Printf(TEXT("[t=%.1fs] SHOT %s\n"), PlaytestTimer, Name);
     };
 
+    auto GroundLoc = [&](float X, float Y) -> FVector
+    {
+        FVector P(X, Y, 0.f);
+        if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+        {
+            P.Z = PS->SampleTerrainHeightZ(P, true);
+        }
+        else
+        {
+            FHitResult H;
+            if (W->LineTraceSingleByObjectType(H, FVector(X, Y, 4000.f), FVector(X, Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic)))
+            {
+                P.Z = H.ImpactPoint.Z;
+            }
+        }
+        return P;
+    };
+
+    auto SetPlaytestCamera = [&](const FVector& FocusWorld, float ArmLenCm, float YawDeg, float TargetPitchDeg)
+    {
+        DesiredArmLength = ArmLenCm;
+        CameraYaw = YawDeg;
+        const float ZoomAlpha = FMath::Clamp((ArmLenCm - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
+        const float DefaultAlpha = FMath::Clamp((DefaultArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.05f, 0.95f);
+        const float PitchFrac = FMath::Clamp((DefaultPitchDeg - LowPitchDeg) / FMath::Min(-1.f, HighPitchDeg - LowPitchDeg), 0.05f, 0.95f);
+        const float PitchExp = FMath::Clamp(FMath::Loge(PitchFrac) / FMath::Loge(DefaultAlpha), 0.20f, 3.0f);
+        const float BasePitch = FMath::Lerp(LowPitchDeg, HighPitchDeg, FMath::Pow(ZoomAlpha, PitchExp));
+        ManualPitchOffset = FMath::Clamp(TargetPitchDeg - BasePitch, -65.f, 75.f);
+        if (AWW3CameraPawn* Cam = GetCamPawn())
+        {
+            Cam->SetActorLocation(FVector(
+                FMath::Clamp<double>(FocusWorld.X, -22000.0, 22000.0),
+                FMath::Clamp<double>(FocusWorld.Y, -16000.0, 16000.0),
+                FocusWorld.Z));
+            Cam->SetActorRotation(FRotator(0.f, YawDeg, 0.f));
+            if (Cam->Arm)
+            {
+                Cam->Arm->TargetArmLength = ArmLenCm;
+                Cam->Arm->SetRelativeRotation(FRotator(TargetPitchDeg, 0.f, 0.f));
+            }
+        }
+    };
+
     // Stage 0: Open CommonUI Main Menu (TopLevel with PauseMode=false) and capture real War Room, BattleSetup & Settings
     if (PlaytestStage == 0 && PlaytestTimer >= 1.5f)
     {
         GM->bInMainMenu = true;
         Hud->MenuSubPage = 0;
+        if (GM->bIsAuthoredMap)
+        {
+            // Wide low-angle cinematic desert vista framing the fortified West Compound walls, watchtower, dunes & distant oasis palms
+            SetPlaytestCamera(GroundLoc(-14800.f, 1400.f) + FVector(0.f, 0.f, 160.f), 4100.f, -42.f, -26.f);
+        }
         PlaytestStage = 10;
     }
     else if (PlaytestStage == 10 && PlaytestTimer >= 2.0f)
@@ -2967,6 +3015,8 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         }
         GM->bInMainMenu = false;
         Hud->MenuSubPage = 0;
+        CameraYaw = 0.f;
+        ManualPitchOffset = 0.f;
         if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
         {
             JumpCameraToWorld(HQ->GetActorLocation() + FVector(1250.f, -120.f, 0.f));
@@ -3018,11 +3068,43 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     {
         // Close-up realism shot on real textured human infantry + tanks + sunlit olive trees + crates!
         SelectAllCombatUnits();
-        if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
+        if (GM->bIsAuthoredMap)
         {
-            JumpCameraToWorld(HQ->GetActorLocation() + FVector(2200.f, 60.f, 0.f));
+            // Roll 1 US tank + Humvee + 2 squads forward across the FOB pad toward the West Compound East Gate so fresh twin track ruts appear!
+            int32 VehMoved = 0;
+            int32 InfMoved = 0;
+            FVector FocusAnchor = GroundLoc(-12200.f, -950.f);
+            for (AWW3Entity* E : GM->Entities)
+            {
+                if (!E || !E->IsAlive() || E->Team != PlayerTeam || !E->IsCombatUnit()) continue;
+                if (E->Def.Category == EWW3Category::Vehicle && VehMoved < 2)
+                {
+                    const FVector StartPt = GroundLoc(-11800.f - VehMoved * 420.f, -1100.f + VehMoved * 360.f);
+                    const FVector GoalPt  = GroundLoc(-13250.f, 450.f + VehMoved * 340.f);
+                    E->SetActorLocation(StartPt);
+                    E->OrderMove(GoalPt, false);
+                    if (VehMoved == 0) FocusAnchor = FMath::Lerp(StartPt, GoalPt, 0.45f);
+                    ++VehMoved;
+                }
+                else if (E->Def.Category == EWW3Category::Infantry && InfMoved < 2)
+                {
+                    const FVector StartPt = GroundLoc(-12150.f - InfMoved * 260.f, -550.f + InfMoved * 320.f);
+                    const FVector GoalPt  = GroundLoc(-13550.f, 300.f + InfMoved * 380.f);
+                    E->SetActorLocation(StartPt);
+                    E->OrderMove(GoalPt, false);
+                    ++InfMoved;
+                }
+            }
+            SetPlaytestCamera(FocusAnchor, 2350.f, -22.f, -32.f);
         }
-        DesiredArmLength = 2250.f;
+        else
+        {
+            if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
+            {
+                JumpCameraToWorld(HQ->GetActorLocation() + FVector(2200.f, 60.f, 0.f));
+            }
+            DesiredArmLength = 2250.f;
+        }
         PlaytestStage = 6;
     }
     // Stage 6: Close-up unit hyper-realism audit
@@ -3033,10 +3115,88 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     }
     else if (PlaytestStage == 16 && PlaytestTimer >= 11.6f)
     {
-        // Frame West Midfield Town + Power Plant + Mediterranean Compounds + Trees + Wild Grass (1:1 comparison with Screenshot 3!)
-        JumpCameraToWorld(FVector(-3800.f, 2550.f, 0.f));
-        DesiredArmLength = 3900.f;
-        bShowSupplyOverlay = false;
+        if (GM->bIsAuthoredMap)
+        {
+            // Stage authentic CoH fortified West Compound breach & frontline sandbag/T-wall clash (-14500.. -10500, -400..2200)!
+            // Squads snap into real green Heavy cover behind sandbags/walls, enemy fire pins an exposed squad prone, and Abrams/T-72A roll leaving track ruts.
+            const FVector USCoverSpots[5] = {
+                GroundLoc(-14520.f,  460.f), // Interior Sandbag MG Nest (Cover_C_MGNest, Heavy)
+                GroundLoc(-13920.f, 1720.f), // Interior Hesco Line (Cover_C_HescoLine, Heavy)
+                GroundLoc(-13660.f,  300.f), // Compound East Wall North (Cover_C_WallE_N, Heavy)
+                GroundLoc(-14200.f, -320.f), // Breached North Wall East flank (Cover_C_WallN_E, Heavy)
+                GroundLoc(-13680.f, 2080.f)  // Compound East Wall South (Cover_C_WallE_S, Heavy)
+            };
+            int32 USInfIdx = 0;
+            int32 USVehIdx = 0;
+            for (AWW3Entity* E : GM->Entities)
+            {
+                if (!E || !E->IsAlive() || E->Team != PlayerTeam || !E->IsCombatUnit()) continue;
+                if (E->Def.Category == EWW3Category::Infantry && USInfIdx < 5)
+                {
+                    E->SetActorLocation(USCoverSpots[USInfIdx]);
+                    E->SetActorRotation(FRotator(0.f, 5.f, 0.f));
+                    E->OrderMove(USCoverSpots[USInfIdx] + FVector(35.f, 0.f, 0.f), true);
+                    if (USInfIdx == 2)
+                    {
+                        // Exposed forward squad pinned prone under heavy incoming fire
+                        E->Suppression = 0.86f;
+                    }
+                    ++USInfIdx;
+                }
+                else if (E->Def.Category == EWW3Category::Vehicle && USVehIdx < 3)
+                {
+                    const FVector VStart = GroundLoc(-14700.f + USVehIdx * 380.f, 1080.f + (USVehIdx - 1) * 320.f);
+                    const FVector VGoal  = GroundLoc(-12750.f, 1140.f + (USVehIdx - 1) * 280.f);
+                    E->SetActorLocation(VStart);
+                    E->SetActorRotation(FRotator(0.f, 0.f, 0.f));
+                    E->OrderMove(VGoal, true);
+                    ++USVehIdx;
+                }
+            }
+
+            // OPFOR assault force attacking the West Compound East Gate, T-walls, and breached North Wall
+            const int32 EnemyTeam = (PlayerTeam == 0) ? 1 : 0;
+            const FVector OpforInfSpecs[4] = {
+                GroundLoc(-12360.f,  200.f), // Frontline Compound T-Wall North (Cover_FL_CompTWallN, Heavy)
+                GroundLoc(-12360.f, 2120.f), // Frontline Compound T-Wall South (Cover_FL_CompTWallS, Heavy)
+                GroundLoc(-11850.f,  980.f), // Open approach road (pinned prone by compound MG nest)
+                GroundLoc(-14750.f, -920.f)  // Assaulting breached North Wall
+            };
+            for (int32 k = 0; k < 4; ++k)
+            {
+                if (AWW3Entity* OpInf = GM->SpawnEntity(EnemyTeam, TEXT("inf"), false, OpforInfSpecs[k], true, 180.f))
+                {
+                    OpInf->OrderMove(OpforInfSpecs[k] + FVector(-140.f, 0.f, 0.f), true);
+                    if (k == 2) OpInf->Suppression = 0.84f;
+                }
+            }
+            if (AWW3Entity* OpTank1 = GM->SpawnEntity(EnemyTeam, TEXT("tank"), false, GroundLoc(-10650.f, 1120.f), true, 180.f))
+            {
+                OpTank1->OrderMove(GroundLoc(-12150.f, 1140.f), true);
+            }
+            if (AWW3Entity* OpTank2 = GM->SpawnEntity(EnemyTeam, TEXT("tank"), false, GroundLoc(-10550.f, 1680.f), true, 180.f))
+            {
+                OpTank2->OrderMove(GroundLoc(-12050.f, 1520.f), true);
+            }
+            const FWW3FactionDef* OpFac = GM->GetTeamFaction(EnemyTeam);
+            if (OpFac && OpFac->Units.Contains(TEXT("jeep")))
+            {
+                if (AWW3Entity* OpTech = GM->SpawnEntity(EnemyTeam, TEXT("jeep"), false, GroundLoc(-11150.f, 650.f), true, 180.f))
+                {
+                    OpTech->OrderMove(GroundLoc(-12450.f, 760.f), true);
+                }
+            }
+
+            bShowSupplyOverlay = false;
+            SetPlaytestCamera(GroundLoc(-13250.f, 1080.f), 3650.f, -20.f, -38.f);
+        }
+        else
+        {
+            // Frame West Midfield Town + Power Plant + Mediterranean Compounds + Trees + Wild Grass (1:1 comparison with Screenshot 3!)
+            JumpCameraToWorld(FVector(-3800.f, 2550.f, 0.f));
+            DesiredArmLength = 3900.f;
+            bShowSupplyOverlay = false;
+        }
         PlaytestStage = 7;
     }
     // Stage 7: Capture West Midfield Town + Power Plant + Sunlit Mediterranean Environment!
@@ -3047,35 +3207,68 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
     }
     else if (PlaytestStage == 17 && PlaytestTimer >= 13.6f)
     {
-        // Stage live combined-arms bridge battle + billowing CoH3 volumetric explosions & smoke!
-        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1520.f, -260.f, 16.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("tank"), false, FVector(1680.f,  260.f, 16.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1020.f, -180.f, 16.f), true, 180.f);
-        GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1060.f,  220.f, 16.f), true, 180.f);
-        int32 Moved = 0;
-        for (AWW3Entity* E : GM->Entities)
+        if (GM->bIsAuthoredMap)
         {
-            if (E && E->IsAlive() && E->Team == PlayerTeam && E->IsCombatUnit())
+            // Heavy combined-arms battle & artillery barrage right at the fortified West Compound East Gate & frontline T-walls!
+            const int32 EnemyTeam = (PlayerTeam == 0) ? 1 : 0;
+            if (AWW3Entity* ReinfTank = GM->SpawnEntity(EnemyTeam, TEXT("tank"), false, GroundLoc(-10700.f, 1380.f), true, 180.f))
             {
-                if (E->Def.Category == EWW3Category::Aircraft)
-                {
-                    E->SetActorLocation(FVector(-1200.f, 1750.f, 520.f));
-                    E->OrderMove(FVector(900.f, 1550.f, 520.f), true);
-                    continue;
-                }
-                const float LaneY = (Moved % 2 == 0) ? -250.f : 250.f;
-                const float ColX  = -780.f - (Moved / 2) * 560.f;
-                E->SetActorLocation(FVector(ColX, LaneY, 18.f));
-                E->OrderMove(FVector(420.f - (Moved / 2) * 260.f, LaneY, 18.f), true);
-                ++Moved;
+                ReinfTank->OrderMove(GroundLoc(-12150.f, 1220.f), true);
             }
+            if (AWW3Entity* ReinfInf = GM->SpawnEntity(EnemyTeam, TEXT("inf"), false, GroundLoc(-11600.f, 1340.f), true, 180.f))
+            {
+                ReinfInf->OrderMove(GroundLoc(-12450.f, 1240.f), true);
+            }
+            // Keep US armor rolling across the compound road to leave continuous curved twin track ruts in the sand
+            for (AWW3Entity* E : GM->Entities)
+            {
+                if (E && E->IsAlive() && E->Team == PlayerTeam && E->Def.Category == EWW3Category::Vehicle && E->IsCombatUnit())
+                {
+                    const FVector Cur = E->GetActorLocation();
+                    if (FVector::Dist2D(Cur, FVector(-13000.f, 1100.f, 0.f)) < 3800.f)
+                    {
+                        E->OrderMove(GroundLoc(-12100.f, FMath::Clamp(static_cast<float>(Cur.Y), 750.f, 1550.f)), true);
+                    }
+                }
+            }
+            // Call off-map artillery barrage directly onto the OPFOR assault column outside the compound gate (no arcade popup banner!)
+            FString Msg;
+            GM->TryUseGeneralPower(PlayerTeam, GroundLoc(-11750.f, 1220.f), &Msg);
+            PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower(DesertCompound): %s\n"), PlaytestTimer, *Msg);
+            SetPlaytestCamera(GroundLoc(-12750.f, 1120.f), 3650.f, -16.f, -36.f);
         }
-        ActivateLeaderAbility();
-        FString Msg;
-        GM->TryUseGeneralPower(PlayerTeam, FVector(1100.f, 50.f, 0.f), &Msg);
-        PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower: %s\n"), PlaytestTimer, *Msg);
-        DesiredArmLength = 3700.f;
-        JumpCameraToWorld(FVector(420.f, 20.f, 0.f));
+        else
+        {
+            // Stage live combined-arms bridge battle + billowing CoH3 volumetric explosions & smoke!
+            GM->SpawnEntity(1, TEXT("tank"), false, FVector(1520.f, -260.f, 16.f), true, 180.f);
+            GM->SpawnEntity(1, TEXT("tank"), false, FVector(1680.f,  260.f, 16.f), true, 180.f);
+            GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1020.f, -180.f, 16.f), true, 180.f);
+            GM->SpawnEntity(1, TEXT("inf"),  false, FVector(1060.f,  220.f, 16.f), true, 180.f);
+            int32 Moved = 0;
+            for (AWW3Entity* E : GM->Entities)
+            {
+                if (E && E->IsAlive() && E->Team == PlayerTeam && E->IsCombatUnit())
+                {
+                    if (E->Def.Category == EWW3Category::Aircraft)
+                    {
+                        E->SetActorLocation(FVector(-1200.f, 1750.f, 520.f));
+                        E->OrderMove(FVector(900.f, 1550.f, 520.f), true);
+                        continue;
+                    }
+                    const float LaneY = (Moved % 2 == 0) ? -250.f : 250.f;
+                    const float ColX  = -780.f - (Moved / 2) * 560.f;
+                    E->SetActorLocation(FVector(ColX, LaneY, 18.f));
+                    E->OrderMove(FVector(420.f - (Moved / 2) * 260.f, LaneY, 18.f), true);
+                    ++Moved;
+                }
+            }
+            ActivateLeaderAbility();
+            FString Msg;
+            GM->TryUseGeneralPower(PlayerTeam, FVector(1100.f, 50.f, 0.f), &Msg);
+            PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower: %s\n"), PlaytestTimer, *Msg);
+            DesiredArmLength = 3700.f;
+            JumpCameraToWorld(FVector(420.f, 20.f, 0.f));
+        }
         PlaytestStage = 8;
     }
     // Stage 8: Capture Heavy Combined-Arms Battle + Billowing Volumetric Smoke & Fireballs!

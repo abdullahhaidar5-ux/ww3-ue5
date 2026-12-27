@@ -77,6 +77,13 @@ namespace
         return LoadObject<UNiagaraSystem>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
     }
 
+    // Split battle-scar ring-buffer write cursor for dedicated 128-slot track-rut pool (slots 128..255)
+    // so heavy armor/vehicle traffic never overwrites craters/scorches (slots 0..127)
+    TMap<const UWW3VfxDirector*, int32> GTrackRutWriteCursors;
+    constexpr int32 GCraterPoolCount = UWW3VfxDirector::MaxBattleScars / 2; // 128
+    constexpr int32 GTrackPoolStart  = GCraterPoolCount;                     // 128
+    constexpr int32 GTrackPoolCount  = UWW3VfxDirector::MaxBattleScars - GTrackPoolStart; // 128
+
     void ResolveCameraView(UWorld* World, FVector& OutCamLoc, FVector& OutCamForward, FVector& OutCamRight, FVector& OutCamUp)
     {
         OutCamLoc = FVector(-2000.f, 0.f, 1400.f);
@@ -172,6 +179,7 @@ void UWW3VfxDirector::Deinitialize()
     NiagaraSystems.Empty();
     FlashLights.Empty();
     BattleScars.Empty();
+    GTrackRutWriteCursors.Remove(this);
     DecalCraterMat = nullptr;
     DecalScorchMat = nullptr;
     DecalTireRutsMat = nullptr;
@@ -437,6 +445,7 @@ void UWW3VfxDirector::ClearAll()
         }
     }
     BattleScarWriteIdx = 0;
+    GTrackRutWriteCursors.FindOrAdd(this) = 0;
 }
 
 int32 UWW3VfxDirector::GetActiveSmokeColumnCount() const
@@ -721,85 +730,86 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
     // 1) Brief grounded detonation flash light (pooled, max 4, zero shadows)
     SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 75.f * CoreScale), FLinearColor(1.0f, 0.72f, 0.34f), FlashIntensity, FlashRadius, FlashDur);
 
-    // 2) Core fireball flipbooks (0.6s primary burst + offset roiling lobes)
+    // 2) Core fireball flipbooks (tight 0.68x radius, high initial emissive contrast, crisp 0.45-0.65s rapid fade)
     for (int32 i = 0; i < FirePuffs; ++i)
     {
         const FVector Jitter = (i == 0)
             ? FVector::ZeroVector
-            : FVector(FMath::FRandRange(-95.f, 95.f) * CoreScale, FMath::FRandRange(-95.f, 95.f) * CoreScale, FMath::FRandRange(30.f, 130.f) * CoreScale);
+            : FVector(FMath::FRandRange(-62.f, 62.f) * CoreScale, FMath::FRandRange(-62.f, 62.f) * CoreScale, FMath::FRandRange(22.f, 88.f) * CoreScale);
         FWW3VfxParticle P;
-        P.Position = WorldLoc + Jitter + FVector(0.f, 0.f, 95.f * CoreScale);
-        P.Velocity = FVector(FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(80.f, 185.f) * CoreScale);
+        P.Position = WorldLoc + Jitter + FVector(0.f, 0.f, 70.f * CoreScale);
+        P.Velocity = FVector(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(75.f, 155.f) * CoreScale);
         P.Tint = (Surface == EWW3VfxSurface::Water) ? FLinearColor(0.88f, 0.92f, 0.95f) : FLinearColor::White;
-        P.Lifetime = 0.60f * FMath::FRandRange(0.92f, 1.35f) * (i == 0 ? 1.0f : 1.18f);
-        P.StartSizeCm = 210.f * CoreScale * FMath::FRandRange(0.85f, 1.10f);
-        P.EndSizeCm = 460.f * CoreScale * FMath::FRandRange(0.95f, 1.25f);
-        P.Drag = 2.4f;
-        P.BuoyancyZ = 110.f;
-        P.WindScale = 0.35f;
+        P.Lifetime = FMath::FRandRange(0.45f, 0.65f) * (i == 0 ? 0.95f : 1.06f);
+        P.StartSizeCm = 142.f * CoreScale * FMath::FRandRange(0.88f, 1.08f);
+        P.EndSizeCm = 312.f * CoreScale * FMath::FRandRange(0.92f, 1.16f);
+        P.Drag = 2.8f;
+        P.BuoyancyZ = 95.f;
+        P.WindScale = 0.20f;
         P.RollDeg = FMath::FRandRange(-18.f, 18.f);
         P.RollSpeedDeg = FMath::FRandRange(-20.f, 20.f);
         P.PeakAlpha = 0.98f;
         P.FadeInFrac = 0.02f;
-        P.FadeOutStart = 0.68f;
-        // Restrained combustion glow (avoids neon blowout!)
-        P.EmissiveBoost = (Surface == EWW3VfxSurface::Water) ? 0.0f : (i == 0 ? 1.25f : 0.85f);
+        P.FadeOutStart = 0.42f;
+        // High initial combustion contrast with crisp rapid fade (never hangs as a blurry orange smudge)
+        P.EmissiveBoost = (Surface == EWW3VfxSurface::Water) ? 0.0f : (i == 0 ? 1.85f : 1.25f);
         P.NumFrames = 64;
         P.FrameRate = 64.f / P.Lifetime;
         P.FlipX = (FMath::RandBool() ? 1.f : -1.f);
         PushParticle(EWW3VfxBucket::ExplosionFireball, P, /*bEvictOldestIfFull=*/true);
     }
 
-    // 3) Ground-hugging dust shockwave ring (tan/brown on desert, concrete grey in urban, etc.)
+    // 3) Ground-hugging dust shockwave skirt (1.35x larger & denser tan sand blast right at impact!)
     const FLinearColor DustCol = GetSurfaceDustColor(Surface);
     {
         FWW3VfxParticle Ring;
         Ring.Position = WorldLoc + FVector(0.f, 0.f, 14.f);
         Ring.OriginZ = WorldLoc.Z;
         Ring.Tint = DustCol;
-        Ring.Lifetime = FMath::Clamp(1.1f + 0.55f * CoreScale, 1.1f, 2.8f);
-        Ring.StartSizeCm = 180.f * CoreScale;
-        Ring.EndSizeCm = 880.f * CoreScale;
-        Ring.AspectX = FMath::FRandRange(0.88f, 1.14f);
-        Ring.AspectY = FMath::FRandRange(0.88f, 1.14f);
+        Ring.Lifetime = FMath::Clamp(1.15f + 0.55f * CoreScale, 1.15f, 2.8f);
+        Ring.StartSizeCm = 245.f * CoreScale;
+        Ring.EndSizeCm = 1190.f * CoreScale;
+        Ring.AspectX = FMath::FRandRange(0.90f, 1.12f);
+        Ring.AspectY = FMath::FRandRange(0.90f, 1.12f);
         Ring.RollDeg = FMath::FRandRange(0.f, 360.f);
         Ring.RollSpeedDeg = FMath::FRandRange(-8.f, 8.f);
-        Ring.PeakAlpha = 0.78f;
-        Ring.FadeInFrac = 0.04f;
-        Ring.FadeOutStart = 0.45f;
+        Ring.PeakAlpha = 0.88f;
+        Ring.FadeInFrac = 0.03f;
+        Ring.FadeOutStart = 0.42f;
         Ring.NumFrames = 64;
         Ring.FrameRate = 64.f / Ring.Lifetime;
-        Ring.WindScale = 0.15f;
+        Ring.WindScale = 0.12f;
         Ring.bGroundAligned = true;
         Ring.FlipX = (FMath::RandBool() ? 1.f : -1.f);
         PushParticle(EWW3VfxBucket::DustBurstTan, Ring, true);
     }
 
-    // 4) Low billowing earth/dust kickup around the blast crater
+    // 4) Low billowing earth/dust kickup skirt closely hugging the blast crater (cohesive tan dust, not detached side puffs!)
     for (int32 i = 0; i < SmokePuffs; ++i)
     {
         const float Ang = (2.f * PI * i) / FMath::Max(SmokePuffs, 1) + FMath::FRandRange(-0.35f, 0.35f);
-        const float Rad = FMath::FRandRange(45.f, 155.f) * CoreScale;
+        const float Rad = FMath::FRandRange(30.f, 105.f) * CoreScale;
         const FVector Dir(FMath::Cos(Ang), FMath::Sin(Ang), 0.f);
         FWW3VfxParticle Dust;
-        Dust.Position = WorldLoc + Dir * Rad + FVector(0.f, 0.f, 55.f * CoreScale);
-        Dust.Velocity = Dir * FMath::FRandRange(180.f, 420.f) * CoreScale + FVector(0.f, 0.f, FMath::FRandRange(90.f, 220.f) * CoreScale);
-        Dust.Tint = DustCol * FMath::FRandRange(0.75f, 1.0f);
-        Dust.Lifetime = FMath::FRandRange(3.2f, 5.8f) * FMath::Clamp(CoreScale * 0.85f, 0.75f, 1.6f);
-        Dust.StartSizeCm = 165.f * CoreScale;
-        Dust.EndSizeCm = 520.f * CoreScale * FMath::FRandRange(0.85f, 1.25f);
-        Dust.Drag = 1.9f;
-        Dust.BuoyancyZ = 34.f;
-        Dust.WindScale = 0.75f;
+        Dust.Position = WorldLoc + Dir * Rad + FVector(0.f, 0.f, 45.f * CoreScale);
+        Dust.OriginZ = WorldLoc.Z;
+        Dust.Velocity = Dir * FMath::FRandRange(120.f, 260.f) * CoreScale + FVector(0.f, 0.f, FMath::FRandRange(80.f, 180.f) * CoreScale);
+        Dust.Tint = DustCol * FMath::FRandRange(0.80f, 1.0f);
+        Dust.Lifetime = FMath::FRandRange(2.8f, 4.8f) * FMath::Clamp(CoreScale * 0.85f, 0.75f, 1.5f);
+        Dust.StartSizeCm = 185.f * CoreScale;
+        Dust.EndSizeCm = 540.f * CoreScale * FMath::FRandRange(0.88f, 1.20f);
+        Dust.Drag = 2.4f;
+        Dust.BuoyancyZ = 28.f;
+        Dust.WindScale = 0.38f;
         Dust.RollDeg = FMath::FRandRange(-35.f, 35.f);
-        Dust.RollSpeedDeg = FMath::FRandRange(-14.f, 14.f);
-        Dust.PeakAlpha = 0.62f;
-        Dust.FadeInFrac = 0.06f;
-        Dust.FadeOutStart = 0.42f;
+        Dust.RollSpeedDeg = FMath::FRandRange(-12.f, 12.f);
+        Dust.PeakAlpha = 0.74f;
+        Dust.FadeInFrac = 0.05f;
+        Dust.FadeOutStart = 0.40f;
         Dust.NumFrames = 64;
         Dust.FrameRate = 64.f / Dust.Lifetime;
         Dust.FlipX = (FMath::RandBool() ? 1.f : -1.f);
-        PushParticle(EWW3VfxBucket::SmokePuffGrey, Dust, false);
+        PushParticle(EWW3VfxBucket::DustBurstTan, Dust, false);
     }
 
     // 5) Ballistic rock / concrete / charred metal debris chunks with gravity & bounce
@@ -835,29 +845,30 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         PushParticle(EWW3VfxBucket::Debris, Chunk, false);
     }
 
-    // 6) Lingering drifting dark smoke column (30-90s, capped at MaxSmokeColumns = 24)
+    // 6) Lingering cohesive dark oily smoke column anchored directly at crater Loc + Z(35)
     if (bSpawnColumn && Surface != EWW3VfxSurface::Water)
     {
-        SpawnSmokeColumn(WorldLoc, SmokeColDur, CoreScale * 0.85f);
+        SpawnSmokeColumn(WorldLoc + FVector(0.f, 0.f, 35.f), SmokeColDur, CoreScale * 0.85f);
     }
 
-    // 7) Persistent battle-scar crater / scorch decal (pooled 256-slot ring buffer, oldest fades out)
+    // 7) Crisp realistic battle-scar crater / inner scorch decals (NO giant 10m black airbrush smears!)
     if (Surface != EWW3VfxSurface::Water)
     {
-        float CraterRad = 185.f;
+        float CraterRad = 135.f;
+        float InnerScorchRad = 0.f;
         bool bScorchOnly = (Surface == EWW3VfxSurface::Concrete || Surface == EWW3VfxSurface::Metal);
         switch (Size)
         {
-        case EWW3VfxExplosionSize::Small:   CraterRad = 95.f;  bScorchOnly = true; break;
-        case EWW3VfxExplosionSize::Medium:  CraterRad = 185.f; break;
-        case EWW3VfxExplosionSize::Large:   CraterRad = 310.f; break;
-        case EWW3VfxExplosionSize::Massive: CraterRad = 480.f; break;
+        case EWW3VfxExplosionSize::Small:   CraterRad = 65.f;  bScorchOnly = true; break;
+        case EWW3VfxExplosionSize::Medium:  CraterRad = 135.f; break;
+        case EWW3VfxExplosionSize::Large:   CraterRad = 210.f; InnerScorchRad = 170.f; break;
+        case EWW3VfxExplosionSize::Massive: CraterRad = 290.f; InnerScorchRad = 230.f; break;
         }
         StampCraterDecal(WorldLoc, CraterRad, bScorchOnly);
-        if (!bScorchOnly && Size >= EWW3VfxExplosionSize::Large)
+        if (!bScorchOnly && InnerScorchRad > 0.f)
         {
-            // Subtle outer scorch halo layered slightly beneath/around heavy craters
-            StampCraterDecal(WorldLoc + FVector(FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(-45.f, 45.f), 0.f), CraterRad * 1.25f, true);
+            // Subtle inner scorch centered inside the crater rim (never an oversized outer halo!)
+            StampCraterDecal(WorldLoc + FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), 0.f), InnerScorchRad, true);
         }
     }
 }
@@ -951,26 +962,37 @@ void UWW3VfxDirector::StampDecalInternal(UMaterialInterface* Mat, const FVector&
         }
     }
 
+    // Split 256-slot battle-scar pool: [0..127] = craters/scorches, [128..255] = vehicle track ruts
     if (BattleScars.Num() < MaxBattleScars)
     {
-        FWW3VfxDecalSlot NewSlot;
+        BattleScars.SetNum(MaxBattleScars);
+    }
+
+    const bool bIsTrackPool = (SortOrder <= 1);
+    const int32 PoolStart = bIsTrackPool ? GTrackPoolStart : 0;
+    const int32 PoolCount = bIsTrackPool ? GTrackPoolCount : GCraterPoolCount;
+    int32& LocalCursor = bIsTrackPool ? GTrackRutWriteCursors.FindOrAdd(this) : BattleScarWriteIdx;
+    LocalCursor = ((LocalCursor % PoolCount) + PoolCount) % PoolCount;
+    const int32 TargetIdx = PoolStart + LocalCursor;
+
+    FWW3VfxDecalSlot& Slot = BattleScars[TargetIdx];
+    if (!Slot.Decal)
+    {
         UDecalComponent* DC = NewObject<UDecalComponent>(
-            PoolActor, *FString::Printf(TEXT("VfxBattleScar_%d"), BattleScars.Num()));
+            PoolActor, *FString::Printf(TEXT("VfxBattleScar_%d"), TargetIdx));
         DC->SetupAttachment(PoolActor->GetRootComponent());
         DC->SetMobility(EComponentMobility::Movable);
-        DC->SetFadeScreenSize(0.0012f);
+        DC->SetFadeScreenSize(0.0005f);
         DC->RegisterComponent();
-        NewSlot.Decal = DC;
-        BattleScars.Add(NewSlot);
-        BattleScarWriteIdx = BattleScars.Num() - 1;
+        Slot.Decal = DC;
     }
     else
     {
-        // Pre-fade the oldest ~16 slots ahead of the write cursor so scars ease out instead of popping
-        constexpr int32 FadeLeadCount = 16;
+        // Pre-fade the oldest ~12 slots ahead of this partition's write cursor so scars ease out instead of popping
+        constexpr int32 FadeLeadCount = 12;
         for (int32 k = 1; k <= FadeLeadCount; ++k)
         {
-            const int32 TailIdx = (BattleScarWriteIdx + k) % MaxBattleScars;
+            const int32 TailIdx = PoolStart + ((LocalCursor + k) % PoolCount);
             if (BattleScars.IsValidIndex(TailIdx) && BattleScars[TailIdx].bActive && BattleScars[TailIdx].FadeTimer < 0.f)
             {
                 BattleScars[TailIdx].FadeTimer = 0.f;
@@ -982,7 +1004,6 @@ void UWW3VfxDirector::StampDecalInternal(UMaterialInterface* Mat, const FVector&
         }
     }
 
-    FWW3VfxDecalSlot& Slot = BattleScars[BattleScarWriteIdx];
     Slot.BaseSize = DecalSize;
     Slot.Age = 0.f;
     Slot.FadeTimer = -1.f;
@@ -991,6 +1012,7 @@ void UWW3VfxDirector::StampDecalInternal(UMaterialInterface* Mat, const FVector&
     {
         Slot.Decal->SetDecalMaterial(Mat);
         Slot.Decal->SetSortOrder(SortOrder);
+        Slot.Decal->SetFadeScreenSize(0.0005f);
         Slot.Decal->SetFadeOut(0.f, 0.f, false);
         Slot.Decal->SetWorldLocationAndRotation(StampPos, FRotator(-90.f, YawDeg, 0.f));
         Slot.Decal->DecalSize = DecalSize;
@@ -998,7 +1020,7 @@ void UWW3VfxDirector::StampDecalInternal(UMaterialInterface* Mat, const FVector&
         Slot.Decal->MarkRenderStateDirty();
     }
 
-    BattleScarWriteIdx = (BattleScarWriteIdx + 1) % MaxBattleScars;
+    LocalCursor = (LocalCursor + 1) % PoolCount;
 }
 
 void UWW3VfxDirector::StampCraterDecal(const FVector& WorldLoc, float RadiusCm, bool bScorchOnly)
@@ -1014,7 +1036,7 @@ void UWW3VfxDirector::StampCraterDecal(const FVector& WorldLoc, float RadiusCm, 
     {
         return;
     }
-    const float R = FMath::Clamp(RadiusCm, 65.f, 650.f);
+    const float R = FMath::Clamp(RadiusCm, 45.f, 310.f);
     const float RandYaw = FMath::FRandRange(0.f, 360.f);
     const float Aspect = FMath::FRandRange(0.88f, 1.14f);
     StampDecalInternal(Mat, WorldLoc, RandYaw, FVector(140.f, R * Aspect, R / Aspect), bScorchOnly ? 2 : 3);
@@ -1026,8 +1048,8 @@ bool UWW3VfxDirector::StampTrackRut(const FVector& WorldLoc, float YawDeg, float
     {
         return false;
     }
-    const float HalfW = FMath::Clamp(WidthCm * 0.58f, 65.f, 290.f);
-    const float HalfL = FMath::Clamp(LengthCm * 0.55f, 110.f, 260.f);
+    const float HalfW = FMath::Clamp(WidthCm * 0.55f, 75.f, 240.f);
+    const float HalfL = FMath::Clamp(LengthCm * 0.55f, 110.f, 125.f);
     // FRotator(-90, YawDeg, 0) maps decal local +Z along vehicle heading and local +Y across vehicle width
     StampDecalInternal(DecalTireRutsMat.Get(), WorldLoc, YawDeg, FVector(120.f, HalfW, HalfL), 1);
     return true;
@@ -1070,8 +1092,8 @@ int32 UWW3VfxDirector::SpawnSmokeColumn(const FVector& WorldLoc, float DurationS
     Em.Duration = FMath::Clamp(DurationSec, 5.f, 180.f);
     Em.Scale = FMath::Clamp(Scale, 0.35f, 3.0f);
     Em.NiagaraComp = TrySpawnNiagaraAt(EWW3VfxBucket::SmokeColumnDark, WorldLoc, FRotator::ZeroRotator, FVector(Em.Scale));
-    // Seed an immediate first puff so frame 0 reads richly
-    Em.SpawnAccum = 0.55f;
+    // Seed two immediate base puffs so frame 0 anchors tightly out of the crater
+    Em.SpawnAccum = 0.96f;
     return RegisterEmitter(Em);
 }
 
@@ -1554,37 +1576,37 @@ void UWW3VfxDirector::TickEmitters(float Dt)
         {
         case FWW3VfxEmitter::EKind::SmokeColumn:
         {
-            const float Interval = 0.48f;
+            const float Interval = 0.44f;
             while (Em.SpawnAccum >= Interval)
             {
                 Em.SpawnAccum -= Interval;
-                // 2-3 overlapping staggered non-uniform sub-puffs with height wind shear to break up cotton-ball silhouette
+                // 2-3 overlapping staggered non-uniform dark oily soot sub-puffs rising tightly & cohesively from the crater
                 const int32 SubPuffs = FMath::RandRange(2, 3);
                 for (int32 k = 0; k < SubPuffs; ++k)
                 {
                     FWW3VfxParticle P;
-                    const float RadXY = (k == 0 ? 22.f : 58.f) * Em.Scale;
+                    const float RadXY = (k == 0 ? 14.f : 34.f) * Em.Scale;
                     P.Position = Em.WorldLoc + FVector(
                         FMath::FRandRange(-RadXY, RadXY),
                         FMath::FRandRange(-RadXY, RadXY),
-                        (45.f + k * 42.f + FMath::FRandRange(-15.f, 25.f)) * Em.Scale);
+                        (k * 32.f + FMath::FRandRange(-8.f, 16.f)) * Em.Scale);
                     P.OriginZ = Em.WorldLoc.Z;
-                    P.Velocity = FVector(FMath::FRandRange(-32.f, 32.f), FMath::FRandRange(-32.f, 32.f), FMath::FRandRange(105.f, 175.f) * Em.Scale);
-                    P.Tint = FLinearColor(0.84f, 0.82f, 0.80f) * FMath::FRandRange(0.62f, 1.0f);
-                    P.Lifetime = FMath::FRandRange(7.5f, 12.5f);
-                    P.StartSizeCm = FMath::FRandRange(135.f, 195.f) * Em.Scale;
-                    P.EndSizeCm = FMath::FRandRange(390.f, 560.f) * Em.Scale;
-                    // Taller than wide for realistic drifting rising smoke columns
-                    P.AspectX = FMath::FRandRange(0.68f, 0.90f);
-                    P.AspectY = FMath::FRandRange(1.22f, 1.58f);
-                    P.Drag = FMath::FRandRange(0.38f, 0.56f);
-                    P.BuoyancyZ = FMath::FRandRange(36.f, 64.f);
-                    P.WindScale = FMath::FRandRange(0.82f, 1.18f);
-                    P.WindShearPer1000Cm = FMath::FRandRange(0.75f, 1.20f);
-                    P.RollDeg = FMath::FRandRange(-28.f, 28.f);
-                    P.RollSpeedDeg = FMath::FRandRange(-11.f, 11.f);
-                    P.PeakAlpha = FMath::FRandRange(0.56f, 0.76f) * GlobalFade;
-                    P.FadeInFrac = 0.11f;
+                    P.Velocity = FVector(FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(115.f, 175.f) * Em.Scale);
+                    P.Tint = FLinearColor(0.14f, 0.13f, 0.12f) * FMath::FRandRange(0.84f, 1.15f);
+                    P.Lifetime = FMath::FRandRange(7.5f, 12.0f);
+                    P.StartSizeCm = FMath::FRandRange(125.f, 175.f) * Em.Scale;
+                    P.EndSizeCm = FMath::FRandRange(350.f, 490.f) * Em.Scale;
+                    // Taller than wide for cohesive rising battlefield soot columns
+                    P.AspectX = FMath::FRandRange(0.72f, 0.92f);
+                    P.AspectY = FMath::FRandRange(1.20f, 1.52f);
+                    P.Drag = FMath::FRandRange(0.42f, 0.60f);
+                    P.BuoyancyZ = FMath::FRandRange(42.f, 68.f);
+                    P.WindScale = FMath::FRandRange(0.42f, 0.64f);
+                    P.WindShearPer1000Cm = FMath::FRandRange(0.55f, 0.85f);
+                    P.RollDeg = FMath::FRandRange(-24.f, 24.f);
+                    P.RollSpeedDeg = FMath::FRandRange(-10.f, 10.f);
+                    P.PeakAlpha = FMath::FRandRange(0.70f, 0.86f) * GlobalFade;
+                    P.FadeInFrac = 0.09f;
                     P.FadeOutStart = 0.52f;
                     P.FrameOffset = FMath::FRandRange(0.f, 63.f);
                     P.FrameRate = FMath::FRandRange(15.f, 22.f);
@@ -1638,19 +1660,19 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                         (115.f + k * 48.f) * Em.Scale);
                     S.OriginZ = Em.WorldLoc.Z;
                     S.Velocity = FVector(FMath::FRandRange(-26.f, 26.f), FMath::FRandRange(-26.f, 26.f), FMath::FRandRange(115.f, 180.f) * Em.Scale);
-                    S.Tint = FLinearColor(0.70f, 0.68f, 0.66f) * FMath::FRandRange(0.68f, 1.0f);
+                    S.Tint = FLinearColor(0.14f, 0.13f, 0.12f) * FMath::FRandRange(0.84f, 1.15f);
                     S.Lifetime = FMath::FRandRange(7.0f, 11.2f);
-                    S.StartSizeCm = FMath::FRandRange(130.f, 185.f) * Em.Scale;
-                    S.EndSizeCm = FMath::FRandRange(410.f, 560.f) * Em.Scale;
-                    S.AspectX = FMath::FRandRange(0.68f, 0.88f);
-                    S.AspectY = FMath::FRandRange(1.24f, 1.56f);
-                    S.Drag = 0.42f;
-                    S.BuoyancyZ = FMath::FRandRange(42.f, 68.f);
-                    S.WindScale = FMath::FRandRange(0.90f, 1.22f);
-                    S.WindShearPer1000Cm = FMath::FRandRange(0.80f, 1.25f);
-                    S.RollDeg = FMath::FRandRange(-26.f, 26.f);
+                    S.StartSizeCm = FMath::FRandRange(125.f, 175.f) * Em.Scale;
+                    S.EndSizeCm = FMath::FRandRange(370.f, 510.f) * Em.Scale;
+                    S.AspectX = FMath::FRandRange(0.70f, 0.90f);
+                    S.AspectY = FMath::FRandRange(1.22f, 1.52f);
+                    S.Drag = 0.46f;
+                    S.BuoyancyZ = FMath::FRandRange(44.f, 70.f);
+                    S.WindScale = FMath::FRandRange(0.48f, 0.72f);
+                    S.WindShearPer1000Cm = FMath::FRandRange(0.58f, 0.90f);
+                    S.RollDeg = FMath::FRandRange(-24.f, 24.f);
                     S.RollSpeedDeg = FMath::FRandRange(-10.f, 10.f);
-                    S.PeakAlpha = FMath::FRandRange(0.60f, 0.82f) * GlobalFade;
+                    S.PeakAlpha = FMath::FRandRange(0.72f, 0.88f) * GlobalFade;
                     S.FadeInFrac = 0.12f;
                     S.FadeOutStart = 0.50f;
                     S.FrameOffset = FMath::FRandRange(0.f, 63.f);

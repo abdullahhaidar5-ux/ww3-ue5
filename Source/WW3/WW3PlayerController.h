@@ -237,6 +237,14 @@ private:
     void TickAuditAllFactions(float Dt);
     void TickAuditWorldMaps(float Dt);
     void FinalizeAuditAndMaybeExit(bool bFinishedFactions);
+
+    // Automated live DX12 Wave 3 Realism + Generals Controls visual showcase (-WW3ShowcaseRealism)
+    bool bShowcaseRealism = false;
+    int32 ShowcaseRealismStage = 0;
+    float ShowcaseRealismTimer = 0.f;
+    TArray<TWeakObjectPtr<AWW3Entity>> ShowcaseDrones;
+    TWeakObjectPtr<AWW3Entity> ShowcaseEnemyTarget;
+    void TickShowcaseRealism(float Dt);
     FVector2D RotateAnchor = FVector2D::ZeroVector;
     double LastLeftClickTime = 0.0;
     TWeakObjectPtr<AWW3Entity> LastClickedEntity;

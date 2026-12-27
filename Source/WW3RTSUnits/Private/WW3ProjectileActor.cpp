@@ -996,7 +996,7 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
         SubterraneanDelayRemaining = 0.35f;
         PendingSubterraneanPos = HitPos;
         PendingSubterraneanDir = Velocity.IsNearlyZero() ? FVector(0.f, 0.f, -1.f) : Velocity.GetSafeNormal();
-        PendingSubterraneanTerrain = bHitTerrain;
+        bPendingSubterraneanTerrain = bHitTerrain;
         Velocity = FVector::ZeroVector;
         StopFlightLoopAudio();
         StopTrailEffects();
@@ -1153,7 +1153,7 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         if (SubterraneanDelayRemaining <= 0.f)
         {
             bPendingSubterraneanDetonation = false;
-            FinalizeImpact(PendingSubterraneanPos, PendingSubterraneanDir, PendingSubterraneanTerrain, true);
+            FinalizeImpact(PendingSubterraneanPos, PendingSubterraneanDir, bPendingSubterraneanTerrain, true);
         }
         return;
     }

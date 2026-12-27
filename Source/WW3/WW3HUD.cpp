@@ -6268,7 +6268,7 @@ void AWW3HUD::DrawMarqueeAndMarkers()
                 // Projected ground diamond/ring indicator showing the guarded zone radius
                 const float GuardZoneRadius = 600.f;
                 constexpr int32 ZoneSegs = 8;
-                FVector2D PrevRingPt;
+                FVector2D PrevRingPt = FVector2D::ZeroVector;
                 bool bHasPrevRingPt = false;
                 for (int32 zi = 0; zi <= ZoneSegs; ++zi)
                 {

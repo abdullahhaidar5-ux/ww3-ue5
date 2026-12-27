@@ -121,6 +121,14 @@ void AWW3PlayerController::BeginPlay()
     bAuditAllFactions = WW3DebugCli::Param(TEXT("WW3AuditAllFactions"));
     bAuditWorldMaps   = WW3DebugCli::Param(TEXT("WW3AuditWorldMaps"));
     bAuditExitOnDone  = WW3DebugCli::Param(TEXT("WW3AuditExit"));
+    bShowcaseRealism  = WW3DebugCli::Param(TEXT("WW3ShowcaseRealism"));
+    if (bShowcaseRealism)
+    {
+        ShowcaseRealismStage = 0;
+        ShowcaseRealismTimer = 0.f;
+        ShowcaseDrones.Reset();
+        ShowcaseEnemyTarget.Reset();
+    }
     if (bAuditAllFactions || bAuditWorldMaps)
     {
         AuditIndex = 0;
@@ -316,6 +324,7 @@ void AWW3PlayerController::Tick(float Dt)
     if (bAutoPlaytest) TickAutoPlaytest(Dt);
     else if (bAuditAllFactions) TickAuditAllFactions(Dt);
     else if (bAuditWorldMaps) TickAuditWorldMaps(Dt);
+    else if (bShowcaseRealism) TickShowcaseRealism(Dt);
 }
 
 void AWW3PlayerController::UpdateCamera(float Dt)
@@ -4827,5 +4836,184 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         AuditIndex++;
         AuditSubStage = 0;
         AuditTimer = 0.f;
+    }
+}
+
+void AWW3PlayerController::TickShowcaseRealism(float Dt)
+{
+    AWW3GameMode* GM = GetWW3GM();
+    if (!GM) return;
+    ShowcaseRealismTimer += Dt;
+
+    const FVector Center(0.f, 0.f, 0.f);
+    auto SetCam = [&](const FVector& Focus, float ArmLen, float PitchOff, float YawDeg)
+    {
+        CameraYaw = YawDeg;
+        DesiredArmLength = ArmLen;
+        ManualPitchOffset = PitchOff;
+        if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = ArmLen;
+        }
+        JumpCameraToWorld(Focus);
+    };
+
+    if (ShowcaseRealismStage == 0 && ShowcaseRealismTimer >= 1.8f)
+    {
+        // Stage 0: Capture 1280x720 Test Range layout + Generals Command Card + Guard Zone tether!
+        AWW3Entity* PlayerTank = GM->SpawnEntity(0, TEXT("tank"), false, Center + FVector(-1400.f, -200.f, 0.f));
+        if (PlayerTank)
+        {
+            ClearSelection();
+            Selected.Add(PlayerTank);
+            PlayerTank->SetSelected(true);
+            PlayerTank->OrderGuard(Center + FVector(-400.f, -200.f, 0.f));
+            SyncSelectionToRouter();
+        }
+        SetCam(Center + FVector(-900.f, -200.f, 0.f), 3600.f, 0.f, -20.f);
+        ShowcaseRealismStage = 1;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 1 && ShowcaseRealismTimer >= 0.8f)
+    {
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave3_01_testrange_hud_generals"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 1: wave3_01_testrange_hud_generals"));
+        ShowcaseRealismStage = 2;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 2 && ShowcaseRealismTimer >= 0.8f)
+    {
+        // Stage 2: Direct visual inspection of Shahed-136s in flight, FPV quadrotors, and Oil Derrick!
+        ClearSelection();
+        const FVector ShowcaseSpot = Center + FVector(0.f, -1200.f, 0.f);
+        for (int32 i = 0; i < 3; ++i)
+        {
+            const FVector Pos = ShowcaseSpot + FVector(-140.f + i * 160.f, -160.f + i * 160.f, 0.f);
+            if (AWW3Entity* S = GM->SpawnEntity(0, TEXT("drone"), false, Pos))
+            {
+                S->OrderMove(ShowcaseSpot + FVector(1800.f, -160.f + i * 160.f, 0.f), false);
+                ShowcaseDrones.Add(S);
+            }
+        }
+        GM->SpawnEntity(0, TEXT("oil"), true, ShowcaseSpot + FVector(-420.f, 240.f, 0.f), true);
+        ShowcaseEnemyTarget = GM->SpawnEntity(1, TEXT("tank"), false, ShowcaseSpot + FVector(1650.f, 0.f, 0.f));
+        GM->SpawnEntity(1, TEXT("tank"), false, ShowcaseSpot + FVector(1850.f, 340.f, 0.f));
+        const FName SavedFac0 = GM->Teams.IsValidIndex(0) ? GM->Teams[0].Faction : FName(TEXT("IR"));
+        if (GM->Teams.IsValidIndex(0) && GM->Factions.Contains(TEXT("UA")))
+        {
+            GM->Teams[0].Faction = TEXT("UA");
+            GM->SpawnEntity(0, TEXT("drone"), false, ShowcaseSpot + FVector(80.f, -320.f, 0.f));
+            GM->SpawnEntity(0, TEXT("drone"), false, ShowcaseSpot + FVector(220.f, -200.f, 0.f));
+            GM->Teams[0].Faction = SavedFac0;
+        }
+        ShowcaseRealismStage = 3;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 3)
+    {
+        // Track the lead Shahed-136's actual world Z height so both the delta-wing drones AND Oil Derrick below are framed cleanly!
+        FVector Focus = Center + FVector(0.f, -1200.f, 520.f);
+        if (ShowcaseDrones.Num() > 0 && ShowcaseDrones[0].IsValid())
+        {
+            const FVector LeadPos = ShowcaseDrones[0]->GetActorLocation();
+            Focus = FVector(LeadPos.X - 60.f, LeadPos.Y + 40.f, FMath::Max(320.f, static_cast<float>(LeadPos.Z) - 100.f));
+        }
+        SetCam(Focus, 1650.f, -6.f, -32.f);
+        if (ShowcaseRealismTimer >= 0.75f)
+        {
+            ConsoleCommand(TEXT("Shot ShowUI filename=wave3_02_shahed_fpv_oilderrick_closeup"), false);
+            UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 2: wave3_02_shahed_fpv_oilderrick_closeup (FocusZ=%.1f)"), Focus.Z);
+
+            const FVector TargetPos = ShowcaseEnemyTarget.IsValid() ? ShowcaseEnemyTarget->GetActorLocation() : (Center + FVector(1650.f, -1200.f, 0.f));
+            for (const TWeakObjectPtr<AWW3Entity>& W : ShowcaseDrones)
+            {
+                if (AWW3Entity* S = W.Get(); S && S->IsAlive())
+                {
+                    if (ShowcaseEnemyTarget.IsValid()) S->OrderAttack(ShowcaseEnemyTarget.Get());
+                    else S->OrderMove(TargetPos, true);
+                }
+            }
+            SetCam(TargetPos + FVector(-350.f, 0.f, 80.f), 2200.f, 4.f, -25.f);
+            ShowcaseRealismStage = 4;
+            ShowcaseRealismTimer = 0.f;
+        }
+        return;
+    }
+
+    if (ShowcaseRealismStage == 4 && ShowcaseRealismTimer >= 2.2f)
+    {
+        int32 AliveShaheds = 0;
+        for (const TWeakObjectPtr<AWW3Entity>& W : ShowcaseDrones)
+        {
+            if (W.IsValid() && W->IsAlive()) ++AliveShaheds;
+        }
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave3_03_shahed_kamikaze_dive"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 3: wave3_03_shahed_kamikaze_dive (AliveShaheds=%d/3)"), AliveShaheds);
+        ShowcaseRealismStage = 5;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 5 && ShowcaseRealismTimer >= 0.9f)
+    {
+        // Stage 5: Epic VLS Cruise Missile + Shahab Ballistic Superweapon + 12-round Artillery Barrage!
+        const FVector LaunchZone = Center + FVector(-1400.f, 900.f, 0.f);
+        const FVector StrikeZone = Center + FVector(2100.f, 900.f, 0.f);
+        for (int32 i = 0; i < 4; ++i)
+        {
+            GM->SpawnEntity(1, TEXT("tank"), false, StrikeZone + FVector((i % 2) * 320.f - 160.f, (i / 2) * 320.f - 160.f, 0.f));
+        }
+        GM->SpawnEntity(0, TEXT("uplink"), true, LaunchZone + FVector(0.f, -350.f, 0.f), true);
+        if (GM->Teams.IsValidIndex(0))
+        {
+            GM->Teams[0].GeneralPowerCooldown = 0.f;
+            GM->Teams[0].SuperCharge = 100.f;
+            GM->Teams[0].BunkerBusterCooldown = 0.f;
+        }
+        FString Msg;
+        GM->TryUseGeneralPower(0, StrikeZone, &Msg);
+        GM->FireSuperweapon(0, StrikeZone + FVector(220.f, -150.f, 0.f));
+        if (GM->Teams.IsValidIndex(1))
+        {
+            GM->SpawnEntity(1, TEXT("uplink"), true, LaunchZone + FVector(0.f, 350.f, 0.f), true);
+            GM->Teams[1].SuperCharge = 100.f;
+            GM->FireSuperweapon(1, StrikeZone + FVector(-200.f, 200.f, 0.f));
+        }
+        // Frame wide across LaunchZone -> mid-flight corridor at low-angle pitch to capture VLS cold-launch plumes & cruise/ballistic trails!
+        SetCam(LaunchZone + FVector(700.f, 0.f, 480.f), 3200.f, 22.f, -14.f);
+        ShowcaseRealismStage = 6;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 6 && ShowcaseRealismTimer >= 1.15f)
+    {
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave3_04_vls_cruise_ballistic_barrage"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 4: wave3_04_vls_cruise_ballistic_barrage"));
+        SetCam(Center + FVector(1950.f, 900.f, 120.f), 3100.f, 6.f, -18.f);
+        ShowcaseRealismStage = 7;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 7 && ShowcaseRealismTimer >= 2.8f)
+    {
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave3_05_massive_impacts_smoke"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 5: wave3_05_massive_impacts_smoke"));
+        ShowcaseRealismStage = 8;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 8 && ShowcaseRealismTimer >= 0.9f)
+    {
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] COMPLETE - exiting cleanly."));
+        FGenericPlatformMisc::RequestExit(false);
     }
 }

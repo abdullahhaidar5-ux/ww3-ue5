@@ -10622,13 +10622,13 @@ void AWW3GameMode::RunRealismSelfTest()
     const bool bBallisticOk = (BbKind == EWW3OrdnanceKind::BallisticStrike)
         && (ShahabKind == EWW3OrdnanceKind::BallisticStrike);
 
-    // 3) GPU Niagara default enabled (ww3.VfxUseNiagara == 1) & MaxSmokeColumns >= 64
+    // 3) Clean CoH3 64-frame flipbook ISM VFX default (ww3.VfxUseNiagara == 0, preventing legacy untextured white-dot Niagara templates) & MaxSmokeColumns >= 64
     int32 NiagaraCVarVal = -1;
     if (IConsoleVariable* NiagaraCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("ww3.VfxUseNiagara")))
     {
         NiagaraCVarVal = NiagaraCVar->GetInt();
     }
-    const bool bNiagaraDefaultOk = (NiagaraCVarVal == 1);
+    const bool bNiagaraDefaultOk = (NiagaraCVarVal == 0);
     const int32 SmokeColCap = UWW3VfxDirector::MaxSmokeColumns;
     const bool bSmokeColsOk = (SmokeColCap >= 64);
 

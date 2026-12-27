@@ -28,8 +28,8 @@ namespace
 {
     TAutoConsoleVariable<int32> CVarVfxUseNiagara(
         TEXT("ww3.VfxUseNiagara"),
-        1,
-        TEXT("When 1 (default), run GPU Niagara VFX (/Game/VFX/Coh/NS_Coh_* & /Game/VFX/NS_WW3_*) layered with pooled ISM clods, sparks, smoke arcs, and craters."),
+        0,
+        TEXT("When 0 (default), render tuned CoH3 64-frame photogrammetry flipbook ISM explosions, fireballs, dark smoke columns, clods, embers, and missile trails without legacy untextured Niagara template dots. Set 1 to opt-in to Niagara templates."),
         ECVF_Default);
 
     FAutoConsoleCommandWithWorld CmdVfxTest(

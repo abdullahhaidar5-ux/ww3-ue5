@@ -58,11 +58,12 @@ namespace WW3TestRangeStyle
             GEngine->GameViewport->GetViewportSize(ViewSize);
             if (ViewSize.Y > 100.f)
             {
-                const float BottomBarTop = ViewSize.Y * 0.788f;
-                return FMath::Clamp(BottomBarTop - 66.f - 46.f, 440.f, 700.f);
+                const float DpiScale = FMath::Max(0.55f, static_cast<float>(ViewSize.Y) / 1080.f);
+                const float AvailSlateH = (static_cast<float>(ViewSize.Y) * 0.788f / DpiScale) - 96.f;
+                return FMath::Clamp(AvailSlateH, 560.f, 740.f);
             }
         }
-        return 455.f;
+        return 600.f;
     }
 
     static FSlateBrush MakeSolidBrush(const FLinearColor& Fill, const FLinearColor& Outline, float OutlinePx = 1.f)
@@ -275,6 +276,7 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::MakeReactiveButton(
                 .Text(LabelAttr)
                 .Font(WW3TestRangeStyle::Font(FontPt, true))
                 .Justification(ETextJustify::Center)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity_Lambda([ActiveAttr, ActiveBorderCol]()
                 {
                     return ActiveAttr.Get(false) ? ActiveBorderCol : WW3TestRangeStyle::CrispWhite;
@@ -567,7 +569,9 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
                     TAttribute<FText>::CreateLambda([WeakThis]()
                     {
                         const UWW3TestRangePanelWidget* S = WeakThis.Get();
-                        const FString Nat = (S && !S->State.BlueNationName.IsEmpty()) ? S->State.BlueNationName : TEXT("Blue");
+                        FString Nat = (S && !S->State.BlueNationName.IsEmpty()) ? S->State.BlueNationName : TEXT("Blue");
+                        int32 SlashIdx = INDEX_NONE;
+                        if (Nat.FindChar(TEXT('/'), SlashIdx) && SlashIdx > 0) Nat = Nat.Left(SlashIdx).TrimEnd();
                         return FText::FromString(FString::Printf(TEXT("Blue (%s)"), *Nat));
                     }),
                     TAttribute<bool>::CreateLambda([WeakThis]() { const UWW3TestRangePanelWidget* S = WeakThis.Get(); return S && S->State.SpawnSide == 0; }),
@@ -594,7 +598,9 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
                     TAttribute<FText>::CreateLambda([WeakThis]()
                     {
                         const UWW3TestRangePanelWidget* S = WeakThis.Get();
-                        const FString Nat = (S && !S->State.RedNationName.IsEmpty()) ? S->State.RedNationName : TEXT("Red");
+                        FString Nat = (S && !S->State.RedNationName.IsEmpty()) ? S->State.RedNationName : TEXT("Red");
+                        int32 SlashIdx = INDEX_NONE;
+                        if (Nat.FindChar(TEXT('/'), SlashIdx) && SlashIdx > 0) Nat = Nat.Left(SlashIdx).TrimEnd();
                         return FText::FromString(FString::Printf(TEXT("Red (%s)"), *Nat));
                     }),
                     TAttribute<bool>::CreateLambda([WeakThis]() { const UWW3TestRangePanelWidget* S = WeakThis.Get(); return S && S->State.SpawnSide == 1; }),
@@ -690,7 +696,7 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
                 .MaxDesiredHeight_Lambda([]()
                 {
                     const float MaxPanelH = WW3TestRangeStyle::ComputeMaxPanelHeight();
-                    return FOptionalSize(FMath::Clamp(MaxPanelH - 288.f, 110.f, 210.f));
+                    return FOptionalSize(FMath::Clamp(MaxPanelH - 360.f, 130.f, 240.f));
                 })
                 [
                     SAssignNew(RosterScrollBox, SScrollBox)

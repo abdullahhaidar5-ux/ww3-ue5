@@ -188,6 +188,7 @@ private:
     float DesiredArmLength = 5400.f;
     float SavedArmLengthBeforeGenView = 5400.f;
     float CameraYaw = 0.f;
+    float LastRideCamYaw = 0.f;
     float ShakeTrauma = 0.f;
     float TacticalShakeTimer = 0.f;
     float TacticalShakeDuration = 0.35f;

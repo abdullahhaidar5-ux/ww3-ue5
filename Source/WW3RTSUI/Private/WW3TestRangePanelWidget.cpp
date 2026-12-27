@@ -224,15 +224,52 @@ void UWW3TestRangePanelWidget::SyncState(const FWW3TestRangePanelState& InState)
 {
     const bool bSideChanged = (State.SpawnSide != InState.SpawnSide);
     const bool bRosterChanged = (State.Roster != InState.Roster);
+    const bool bFirstSync = SelectedSpawnKey.IsNone();
 
     State = InState;
 
-    if (bRosterChanged)
+    if (bFirstSync && !State.PendingSpawnKey.IsNone())
+    {
+        SelectedSpawnKey = State.PendingSpawnKey;
+        bSelectedSpawnIsBuilding = State.bPendingIsBuilding;
+    }
+
+    if (bRosterChanged || bFirstSync)
     {
         if (State.Roster.Num() > 0 && !FindSelectedItem())
         {
-            SelectedSpawnKey = State.Roster[0].Key;
-            bSelectedSpawnIsBuilding = State.Roster[0].bIsBuilding;
+            bool bMatched = false;
+            if (!State.PendingSpawnKey.IsNone())
+            {
+                for (const FWW3TestRangeSpawnItem& Item : State.Roster)
+                {
+                    if (Item.Key == State.PendingSpawnKey && Item.bIsBuilding == State.bPendingIsBuilding)
+                    {
+                        SelectedSpawnKey = Item.Key;
+                        bSelectedSpawnIsBuilding = Item.bIsBuilding;
+                        bMatched = true;
+                        break;
+                    }
+                }
+            }
+            if (!bMatched)
+            {
+                for (const FWW3TestRangeSpawnItem& Item : State.Roster)
+                {
+                    if (Item.Key == TEXT("tank") && !Item.bIsBuilding)
+                    {
+                        SelectedSpawnKey = Item.Key;
+                        bSelectedSpawnIsBuilding = false;
+                        bMatched = true;
+                        break;
+                    }
+                }
+            }
+            if (!bMatched)
+            {
+                SelectedSpawnKey = State.Roster[0].Key;
+                bSelectedSpawnIsBuilding = State.Roster[0].bIsBuilding;
+            }
         }
         else if (State.Roster.IsEmpty())
         {
@@ -241,7 +278,7 @@ void UWW3TestRangePanelWidget::SyncState(const FWW3TestRangePanelState& InState)
         }
     }
 
-    if (bSideChanged || bRosterChanged)
+    if (bSideChanged || bRosterChanged || bFirstSync)
     {
         RebuildRosterList();
     }
@@ -724,11 +761,11 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
             .Padding(FMargin(3.f))
             [
                 SNew(SBox)
-                .MinDesiredHeight(110.f)
+                .MinDesiredHeight(104.f)
                 .MaxDesiredHeight_Lambda([]()
                 {
                     const float MaxPanelH = WW3TestRangeStyle::ComputeMaxPanelHeight();
-                    return FOptionalSize(FMath::Clamp(MaxPanelH - 360.f, 130.f, 240.f));
+                    return FOptionalSize(FMath::Clamp(MaxPanelH - 392.f, 110.f, 218.f));
                 })
                 [
                     SAssignNew(RosterScrollBox, SScrollBox)
@@ -872,6 +909,57 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
                         return FReply::Handled();
                     }),
                     11, FMargin(4.f, 4.f))
+            ]
+        ]
+        // Compact Spawn Beacon Pin placement row: [Set Blue Pin] / [Set Red Pin] (fits cleanly at 720p)
+        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 2.f, 0.f))
+            [
+                MakeReactiveButton(
+                    TAttribute<FText>::CreateLambda([WeakThis]()
+                    {
+                        const UWW3TestRangePanelWidget* S = WeakThis.Get();
+                        return FText::FromString((S && S->State.bSettingBluePin) ? TEXT("Click Map: Blue Pin") : TEXT("Set Blue Pin"));
+                    }),
+                    TAttribute<bool>::CreateLambda([WeakThis]() { const UWW3TestRangePanelWidget* S = WeakThis.Get(); return S && S->State.bSettingBluePin; }),
+                    WW3TestRangeStyle::BlueAccent, FLinearColor(0.85f, 1.35f, 1.65f, 1.f),
+                    FOnClicked::CreateLambda([WeakThis]()
+                    {
+                        if (UWW3TestRangePanelWidget* S = WeakThis.Get())
+                        {
+                            const bool bNext = !S->State.bSettingBluePin;
+                            S->State.bSettingBluePin = bNext;
+                            S->State.bSettingRedPin = false;
+                            S->OnSetSpawnPinMode.ExecuteIfBound(0);
+                        }
+                        return FReply::Handled();
+                    }),
+                    10, FMargin(4.f, 3.f))
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f, 0.f, 0.f, 0.f))
+            [
+                MakeReactiveButton(
+                    TAttribute<FText>::CreateLambda([WeakThis]()
+                    {
+                        const UWW3TestRangePanelWidget* S = WeakThis.Get();
+                        return FText::FromString((S && S->State.bSettingRedPin) ? TEXT("Click Map: Red Pin") : TEXT("Set Red Pin"));
+                    }),
+                    TAttribute<bool>::CreateLambda([WeakThis]() { const UWW3TestRangePanelWidget* S = WeakThis.Get(); return S && S->State.bSettingRedPin; }),
+                    WW3TestRangeStyle::RedAccent, FLinearColor(1.65f, 0.90f, 0.85f, 1.f),
+                    FOnClicked::CreateLambda([WeakThis]()
+                    {
+                        if (UWW3TestRangePanelWidget* S = WeakThis.Get())
+                        {
+                            const bool bNext = !S->State.bSettingRedPin;
+                            S->State.bSettingRedPin = bNext;
+                            S->State.bSettingBluePin = false;
+                            S->OnSetSpawnPinMode.ExecuteIfBound(1);
+                        }
+                        return FReply::Handled();
+                    }),
+                    10, FMargin(4.f, 3.f))
             ]
         ]
         // Clear Red / Clear Blue

@@ -25,6 +25,7 @@ class USoundBase;
 class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
+class ASkyAtmosphere;
 class APostProcessVolume;
 class UHierarchicalInstancedStaticMeshComponent;
 class UInstancedStaticMeshComponent;
@@ -219,7 +220,11 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeTab = 0;         // 0=SPAWN, 1=LAB/CINE, 2=ENEMY AI, 3=GOD MODE
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeSpawnTeam = 0;   // 0=BLUE (You), 1=RED (Target)
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") int32 TestRangeSpawnCount = 1;  // 1, 5, or 10
-    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeClickToSpawn = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeClickToSpawn = true;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") FVector TestRangeBlueSpawnPin = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") FVector TestRangeRedSpawnPin = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeSettingBluePin = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeSettingRedPin = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeControlBoth = true;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeStageFreeze = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeAutoOrbit = false;
@@ -233,6 +238,10 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") float TestRangeRespawnAccum = 0.f;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeAutoRespawnSuppressed = false;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|TestRange") TWeakObjectPtr<AWW3ProjectileActor> ActiveRideMissile;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|Combat") FVector LastLaunchSiloLoc = FVector::ZeroVector;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|Combat") float SiloLaunchBannerTimer = 0.f;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|Combat") FString LastLaunchSuperweaponName;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|Combat") int32 LastLaunchTeamId = 0;
 
     // ---- economy tunables
     float HQTricklePerSec = 4.f;
@@ -452,7 +461,7 @@ public:
     bool FireSuperweapon(int32 TeamId, const FVector& Target);
     AWW3ProjectileActor* SpawnProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, bool bTrackForRideCam = false, AActor* HomingTarget = nullptr, bool bAntiAir = false);
     AWW3ProjectileActor* SpawnBallisticProjectile(const FVector& Start, const FVector& End, FName WeaponType, bool bHeavySplash, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr, bool bAntiAir = false);
-    AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr);
+    AWW3ProjectileActor* SpawnOffMapBallisticStrike(const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU, bool bCreatesCrater, bool bTrackForRideCam, TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn, AActor* HomingTarget = nullptr, bool bForceVlsColdLaunch = false);
     void ApplyDeferredBallisticExplosion(int32 AttackerTeam, AWW3Entity* InstigatorEnt, const FVector& ImpactPos, const FVector& ImpactDir, float RadiusUU, float UnitDamage, float BuildingDamage, FName WeaponType, uint8 MassWeaponClass, float CraterRadiusUU, float FXScaleUU, float ShakeIntensity);
     void SpawnPhysicsWreckAndDebris(UStaticMesh* SourceMesh, const FVector& Loc, const FRotator& Rot, const FVector& MeshScale, float VisualRadiusUU, bool bIsBuilding);
     void SpawnPoppedTurretDebris(UStaticMesh* TurretStaticMesh, const FVector& WorldLoc, const FRotator& WorldRot, const FVector& WorldScale);
@@ -482,6 +491,7 @@ private:
     UPROPERTY() TObjectPtr<ADirectionalLight> Sun;
     UPROPERTY() TObjectPtr<AExponentialHeightFog> Fog;
     UPROPERTY() TObjectPtr<ASkyLight> SkyLightActor;
+    UPROPERTY() TObjectPtr<ASkyAtmosphere> SkyAtmosphereActor;
     UPROPERTY() TObjectPtr<APostProcessVolume> MasterPPVActor;
     UPROPERTY(Transient) TObjectPtr<AActor> CoH3DressingHost;
     UPROPERTY(Transient) TObjectPtr<AActor> ImpactCraterHost;
@@ -522,6 +532,10 @@ private:
         FVector4 ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
         FVector4 ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
         FVector4 ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
+        float RayleighScatteringScale = 0.0331f;
+        FLinearColor RayleighScatteringColor = FLinearColor(0.175287f, 0.409607f, 1.0f, 1.f);
+        float MultiScatteringFactor = 1.0f;
+        float MieScatteringScale = 0.003996f;
     };
     FTheaterAtmoGrade ActiveTheaterAtmo;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> MeshCache;
@@ -532,7 +546,8 @@ private:
     TArray<int32> LastCapturableOwners;
     float EconAccum = 0.f, PowerAccum = 0.f, WeatherAccum = 0.f, StatusAccum = 0.f, SoundBudget = 0.f;
     float FoWAccum = 0.f, InfluenceAccum = 0.f, TerritoryAccum = 0.f;
-    float UnderAttackAlertCooldown = 0.f;
+    float BaseUnderAttackAlertCooldown = 0.f;
+    float TroopsUnderFireAlertCooldown = 0.f;
     float BaseFogDensity = 0.0042f;
     float BaseSunIntensity = 8.5f;
     FRotator LastAppliedSunRot = FRotator(-32.f, -46.f, 0.f);
@@ -595,6 +610,7 @@ private:
         float ApexHeightUU = 1850.f;
         bool bCreatesCrater = true;
         bool bTrackForRideCam = false;
+        bool bBindRideCandidate = false;
         bool bUseVlsColdLaunch = false;
         bool bPlayVlsLaunchAudio = false;
         bool bHeavyLaunchAudio = false;

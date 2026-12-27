@@ -1344,6 +1344,7 @@ void AWW3GameMode::SetupEnvironment()
     Sun = nullptr;
     Fog = nullptr;
     SkyLightActor = nullptr;
+    SkyAtmosphereActor = nullptr;
     MasterPPVActor = nullptr;
     APostProcessVolume* MasterPPV = nullptr;
     for (TActorIterator<ADirectionalLight> It(W); It; ++It)
@@ -1357,6 +1358,7 @@ void AWW3GameMode::SetupEnvironment()
     }
     for (TActorIterator<AExponentialHeightFog> It(W); It; ++It) { Fog = *It; break; }
     for (TActorIterator<ASkyLight> It(W); It; ++It) { SkyLightActor = *It; break; }
+    for (TActorIterator<ASkyAtmosphere> It(W); It; ++It) { SkyAtmosphereActor = *It; break; }
     for (TActorIterator<APostProcessVolume> It(W); It; ++It)
     {
         if (!MasterPPV || It->bUnbound) MasterPPV = *It;
@@ -1593,6 +1595,58 @@ void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
         }
     }
 
+    // Dynamic SkyAtmosphere Rayleigh/Multi-Scattering/Mie modulation per theater biome & weather!
+    ASkyAtmosphere* SkyAtmo = SkyAtmosphereActor.Get();
+    if (!SkyAtmo)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            for (TActorIterator<ASkyAtmosphere> It(W); It; ++It) { SkyAtmo = *It; break; }
+            SkyAtmosphereActor = SkyAtmo;
+        }
+    }
+    if (SkyAtmo)
+    {
+        if (USkyAtmosphereComponent* SkyAtmoComp = SkyAtmo->GetComponent())
+        {
+            float DesiredRayleighScale = ActiveTheaterAtmo.bValid ? ActiveTheaterAtmo.RayleighScatteringScale : 0.0331f;
+            FLinearColor DesiredRayleighCol = ActiveTheaterAtmo.bValid ? ActiveTheaterAtmo.RayleighScatteringColor : FLinearColor(0.175287f, 0.409607f, 1.0f, 1.f);
+            float DesiredMultiScatter = ActiveTheaterAtmo.bValid ? ActiveTheaterAtmo.MultiScatteringFactor : 1.0f;
+            float DesiredMieScale = ActiveTheaterAtmo.bValid ? ActiveTheaterAtmo.MieScatteringScale : 0.003996f;
+
+            if (bIsNight)
+            {
+                DesiredRayleighScale *= 0.65f;
+                DesiredMultiScatter = 0.45f;
+                DesiredMieScale = 0.0028f;
+            }
+            else if (bIsDusk)
+            {
+                DesiredRayleighScale *= 1.15f;
+                DesiredMultiScatter = 0.92f;
+                DesiredMieScale = FMath::Max(DesiredMieScale, 0.0085f);
+            }
+            else if (CurrentWeatherKey == TEXT("sandstorm"))
+            {
+                DesiredRayleighCol = FLinearColor(0.36f, 0.40f, 0.62f, 1.f);
+                DesiredRayleighScale = 0.024f;
+                DesiredMultiScatter = 0.85f;
+                DesiredMieScale = 0.0165f;
+            }
+            else if (CurrentWeatherKey == TEXT("rain") || CurrentWeatherKey == TEXT("snow"))
+            {
+                DesiredRayleighScale *= 0.88f;
+                DesiredMultiScatter = 0.90f;
+                DesiredMieScale = FMath::Max(DesiredMieScale, 0.0105f);
+            }
+
+            SkyAtmoComp->SetRayleighScatteringScale(DesiredRayleighScale);
+            SkyAtmoComp->SetRayleighScattering(DesiredRayleighCol);
+            SkyAtmoComp->SetMultiScatteringFactor(DesiredMultiScatter);
+            SkyAtmoComp->SetMieScatteringScale(DesiredMieScale);
+        }
+    }
+
     APostProcessVolume* PPV = MasterPPVActor.Get();
     if (!PPV)
     {
@@ -1784,6 +1838,12 @@ void AWW3GameMode::ClearMatchActors()
     RecentKillTimestamps.Reset();
     PendingSalvoShots.Reset();
     ActiveRideMissile = nullptr;
+    LastLaunchSiloLoc = FVector::ZeroVector;
+    SiloLaunchBannerTimer = 0.f;
+    LastLaunchSuperweaponName.Reset();
+    LastLaunchTeamId = 0;
+    BaseUnderAttackAlertCooldown = 0.f;
+    TroopsUnderFireAlertCooldown = 0.f;
     LastCapturableOwners.Reset();
     CachedLeaders[0] = nullptr;
     CachedLeaders[1] = nullptr;
@@ -2126,7 +2186,9 @@ void AWW3GameMode::SetupMatch()
         bGodInstBuild = Spec->TestRange.bDefaultInstBuild;   // true
         bGodInfAmmo = Spec->TestRange.bDefaultInfAmmo;       // false
         bGodInvincible = Spec->TestRange.bDefaultInvincible; // false
-        bTestRangeClickToSpawn = false;
+        bTestRangeClickToSpawn = true;
+        bTestRangeSettingBluePin = false;
+        bTestRangeSettingRedPin = false;
         bTestRangeControlBoth = true;
         bTestRangeStageFreeze = false;
         bTestRangeAutoOrbit = false;
@@ -2285,7 +2347,17 @@ void AWW3GameMode::SetupMatch()
     }
     if (MatchMode == EWW3MatchMode::TestRange)
     {
-        // Full Test Range sandbox init: max Team 0 tech/rank/funds + live Red target pack ahead of Red HQ!
+        // Full Test Range sandbox init: max Team 0 tech/rank/funds + Blue/Red Spawn Beacons + live Red target pack ahead of Red HQ!
+        TestRangeBlueSpawnPin = Base0 + FVector(1600.f, 0.f, 0.f);
+        TestRangeRedSpawnPin  = Base1 + FVector(-1600.f, 0.f, 0.f);
+        if (UWorld* TRW = GetWorld())
+        {
+            if (UWW3PathfindingSubsystem* PS = TRW->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+            {
+                TestRangeBlueSpawnPin.Z = PS->SampleTerrainHeightZ(TestRangeBlueSpawnPin, true);
+                TestRangeRedSpawnPin.Z  = PS->SampleTerrainHeightZ(TestRangeRedSpawnPin, true);
+            }
+        }
         TestRangeMaxTech(0);
         if (Teams.IsValidIndex(0)) Teams[0].Funds = static_cast<float>(Spec->TestRange.StartFunds);
         if (Teams.IsValidIndex(1)) Teams[1].Funds = static_cast<float>(Spec->TestRange.StartFunds);
@@ -2356,7 +2428,10 @@ bool AWW3GameMode::LoadOsmMapData(FName MapId)
     Root->TryGetStringField(TEXT("biome"), ActiveOsmMapData.Biome);
     if (!Root->TryGetStringField(TEXT("archetype"), ActiveOsmMapData.Archetype))
     {
-        Root->TryGetStringField(TEXT("dem_archetype"), ActiveOsmMapData.Archetype);
+        if (!Root->TryGetStringField(TEXT("dem_archetype"), ActiveOsmMapData.Archetype))
+        {
+            Root->TryGetStringField(TEXT("terrain_archetype"), ActiveOsmMapData.Archetype);
+        }
     }
 
     // Parse authentic real-world town_names for the 6 Territorial Town Sectors
@@ -2687,12 +2762,16 @@ void AWW3GameMode::ApplyMapThemeTint()
         || BiomeStr.Contains(TEXT("snow")) || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine"))
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic");
 
-    const bool bDesertLevantTheater =
+    const bool bMedLevantTheater = !bSnowTheater && (
+        IdL == TEXT("arab_salim") || IdL.Contains(TEXT("arab_salim"))
+        || (BiomeStr.Contains(TEXT("levant")) && !BiomeStr.Contains(TEXT("urban_levant")) && !BiomeStr.Contains(TEXT("desert")) && !BiomeStr.Contains(TEXT("arid"))));
+
+    const bool bDesertLevantTheater = !bMedLevantTheater && (
         IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("bab_el_mandeb_strait") || IdL == TEXT("red_sea_convoy")
         || IdL == TEXT("cairo_nile") || IdL == TEXT("dubai_marina") || IdL == TEXT("golan_heights")
         || IdL == TEXT("gaza") || IdL == TEXT("suez") || IdL == TEXT("suez_canal") || IdL == TEXT("sinai_suez_south") || IdL == TEXT("yemen_aden_port")
         || BiomeStr.Contains(TEXT("urban_levant")) || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid"))
-        || ThemeL == TEXT("desert") || ThemeL == TEXT("arid");
+        || ThemeL == TEXT("desert") || ThemeL == TEXT("arid"));
 
     const bool bUrbanMetroTheater =
         IdL == TEXT("dnipro") || IdL == TEXT("downtown_metro") || IdL == TEXT("aleppo")
@@ -2716,6 +2795,7 @@ void AWW3GameMode::ApplyMapThemeTint()
 
     const bool bTemperateGreenTheater =
         IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki")
+        || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe")
         || IdL == TEXT("kaliningrad_pocket") || IdL == TEXT("normandy_hedgerows") || IdL == TEXT("baltic_suwalki")
         || IdL == TEXT("black_sea_crimea") || IdL == TEXT("rotterdam_europoort")
         || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
@@ -2749,10 +2829,44 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(0.98, 1.00, 1.04, 1.0);
         Atmo.ColorContrast = FVector4(1.06, 1.06, 1.07, 1.0);
         Atmo.ColorGain = FVector4(0.98, 1.00, 1.03, 1.0);
+        Atmo.RayleighScatteringScale = 0.042f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.135f, 0.365f, 1.00f, 1.f);
+        Atmo.MultiScatteringFactor = 1.15f;
+        Atmo.MieScatteringScale = 0.0022f;
+    }
+    else if (bMedLevantTheater)
+    {
+        // Arab Salim / South Lebanon Mediterranean Levant Hills: warm sunlit limestone, olive-green terraces & golden azure sky
+        BiomeTint = FLinearColor(0.88f, 0.92f, 0.72f, 1.f);
+        PrimaryTint = BiomeTint;
+        SecondaryTint = FLinearColor(0.84f, 0.78f, 0.64f, 1.f);
+        SnowAmount = 0.0f;
+        AridityAmount = 0.28f;
+        UrbanAmount = 0.12f;
+        SunTempK = 5300.f;
+        WaterShallow = FLinearColor(0.042f, 0.165f, 0.205f, 1.f);
+        WaterDeep = FLinearColor(0.012f, 0.048f, 0.088f, 1.f);
+
+        Atmo.SunColor = FLinearColor(1.00f, 0.94f, 0.82f, 1.f);
+        Atmo.SunIntensityLux = 9.0f;
+        Atmo.SunPitchDeg = -29.f;
+        Atmo.SunYawDeg = -46.f;
+        Atmo.SkyLightTint = FLinearColor(0.92f, 0.94f, 0.98f, 1.f);
+        Atmo.SkyLightIntensity = 1.38f;
+        Atmo.FogInscattering = FLinearColor(0.76f, 0.78f, 0.74f, 1.f);
+        Atmo.FogDensity = 0.0044f;
+        Atmo.FogStartDistance = 5000.f;
+        Atmo.ColorSaturation = FVector4(1.06, 1.06, 1.02, 1.0);
+        Atmo.ColorContrast = FVector4(1.06, 1.06, 1.05, 1.0);
+        Atmo.ColorGain = FVector4(1.02, 1.01, 0.98, 1.0);
+        Atmo.RayleighScatteringScale = 0.035f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.24f, 0.46f, 0.92f, 1.f);
+        Atmo.MultiScatteringFactor = 1.12f;
+        Atmo.MieScatteringScale = 0.0048f;
     }
     else if (bDesertLevantTheater)
     {
-        // Desert / Strait / Gaza / Suez / Levant: warm sandy ochre + golden-hour Mediterranean/Desert sun (zero overexposure)
+        // Desert / Strait / Gaza / Suez / DesertStorm: warm sandy ochre + dusty golden-hour desert sun
         BiomeTint = FLinearColor(1.12f, 0.96f, 0.76f, 1.f);
         PrimaryTint = BiomeTint;
         SecondaryTint = FLinearColor(0.96f, 0.84f, 0.66f, 1.f);
@@ -2773,6 +2887,10 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
         Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
         Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
+        Atmo.RayleighScatteringScale = 0.028f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.32f, 0.44f, 0.72f, 1.f);
+        Atmo.MultiScatteringFactor = 0.92f;
+        Atmo.MieScatteringScale = 0.0095f;
     }
     else if (bUrbanMetroTheater)
     {
@@ -2799,6 +2917,10 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(0.96, 0.98, 1.02, 1.0);
         Atmo.ColorContrast = FVector4(1.07, 1.07, 1.08, 1.0);
         Atmo.ColorGain = FVector4(0.99, 1.00, 1.02, 1.0);
+        Atmo.RayleighScatteringScale = 0.034f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.19f, 0.40f, 0.88f, 1.f);
+        Atmo.MultiScatteringFactor = 1.02f;
+        Atmo.MieScatteringScale = 0.0052f;
     }
     else if (bCoastalSubtropicalTheater)
     {
@@ -2825,6 +2947,10 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(1.08, 1.08, 1.06, 1.0);
         Atmo.ColorContrast = FVector4(1.06, 1.06, 1.06, 1.0);
         Atmo.ColorGain = FVector4(1.01, 1.01, 1.00, 1.0);
+        Atmo.RayleighScatteringScale = 0.039f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.16f, 0.48f, 1.00f, 1.f);
+        Atmo.MultiScatteringFactor = 1.22f;
+        Atmo.MieScatteringScale = 0.0068f;
     }
     else if (bTemperateGreenTheater)
     {
@@ -2851,6 +2977,10 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(0.96, 0.98, 1.02, 1.0);
         Atmo.ColorContrast = FVector4(1.07, 1.07, 1.08, 1.0);
         Atmo.ColorGain = FVector4(0.99, 1.00, 1.02, 1.0);
+        Atmo.RayleighScatteringScale = 0.038f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.16f, 0.42f, 0.98f, 1.f);
+        Atmo.MultiScatteringFactor = 1.08f;
+        Atmo.MieScatteringScale = 0.0036f;
     }
     else if (BiomeStr.Contains(TEXT("arid_mountain")) || ThemeL == TEXT("mountain"))
     {
@@ -2875,6 +3005,10 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(1.05, 1.03, 1.00, 1.0);
         Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
         Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
+        Atmo.RayleighScatteringScale = 0.031f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.26f, 0.43f, 0.82f, 1.f);
+        Atmo.MultiScatteringFactor = 0.98f;
+        Atmo.MieScatteringScale = 0.0065f;
     }
     else
     {
@@ -2895,8 +3029,19 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.ColorSaturation = FVector4(1.06, 1.04, 1.00, 1.0);
         Atmo.ColorContrast = FVector4(1.07, 1.06, 1.05, 1.0);
         Atmo.ColorGain = FVector4(1.02, 1.00, 0.96, 1.0);
+        Atmo.RayleighScatteringScale = 0.029f;
+        Atmo.RayleighScatteringColor = FLinearColor(0.30f, 0.44f, 0.76f, 1.f);
+        Atmo.MultiScatteringFactor = 0.94f;
+        Atmo.MieScatteringScale = 0.0085f;
     }
     ActiveTheaterAtmo = Atmo;
+
+    // Only keep baked WW3_Main.umap static desert mud-huts / sand slabs / ochre boulders visible on desert/arid/mideast maps!
+    const bool bShowBakedDesertProps = !bSnowTheater && !bMedLevantTheater && !bUrbanMetroTheater
+        && !bCoastalSubtropicalTheater && !bTemperateGreenTheater
+        && (bDesertLevantTheater || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("mideast"))
+            || BiomeStr.Contains(TEXT("sand")) || BiomeStr.Contains(TEXT("arid"))
+            || ThemeL == TEXT("desert") || ThemeL == TEXT("arid") || ThemeL == TEXT("sand"));
 
     for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
     {
@@ -2922,6 +3067,10 @@ void AWW3GameMode::ApplyMapThemeTint()
             Name.Contains(TEXT("WW3_Env_BridgeGlobe"))|| Name.Contains(TEXT("WW3_Env_BridgePier")) ||
             Name.Contains(TEXT("WW3_Env_BridgeAbut")) || Name.Contains(TEXT("WW3_Env_Bridge")) ||
             MatName.Contains(TEXT("M_WW3_BridgeDeck"));
+        const bool bIsBakedDesertProp =
+            Name.Contains(TEXT("WW3_Env_VillH"))
+            || Name.Contains(TEXT("WW3_Env_Boulder"))
+            || Name.Contains(TEXT("WW3_Pass3_"));
 
         if (bIsGround)
         {
@@ -2954,7 +3103,9 @@ void AWW3GameMode::ApplyMapThemeTint()
         else if (bIsWater)
         {
             It->SetActorHiddenInGame(!bShowWater);
-            It->SetActorEnableCollision(bShowWater);
+            // ALWAYS keep WaterPlane collision disabled so NavGrid traces hit the real terrain mesh below (never mark entire coastal maps as water!)
+            It->SetActorEnableCollision(false);
+            SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             if (bShowWater)
             {
                 if (UMaterialInstanceDynamic* WMID = SMC->CreateAndSetMaterialInstanceDynamic(0))
@@ -2969,6 +3120,12 @@ void AWW3GameMode::ApplyMapThemeTint()
             // Dry maps must NEVER show bridges, piers, abutments, lamp posts, or floating shore foam over a dry trench!
             It->SetActorHiddenInGame(!bShowWater);
             It->SetActorEnableCollision(bShowWater);
+        }
+        else if (bIsBakedDesertProp)
+        {
+            // Hide baked WW3_Main desert mud-huts, ochre boulders & sand slabs on non-desert maps!
+            It->SetActorHiddenInGame(!bShowBakedDesertProps);
+            It->SetActorEnableCollision(bShowBakedDesertProps);
         }
     }
     if (bSwappedTerrainMesh)
@@ -3016,9 +3173,12 @@ void AWW3GameMode::PushTacticalAlert(const FString& Title, const FString& Detail
 
 void AWW3GameMode::NotifyPlayerUnderAttack(AWW3Entity* Victim)
 {
-    if (!Victim || UnderAttackAlertCooldown > 0.f) return;
-    UnderAttackAlertCooldown = 7.5f;
+    if (!Victim) return;
     const bool bIsBase = Victim->IsBuilding();
+    // Separate siege/base alert cooldown from stray infantry fire cooldown so infantry hits NEVER suppress BaseUnderAttack siege music heat!
+    float& ActiveCooldown = bIsBase ? BaseUnderAttackAlertCooldown : TroopsUnderFireAlertCooldown;
+    if (ActiveCooldown > 0.f) return;
+    ActiveCooldown = bIsBase ? 6.5f : 7.5f;
     PushTacticalAlert(
         bIsBase ? TEXT("BASE UNDER ATTACK!") : TEXT("FORCES ENGAGED"),
         Victim->Def.Name,
@@ -3327,20 +3487,25 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         || BiomeStr.Contains(TEXT("arctic")) || BiomeStr.Contains(TEXT("alpine")) || BiomeStr.Contains(TEXT("snow"))
         || ThemeL == TEXT("snow") || ThemeL == TEXT("arctic") || SelectedSeasonIndex == 3;
     const bool bIsGazaMap = (MapIdL == TEXT("gaza"));
-    const bool bIsDesertBiome = !bIsColdBiome && (
+    const bool bIsArabSalimMap = (MapIdL == TEXT("arab_salim") || MapIdL.Contains(TEXT("arab_salim")));
+    const bool bIsLevantBiome = !bIsColdBiome && (bIsArabSalimMap || (BiomeStr.Contains(TEXT("levant")) && !bIsGazaMap && !BiomeStr.Contains(TEXT("urban_levant"))));
+    const bool bIsDesertBiome = !bIsColdBiome && !bIsLevantBiome && (
         bIsGazaMap || MapIdL == TEXT("strait") || MapIdL.Contains(TEXT("hormuz")) || MapIdL == TEXT("suez") || MapIdL == TEXT("suez_canal")
         || MapIdL == TEXT("sinai_suez_south") || MapIdL == TEXT("yemen_aden_port")
         || BiomeStr.Contains(TEXT("desert")) || BiomeStr.Contains(TEXT("arid")) || BiomeStr.Contains(TEXT("urban_levant"))
         || ThemeL == TEXT("desert") || ThemeL == TEXT("arid"));
     const bool bIsAridBiome = bIsDesertBiome;
-    const bool bIsUrbanBiome = !bIsColdBiome && (
+    const bool bIsUrbanBiome = !bIsColdBiome && !bIsLevantBiome && (
         bIsGazaMap || MapIdL == TEXT("downtown_metro") || MapIdL == TEXT("dnipro") || MapIdL == TEXT("aleppo")
+        || MapIdL == TEXT("donbas_industrial") || MapIdL == TEXT("manhattan_bridges") || MapIdL == TEXT("seoul_han_river")
         || BiomeStr.Contains(TEXT("urban")) || ThemeL == TEXT("urban") || ThemeL == TEXT("city"));
-    const bool bIsTropicalBiome = !bIsColdBiome && !bIsDesertBiome && (
-        MapIdL == TEXT("taiwan") || MapIdL == TEXT("taiwan_strait") || MapIdL == TEXT("panama_canal") || MapIdL == TEXT("south_china_sea")
+    const bool bIsTropicalBiome = !bIsColdBiome && !bIsDesertBiome && !bIsLevantBiome && (
+        MapIdL == TEXT("taiwan") || MapIdL.Contains(TEXT("taiwan")) || MapIdL.Contains(TEXT("panama")) || MapIdL == TEXT("south_china_sea")
+        || MapIdL.Contains(TEXT("okinawa")) || MapIdL == TEXT("singapore_malacca") || MapIdL == TEXT("caribbean")
         || BiomeStr.Contains(TEXT("tropical")) || BiomeStr.Contains(TEXT("pacific")));
-    const bool bIsTemperate = !bIsColdBiome && !bIsDesertBiome && !bIsUrbanBiome && !bIsTropicalBiome && (
-        BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
+    const bool bIsTemperate = !bIsColdBiome && !bIsDesertBiome && !bIsLevantBiome && !bIsUrbanBiome && !bIsTropicalBiome && (
+        MapIdL.Contains(TEXT("suwalki")) || MapIdL.Contains(TEXT("fulda")) || MapIdL == TEXT("donbas") || MapIdL == TEXT("donbas_steppe")
+        || BiomeStr.Contains(TEXT("temperate")) || BiomeStr.Contains(TEXT("europe"))
         || ThemeL == TEXT("temperate") || ThemeL == TEXT("forest") || ThemeL == TEXT("euro") || ThemeL == TEXT("green"));
     const bool bSuppressLushDeciduous = bIsColdBiome || bIsDesertBiome || bIsUrbanBiome;
     const uint32 MapSeed = CurMap ? GetTypeHash(CurMap->Id) : 20261226u;
@@ -3545,30 +3710,60 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
     // Load photogrammetry pools from /Game/Assets/CoH3_Env/ (all 26 CC0 Poly Haven models!)
     // IMPORTANT: Normalize cliffs by max horizontal RefSpan (bHeightNorm=false) so cliffs are ~25-36m wide mesas, NEVER 150m mega-slabs!
+    // Gate ochre namaqualand_cliff / coastal_cliff horizon rings ONLY to desert / coastal-rock / mountain / Levant biomes
+    // (skip on Arctic, Suwalki, Donbas, Dnipro, DMZ, Taiwan, Panama, and temperate/urban theaters to prevent orange desert slabs!)
+    const bool bAllowOchreCliffRing = !bIsColdBiome && !bIsUrbanBiome && !bIsTropicalBiome && !bIsTemperate
+        && (bIsDesertBiome || bIsLevantBiome
+            || BiomeStr.Contains(TEXT("mountain")) || BiomeStr.Contains(TEXT("rock")) || BiomeStr.Contains(TEXT("coastal_rock"))
+            || ThemeL == TEXT("mountain") || ThemeL == TEXT("desert") || ThemeL == TEXT("arid")
+            || MapIdL == TEXT("gibraltar") || MapIdL == TEXT("alcatraz_rock"));
+
     TArray<FHismPool*> CliffPools;
-    for (const TCHAR* P : {
-        TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_01"),
-        TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_02"),
-        TEXT("/Game/Assets/CoH3_Env/coastal_cliff_01"),
-        TEXT("/Game/Assets/CoH3_Env/coastal_cliff_02") })
+    if (bAllowOchreCliffRing)
     {
-        if (FHismPool* Pool = GetPool(P, true, 0, 0, false)) CliffPools.Add(Pool);
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_01"),
+            TEXT("/Game/Assets/CoH3_Env/namaqualand_cliff_02"),
+            TEXT("/Game/Assets/CoH3_Env/coastal_cliff_01"),
+            TEXT("/Game/Assets/CoH3_Env/coastal_cliff_02") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 0, 0, false)) CliffPools.Add(Pool);
+        }
     }
 
     TArray<FHismPool*> BoulderPools;
-    for (const TCHAR* P : {
-        TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_02"),
-        TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_03"),
-        TEXT("/Game/Assets/CoH3_Env/coast_rocks_01"),
-        TEXT("/Game/Assets/CoH3_Env/sand_rocks_small_01") })
+    if (bAllowOchreCliffRing)
     {
-        if (FHismPool* Pool = GetPool(P, true, 16000, 22000, false)) BoulderPools.Add(Pool);
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_02"),
+            TEXT("/Game/Assets/CoH3_Env/namaqualand_boulder_03"),
+            TEXT("/Game/Assets/CoH3_Env/coast_rocks_01"),
+            TEXT("/Game/Assets/CoH3_Env/sand_rocks_small_01") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 16000, 22000, false)) BoulderPools.Add(Pool);
+        }
+    }
+    else
+    {
+        // Cool slate/neutral coastal rocks only on Snow/Temperate/Urban/Tropical theaters (never ochre sand boulders!)
+        if (FHismPool* Pool = GetPool(TEXT("/Game/Assets/CoH3_Env/coast_rocks_01"), true, 16000, 22000, false)) BoulderPools.Add(Pool);
     }
 
     TArray<FHismPool*> TreePools;
     if (bIsGazaMap)
     {
         // Gaza: arid urban Levant — skip lush deciduous trees so compounds never look like green jungles
+    }
+    else if (bIsArabSalimMap || bIsLevantBiome)
+    {
+        // Arab Salim / South Lebanon Mediterranean Levant hills: olive, Mediterranean pine & cypress mix!
+        for (const TCHAR* P : {
+            TEXT("/Game/Assets/CoH3_Env/fir_tree_01"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_03"),
+            TEXT("/Game/Assets/CoH3_Env/island_tree_01") })
+        {
+            if (FHismPool* Pool = GetPool(P, true, 18000, 25000, true)) TreePools.Add(Pool);
+        }
     }
     else if (bIsColdBiome)
     {
@@ -3681,10 +3876,6 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         }
     }
 
-    // Replace broken modular_fort_01 (16m grey silo) & modular_urban_apartments_facade (tiny trim) with authentic weathered Mediterranean compounds!
-    FHismPool* FortRuinPool  = GetPool(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), true, 22000, 28000, false);
-    FHismPool* VillagePool   = GetPool(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), true, 22000, 28000, false);
-
     // Cycle-1 Real-World OSM Neighborhood, Suburb, Village & Iconic Landmark Architectural HISM Pools
     // + Cycle-11 HD Urban Apartment Blocks, Tactical FOB Checkpoints & Strategic Oil Tank Depots
     FHismPool* ArchUrbanMidrise   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_urban_midrise"),      true, 24000, 32000, false);
@@ -3699,6 +3890,23 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     FHismPool* ArchLandmarkCath   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_cathedral"), true, 28000, 38000, false);
     FHismPool* ArchLandmarkCrane  = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_port_crane"),true, 28000, 38000, false);
     FHismPool* ArchLandmarkFort   = GetPool(TEXT("/Game/Assets/Neighborhoods/SM_WW3_Arch_landmark_fortress"),  true, 28000, 38000, false);
+
+    // Arab Salim / South Lebanon Mediterranean Levant landmarks & Lebanese villas
+    FHismPool* LebaneseVillaPool    = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_LebaneseVilla"), true, 22000, 30000, false) : nullptr;
+    FHismPool* NabiSalimShrinePool  = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_NabiSalimShrine"), true, 28000, 38000, false) : nullptr;
+    FHismPool* ArabSalimMosquePool  = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_ArabSalimMosque"), true, 28000, 38000, false) : nullptr;
+    FHismPool* MleetaLookoutPool    = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_MleetaLookout"), true, 28000, 38000, false) : nullptr;
+
+    // Strictly gate Middle-Eastern mud-brick compounds (b_barr_me / b_hq_me) to desert/Levantine/mideast biomes!
+    // European, East Asian, Arctic & Tropical theaters use ArchUrbanAptHD / ArchSuburbHouse / TacticalFOBPool instead.
+    const bool bAllowMeArchitecture = !bIsColdBiome && (bIsDesertBiome || bIsLevantBiome || BiomeStr.Contains(TEXT("mideast")));
+    FHismPool* FortRuinPool = bAllowMeArchitecture
+        ? GetPool(TEXT("/Game/Assets/BakedModels/b_barr_me/b_barr_me/StaticMeshes/b_barr_me"), true, 22000, 28000, false)
+        : (TacticalFOBPool ? TacticalFOBPool : (ArchUrbanAptHD ? ArchUrbanAptHD : ArchSuburbHouse));
+    FHismPool* VillagePool = bAllowMeArchitecture
+        ? (LebaneseVillaPool ? LebaneseVillaPool : GetPool(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), true, 22000, 28000, false))
+        : ((bIsUrbanBiome && ArchUrbanAptHD) ? ArchUrbanAptHD : (ArchSuburbHouse ? ArchSuburbHouse : (ArchUrbanAptHD ? ArchUrbanAptHD : TacticalFOBPool)));
+
     FHismPool* ParkedVehPool      = GetPool(TEXT("/Game/Assets/BakedModels/jeep/jeep/StaticMeshes/jeep"),      true, 16000, 22000, false);
     if (!ParkedVehPool) ParkedVehPool = GetPool(TEXT("/Game/Assets/BakedModels/humvee/humvee/StaticMeshes/humvee"), true, 16000, 22000, false);
     FHismPool* SuburbFencePool    = GetPool(TEXT("/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/modular_chainlink_fence"), true, 14000, 19000, false);
@@ -3707,6 +3915,30 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     auto ResolveOsmArchPool = [&](const FString& RawKind, float& OutTargetCm) -> FHismPool*
     {
         const FString K = RawKind.ToLower();
+        if (K.Contains(TEXT("nabi_salim")))
+        {
+            OutTargetCm = 1750.f;
+            if (!NabiSalimShrinePool) NabiSalimShrinePool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_NabiSalimShrine"), true, 28000, 38000, false);
+            return NabiSalimShrinePool ? NabiSalimShrinePool : (ArchLandmarkMosque ? ArchLandmarkMosque : VillagePool);
+        }
+        if (K.Contains(TEXT("arab_salim_mosque")))
+        {
+            OutTargetCm = 1700.f;
+            if (!ArabSalimMosquePool) ArabSalimMosquePool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_ArabSalimMosque"), true, 28000, 38000, false);
+            return ArabSalimMosquePool ? ArabSalimMosquePool : (ArchLandmarkMosque ? ArchLandmarkMosque : VillagePool);
+        }
+        if (K.Contains(TEXT("mleeta")))
+        {
+            OutTargetCm = 1850.f;
+            if (!MleetaLookoutPool) MleetaLookoutPool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_MleetaLookout"), true, 28000, 38000, false);
+            return MleetaLookoutPool ? MleetaLookoutPool : (ArchLandmarkFort ? ArchLandmarkFort : FortRuinPool);
+        }
+        if (K.Contains(TEXT("lebanese_villa")))
+        {
+            OutTargetCm = 880.f;
+            if (!LebaneseVillaPool) LebaneseVillaPool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_LebaneseVilla"), true, 22000, 30000, false);
+            return LebaneseVillaPool ? LebaneseVillaPool : (ArchVillageVilla ? ArchVillageVilla : VillagePool);
+        }
         if (K.Contains(TEXT("tower")) || K.Contains(TEXT("skyscraper")))
         {
             OutTargetCm = 1850.f;
@@ -3715,6 +3947,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         if (K.Contains(TEXT("mosque")) || K.Contains(TEXT("minaret")))
         {
             OutTargetCm = 1650.f;
+            if ((bIsArabSalimMap || bIsLevantBiome) && ArabSalimMosquePool) return ArabSalimMosquePool;
             return ArchLandmarkMosque ? ArchLandmarkMosque : (VillagePool ? VillagePool : FortRuinPool);
         }
         if (K.Contains(TEXT("cathedral")) || K.Contains(TEXT("church")) || K.Contains(TEXT("citadel")))
@@ -3749,9 +3982,11 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         if (K.Contains(TEXT("suburb")) || K.Contains(TEXT("house")) || K.Contains(TEXT("residential")))
         {
             OutTargetCm = 780.f;
+            if ((bIsArabSalimMap || bIsLevantBiome) && LebaneseVillaPool) return LebaneseVillaPool;
             return ArchSuburbHouse ? ArchSuburbHouse : (VillagePool ? VillagePool : FortRuinPool);
         }
         OutTargetCm = 860.f;
+        if ((bIsArabSalimMap || bIsLevantBiome) && LebaneseVillaPool) return LebaneseVillaPool;
         return ArchVillageVilla ? ArchVillageVilla : (VillagePool ? VillagePool : FortRuinPool);
     };
 
@@ -3982,6 +4217,9 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             else if (HeroKeyL == TEXT("golden_temple"))         HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_GoldenTemple");
             else if (HeroKeyL == TEXT("arc_triomphe"))          HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_ArcTriomphe");
             else if (HeroKeyL == TEXT("st_basils_dome"))        HeroAssetPath = TEXT("/Game/Assets/HeroLandmarks/SM_WW3_Hero_StBasilsDome");
+            else if (HeroKeyL == TEXT("nabi_salim_shrine"))     HeroAssetPath = TEXT("/Game/Assets/Landmarks/SM_WW3_LM_NabiSalimShrine");
+            else if (HeroKeyL == TEXT("arab_salim_mosque"))     HeroAssetPath = TEXT("/Game/Assets/Landmarks/SM_WW3_LM_ArabSalimMosque");
+            else if (HeroKeyL == TEXT("mleeta_lookout"))        HeroAssetPath = TEXT("/Game/Assets/Landmarks/SM_WW3_LM_MleetaLookout");
 
             UStaticMesh* HeroMesh = HeroAssetPath ? ResolveMesh(HeroAssetPath, NAME_None) : nullptr;
             const float HX = ActiveOsmMapData.HeroLandmarkPos2D.X;
@@ -5342,6 +5580,22 @@ void AWW3GameMode::Tick(float Dt)
 
             TArray<FWW3MassCombatEvent> MassEvents;
             MassSys->ConsumeCombatEvents(MassEvents);
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>(); Aud && MassEvents.Num() > 0)
+            {
+                // Forward Mass battle gunfire & explosions into live combat SFX and dynamic soundtrack intensity!
+                const int32 MaxAudEvents = FMath::Min(MassEvents.Num(), 24);
+                for (int32 ei = 0; ei < MaxAudEvents; ++ei)
+                {
+                    const FWW3MassCombatEvent& Ev = MassEvents[ei];
+                    const bool bIsExplosion = (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion
+                        || Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater
+                        || Ev.Kind == FWW3MassCombatEvent::EKind::UnitDestroyed);
+                    const FVector EvWorldLoc = (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion && !Ev.EndWorld.IsNearlyZero())
+                        ? Ev.EndWorld
+                        : Ev.StartWorld;
+                    Aud->IngestMassCombatEvent(EvWorldLoc, CamFocus, bIsExplosion, Ev.WeaponClass);
+                }
+            }
             if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
             {
                 // Route all Mass combat visuals into pooled flipbook/decal VFX director (zero SpawnActor churn!)
@@ -5419,7 +5673,9 @@ void AWW3GameMode::Tick(float Dt)
         }
     }
 
-    UnderAttackAlertCooldown = FMath::Max(0.f, UnderAttackAlertCooldown - Dt);
+    BaseUnderAttackAlertCooldown = FMath::Max(0.f, BaseUnderAttackAlertCooldown - Dt);
+    TroopsUnderFireAlertCooldown = FMath::Max(0.f, TroopsUnderFireAlertCooldown - Dt);
+    SiloLaunchBannerTimer = FMath::Max(0.f, SiloLaunchBannerTimer - Dt);
     for (int32 i = TacticalAlerts.Num() - 1; i >= 0; --i)
     {
         TacticalAlerts[i].TimeRemaining -= Dt;
@@ -7017,22 +7273,20 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     }
 
     // Determine authentic faction superweapon profile:
-    //   - VLS / Cruise (US Tomahawk, FR SCALP, GB Storm Shadow, DE Taurus, UA Neptune, JP Type 12, AE Precision, RU Kalibr):
-    //     6-8 staggered CruiseMissile salvos launching vertically (VLS cold-launch + pitch-over) from the Uplink building!
-    //   - TEL / Ballistic (IR Shahab/Qadr/Khorramshahr, KP Hwasong, CN DF-21, RU Iskander, PK Shaheen, TR Tayfun, KR Hyunmoo, SA, IN):
-    //     3-4 colossal BallisticStrike hypersonic reentry warheads streaking down from upper sky!
-    //   - Heavy Rocket Barrage (RS / DW / RV / OB): staggered MLRS salvo!
+    //   - Off-map HighSkyOrigin is ONLY for true aircraft carpet-bombing styles (uplinkStyle == "air", e.g. IL / EG).
+    //   - EVERY missile superweapon (Cruise vls AND Ballistic city/rock/tel/IR Shahab/RU Iskander/CN DF-21/KP Hwasong/
+    //     PK Shaheen/IN BrahMos/TR Tayfun/KR Hyunmoo/SA Ballistic) launches directly out of the team's UplinkBld silo shaft
+    //     with a 1.25s dramatic pre-launch telegraph (blast doors opening, warning klaxon, strobe, steam vent) and VLS cold-launch!
     const FString UpStyle = FactionUplinkStyles.FindRef(F->Key).ToLower();
     const FString SWNameL = SW.Name.ToLower();
     const FString UpNameL = SW.BuildingName.ToLower();
 
-    const bool bIsRocketSW = (UpStyle == TEXT("rock") || SWNameL.Contains(TEXT("rocket barrage")));
     const bool bExplicitCruise = SWNameL.Contains(TEXT("cruise")) || SWNameL.Contains(TEXT("tomahawk"))
         || SWNameL.Contains(TEXT("kalibr")) || SWNameL.Contains(TEXT("scalp"))
         || SWNameL.Contains(TEXT("storm shadow")) || SWNameL.Contains(TEXT("taurus"))
         || SWNameL.Contains(TEXT("neptune")) || SWNameL.Contains(TEXT("type 12"))
-        || SWNameL.Contains(TEXT("precision missile")) || UpNameL.Contains(TEXT("tomahawk"))
-        || UpNameL.Contains(TEXT("scalp")) || UpNameL.Contains(TEXT("storm shadow"));
+        || SWNameL.Contains(TEXT("precision missile")) || SWNameL.Contains(TEXT("brahmos"))
+        || UpNameL.Contains(TEXT("tomahawk")) || UpNameL.Contains(TEXT("scalp")) || UpNameL.Contains(TEXT("storm shadow"));
     const bool bExplicitBallistic = SWNameL.Contains(TEXT("ballistic")) || SWNameL.Contains(TEXT("mirv"))
         || SWNameL.Contains(TEXT("shahab")) || SWNameL.Contains(TEXT("qadr"))
         || SWNameL.Contains(TEXT("khorramshahr")) || SWNameL.Contains(TEXT("hwasong"))
@@ -7040,10 +7294,12 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         || SWNameL.Contains(TEXT("thermobaric")) || SWNameL.Contains(TEXT("hypersonic"))
         || SWNameL.Contains(TEXT("shaheen")) || SWNameL.Contains(TEXT("tayfun"))
         || SWNameL.Contains(TEXT("hyunmoo")) || SWNameL.Contains(TEXT("cluster"))
-        || UpStyle == TEXT("tel") || (UpStyle == TEXT("city") && !bIsRocketSW);
-    const bool bIsCruiseSW = !bIsRocketSW && (bExplicitCruise || (UpStyle == TEXT("vls") && !bExplicitBallistic));
+        || UpStyle == TEXT("tel") || UpStyle == TEXT("city") || UpStyle == TEXT("rock");
+    const bool bIsAirStrikeSW = (UpStyle == TEXT("air")) && !bExplicitCruise && !bExplicitBallistic;
+    const bool bSiloMissileSW = !bIsAirStrikeSW;
+    const bool bIsCruiseSW = bSiloMissileSW && (bExplicitCruise || (UpStyle == TEXT("vls") && !bExplicitBallistic));
 
-    // Locate alive Uplink building for authentic VLS vertical cold-launch origin!
+    // Locate alive Uplink silo building for visible vertical shaft launch!
     AWW3Entity* UplinkBld = nullptr;
     for (AWW3Entity* E : Entities)
     {
@@ -7058,17 +7314,37 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     const float ImpactRadiusUU = FMath::Max(550.f, SW.Radius * UUPerSimPx);
     const int32 LaunchCount = bIsCruiseSW
         ? FMath::Clamp(SW.SalvoCount < 6 ? 6 : SW.SalvoCount, 6, 8)
-        : (bIsRocketSW ? FMath::Clamp(SW.SalvoCount, 8, 14) : FMath::Clamp(SW.SalvoCount < 3 ? 3 : SW.SalvoCount, 3, 4));
+        : FMath::Clamp(SW.SalvoCount < 3 ? 3 : SW.SalvoCount, 3, 4);
     const float DamageScale = (LaunchCount > SW.SalvoCount && SW.SalvoCount > 0)
         ? FMath::Clamp(static_cast<float>(SW.SalvoCount) / static_cast<float>(LaunchCount), 0.55f, 1.0f)
         : 1.0f;
     const float PerShotDamage = SW.Damage * DamageScale;
 
     const FVector HighSkyOrigin = Target + FVector((TeamId == 0 ? -9600.f : 9600.f), 0.f, 4800.f);
-    const FVector GroundFallbackOrigin = (FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : (Target + FVector((TeamId == 0 ? -7200.f : 7200.f), 0.f, 0.f))) + FVector(0.f, 0.f, 220.f);
-    const FVector VlsBaseOrigin = UplinkBld ? (UplinkBld->GetActorLocation() + FVector(0.f, 0.f, 240.f)) : GroundFallbackOrigin;
+    const FVector SiloBaseLoc = UplinkBld
+        ? UplinkBld->GetActorLocation()
+        : (FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : (Target + FVector((TeamId == 0 ? -7200.f : 7200.f), 0.f, 0.f)));
+    const FVector SiloShaftOrigin = SiloBaseLoc + FVector(0.f, 0.f, 95.f);
 
-    float StaggerAccum = 0.f;
+    // Pre-Launch Dramatic Telegraph (1.25s): open blast doors, flash strobe, vent steam, sound launch klaxon & arm live HUD banner!
+    constexpr float PreLaunchTelegraphSec = 1.25f;
+    if (bSiloMissileSW)
+    {
+        if (UplinkBld)
+        {
+            UplinkBld->TriggerSiloLaunchSequence(PreLaunchTelegraphSec, LaunchCount);
+        }
+        LastLaunchSiloLoc = SiloBaseLoc;
+        SiloLaunchBannerTimer = 9.0f;
+        LastLaunchSuperweaponName = SW.Name;
+        LastLaunchTeamId = TeamId;
+        if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+        {
+            Aud->PlaySuperweaponLaunchKlaxon(SiloBaseLoc, TeamId == 0);
+        }
+    }
+
+    float StaggerAccum = bSiloMissileSW ? PreLaunchTelegraphSec : 0.f;
     for (int32 i = 0; i < LaunchCount; ++i)
     {
         const float Dx = SimRandRange(W, -SpreadUU, SpreadUU);
@@ -7082,6 +7358,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         Shot.Target = Impact;
         Shot.bCreatesCrater = true;
         Shot.bTrackForRideCam = bTrackRide;
+        Shot.bBindRideCandidate = (i == 0);
         Shot.bPlayVlsLaunchAudio = true;
         Shot.SplashRadiusUU = ImpactRadiusUU;
         Shot.UnitDamage = PerShotDamage;
@@ -7091,42 +7368,45 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         Shot.FXScaleUU = FMath::Max(ImpactRadiusUU * 1.45f, 720.f);
         Shot.ShakeIntensity = bIsCruiseSW ? 0.92f : 1.15f;
 
-        if (bIsCruiseSW)
+        if (bIsAirStrikeSW)
         {
-            // VLS cell grid offset across the Uplink launcher roof
-            const float CellX = ((i % 4) - 1.5f) * 95.f;
-            const float CellY = ((i / 4) - 0.5f) * 110.f;
-            Shot.Start = VlsBaseOrigin + FVector(CellX, CellY, 0.f);
-            Shot.WeaponType = TEXT("tomahawk");
-            Shot.bUseVlsColdLaunch = true;
-            Shot.bHeavyLaunchAudio = false;
-            Shot.ApexHeightUU = 950.f;
-            Shot.FlightTimeSec = bTrackRide ? 4.4f : SimRandRange(W, 2.8f, 3.6f);
-            StaggerAccum += SimRandRange(W, 0.36f, 0.50f);
-        }
-        else if (bIsRocketSW)
-        {
-            Shot.Start = VlsBaseOrigin + FVector(SimRandRange(W, -140.f, 140.f), SimRandRange(W, -140.f, 140.f), 60.f);
-            Shot.WeaponType = TEXT("mlrs");
-            Shot.bUseVlsColdLaunch = false;
-            Shot.bHeavyLaunchAudio = false;
-            Shot.ApexHeightUU = 2200.f;
-            Shot.FlightTimeSec = bTrackRide ? 3.5f : SimRandRange(W, 1.9f, 2.4f);
-            StaggerAccum += SimRandRange(W, 0.16f, 0.24f);
-        }
-        else
-        {
-            // Colossal BallisticStrike hypersonic reentry warhead streaking down from upper sky (>= 4800 UU apogee!)
+            // True aircraft carpet-bombing / off-map air strike (uplinkStyle == "air" for IL / EG)
             Shot.Start = HighSkyOrigin + FVector(0.f, (static_cast<float>(i) - 0.5f * static_cast<float>(LaunchCount - 1)) * 460.f, 0.f);
             Shot.WeaponType = TEXT("ballistic");
             Shot.bUseVlsColdLaunch = false;
             Shot.bHeavyLaunchAudio = true;
-            Shot.ApexHeightUU = 5200.f;
+            Shot.ApexHeightUU = 5000.f;
             Shot.FlightTimeSec = bTrackRide ? 4.2f : SimRandRange(W, 2.65f, 3.15f);
-            StaggerAccum += SimRandRange(W, 0.55f, 0.78f);
+            StaggerAccum += SimRandRange(W, 0.45f, 0.65f);
+        }
+        else if (bIsCruiseSW)
+        {
+            // VLS cell grid offset inside the open Uplink silo pit
+            const float CellX = ((i % 4) - 1.5f) * 85.f;
+            const float CellY = ((i / 4) - 0.5f) * 95.f;
+            Shot.Start = SiloShaftOrigin + FVector(CellX, CellY, 0.f);
+            Shot.WeaponType = TEXT("tomahawk");
+            Shot.bUseVlsColdLaunch = true;
+            Shot.bHeavyLaunchAudio = false;
+            Shot.ApexHeightUU = 1050.f;
+            Shot.FlightTimeSec = bTrackRide ? 5.2f : SimRandRange(W, 3.5f, 4.3f);
+            StaggerAccum += SimRandRange(W, 0.55f, 0.75f);
+        }
+        else
+        {
+            // Colossal silo-launched Ballistic Missile (city/rock/tel/Shahab/Iskander/DF-21/Hwasong/Shaheen/Tayfun/Hyunmoo/SA)
+            const float ShaftOffX = ((i % 2) == 0 ? -38.f : 38.f);
+            const float ShaftOffY = ((i / 2) == 0 ? -34.f : 34.f);
+            Shot.Start = SiloShaftOrigin + FVector(ShaftOffX, ShaftOffY, 0.f);
+            Shot.WeaponType = TEXT("ballistic");
+            Shot.bUseVlsColdLaunch = true;
+            Shot.bHeavyLaunchAudio = true;
+            Shot.ApexHeightUU = 5400.f;
+            Shot.FlightTimeSec = bTrackRide ? 4.8f : SimRandRange(W, 3.3f, 4.1f);
+            StaggerAccum += SimRandRange(W, 0.55f, 0.75f);
         }
 
-        if (i == 0)
+        if (!bSiloMissileSW && i == 0)
         {
             LaunchSalvoShotNow(Shot);
         }
@@ -7144,7 +7424,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         Aud->ReportCombatEvent(0.50f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
-    PushTacticalAlert(TEXT("SUPERWEAPON LAUNCHED"), SW.Name, Target, FLinearColor(1.f, 0.25f, 0.14f, 1.f), 10.f);
+    PushTacticalAlert(TEXT("SUPERWEAPON LAUNCHED"), SW.Name, bSiloMissileSW ? SiloBaseLoc : Target, FLinearColor(1.f, 0.25f, 0.14f, 1.f), 10.f);
     return true;
 }
 
@@ -7153,9 +7433,13 @@ void AWW3GameMode::LaunchSalvoShotNow(const FPendingSalvoShot& Shot)
     UWorld* W = GetWorld();
     if (!W) return;
 
-    if (Shot.bPlayVlsLaunchAudio)
+    if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
     {
-        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        if (Shot.bUseVlsColdLaunch)
+        {
+            Aud->PlaySiloIgnitionRoar(Shot.Start);
+        }
+        else if (Shot.bPlayVlsLaunchAudio)
         {
             Aud->PlayMissileVLSLaunch(Shot.Start, Shot.bHeavyLaunchAudio);
         }
@@ -7172,7 +7456,7 @@ void AWW3GameMode::LaunchSalvoShotNow(const FPendingSalvoShot& Shot)
     const float FXScaleUU = Shot.FXScaleUU;
     const float ShakeIntensity = Shot.ShakeIntensity;
 
-    SpawnOffMapBallisticStrike(
+    AWW3ProjectileActor* Proj = SpawnOffMapBallisticStrike(
         Shot.Start,
         Shot.Target,
         WeaponType,
@@ -7190,7 +7474,15 @@ void AWW3GameMode::LaunchSalvoShotNow(const FPendingSalvoShot& Shot)
                     SplashRadiusUU, UnitDamage, BuildingDamage, WeaponType, MassWeaponClass,
                     CraterRadiusUU, FXScaleUU, ShakeIntensity);
             }
-        });
+        },
+        nullptr,
+        Shot.bUseVlsColdLaunch);
+
+    // Always bind Shot 0 as ActiveRideMissile candidate so [RIDE MISSILE] works immediately even if clicked after launch!
+    if (Proj && (Shot.bTrackForRideCam || Shot.bBindRideCandidate))
+    {
+        ActiveRideMissile = Proj;
+    }
 }
 
 void AWW3GameMode::TickPendingSalvos(float Dt)
@@ -8145,7 +8437,7 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
     const FVector& Start, const FVector& End, FName WeaponType, float FlightTimeSec, float ApexHeightUU,
     bool bCreatesCrater, bool bTrackForRideCam,
     TFunction<void(AWW3ProjectileActor*, const FVector&, const FVector&, bool)> OnImpactFn,
-    AActor* HomingTarget)
+    AActor* HomingTarget, bool bForceVlsColdLaunch)
 {
     UWorld* W = GetWorld();
     if (!W) return nullptr;
@@ -8206,15 +8498,26 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
 
         const EWW3OrdnanceKind StrikeKind = AWW3ProjectileActor::ClassifyWeaponOrdnance(WeaponType, true, true, false);
         Proj->SetSourceWeaponType(WeaponType);
-        if (StrikeKind == EWW3OrdnanceKind::CruiseMissile)
+        if (StrikeKind == EWW3OrdnanceKind::CruiseMissile || StrikeKind == EWW3OrdnanceKind::BallisticStrike)
         {
-            float LaunchGroundZ = static_cast<float>(End.Z);
-            if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+            bool bUseCold = bForceVlsColdLaunch;
+            if (!bUseCold && StrikeKind == EWW3OrdnanceKind::CruiseMissile)
             {
-                LaunchGroundZ = PS->SampleTerrainHeightZ(Start, true);
+                float LaunchGroundZ = static_cast<float>(End.Z);
+                if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+                {
+                    LaunchGroundZ = PS->SampleTerrainHeightZ(Start, true);
+                }
+                bUseCold = (Start.Z <= LaunchGroundZ + 800.f);
             }
-            const bool bGroundOrSurfaceLaunch = (Start.Z <= LaunchGroundZ + 800.f);
-            Proj->SetVlsColdLaunch(bGroundOrSurfaceLaunch, 0.45f);
+            if (bUseCold)
+            {
+                Proj->SetVlsColdLaunch(true, 1.20f);
+            }
+            else if (StrikeKind == EWW3OrdnanceKind::CruiseMissile)
+            {
+                Proj->SetVlsColdLaunch(false, 1.20f);
+            }
         }
         BindProjectileAudioCallbacks(Proj, StrikeKind, false);
         Proj->LaunchOffMapStrike(Start, End, FlightTimeSec, ApexHeightUU, SphereMesh, GetTracerMaterial(), Col, 66.f, bCreatesCrater, Del, StrikeKind, HomingTarget);

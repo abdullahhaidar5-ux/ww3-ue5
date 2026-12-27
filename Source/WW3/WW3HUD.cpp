@@ -1119,8 +1119,11 @@ void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
                 AWW3GameMode* G = WeakGM.Get();
                 AWW3PlayerController* P = WeakPC.Get();
                 if (!G || !P) return;
-                const int32 N = G->TestRangeSpawnKey(Side, Key, bIsBuilding, Qty, P->GetCameraFocusWorld());
-                P->ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s)"), N, *Key.ToString(), Side == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+                const FVector& PinLoc = (Side == 0) ? G->TestRangeBlueSpawnPin : G->TestRangeRedSpawnPin;
+                const FVector SpawnOrigin = !PinLoc.IsNearlyZero() ? PinLoc : P->GetCameraFocusWorld();
+                const int32 N = G->TestRangeSpawnKey(Side, Key, bIsBuilding, Qty, SpawnOrigin);
+                P->ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s) at %s Beacon"),
+                    N, *Key.ToString(), Side == 0 ? TEXT("BLUE") : TEXT("RED"), Side == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
             });
 
             TestRangePanelWidget->OnSelectSpawnItem.BindLambda([WeakGM](FName Key, int32 Side, bool bIsBuilding)
@@ -1151,7 +1154,34 @@ void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
                 AWW3PlayerController* P = WeakPC.Get();
                 if (!G || !P) return;
                 G->bTestRangeClickToSpawn = bEnabled;
-                P->ShowNotice(bEnabled ? TEXT("CLICK MAP TO SPAWN: Left-click battlefield (RMB cancels)") : TEXT("Click-to-Spawn turned OFF"), 2.2f);
+                G->bTestRangeSettingBluePin = false;
+                G->bTestRangeSettingRedPin = false;
+                P->ShowNotice(bEnabled ? TEXT("CLICK MAP TO SPAWN: LMB places units | RMB issues orders | ESC exits") : TEXT("Click-to-Spawn OFF (Box-select units)"), 2.2f);
+            });
+
+            TestRangePanelWidget->OnSetSpawnPinMode.BindLambda([WeakGM, WeakPC, WeakHUD](int32 Side)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                if (Side == 0)
+                {
+                    const bool bNext = !G->bTestRangeSettingBluePin;
+                    G->bTestRangeSettingBluePin = bNext;
+                    G->bTestRangeSettingRedPin = false;
+                    P->ShowNotice(bNext ? TEXT("Left-click map to place BLUE Spawn Beacon (ESC/RMB cancels)") : TEXT("BLUE Spawn Beacon placement cancelled"), 2.2f);
+                }
+                else
+                {
+                    const bool bNext = !G->bTestRangeSettingRedPin;
+                    G->bTestRangeSettingRedPin = bNext;
+                    G->bTestRangeSettingBluePin = false;
+                    P->ShowNotice(bNext ? TEXT("Left-click map to place RED Spawn Beacon (ESC/RMB cancels)") : TEXT("RED Spawn Beacon placement cancelled"), 2.2f);
+                }
+                if (AWW3HUD* H = WeakHUD.Get())
+                {
+                    H->LastTestRangeSyncRealSec = -1.f;
+                }
             });
 
             TestRangePanelWidget->OnSendWave.BindLambda([WeakGM, WeakPC]()
@@ -1160,7 +1190,10 @@ void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
                 {
                     if (AWW3PlayerController* P = WeakPC.Get())
                     {
-                        G->TestRangeSendAttackWave(P->GetCameraFocusWorld());
+                        const FVector WaveOrigin = !G->TestRangeRedSpawnPin.IsNearlyZero()
+                            ? G->TestRangeRedSpawnPin
+                            : P->GetCameraFocusWorld();
+                        G->TestRangeSendAttackWave(WaveOrigin);
                     }
                 }
             });
@@ -1328,6 +1361,10 @@ void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
     State.SpawnSide = SpawnSide;
     State.BatchQty = FMath::Clamp(GM->TestRangeSpawnCount, 1, 10);
     State.bClickMap = GM->bTestRangeClickToSpawn;
+    State.PendingSpawnKey = GM->TestRangePendingSpawnKey;
+    State.bPendingIsBuilding = GM->bTestRangePendingIsBuilding;
+    State.bSettingBluePin = GM->bTestRangeSettingBluePin;
+    State.bSettingRedPin = GM->bTestRangeSettingRedPin;
     State.AIMode = FMath::Clamp(static_cast<int32>(GM->TestRangeAIMode), 0, 5);
     State.bInvincible = GM->bGodInvincible;
     State.bInfAmmo = GM->bGodInfAmmo;
@@ -1575,6 +1612,45 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             }
             else if (R.Action == TEXT("VictoryTab"))      { VictoryTabIdx = FMath::Clamp(R.Param, 0, 3); }
             else if (R.Action == TEXT("ExitRide"))    PC->ExitRideMissile();
+            else if (R.Action == TEXT("ViewLaunchSilo"))
+            {
+                if (PC->bRidingMissile)
+                {
+                    PC->ExitRideMissile();
+                }
+                const FVector SiloDest = !R.WorldTarget.IsNearlyZero() ? R.WorldTarget : GM->LastLaunchSiloLoc;
+                PC->JumpCameraToWorld(SiloDest);
+                PC->ShowNotice(TEXT("VIEWING MISSILE LAUNCH SILO"), 2.0f);
+            }
+            else if (R.Action == TEXT("RideLaunchMissile"))
+            {
+                GM->bRideMissileArmed = true;
+                if (!GM->ActiveRideMissile.IsValid() && W)
+                {
+                    AWW3ProjectileActor* BestMissile = nullptr;
+                    for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It)
+                    {
+                        AWW3ProjectileActor* P = *It;
+                        if (!IsValid(P)) continue;
+                        const EWW3OrdnanceKind Kind = P->GetOrdnanceKind();
+                        if (Kind == EWW3OrdnanceKind::BallisticStrike || Kind == EWW3OrdnanceKind::CruiseMissile)
+                        {
+                            BestMissile = P;
+                            break;
+                        }
+                    }
+                    if (BestMissile)
+                    {
+                        GM->ActiveRideMissile = BestMissile;
+                    }
+                    else if (!GM->LastLaunchSiloLoc.IsNearlyZero())
+                    {
+                        // Pre-launch 1.25s telegraph window: jump to silo pit so player watches blast doors open before Ride-Cam locks on!
+                        PC->JumpCameraToWorld(GM->LastLaunchSiloLoc);
+                    }
+                }
+                PC->ShowNotice(TEXT("RIDE MISSILE CAM ARMED — [ESC] to exit"), 2.4f);
+            }
             else if (R.Action == TEXT("PopSmoke"))    PC->OrderSelectedPopSmoke();
             else if (R.Action == TEXT("GuardArea"))   PC->BeginGuardAreaTargeting();
             else if (R.Action == TEXT("AttackMove"))  PC->BeginAttackMoveTargeting();
@@ -1708,7 +1784,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("TRClearAll"))  { if (IsDevUIEnabled()) { const int32 N = GM->TestRangeClearTeamUnits(0) + GM->TestRangeClearTeamUnits(1); PC->ClearSelection(); PC->ShowNotice(FString::Printf(TEXT("Cleared all %d mobile units from battlefield"), N), 2.f); } }
             else if (R.Action == TEXT("TRSide"))      { GM->TestRangeSpawnTeam = FMath::Clamp(R.Param, 0, 1); }
             else if (R.Action == TEXT("TRCount"))     { GM->TestRangeSpawnCount = FMath::Clamp(R.Param, 1, 10); }
-            else if (R.Action == TEXT("TRClickMode")) { GM->bTestRangeClickToSpawn = !GM->bTestRangeClickToSpawn; PC->ShowNotice(GM->bTestRangeClickToSpawn ? TEXT("CLICK MAP TO SPAWN: Left-click battlefield (RMB cancels)") : TEXT("Spawn Mode: At Camera Center"), 2.2f); }
+            else if (R.Action == TEXT("TRClickMode")) { GM->bTestRangeClickToSpawn = !GM->bTestRangeClickToSpawn; GM->bTestRangeSettingBluePin = false; GM->bTestRangeSettingRedPin = false; PC->ShowNotice(GM->bTestRangeClickToSpawn ? TEXT("CLICK MAP TO SPAWN: LMB places units | RMB issues orders | ESC exits") : TEXT("Spawn Mode: At Spawn Beacon"), 2.2f); }
             else if (R.Action == TEXT("TRSpawnKey"))
             {
                 static const FName Keys[20] = {
@@ -1729,12 +1805,14 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
                     }
                     else
                     {
-                        const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, Keys[R.Param], bIsBld, GM->TestRangeSpawnCount, PC->GetCameraFocusWorld());
+                        const FVector& PinLoc = (GM->TestRangeSpawnTeam == 0) ? GM->TestRangeBlueSpawnPin : GM->TestRangeRedSpawnPin;
+                        const FVector SpawnOrigin = !PinLoc.IsNearlyZero() ? PinLoc : PC->GetCameraFocusWorld();
+                        const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, Keys[R.Param], bIsBld, GM->TestRangeSpawnCount, SpawnOrigin);
                         PC->ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s)"), N, *Keys[R.Param].ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
                     }
                 }
             }
-            else if (R.Action == TEXT("TRSendWave"))  { GM->TestRangeSendAttackWave(PC->GetCameraFocusWorld()); }
+            else if (R.Action == TEXT("TRSendWave"))  { GM->TestRangeSendAttackWave(!GM->TestRangeRedSpawnPin.IsNearlyZero() ? GM->TestRangeRedSpawnPin : PC->GetCameraFocusWorld()); }
             else if (R.Action == TEXT("TROutpost"))   { GM->TestRangeSpawnEnemyOutpost(PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("Spawned Red Target Outpost at camera"), 2.f); }
             else if (R.Action == TEXT("TRClear"))     { const int32 N = GM->TestRangeClearTeamUnits(R.Param); PC->ShowNotice(FString::Printf(TEXT("Cleared %d %s unit(s)"), N, R.Param == 0 ? TEXT("BLUE") : TEXT("RED")), 2.f); }
             else if (R.Action == TEXT("TRAI"))        { GM->TestRangeSetAIMode(static_cast<EWW3TestRangeAI>(R.Param)); static const TCHAR* AN[6] = { TEXT("PASSIVE"), TEXT("DEFEND ONLY"), TEXT("EASY"), TEXT("NORMAL"), TEXT("HARD"), TEXT("BRUTAL") }; PC->ShowNotice(FString::Printf(TEXT("Enemy AI -> %s"), AN[FMath::Clamp(R.Param, 0, 5)]), 2.2f); }
@@ -3089,6 +3167,26 @@ void AWW3HUD::DrawTacticalMinimap()
         CachedCohMinimapPings,
         SelectedTownId);
 
+    // Test Range Blue & Red Spawn Beacon Pins directly on the circular minimap!
+    if (GM->MatchMode == EWW3MatchMode::TestRange)
+    {
+        auto DrawMinimapSpawnPin = [&](const FVector& PinWorld, const FLinearColor& PinCol, const TCHAR* ShortTag)
+        {
+            if (PinWorld.IsNearlyZero()) return;
+            const FVector2D MP = FWW3CohHudDraw::WorldToCircularMinimap(ActiveCohLayout, Minimap.WorldExtentUU, PinWorld);
+            if (FVector2D::Distance(MP, ActiveCohLayout.MinimapCenter) > ActiveCohLayout.MinimapInnerRadius - 4.f) return;
+            const float R = 5.5f;
+            DrawLine(MP.X, MP.Y - R, MP.X + R, MP.Y, PinCol, 1.8f);
+            DrawLine(MP.X + R, MP.Y, MP.X, MP.Y + R, PinCol, 1.8f);
+            DrawLine(MP.X, MP.Y + R, MP.X - R, MP.Y, PinCol, 1.8f);
+            DrawLine(MP.X - R, MP.Y, MP.X, MP.Y - R, PinCol, 1.8f);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, MP.X - 2.f, MP.Y - 2.f, 4.f, 4.f, PinCol);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, ShortTag, MP.X + 6.f, MP.Y - 6.f, PinCol, 0.56f);
+        };
+        DrawMinimapSpawnPin(GM->TestRangeBlueSpawnPin, FLinearColor(0.28f, 0.86f, 1.0f, 1.f), TEXT("B"));
+        DrawMinimapSpawnPin(GM->TestRangeRedSpawnPin, FLinearColor(1.0f, 0.32f, 0.24f, 1.f), TEXT("R"));
+    }
+
     // Small round steel buttons docked along the upper-left arc of the circular bezel (ping, toggles)
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
@@ -3383,6 +3481,105 @@ void AWW3HUD::DrawIncomingMissileBanner()
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!GM || !PC || !Canvas) return;
 
+    float MX = 0.f, MY = 0.f;
+    PC->GetMousePosition(MX, MY);
+    const FVector2D MousePos(MX, MY);
+    const float S = ActiveCohLayout.Scale;
+
+    // 1. Live Missile Silo Launch Tactical Alert Strip with 1-Click [VIEW SILO] & [RIDE MISSILE] buttons!
+    if (GM->SiloLaunchBannerTimer > 0.f)
+    {
+        const float SiloH = FMath::Clamp(FMath::RoundToFloat(32.f * S), 26.f, 44.f);
+        float SiloW = FMath::Clamp(FMath::RoundToFloat(540.f * S), 360.f, 640.f);
+        float SBX = 0.f;
+        if (GM->MatchMode == EWW3MatchMode::TestRange)
+        {
+            const float SafeLeft = 290.f;
+            const float SafeRight = FMath::Max(SafeLeft + 340.f, Canvas->ClipX - 366.f);
+            SiloW = FMath::Min(SiloW, SafeRight - SafeLeft);
+            SBX = SafeLeft + (SafeRight - SafeLeft - SiloW) * 0.5f;
+        }
+        else
+        {
+            SBX = FMath::RoundToFloat((Canvas->ClipX - SiloW) * 0.5f);
+        }
+        const float SBY = TopCenterBannerY;
+        const float Pulse01 = 0.5f + 0.5f * FMath::Sin(GM->MatchTime * 10.f);
+        const bool bFriendlyLaunch = (GM->LastLaunchTeamId == PC->PlayerTeam);
+        const FLinearColor AccentCol = bFriendlyLaunch
+            ? FMath::Lerp(FLinearColor(0.92f, 0.62f, 0.14f, 1.f), FLinearColor(1.0f, 0.84f, 0.32f, 1.f), Pulse01)
+            : FMath::Lerp(FLinearColor(0.92f, 0.22f, 0.14f, 1.f), FLinearColor(1.0f, 0.42f, 0.26f, 1.f), Pulse01);
+
+        RegisterPanelBlocker(SBX, SBY, SiloW, SiloH);
+        FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, SBX, SBY, SiloW, SiloH,
+            FLinearColor(0.045f, 0.048f, 0.056f, 0.94f),
+            FLinearColor(AccentCol.R, AccentCol.G, AccentCol.B, 0.85f),
+            AccentCol, true);
+
+        const float PadX = FMath::RoundToFloat(8.f * S);
+        const float BtnGap = FMath::RoundToFloat(6.f * S);
+        const float BtnH = SiloH - 8.f;
+        const float BtnY = SBY + 4.f;
+        const float RideW = FMath::Clamp(FMath::RoundToFloat(106.f * S), 84.f, 132.f);
+        const float ViewW = FMath::Clamp(FMath::RoundToFloat(88.f * S), 72.f, 112.f);
+        const float RideX = SBX + SiloW - PadX - RideW;
+        const float ViewX = RideX - BtnGap - ViewW;
+
+        // Left headline: MISSILE SILO LAUNCH: <SW.Name>
+        const FString SWDisplay = GM->LastLaunchSuperweaponName.IsEmpty() ? TEXT("STRATEGIC MISSILE") : GM->LastLaunchSuperweaponName.ToUpper();
+        const float TitleMaxW = FMath::Max(80.f, (ViewX - BtnGap) - (SBX + PadX + 8.f));
+        const FString RawHeadline = FString::Printf(TEXT("MISSILE SILO LAUNCH: %s"), *SWDisplay);
+        const FString Headline = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, RawHeadline, TitleMaxW, 0.80f * S);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, SBX + 4.f, SBY + 5.f, 3.5f, SiloH - 10.f, AccentCol);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Headline, SBX + PadX + 4.f, SBY + (SiloH - 13.f * S) * 0.5f, AccentCol, 0.80f * S);
+
+        // Clickable [VIEW SILO] button
+        const bool bHoverView = (MousePos.X >= ViewX && MousePos.X <= ViewX + ViewW && MousePos.Y >= BtnY && MousePos.Y <= BtnY + BtnH);
+        const FLinearColor ViewFill = bHoverView ? FLinearColor(0.18f, 0.28f, 0.36f, 0.98f) : FLinearColor(0.09f, 0.14f, 0.19f, 0.96f);
+        const FLinearColor ViewBorder = bHoverView ? FLinearColor(0.45f, 0.88f, 1.0f, 1.f) : FLinearColor(0.28f, 0.68f, 0.90f, 0.90f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, ViewX, BtnY, ViewW, BtnH, ViewFill);
+        DrawLine(ViewX, BtnY, ViewX + ViewW, BtnY, ViewBorder, 1.2f);
+        DrawLine(ViewX + ViewW, BtnY, ViewX + ViewW, BtnY + BtnH, ViewBorder, 1.2f);
+        DrawLine(ViewX + ViewW, BtnY + BtnH, ViewX, BtnY + BtnH, ViewBorder, 1.2f);
+        DrawLine(ViewX, BtnY + BtnH, ViewX, BtnY, ViewBorder, 1.2f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("VIEW SILO"), ViewX + ViewW * 0.5f, BtnY + (BtnH - 11.f * S) * 0.5f,
+            FLinearColor(0.84f, 0.96f, 1.0f, 1.f), 0.72f * S, false, true);
+        RegisterClickRect(ViewX, BtnY, ViewW, BtnH, TEXT("ViewLaunchSilo"), 0, GM->LastLaunchSiloLoc);
+        if (bHoverView)
+        {
+            HoverTooltipTitle = TEXT("VIEW LAUNCH SILO");
+            HoverTooltipLine1 = TEXT("Jump camera directly to the firing missile silo pit.");
+            HoverTooltipAccent = ViewBorder;
+        }
+
+        // Clickable [RIDE MISSILE] button
+        const bool bHoverRide = (MousePos.X >= RideX && MousePos.X <= RideX + RideW && MousePos.Y >= BtnY && MousePos.Y <= BtnY + BtnH);
+        const bool bRideActive = GM->bRideMissileArmed;
+        const FLinearColor RideFill = bRideActive
+            ? FLinearColor(0.28f, 0.20f, 0.06f, 0.98f)
+            : (bHoverRide ? FLinearColor(0.32f, 0.16f, 0.08f, 0.98f) : FLinearColor(0.18f, 0.10f, 0.06f, 0.96f));
+        const FLinearColor RideBorder = bRideActive
+            ? FLinearColor(1.0f, 0.86f, 0.30f, 1.f)
+            : (bHoverRide ? FLinearColor(1.0f, 0.68f, 0.24f, 1.f) : FLinearColor(0.92f, 0.52f, 0.18f, 0.92f));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, RideX, BtnY, RideW, BtnH, RideFill);
+        DrawLine(RideX, BtnY, RideX + RideW, BtnY, RideBorder, 1.2f);
+        DrawLine(RideX + RideW, BtnY, RideX + RideW, BtnY + BtnH, RideBorder, 1.2f);
+        DrawLine(RideX + RideW, BtnY + BtnH, RideX, BtnY + BtnH, RideBorder, 1.2f);
+        DrawLine(RideX, BtnY + BtnH, RideX, BtnY, RideBorder, 1.2f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, bRideActive ? TEXT("RIDING CAM") : TEXT("RIDE MISSILE"),
+            RideX + RideW * 0.5f, BtnY + (BtnH - 11.f * S) * 0.5f,
+            FLinearColor(1.0f, 0.92f, 0.64f, 1.f), 0.72f * S, false, true);
+        RegisterClickRect(RideX, BtnY, RideW, BtnH, TEXT("RideLaunchMissile"), 0, GM->LastLaunchSiloLoc);
+        if (bHoverRide)
+        {
+            HoverTooltipTitle = TEXT("RIDE MISSILE CAMERA");
+            HoverTooltipLine1 = TEXT("Lock chase camera onto the launched missile from silo lift-off to impact [ESC exits].");
+            HoverTooltipAccent = RideBorder;
+        }
+
+        TopCenterBannerY += SiloH + FMath::RoundToFloat(6.f * S);
+    }
+
     int32 HostileCount = 0;
     FVector NearestThreatLoc = FVector::ZeroVector;
     float BestDistSq = TNumericLimits<float>::Max();
@@ -3400,11 +3597,6 @@ void AWW3HUD::DrawIncomingMissileBanner()
     }
     if (HostileCount <= 0) return;
 
-    float MX = 0.f, MY = 0.f;
-    PC->GetMousePosition(MX, MY);
-    const FVector2D MousePos(MX, MY);
-
-    const float S = ActiveCohLayout.Scale;
     const float BannerH = FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 44.f);
     float MaxBannerW = FMath::Clamp(ActiveCohLayout.TopScoreBarRect.Z + 80.f, 240.f, FMath::RoundToFloat(450.f * S));
     float BX = 0.f;
@@ -6459,6 +6651,134 @@ void AWW3HUD::DrawMarqueeAndMarkers()
                     {
                         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SubTag, MX + 23.f, MY + 8.f, FLinearColor(0.98f, 0.56f, 0.48f, 0.95f), 0.62f);
                     }
+                }
+            }
+        }
+    }
+
+    // Test Range: Persistent 3D Blue/Red Spawn Beacon rings + Live Cursor Ground Placement Ring & 1x/5x/10x Formation Footprint Preview!
+    if (AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
+        GM && GM->MatchMode == EWW3MatchMode::TestRange && !GM->bInMainMenu)
+    {
+        auto DrawGroundRing3D = [&](const FVector& CenterWorld, float RadiusUU, const FLinearColor& RingCol, float Thick, int32 Segs = 20)
+        {
+            FVector2D PrevPt = FVector2D::ZeroVector;
+            bool bHasPrev = false;
+            for (int32 si = 0; si <= Segs; ++si)
+            {
+                const float Ang = (2.f * PI * static_cast<float>(si % Segs)) / static_cast<float>(Segs);
+                const FVector WP = CenterWorld + FVector(FMath::Cos(Ang) * RadiusUU, FMath::Sin(Ang) * RadiusUU, 16.f);
+                FVector2D SP;
+                if (PC->ProjectWorldLocationToScreen(WP, SP, true))
+                {
+                    if (bHasPrev)
+                    {
+                        DrawLine(PrevPt.X, PrevPt.Y, SP.X, SP.Y, RingCol, Thick);
+                    }
+                    PrevPt = SP;
+                    bHasPrev = true;
+                }
+                else
+                {
+                    bHasPrev = false;
+                }
+            }
+        };
+
+        const float BeaconPulse = 0.78f + 0.22f * FMath::Sin(GM->MatchTime * 3.5f);
+        auto DrawSpawnBeacon = [&](const FVector& PinWorld, const FLinearColor& BaseCol, const TCHAR* Label)
+        {
+            if (PinWorld.IsNearlyZero()) return;
+            DrawGroundRing3D(PinWorld, 310.f, FLinearColor(BaseCol.R, BaseCol.G, BaseCol.B, 0.58f * BeaconPulse), 1.7f, 20);
+            DrawGroundRing3D(PinWorld, 145.f, FLinearColor(BaseCol.R, BaseCol.G, BaseCol.B, 0.36f * BeaconPulse), 1.15f, 16);
+            FVector2D CenterS;
+            if (PC->ProjectWorldLocationToScreen(PinWorld + FVector(0.f, 0.f, 22.f), CenterS, true))
+            {
+                const float Cr = 6.f;
+                DrawLine(CenterS.X - Cr, CenterS.Y, CenterS.X + Cr, CenterS.Y, BaseCol, 1.5f);
+                DrawLine(CenterS.X, CenterS.Y - Cr, CenterS.X, CenterS.Y + Cr, BaseCol, 1.5f);
+                const float PillW = 92.f;
+                const float PillH = 16.f;
+                FWW3TacticalHUDHelper::DrawRectFill(Canvas, CenterS.X - PillW * 0.5f, CenterS.Y - 24.f, PillW, PillH, FLinearColor(0.03f, 0.04f, 0.06f, 0.78f));
+                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Label, CenterS.X, CenterS.Y - 22.f, BaseCol, 0.64f, false, true);
+            }
+        };
+
+        DrawSpawnBeacon(GM->TestRangeBlueSpawnPin, FLinearColor(0.28f, 0.84f, 1.0f, 0.92f), TEXT("[BLUE SPAWN]"));
+        DrawSpawnBeacon(GM->TestRangeRedSpawnPin, FLinearColor(1.0f, 0.34f, 0.26f, 0.92f), TEXT("[RED SPAWN]"));
+
+        const bool bSettingPin = GM->bTestRangeSettingBluePin || GM->bTestRangeSettingRedPin;
+        if ((GM->bTestRangeClickToSpawn || bSettingPin) && PC->CommandMode == EWW3CommandMode::Normal)
+        {
+            float MX = 0.f, MY = 0.f;
+            if (PC->GetMousePosition(MX, MY) && !IsPointOverHUD(FVector2D(MX, MY)))
+            {
+                const bool bUseBlue = GM->bTestRangeSettingBluePin || (!GM->bTestRangeSettingRedPin && GM->TestRangeSpawnTeam == 0);
+                const FLinearColor ActiveCol = bUseBlue
+                    ? FLinearColor(0.28f, 0.84f, 1.0f, 0.94f)
+                    : FLinearColor(1.0f, 0.34f, 0.26f, 0.94f);
+                const FLinearColor RingDimCol(ActiveCol.R, ActiveCol.G, ActiveCol.B, 0.42f);
+
+                if (bSettingPin)
+                {
+                    DrawGroundRing3D(PC->CursorWorld, 360.f, ActiveCol, 2.2f, 24);
+                    DrawGroundRing3D(PC->CursorWorld, 180.f, RingDimCol, 1.3f, 16);
+                    const FString PinTag = GM->bTestRangeSettingBluePin
+                        ? TEXT("[LMB PLACE BLUE SPAWN PIN | ESC/RMB CANCEL]")
+                        : TEXT("[LMB PLACE RED SPAWN PIN | ESC/RMB CANCEL]");
+                    const float TagW = static_cast<float>(PinTag.Len()) * 6.9f + 16.f;
+                    FWW3TacticalHUDHelper::DrawRectFill(Canvas, MX + 18.f, MY - 12.f, TagW, 20.f, FLinearColor(0.03f, 0.04f, 0.06f, 0.88f));
+                    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PinTag, MX + 24.f, MY - 9.f, ActiveCol, 0.70f);
+                }
+                else
+                {
+                    const int32 Side = FMath::Clamp(GM->TestRangeSpawnTeam, 0, 1);
+                    const int32 Qty = FMath::Clamp(GM->TestRangeSpawnCount, 1, 10);
+                    const FWW3FactionDef* Fac = GM->GetTeamFaction(Side);
+                    FName RealKey = GM->TestRangePendingSpawnKey;
+                    if (Fac && RealKey == TEXT("leader"))
+                    {
+                        RealKey = Fac->HeroUnitKey.IsNone() ? FName(TEXT("hero")) : Fac->HeroUnitKey;
+                    }
+                    const FWW3EntityDef* UDef = Fac
+                        ? (GM->bTestRangePendingIsBuilding ? Fac->Buildings.Find(RealKey) : Fac->Units.Find(RealKey))
+                        : nullptr;
+                    const FString DispName = (UDef && !UDef->Name.IsEmpty()) ? UDef->Name : GM->TestRangePendingSpawnKey.ToString();
+                    const bool bIsInfantry = (!GM->bTestRangePendingIsBuilding && UDef && UDef->Category == EWW3Category::Infantry);
+                    const float Spacing = GM->bTestRangePendingIsBuilding ? 920.f : (bIsInfantry ? 240.f : 540.f);
+                    const int32 Cols = FMath::CeilToInt(FMath::Sqrt(static_cast<float>(Qty)));
+                    const float OuterR = FMath::Max(280.f, static_cast<float>(Cols) * Spacing * 0.58f + 160.f);
+
+                    DrawGroundRing3D(PC->CursorWorld, OuterR, ActiveCol, 2.0f, 24);
+                    DrawGroundRing3D(PC->CursorWorld, OuterR * 0.5f, RingDimCol, 1.15f, 16);
+
+                    // Exact 1x / 5x / 10x formation grid footprint preview dots
+                    for (int32 pi = 0; pi < Qty; ++pi)
+                    {
+                        const int32 Row = pi / Cols;
+                        const int32 Col = pi % Cols;
+                        const FVector Off(
+                            (static_cast<float>(Col) - static_cast<float>(Cols - 1) * 0.5f) * Spacing,
+                            (static_cast<float>(Row) - static_cast<float>(Cols - 1) * 0.5f) * Spacing,
+                            18.f);
+                        FVector2D DotS;
+                        if (PC->ProjectWorldLocationToScreen(PC->CursorWorld + Off, DotS, true))
+                        {
+                            const float DR = (Qty == 1) ? 6.5f : 5.0f;
+                            DrawLine(DotS.X, DotS.Y - DR, DotS.X + DR, DotS.Y, ActiveCol, 1.6f);
+                            DrawLine(DotS.X + DR, DotS.Y, DotS.X, DotS.Y + DR, ActiveCol, 1.6f);
+                            DrawLine(DotS.X, DotS.Y + DR, DotS.X - DR, DotS.Y, ActiveCol, 1.6f);
+                            DrawLine(DotS.X - DR, DotS.Y, DotS.X, DotS.Y - DR, ActiveCol, 1.6f);
+                            FWW3TacticalHUDHelper::DrawRectFill(Canvas, DotS.X - 2.f, DotS.Y - 2.f, 4.f, 4.f, ActiveCol);
+                        }
+                    }
+
+                    const FString SpawnTag = FString::Printf(TEXT("[LMB SPAWN %dx %s (%s) | RMB ORDER | ESC SELECT]"),
+                        Qty, *DispName, Side == 0 ? TEXT("BLUE") : TEXT("RED"));
+                    const float TagW = static_cast<float>(SpawnTag.Len()) * 6.8f + 16.f;
+                    const float TagX = FMath::Min(MX + 18.f, Canvas->ClipX - TagW - 12.f);
+                    FWW3TacticalHUDHelper::DrawRectFill(Canvas, TagX, MY - 12.f, TagW, 20.f, FLinearColor(0.03f, 0.04f, 0.06f, 0.88f));
+                    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SpawnTag, TagX + 6.f, MY - 9.f, ActiveCol, 0.70f);
                 }
             }
         }

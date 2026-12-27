@@ -146,6 +146,14 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         if (IdL == TEXT("black_sea_crimea"))     return TEXT("CrimeaIsthmus");
         if (IdL == TEXT("panama_gatun"))         return TEXT("PanamaLocks");
 
+        // Cycle 8 Iconic Global Conflict Maps (explicit AWS Terrarium DEM mappings)
+        if (IdL == TEXT("berlin_spree"))         return TEXT("DniproUrban");
+        if (IdL == TEXT("washington_potomac"))   return TEXT("DniproUrban");
+        if (IdL == TEXT("mumbai_harbor"))        return TEXT("CrimeaIsthmus");
+        if (IdL == TEXT("rio_guanabara"))        return TEXT("CrimeaIsthmus");
+        if (IdL == TEXT("kashmir_siachen"))      return TEXT("AlpineMountain");
+        if (IdL == TEXT("singapore_malacca"))    return TEXT("TaiwanStrait");
+
         // Exact 12 real AWS Terrarium DEM StaticMeshes at /Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>:
         // HormuzStrait, FuldaGap, SalangPass, TaiwanStrait, DniproUrban, CrimeaIsthmus,
         // KoreanDMZ, SuezCanal, SuwalkiGap, PanamaLocks, GibraltarRock, AlpineMountain
@@ -347,6 +355,49 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         else if (IdL == TEXT("panama_gatun"))
         {
             DemArch = TEXT("canal_river");
+            Biome = TEXT("tropical_pacific");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        // Cycle 8 Iconic Global Conflict Maps
+        else if (IdL == TEXT("berlin_spree"))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("washington_potomac"))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("mumbai_harbor"))
+        {
+            DemArch = TEXT("coastal_port");
+            Biome = TEXT("tropical_pacific");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("rio_guanabara"))
+        {
+            DemArch = TEXT("coastal_port");
+            Biome = TEXT("tropical_pacific");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("kashmir_siachen"))
+        {
+            DemArch = TEXT("alpine_pass");
+            Biome = TEXT("alpine_snow");
+            LegacyTheater = TEXT("SalangPass");
+            bSeaChannel = false;
+        }
+        else if (IdL == TEXT("singapore_malacca"))
+        {
+            DemArch = TEXT("strait_channel");
             Biome = TEXT("tropical_pacific");
             LegacyTheater = TEXT("StraitsOfThunder");
             bSeaChannel = true;

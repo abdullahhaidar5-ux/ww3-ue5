@@ -73,6 +73,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float AirWingRegenTimer = 0.f;
     float LastFireTime = -99.f;
     float LastHitTime = -99.f;
+    float ApsCooldownTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") TArray<FName> CarriedUnitKeys;
     UPROPERTY() TArray<FWW3ProductionItem> Queue;
     UPROPERTY() FVector RallyPoint = FVector::ZeroVector;
@@ -266,6 +267,10 @@ private:
     float FireRecoilDuration = 0.42f;
     float FireRecoilKickDeg = 4.8f;
     bool bIsHeavySPGHowitzer = false;
+    bool bHasApsSystem = false;
+    bool bIsEWVehicleUnit = false;
+    bool bIsAirliftTransport = false;
+    float EwPulseTimer = 0.f;
     FVector2D DroneOrbitCenter = FVector2D::ZeroVector;
     bool bHasDroneOrbitCenter = false;
     bool bIsLoiteringMunition = false;

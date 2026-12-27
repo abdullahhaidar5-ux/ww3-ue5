@@ -93,7 +93,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("okinawa_naha"),         TEXT("Okinawa - Naha Harbor Chain"),          TEXT("coastal"),   2, 4, true  },
         { TEXT("golan_heights"),        TEXT("Golan Heights - Basalt Ridge"),         TEXT("mountain"),  2, 4, false },
         { TEXT("black_sea_crimea"),     TEXT("Black Sea - Crimea Isthmus"),           TEXT("coastal"),   2, 4, true  },
-        { TEXT("panama_gatun"),         TEXT("Panama - Gatun Locks Corridor"),        TEXT("coastal"),   2, 4, true  }
+        { TEXT("panama_gatun"),         TEXT("Panama - Gatun Locks Corridor"),        TEXT("coastal"),   2, 4, true  },
+        // Cycle-8 New Iconic Global Conflict Maps (6 new maps -> 126 total)
+        { TEXT("berlin_spree"),         TEXT("Berlin - Spree & Brandenburg Gate"),    TEXT("urban"),     2, 4, true  },
+        { TEXT("washington_potomac"),   TEXT("Washington DC - Potomac & Pentagon"),   TEXT("urban"),     2, 4, true  },
+        { TEXT("mumbai_harbor"),        TEXT("Mumbai Harbor - Gateway of India"),     TEXT("coastal"),   2, 4, true  },
+        { TEXT("rio_guanabara"),        TEXT("Rio de Janeiro - Guanabara Bay"),       TEXT("coastal"),   2, 4, true  },
+        { TEXT("kashmir_siachen"),      TEXT("Kashmir - Siachen Glacier Ridge"),      TEXT("snow"),      2, 4, false },
+        { TEXT("singapore_malacca"),    TEXT("Singapore - Malacca Strait Gate"),      TEXT("coastal"),   2, 4, true  }
     };
 
     TSet<FName> Existing;

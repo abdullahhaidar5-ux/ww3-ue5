@@ -3365,6 +3365,32 @@ void AWW3PlayerController::TickAuditAllFactions(float Dt)
                     }
                 }
 
+                // Cycle 8 Support Craft Showcase: Heavy Military Airlift Transport in upper-right sky & Amphibious Landing Craft skimming open strait water!
+                const FName UsAirliftK = PickByKeys(UsFac, { TEXT("airlift"), TEXT("transport"), TEXT("c130"), TEXT("hercules") }, EWW3Category::Aircraft);
+                if (!UsAirliftK.IsNone())
+                {
+                    if (AWW3Entity* Airlift = GM->SpawnEntity(0, UsAirliftK, false, SkyOrigin + FVector(-220.f, 760.f, 0.f), true, 128.f))
+                    {
+                        ApplyCycle7OverrideMesh(Airlift, TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_Airlift_HD"), 1460.f, 0.f, true);
+                        if (Airlift->JetAfterburnerComp)  Airlift->JetAfterburnerComp->SetVisibility(false);
+                        if (Airlift->JetAfterburnerCompR) Airlift->JetAfterburnerCompR->SetVisibility(false);
+                        if (Airlift->RotorPivot)          Airlift->RotorPivot->SetVisibility(false, true);
+                        if (Airlift->DroneSensorComp)     Airlift->DroneSensorComp->SetVisibility(false);
+                        Airlift->SetBaseZ(GroundZ + 700.f);
+                        Airlift->SetActorLocation(SkyOrigin + FVector(-220.f, 760.f, GroundZ + 700.f));
+                        Airlift->OrderMove(SkyOrigin + FVector(-1080.f, 1860.f, GroundZ + 700.f), false);
+                    }
+                }
+                const FName UsLanderK = PickByKeys(UsFac, { TEXT("lander"), TEXT("lcac"), TEXT("hovercraft"), TEXT("landing") }, EWW3Category::Naval);
+                if (!UsLanderK.IsNone())
+                {
+                    if (AWW3Entity* Lander = GM->SpawnEntity(0, UsLanderK, false, SkyOrigin + FVector(200.f, 620.f, 0.f), true, 58.f))
+                    {
+                        ApplyCycle7OverrideMesh(Lander, TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_LandingCraft_HD"), 1380.f, 0.f, false);
+                        Lander->OrderMove(SkyOrigin + FVector(840.f, 1640.f, 0.f), false);
+                    }
+                }
+
                 // Frame unobstructed clear-sky & strait formation view overlooking all Cycle 5 & 7 Air/Naval + 3 drones + missile lanes!
                 CameraYaw = 0.f;
                 DesiredArmLength = 3850.f;
@@ -3723,16 +3749,16 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
     }
 
     static const TCHAR* AuditMapIds[10] = {
+        TEXT("berlin_spree"),
+        TEXT("washington_potomac"),
+        TEXT("mumbai_harbor"),
+        TEXT("rio_guanabara"),
+        TEXT("kashmir_siachen"),
+        TEXT("singapore_malacca"),
         TEXT("london_thames"),
         TEXT("tokyo_bay"),
         TEXT("sydney_harbor"),
-        TEXT("rome_tiber"),
-        TEXT("okinawa_naha"),
-        TEXT("golan_heights"),
-        TEXT("black_sea_crimea"),
-        TEXT("panama_gatun"),
-        TEXT("paris_seine"),
-        TEXT("istanbul_bosphorus")
+        TEXT("rome_tiber")
     };
     constexpr int32 NumAuditMaps = 10;
 
@@ -3792,13 +3818,13 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
         FVector FocusPt = Prof.bHasSeaChannel ? FVector(-1400.f, 1600.f, 0.f) : FVector(-2200.f, 2200.f, 0.f);
         if (Osm.bHasHeroLandmark)
         {
-            FocusPt = Osm.HeroLandmarkWorldPos + FVector(0.f, 0.f, 440.f);
+            FocusPt = Osm.HeroLandmarkWorldPos + FVector(0.f, 0.f, 680.f);
             CameraYaw = -32.f;
-            // Wide aerial RTS framing (6200 UU) captures full 47m skyscrapers/cathedrals + surrounding curved OSM streets & neighborhoods!
-            DesiredArmLength = 6200.f;
+            // Cycle 8 wider monument panorama (7400 UU, pitch -29 deg) frames full monument silhouette from plaza to spire + surrounding OSM streets!
+            DesiredArmLength = 7400.f;
             const float ZoomAlpha = FMath::Clamp((DesiredArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
             const float BasePitch = FMath::Lerp(-35.f, -54.f, ZoomAlpha);
-            ManualPitchOffset = -32.f - BasePitch;
+            ManualPitchOffset = -29.f - BasePitch;
         }
         else
         {

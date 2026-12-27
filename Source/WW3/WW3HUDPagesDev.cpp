@@ -9,6 +9,55 @@
 #include "WW3FeatureGate.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
+#include "InputCoreTypes.h"
+
+namespace WW3InGameHelpState
+{
+    static bool bOpen = false;
+    static int32 Page = 0;
+    static bool bPrevInMainMenu = false;
+}
+
+bool WW3IsInGameHelpOpen() { return WW3InGameHelpState::bOpen; }
+void WW3SetInGameHelpOpen(bool bInOpen) { WW3InGameHelpState::bOpen = bInOpen; }
+void WW3ToggleInGameHelp() { WW3InGameHelpState::bOpen = !WW3InGameHelpState::bOpen; }
+int32 WW3GetInGameHelpPage() { return FMath::Clamp(WW3InGameHelpState::Page, 0, 3); }
+void WW3StepInGameHelpPage(int32 Delta) { WW3InGameHelpState::Page = (WW3InGameHelpState::Page + Delta + 4) % 4; }
+void WW3SetInGameHelpPage(int32 PageIdx) { WW3InGameHelpState::Page = FMath::Clamp(PageIdx, 0, 3); }
+void WW3SyncInGameHelpMenuState(bool bInMainMenu) { WW3InGameHelpState::bPrevInMainMenu = bInMainMenu; }
+
+bool WW3HandleInGameHelpEscape(AWW3GameMode* GM, AWW3PlayerController* PC, UWorld* W)
+{
+    if (!WW3InGameHelpState::bOpen)
+    {
+        return false;
+    }
+    const bool bEscPressed = (PC && PC->WasInputKeyJustPressed(EKeys::Escape));
+    const bool bMenuJustOpened = (GM && GM->bInMainMenu && !WW3InGameHelpState::bPrevInMainMenu);
+    if (!bEscPressed && !bMenuJustOpened)
+    {
+        return false;
+    }
+
+    WW3InGameHelpState::bOpen = false;
+    if (GM && GM->bInMainMenu)
+    {
+        GM->bInMainMenu = false;
+        if (PC)
+        {
+            PC->SetPause(PC->bMatchPaused);
+        }
+        if (W)
+        {
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                Aud->NotifyBattlePaused(PC ? PC->bMatchPaused : false);
+            }
+        }
+    }
+    WW3InGameHelpState::bPrevInMainMenu = false;
+    return true;
+}
 
 void AWW3HUD::DrawFloatingCombatTexts()
 {
@@ -575,6 +624,8 @@ void AWW3HUD::DrawFloatingTacticalBar()
         {
             AddPill(TEXT("TUNNEL $600"), 88.f, PC->PendingBuildingKey == TEXT("tunnel"), FLinearColor(0.94f, 0.78f, 0.28f), TEXT("BuildTunnel"), 0, TEXT("BUILD TUNNEL NETWORK ($600)"), TEXT("Shared underground transport network between all friendly tunnels."), TEXT("tunnel"));
             AddPill(TEXT("FORT $2600"), 84.f, PC->PendingBuildingKey == TEXT("fort"), FLinearColor(0.98f, 0.56f, 0.22f), TEXT("BuildFort"), 0, TEXT("MOUNTAIN FORTRESS ($2600)"), TEXT("5000 HP bunker + tunnel hub. Immune to everything except 2 Bunker Buster hits!"), TEXT("fort"));
+            AddPill(TEXT("REV:AA $320"), 84.f, false, FLinearColor(0.36f, 0.86f, 0.98f), TEXT("Revetment"), (int32)EWW3RevetmentKind::AntiAir, TEXT("ANTI-AIR REVETMENT ($320)"), TEXT("Sandbag AA position boosting air-defense cover nearby."), TEXT("aa"));
+            AddPill(TEXT("REV:AT $320"), 84.f, false, FLinearColor(0.98f, 0.62f, 0.22f), TEXT("Revetment"), (int32)EWW3RevetmentKind::AntiTank, TEXT("ANTI-TANK REVETMENT ($320)"), TEXT("Sandbag AT firing pit fortifying anti-armor squads."), TEXT("at"));
         }
         if (Primary->Def.bDroneCarrier)
         {
@@ -611,10 +662,18 @@ void AWW3HUD::DrawFloatingTacticalBar()
         AddPill(TEXT("REV:REP"), 66.f, false, FLinearColor(0.28f, 0.92f, 0.48f), TEXT("Revetment"), (int32)EWW3RevetmentKind::Repair, TEXT("FIELD REPAIR REVETMENT ($320)"), TEXT("+12 HP/s repair & ammo refill for nearby friendly units."), TEXT("repair"));
         AddPill(TEXT("REV:EW"), 62.f, false, FLinearColor(0.68f, 0.54f, 0.98f), TEXT("Revetment"), (int32)EWW3RevetmentKind::ElectronicWarfare, TEXT("EW JAMMING REVETMENT ($320)"), TEXT("Jams drones & weakens missiles/artillery by -30% in 290m."), TEXT("ew"));
 
-        if (Primary->Def.Category == EWW3Category::Vehicle)
+        if (Primary->Def.Category == EWW3Category::Infantry)
+        {
+            AddPill(TEXT("THERMO $120"), 88.f, Primary->InfantryKit == EWW3InfantryKit::Thermobaric, FLinearColor(0.98f, 0.52f, 0.20f), TEXT("InfKit"), (int32)EWW3InfantryKit::Thermobaric, TEXT("THERMOBARIC BREACHER ($120)"), TEXT("Equips thermobaric rounds effective vs garrisoned & dug-in targets."), TEXT("barrage"));
+            AddPill(TEXT("A-DRONE $120"), 92.f, Primary->InfantryKit == EWW3InfantryKit::AntiDrone, FLinearColor(0.42f, 0.86f, 0.98f), TEXT("InfKit"), (int32)EWW3InfantryKit::AntiDrone, TEXT("ANTI-DRONE JAMMER ($120)"), TEXT("Equips counter-UAS optics & EW rifle against drones."), TEXT("drone"));
+            AddPill(TEXT("AT-ROCK $120"), 90.f, Primary->InfantryKit == EWW3InfantryKit::AntiTank, FLinearColor(0.96f, 0.78f, 0.26f), TEXT("InfKit"), (int32)EWW3InfantryKit::AntiTank, TEXT("ANTI-TANK ROCKET ($120)"), TEXT("Equips shoulder-fired AT launcher vs enemy armor."), TEXT("at"));
+        }
+        else if (Primary->Def.Category == EWW3Category::Vehicle && Primary->Def.Cls != TEXT("dozer"))
         {
             AddPill(TEXT("DOZER $250"), 80.f, Primary->VehicleKit == EWW3VehicleKit::DozerBlade, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::DozerBlade, TEXT("DOZER BLADE KIT ($250)"), TEXT("-15% frontal damage on selected vehicles."), TEXT("dozer"));
+            AddPill(TEXT("ARMOR $250"), 82.f, Primary->VehicleKit == EWW3VehicleKit::HeavyArmor, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::HeavyArmor, TEXT("HEAVY ARMOR KIT ($250)"), TEXT("+12% max HP & reinforced hull plating."), TEXT("tank"));
             AddPill(TEXT("SLAT $250"), 72.f, Primary->VehicleKit == EWW3VehicleKit::SlatCage, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::SlatCage, TEXT("SLAT CAGE ARMOR ($250)"), TEXT("-25% incoming AT/rocket/drone damage."), TEXT("upgrade"));
+            AddPill(TEXT("ROLLER $250"), 84.f, Primary->VehicleKit == EWW3VehicleKit::HeavyMineRoller, FLinearColor(0.92f, 0.74f, 0.28f), TEXT("VehKit"), (int32)EWW3VehicleKit::HeavyMineRoller, TEXT("MINE ROLLER KIT ($250)"), TEXT("+8% max HP & twin steel mine-roller drums."), TEXT("fort"));
             AddPill(TEXT("ROOF:SAM"), 78.f, Primary->RoofTurret == EWW3RoofTurret::SAM, FLinearColor(0.32f, 0.88f, 0.98f), TEXT("RoofTurret"), (int32)EWW3RoofTurret::SAM, TEXT("MODULAR ROOF SAM ($650)"), TEXT("Mounts automated anti-air missile pod on heavy armor."), TEXT("sam"));
         }
     }

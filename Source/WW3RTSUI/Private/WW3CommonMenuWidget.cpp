@@ -1208,6 +1208,8 @@ void UWW3CommonMenuWidget::ResetToRootScreen()
 {
     ScreenStack.Reset();
     CurrentScreen = EWW3MenuScreen::TopLevel;
+    bShowingHowToPlay = false;
+    HowToPlayPage = 0;
     StatusBannerText.Reset();
     CustomYouTubeStatusMsg.Reset();
     EnsureRootMenuLayout();
@@ -1217,6 +1219,7 @@ void UWW3CommonMenuWidget::ResetToRootScreen()
         RootMenuLayout->PushMenuScreenTag(MenuScreenToTag(EWW3MenuScreen::TopLevel));
     }
     RebuildCurrentScreenSlate();
+    RebuildHowToPlayModalSlate();
     if (PanelScrollBox.IsValid())
     {
         PanelScrollBox->ScrollToStart();
@@ -1534,6 +1537,13 @@ bool UWW3CommonMenuWidget::PopScreen()
 
 bool UWW3CommonMenuWidget::HandleBackOrEscape()
 {
+    if (bShowingHowToPlay)
+    {
+        bShowingHowToPlay = false;
+        PlayClickAudio();
+        RebuildHowToPlayModalSlate();
+        return true;
+    }
     if (PopScreen())
     {
         return true;
@@ -1553,6 +1563,23 @@ FReply UWW3CommonMenuWidget::NativeOnKeyDown(const FGeometry& InGeometry, const 
     {
         if (HandleBackOrEscape())
         {
+            return FReply::Handled();
+        }
+    }
+    if (bShowingHowToPlay)
+    {
+        if (InKeyEvent.GetKey() == EKeys::Left)
+        {
+            HowToPlayPage = (HowToPlayPage + 3) % 4;
+            PlayClickAudio();
+            RebuildHowToPlayModalSlate();
+            return FReply::Handled();
+        }
+        if (InKeyEvent.GetKey() == EKeys::Right)
+        {
+            HowToPlayPage = (HowToPlayPage + 1) % 4;
+            PlayClickAudio();
+            RebuildHowToPlayModalSlate();
             return FReply::Handled();
         }
     }
@@ -1834,10 +1861,95 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     ]
                 ]
             ]
+        ]
+        // Bottom-right "? HOW TO PLAY" quick guide pill button on TopLevel
+        + SOverlay::Slot()
+        .HAlign(HAlign_Right)
+        .VAlign(VAlign_Bottom)
+        .Padding(FMargin(0.f, 0.f, 24.f, 24.f))
+        [
+            SNew(SBorder)
+            .Visibility_Lambda([WeakThis]()
+            {
+                if (const UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    return (!Self->bInGamePauseMode && Self->CurrentScreen == EWW3MenuScreen::TopLevel && !Self->bShowingHowToPlay)
+                        ? EVisibility::Visible
+                        : EVisibility::Collapsed;
+                }
+                return EVisibility::Collapsed;
+            })
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(WW3MenuStyle::GoldAccent)
+            .Padding(FMargin(1.5f))
+            [
+                SNew(SButton)
+                .ButtonStyle(&PrimaryBtnStyle)
+                .ContentPadding(FMargin(14.f, 8.f))
+                .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->bShowingHowToPlay = true;
+                        Self->HowToPlayPage = 0;
+                        Self->PlayClickAudio();
+                        Self->RebuildHowToPlayModalSlate();
+                    }
+                    return FReply::Handled();
+                }))
+                [
+                    SNew(STextBlock)
+                    .Text(FText::FromString(TEXT("? HOW TO PLAY")))
+                    .Font(WW3MenuStyle::Font(13, true))
+                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                ]
+            ]
+        ]
+        // 4-Page How-to-Play modal overlay (toggled from TopLevel pill or Pause Menu; Esc closes)
+        + SOverlay::Slot()
+        .HAlign(HAlign_Fill)
+        .VAlign(VAlign_Fill)
+        [
+            SNew(SBorder)
+            .Visibility_Lambda([WeakThis]()
+            {
+                if (const UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    return Self->bShowingHowToPlay ? EVisibility::Visible : EVisibility::Collapsed;
+                }
+                return EVisibility::Collapsed;
+            })
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(FLinearColor(0.005f, 0.008f, 0.012f, 0.72f))
+            .HAlign(HAlign_Center)
+            .VAlign(VAlign_Center)
+            .Padding(FMargin(24.f))
+            [
+                SNew(SBox)
+                .WidthOverride(640.f)
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(WW3MenuStyle::GoldAccent)
+                    .Padding(FMargin(1.5f))
+                    [
+                        SNew(SBorder)
+                        .BorderImage(WhiteBrush)
+                        .BorderBackgroundColor(WW3MenuStyle::GlassBg)
+                        .Padding(FMargin(18.f, 14.f))
+                        [
+                            SAssignNew(HowToPlayModalBox, SVerticalBox)
+                        ]
+                    ]
+                ]
+            ]
         ];
 
     // Populate initial screen immediately now that DynamicPanelBox is constructed!
     RebuildCurrentScreenSlate();
+    RebuildHowToPlayModalSlate();
     return Root;
 }
 
@@ -2250,6 +2362,20 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 }))
             ];
         }
+        DynamicPanelBox->AddSlot().AutoHeight()
+        [
+            MakeMenuButton(TEXT("How to Play"), TEXT("4-page quick guide: camera, selection, building & tactics"), false, FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->bShowingHowToPlay = true;
+                    Self->HowToPlayPage = 0;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+        ];
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
@@ -2539,6 +2665,19 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     else if (CurrentScreen == EWW3MenuScreen::BattleSetup)
     {
         static const TCHAR* DiffNames[4] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Brutal") };
+        static const TCHAR* AIStyleNames[7] = {
+            TEXT("Balanced — Combined Arms"),
+            TEXT("Tank Rush — Heavy Armor Push"),
+            TEXT("Guerrilla — Ambush & Drones"),
+            TEXT("Artillery Turtle — Siege & Defense"),
+            TEXT("Air Power — Jets, Helis & Gunships"),
+            TEXT("Naval & Coastal — Fleet Control"),
+            TEXT("Random — Surprise Doctrine")
+        };
+        static const TCHAR* AIStyleShort[7] = {
+            TEXT("Balanced"), TEXT("Tank Rush"), TEXT("Guerrilla"), TEXT("Artillery Turtle"),
+            TEXT("Air Power"), TEXT("Naval & Coastal"), TEXT("Random")
+        };
         static const TCHAR* CondNames[8] = { TEXT("Random"), TEXT("Day"), TEXT("Dusk"), TEXT("Night"), TEXT("Live day"), TEXT("Rain"), TEXT("Sandstorm"), TEXT("Snow") };
         static const TCHAR* SeasonNames[4] = { TEXT("Map default"), TEXT("Summer"), TEXT("Autumn mud"), TEXT("Winter snow") };
         static const TCHAR* PlayerModes[3] = { TEXT("1v1  |  200 POP"), TEXT("2v2  |  200 POP"), TEXT("4v4  |  200 POP") };
@@ -2794,9 +2933,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(STextBlock)
-                            .Text(FText::FromString(FString::Printf(TEXT("%s VS %s  |  %s  |  %s  |  FOW %s"),
+                            .Text(FText::FromString(FString::Printf(TEXT("%s VS %s  |  %s (%s)  |  %s  |  FOW %s"),
                                 *PKey.ToString(), *EKey.ToString(),
                                 DiffNames[DifficultyIdx % 4],
+                                AIStyleShort[BattleAIStyleIdx % 7],
                                 PlayerModes[(UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? PlayerCountIdx : 0) % 3],
                                 bFogOfWar ? TEXT("ON") : TEXT("OFF"))))
                             .Font(WW3MenuStyle::Font(11, false))
@@ -2814,6 +2954,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Difficulty"), DiffNames[DifficultyIdx % 4],
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 3) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 1) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("AI Style"), AIStyleNames[BattleAIStyleIdx % 7],
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->BattleAIStyleIdx = (Self->BattleAIStyleIdx + 6) % 7; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->BattleAIStyleIdx = (Self->BattleAIStyleIdx + 1) % 7; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Conditions"), CondNames[ConditionIdx % 8],
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ConditionIdx = (Self->ConditionIdx + 7) % 8; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ConditionIdx = (Self->ConditionIdx + 1) % 8; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
@@ -2853,6 +2996,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         Req.LevelPath = Self->CuratedMaps[Self->SelectedMapIdx].LevelPath;
                     }
                     Req.Difficulty = Self->DifficultyIdx;
+                    Req.AIStyleIndex = Self->BattleAIStyleIdx;
                     Req.ConditionIndex = Self->ConditionIdx;
                     Req.SeasonIndex = Self->SeasonIdx;
                     Req.PlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Self->PlayerCountIdx : 0;
@@ -4019,6 +4163,298 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         AddBackButton();
     }
+}
+
+void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
+{
+    if (!HowToPlayModalBox.IsValid())
+    {
+        return;
+    }
+    HowToPlayModalBox->ClearChildren();
+    if (!bShowingHowToPlay)
+    {
+        return;
+    }
+
+    InitButtonStyles();
+    const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    const TWeakObjectPtr<UWW3CommonMenuWidget> WeakThis(this);
+    const int32 Page = FMath::Clamp(HowToPlayPage, 0, 3);
+
+    static const TCHAR* PageShortTitles[4] = {
+        TEXT("1. CAMERA"),
+        TEXT("2. SELECT"),
+        TEXT("3. BUILD"),
+        TEXT("4. TACTICS")
+    };
+    static const TCHAR* PageFullTitles[4] = {
+        TEXT("PAGE 1 — CAMERA & BATTLEFIELD"),
+        TEXT("PAGE 2 — SELECT & COMMAND"),
+        TEXT("PAGE 3 — BUILD, TRAIN & POWERS"),
+        TEXT("PAGE 4 — TACTICS & OBJECTIVE")
+    };
+
+    // Header Row: Title + Close [X]
+    HowToPlayModalBox->AddSlot().AutoHeight()
+    [
+        SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("HOW TO PLAY  //  FIELD COMMAND GUIDE")))
+                .Font(WW3MenuStyle::Font(18, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TitleShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TitleShadowColor)
+            ]
+            + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(PageFullTitles[Page]))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+            ]
+        ]
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+        [
+            SNew(SButton)
+            .ButtonStyle(&DangerBtnStyle)
+            .ContentPadding(FMargin(10.f, 4.f))
+            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->bShowingHowToPlay = false;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("X")))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+            ]
+        ]
+    ];
+
+    // 4-Tab Bar
+    TSharedRef<SHorizontalBox> TabRow = SNew(SHorizontalBox);
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const bool bActive = (Page == i);
+        TabRow->AddSlot().FillWidth(1.f).Padding(FMargin(i == 0 ? 0.f : 3.f, 0.f, i == 3 ? 0.f : 3.f, 0.f))
+        [
+            SNew(SButton)
+            .ButtonStyle(bActive ? &PrimaryBtnStyle : &SecondaryBtnStyle)
+            .ContentPadding(FMargin(6.f, 5.f))
+            .HAlign(HAlign_Center)
+            .OnClicked(FOnClicked::CreateLambda([WeakThis, i]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->HowToPlayPage = i;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(PageShortTitles[i]))
+                .Font(WW3MenuStyle::Font(11, true))
+                .ColorAndOpacity(bActive ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+            ]
+        ];
+    }
+    HowToPlayModalBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 10.f, 0.f, 10.f))[ TabRow ];
+
+    // Body rows helper
+    TSharedRef<SVerticalBox> BodyBox = SNew(SVerticalBox);
+    auto AddGuideRow = [&](const FString& KeyText, const FString& DescText, const FLinearColor& KeyCol = WW3MenuStyle::GoldAccent)
+    {
+        BodyBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 3.f))
+        [
+            SNew(SBorder)
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(WW3MenuStyle::InsetBg)
+            .Padding(FMargin(10.f, 7.f))
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
+                [
+                    SNew(SBox).WidthOverride(176.f)
+                    [
+                        SNew(SBorder)
+                        .BorderImage(WhiteBrush)
+                        .BorderBackgroundColor(FLinearColor(0.08f, 0.10f, 0.13f, 1.f))
+                        .Padding(FMargin(8.f, 4.f))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(KeyText))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(KeyCol)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                        ]
+                    ]
+                ]
+                + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                [
+                    SNew(STextBlock)
+                    .Text(FText::FromString(DescText))
+                    .Font(WW3MenuStyle::Font(12, false))
+                    .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                    .AutoWrapText(true)
+                ]
+            ]
+        ];
+    };
+
+    if (Page == 0)
+    {
+        AddGuideRow(TEXT("W A S D / ARROWS"), TEXT("Scroll the tactical camera across the theater."));
+        AddGuideRow(TEXT("WHEEL / + / -"), TEXT("Zoom camera altitude smoothly in and out."));
+        AddGuideRow(TEXT("Q  |  HOME"), TEXT("Rotate camera yaw (Home snaps back to North-Up)."));
+        AddGuideRow(TEXT("H"), TEXT("Jump camera immediately to your Command HQ."));
+        AddGuideRow(TEXT("SPACE"), TEXT("Jump camera to the latest tactical battle alert."));
+        AddGuideRow(TEXT("MINIMAP CLICK"), TEXT("Left-click minimap to pan camera; Right-click to order selected units."));
+    }
+    else if (Page == 1)
+    {
+        AddGuideRow(TEXT("LEFT-CLICK"), TEXT("Select a friendly squad, vehicle, or production building."));
+        AddGuideRow(TEXT("LEFT-DRAG"), TEXT("Box-select multiple units across the battlefield."));
+        AddGuideRow(TEXT("DOUBLE-CLICK / T"), TEXT("Select all visible units of the same unit type."));
+        AddGuideRow(TEXT("CTRL + A"), TEXT("Select your entire combat army at once."));
+        AddGuideRow(TEXT("1-9  |  CTRL + 1-9"), TEXT("Recall or assign (Ctrl) tactical control groups."));
+        AddGuideRow(TEXT("RIGHT-CLICK"), TEXT("Move, attack target, garrison cover, or capture sector/town."));
+        AddGuideRow(TEXT("RIGHT-DRAG"), TEXT("Deploy selected squads and armor along a line formation."));
+    }
+    else if (Page == 2)
+    {
+        AddGuideRow(TEXT("CONSTRUCTION VEH"), TEXT("Select Dozer, pick structure, Left-Click to place (Right-Click cancels)."));
+        AddGuideRow(TEXT("BASE STRUCTURES"), TEXT("Power Plant (+30 Grid), Barracks, War Factory, Airfield, Supply Depot."));
+        AddGuideRow(TEXT("TRAIN & RALLY"), TEXT("Click Barracks, Factory, or Airfield to train units & set rally point."));
+        AddGuideRow(TEXT("GENERAL'S POWERS"), TEXT("[B] Barrage, [C] Airborne, [Y] Area Repair, [N] Bunker Buster, [J] Nation Power."));
+        AddGuideRow(TEXT("M  —  TECH & DOC"), TEXT("Open Doctrine & Tech panel (T1/T2/T3 ladder, Bloc Upgrades & Perks)."));
+    }
+    else
+    {
+        AddGuideRow(TEXT("COMBAT ORDERS"), TEXT("[F] Attack-Move   |   [G] Guard Sector   |   [X] Halt   |   [R] Retreat to HQ."));
+        AddGuideRow(TEXT("FIELD ABILITIES"), TEXT("[K] Smoke (-45% dmg)   |   [I] Dig-In (-60% dmg)   |   [L] Supply Lines."));
+        AddGuideRow(TEXT("DIRECTIONAL ARMOR"), TEXT("Flanking multiplies armor damage: Side hits +20%, Rear hits +60%."));
+        AddGuideRow(TEXT("COVER & SURGE"), TEXT("Cover cuts damage -35%. 100% Momentum Surge gives +12% DMG & ROF for 20s."));
+        AddGuideRow(TEXT("VICTORY OBJECTIVE"), TEXT("Objective: Build your economy, power your defenses, and destroy every enemy building to win."), FLinearColor(0.46f, 0.96f, 0.64f, 1.f));
+    }
+
+    HowToPlayModalBox->AddSlot().AutoHeight()
+    [
+        SNew(SBorder)
+        .BorderImage(WhiteBrush)
+        .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
+        .Padding(FMargin(1.f))
+        [
+            SNew(SBorder)
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(FLinearColor(0.015f, 0.018f, 0.022f, 0.98f))
+            .Padding(FMargin(8.f))
+            [
+                BodyBox
+            ]
+        ]
+    ];
+
+    // Footer Row: Prev | Page X / 4 | Next | Close
+    HowToPlayModalBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+    [
+        SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+        [
+            SNew(SButton)
+            .ButtonStyle(&SecondaryBtnStyle)
+            .ContentPadding(FMargin(14.f, 6.f))
+            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->HowToPlayPage = (Self->HowToPlayPage + 3) % 4;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("< Prev")))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+            ]
+        ]
+        + SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+        [
+            SNew(STextBlock)
+            .Text(FText::FromString(FString::Printf(TEXT("Page %d / 4"), Page + 1)))
+            .Font(WW3MenuStyle::Font(13, true))
+            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+        ]
+        + SHorizontalBox::Slot().AutoWidth().Padding(FMargin(6.f, 0.f, 10.f, 0.f))
+        [
+            SNew(SButton)
+            .ButtonStyle(&SecondaryBtnStyle)
+            .ContentPadding(FMargin(14.f, 6.f))
+            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->HowToPlayPage = (Self->HowToPlayPage + 1) % 4;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("Next >")))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+            ]
+        ]
+        + SHorizontalBox::Slot().AutoWidth()
+        [
+            SNew(SButton)
+            .ButtonStyle(&PrimaryBtnStyle)
+            .ContentPadding(FMargin(16.f, 6.f))
+            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    Self->bShowingHowToPlay = false;
+                    Self->PlayClickAudio();
+                    Self->RebuildHowToPlayModalSlate();
+                }
+                return FReply::Handled();
+            }))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("Close  [Esc]")))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            ]
+        ]
+    ];
 }
 
 bool UWW3CommonMenuWidget::VerifyBrowserMenuParity(FString& OutReport) const

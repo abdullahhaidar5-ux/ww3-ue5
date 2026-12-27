@@ -41,6 +41,7 @@ struct WW3RTSUI_API FWW3MenuLaunchRequest
     FName EnemyFaction = TEXT("US");
     int32 MapIndex = 0;
     int32 Difficulty = 1;      // 0=Easy, 1=Medium, 2=Hard, 3=Brutal
+    int32 AIStyleIndex = 0;    // 0=Balanced, 1=Tank Rush, 2=Guerrilla, 3=Artillery Turtle, 4=Air Power, 5=Naval & Coastal, 6=Random
     int32 ConditionIndex = 1;  // 0=Random..7=Snow
     int32 SeasonIndex = 0;     // 0=Default..3=Winter
     int32 PlayerCountMode = 0; // 0=1v1(500), 1=2v2(500), 2=4v4(300)
@@ -163,6 +164,7 @@ private:
     int32 SelectedMapIdx = 0;
     int32 BattleSetupMapFilterIdx = 0; // 0=ALL, 1=CONFLICT, 2=EUROPE, 3=MIDEAST, 4=PACIFIC, 5=FUN/URBAN
     int32 DifficultyIdx = 1;       // Easy / Medium / Hard / Brutal
+    int32 BattleAIStyleIdx = 0;    // 0=Balanced, 1=Tank Rush, 2=Guerrilla, 3=Artillery Turtle, 4=Air Power, 5=Naval & Coastal, 6=Random
     int32 ConditionIdx = 1;        // Random / Day / Dusk / Night / Live day / Rain / Sandstorm / Snow
     int32 SeasonIdx = 0;           // Map default / Summer / Autumn mud / Winter snow
     int32 PlayerCountIdx = 0;      // 1v1 (500 cap) / 2v2 (500 cap) / 4v4 (300 cap)
@@ -268,6 +270,10 @@ private:
     bool bStylesInitialized = false;
 
     // Slate root container rebuilt cleanly on screen transitions inside SScrollBox
+    // 4-Page How-to-Play quick guide modal state (zero risk to EWW3MenuScreen / MENU_PARITY checks)
+    bool bShowingHowToPlay = false;
+    int32 HowToPlayPage = 0; // 0..3
+    TSharedPtr<SVerticalBox> HowToPlayModalBox;
     TSharedPtr<SScrollBox> PanelScrollBox;
     TSharedPtr<SVerticalBox> DynamicPanelBox;
     TSharedPtr<SEditableTextBox> CustomYouTubeUrlBox;
@@ -290,6 +296,7 @@ private:
     TArray<int32> GetFilteredBattleSetupMapIndices() const;
     void MaybeOpenCuratedLevel(const FString& LevelPath) const;
     void RebuildCurrentScreenSlate();
+    void RebuildHowToPlayModalSlate();
     void PlayClickAudio() const;
     void EnsureRootMenuLayout();
     static FName MenuScreenToTag(EWW3MenuScreen Screen);

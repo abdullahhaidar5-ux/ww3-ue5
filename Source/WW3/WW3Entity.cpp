@@ -2918,6 +2918,8 @@ void AWW3Entity::UpdateDeathCollapse(float Dt)
 {
     DeathCollapseTimer += Dt;
     const int32 NumPiv = FMath::Min(SquadPivots.Num(), 4);
+    UWorld* W = GetWorld();
+    UWW3InfantryVisualSubsystem* InfSys = (InfantryVisualHandles.Num() > 0 && W) ? W->GetSubsystem<UWW3InfantryVisualSubsystem>() : nullptr;
     // Smooth 0.45s topple onto terrain Z, then linger naturally on dirt, sinking gently in final 0.5s
     const float SinkZ = (DeathCollapseTimer > 2.9f) ? -((DeathCollapseTimer - 2.9f) * 32.f) : 0.f;
     for (int32 i = 0; i < NumPiv; ++i)
@@ -2925,6 +2927,19 @@ void AWW3Entity::UpdateDeathCollapse(float Dt)
         USceneComponent* Piv = SquadPivots[i];
         if (!Piv) continue;
         Piv->SetVisibility(true, true);
+        const bool bHasSkel = InfantryVisualHandles.IsValidIndex(i) && InfantryVisualHandles[i] != INDEX_NONE;
+        if (bHasSkel)
+        {
+            if (InfSys)
+            {
+                InfSys->UpdateSoldierState(InfantryVisualHandles[i], 0.f, 0.f, false, false, true, i);
+            }
+            const float SettleZ = SoldierGroundOffsetZ[i] + SinkZ;
+            Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
+            Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SettleZ));
+            Piv->SetRelativeRotation(FRotator(0.f, SoldierYawDeg[i], 0.f));
+            continue;
+        }
         SoldierCollapseAlpha[i] = FMath::Min(1.f, SoldierCollapseAlpha[i] + Dt / 0.45f);
         const float T = FMath::InterpEaseIn(0.f, 1.f, SoldierCollapseAlpha[i], 2.2f);
         const float FallPitch = FMath::Lerp(SoldierPitchDeg[i], SoldierFallPitchSign[i] * 84.f, T);
@@ -2996,6 +3011,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             {
                 LocalMoveDelta = GetActorQuat().UnrotateVector(WorldDelta);
             }
+            else
+            {
+                BaseZ = static_cast<float>(CurActorLoc.Z);
+                SoldierGroundTraceTimer = 0.f;
+            }
         }
         PrevActorLoc = CurActorLoc;
         bHasPrevActorLoc = true;
@@ -3019,6 +3039,7 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         {
             SoldierGroundTraceTimer = bIsCurrentlyMoving ? 0.14f : 0.45f;
             const FTransform ActorXf = GetActorTransform();
+            const float RefActorZ = static_cast<float>(CurActorLoc.Z);
             const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
             if (PathSys && PathSys->IsGridBuilt())
             {
@@ -3026,7 +3047,7 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 {
                     const FVector WorldPt = ActorXf.TransformPosition(BaseSquadOffsets[s] + FVector(SoldierLagOffset[s].X, SoldierLagOffset[s].Y, 0.f));
                     const float SampleZ = PathSys->SampleTerrainHeightZ(WorldPt, true);
-                    SoldierTargetGroundZ[s] = FMath::Clamp(SampleZ - BaseZ, -90.f, 90.f);
+                    SoldierTargetGroundZ[s] = FMath::Clamp(SampleZ - RefActorZ, -90.f, 90.f);
                 }
             }
             else
@@ -3038,9 +3059,9 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 {
                     const FVector WorldPt = ActorXf.TransformPosition(BaseSquadOffsets[s] + FVector(SoldierLagOffset[s].X, SoldierLagOffset[s].Y, 0.f));
                     FHitResult SHit;
-                    if (W->LineTraceSingleByObjectType(SHit, FVector(WorldPt.X, WorldPt.Y, BaseZ + 320.f), FVector(WorldPt.X, WorldPt.Y, BaseZ - 320.f), ObjParams, SQP))
+                    if (W->LineTraceSingleByObjectType(SHit, FVector(WorldPt.X, WorldPt.Y, RefActorZ + 320.f), FVector(WorldPt.X, WorldPt.Y, RefActorZ - 320.f), ObjParams, SQP))
                     {
-                        SoldierTargetGroundZ[s] = FMath::Clamp(static_cast<float>(SHit.ImpactPoint.Z) - BaseZ, -90.f, 90.f);
+                        SoldierTargetGroundZ[s] = FMath::Clamp(static_cast<float>(SHit.ImpactPoint.Z) - RefActorZ, -90.f, 90.f);
                     }
                 }
             }
@@ -3090,15 +3111,19 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             SoldierRecoilAlpha[i]   = FMath::Max(0.f, SoldierRecoilAlpha[i] - ClampedDt * 6.5f);
 
             const int32 SkelHandle = InfantryVisualHandles.IsValidIndex(i) ? InfantryVisualHandles[i] : INDEX_NONE;
-            const bool bUseSkeletal = (InfSys != nullptr && SkelHandle != INDEX_NONE);
+            const bool bHasSkel = (SkelHandle != INDEX_NONE);
+            const bool bUseSkeletal = (InfSys != nullptr && bHasSkel);
 
             // Individual fallen casualty: play real Mannequin death anim when skeletal, else legacy 0.45s topple
             if (i >= AliveCount)
             {
                 Piv->SetVisibility(true, true);
-                if (bUseSkeletal)
+                if (bHasSkel)
                 {
-                    InfSys->UpdateSoldierState(SkelHandle, 0.f, 0.f, false, false, true, i);
+                    if (InfSys)
+                    {
+                        InfSys->UpdateSoldierState(SkelHandle, 0.f, 0.f, false, false, true, i);
+                    }
                     Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
                     Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SoldierGroundOffsetZ[i]));
                     Piv->SetRelativeRotation(FRotator(0.f, SoldierYawDeg[i], 0.f));
@@ -3265,24 +3290,27 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             const float MyRecoil = FMath::Max(SoldierRecoilAlpha[i], RecoilAlpha * 0.35f);
             TargetPitch += MyRecoil * 9.5f;
 
-            SoldierPostureZ[i] = FMath::FInterpTo(SoldierPostureZ[i], TargetPostureZ, ClampedDt, 11.f);
-            SoldierPitchDeg[i] = FMath::FInterpTo(SoldierPitchDeg[i], TargetPitch, ClampedDt, 12.f);
-            SoldierRollDeg[i]  = FMath::FInterpTo(SoldierRollDeg[i], TargetRoll, ClampedDt, 10.f);
             const float YawDelta = FRotator::NormalizeAxis(TargetYaw - SoldierYawDeg[i]);
             SoldierYawDeg[i]   = FRotator::NormalizeAxis(SoldierYawDeg[i] + YawDelta * FMath::Clamp(ClampedDt * 12.f, 0.f, 1.f));
 
-            const float AimRad = FMath::DegreesToRadians(SoldierYawDeg[i]);
-            const float RecoilX = -FMath::Cos(AimRad) * (MyRecoil * 5.8f);
-            const float RecoilY = -FMath::Sin(AimRad) * (MyRecoil * 5.8f);
-
-            if (bUseSkeletal)
+            if (bHasSkel)
             {
-                // Real skeletal animation drives stride/crouch/recoil -> keep pivot upright and flush on terrain!
+                // Real skeletal animation drives stride/crouch/prone/recoil -> keep pivot 100% upright & flush on terrain (zero lean or crouch Z-sink!)
+                SoldierPostureZ[i] = 0.f;
+                SoldierPitchDeg[i] = 0.f;
+                SoldierRollDeg[i]  = 0.f;
                 Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SoldierGroundOffsetZ[i]));
                 Piv->SetRelativeRotation(FRotator(0.f, SoldierYawDeg[i], 0.f));
             }
             else
             {
+                SoldierPostureZ[i] = FMath::FInterpTo(SoldierPostureZ[i], TargetPostureZ, ClampedDt, 11.f);
+                SoldierPitchDeg[i] = FMath::FInterpTo(SoldierPitchDeg[i], TargetPitch, ClampedDt, 12.f);
+                SoldierRollDeg[i]  = FMath::FInterpTo(SoldierRollDeg[i], TargetRoll, ClampedDt, 10.f);
+
+                const float AimRad = FMath::DegreesToRadians(SoldierYawDeg[i]);
+                const float RecoilX = -FMath::Cos(AimRad) * (MyRecoil * 5.8f);
+                const float RecoilY = -FMath::Sin(AimRad) * (MyRecoil * 5.8f);
                 Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X + RecoilX, SoldierLagOffset[i].Y + RecoilY, SoldierGroundOffsetZ[i] + SoldierPostureZ[i]));
                 Piv->SetRelativeRotation(FRotator(SoldierPitchDeg[i], SoldierYawDeg[i], SoldierRollDeg[i]));
             }

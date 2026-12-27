@@ -1,0 +1,1441 @@
+{
+  "map_id": "moscow_river",
+  "display_name": "Moscow: Moskva Riverfront",
+  "lat": 55.7525,
+  "lon": 37.6231,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_moscow_river",
+  "town_names": [
+    "Red Square",
+    "Zamoskvorechye",
+    "Kitay-Gorod",
+    "Khamovniki",
+    "Taganka",
+    "Yakimanka"
+  ],
+  "districts": [
+    {
+      "name": "Red Square",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6557.5,
+          "y": 1784.0,
+          "yaw": 270.0,
+          "scale_cm": 1054.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5205.5,
+          "y": 1672.6,
+          "yaw": 0.0,
+          "scale_cm": 966.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3805.4,
+          "y": 1704.9,
+          "yaw": 180.0,
+          "scale_cm": 1218.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6564.4,
+          "y": 3112.1,
+          "yaw": 0.0,
+          "scale_cm": 1127.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5163.3,
+          "y": 3105.8,
+          "yaw": 270.0,
+          "scale_cm": 1007.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3879.6,
+          "y": 3044.4,
+          "yaw": 270.0,
+          "scale_cm": 1171.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6619.4,
+          "y": 4401.8,
+          "yaw": 180.0,
+          "scale_cm": 1048.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5263.1,
+          "y": 4411.9,
+          "yaw": 270.0,
+          "scale_cm": 980.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -4444.7,
+          "y": 3799.7,
+          "yaw": 270.0,
+          "scale_cm": 1010.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3302.6,
+          "y": 2431.5,
+          "yaw": 0.0,
+          "scale_cm": 1059.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Zamoskvorechye",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3778.3,
+          "y": 1680.9,
+          "yaw": 180.0,
+          "scale_cm": 1205.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5257.9,
+          "y": 1739.5,
+          "yaw": 0.0,
+          "scale_cm": 1063.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6588.8,
+          "y": 1743.6,
+          "yaw": 270.0,
+          "scale_cm": 1036.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3768.5,
+          "y": 3076.3,
+          "yaw": 270.0,
+          "scale_cm": 1131.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5256.5,
+          "y": 3112.3,
+          "yaw": 90.0,
+          "scale_cm": 1008.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6579.9,
+          "y": 3138.4,
+          "yaw": 270.0,
+          "scale_cm": 1011.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3824.1,
+          "y": 4520.1,
+          "yaw": 270.0,
+          "scale_cm": 1219.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5179.5,
+          "y": 4395.4,
+          "yaw": 180.0,
+          "scale_cm": 1112.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6571.7,
+          "y": 4502.9,
+          "yaw": 0.0,
+          "scale_cm": 1028.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3265.3,
+          "y": 2398.9,
+          "yaw": 180.0,
+          "scale_cm": 1040.9
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Kitay-Gorod",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6610.4,
+          "y": -4475.1,
+          "yaw": 270.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5169.6,
+          "y": -4462.7,
+          "yaw": 180.0,
+          "scale_cm": 926.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3770.2,
+          "y": -4498.8,
+          "yaw": 0.0,
+          "scale_cm": 992.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6612.5,
+          "y": -3057.6,
+          "yaw": 270.0,
+          "scale_cm": 913.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5203.8,
+          "y": -3094.9,
+          "yaw": 0.0,
+          "scale_cm": 1007.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3839.0,
+          "y": -3085.0,
+          "yaw": 90.0,
+          "scale_cm": 997.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6561.7,
+          "y": -1704.5,
+          "yaw": 270.0,
+          "scale_cm": 937.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5204.8,
+          "y": -1801.2,
+          "yaw": 90.0,
+          "scale_cm": 943.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3753.7,
+          "y": -1717.3,
+          "yaw": 90.0,
+          "scale_cm": 937.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Khamovniki",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3838.2,
+          "y": -4408.3,
+          "yaw": 90.0,
+          "scale_cm": 1312.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5192.1,
+          "y": -4441.7,
+          "yaw": 90.0,
+          "scale_cm": 930.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6594.5,
+          "y": -4444.7,
+          "yaw": 180.0,
+          "scale_cm": 1160.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3758.0,
+          "y": -3030.3,
+          "yaw": 0.0,
+          "scale_cm": 951.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5179.4,
+          "y": -3053.4,
+          "yaw": 0.0,
+          "scale_cm": 1319.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6642.0,
+          "y": -3094.5,
+          "yaw": 180.0,
+          "scale_cm": 1075.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3846.0,
+          "y": -1727.3,
+          "yaw": 90.0,
+          "scale_cm": 1228.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5210.2,
+          "y": -1728.9,
+          "yaw": 0.0,
+          "scale_cm": 1014.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6559.4,
+          "y": -1686.0,
+          "yaw": 90.0,
+          "scale_cm": 1339.6
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Taganka",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16019.8,
+          "y": 3259.1,
+          "yaw": 0.0,
+          "scale_cm": 978.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14559.7,
+          "y": 3274.0,
+          "yaw": 90.0,
+          "scale_cm": 914.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13268.5,
+          "y": 3188.4,
+          "yaw": 180.0,
+          "scale_cm": 936.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15943.3,
+          "y": 4650.3,
+          "yaw": 180.0,
+          "scale_cm": 854.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14661.9,
+          "y": 4554.3,
+          "yaw": 90.0,
+          "scale_cm": 901.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13154.0,
+          "y": 4575.2,
+          "yaw": 180.0,
+          "scale_cm": 896.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16005.9,
+          "y": 5899.5,
+          "yaw": 0.0,
+          "scale_cm": 861.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14552.6,
+          "y": 6012.0,
+          "yaw": 90.0,
+          "scale_cm": 910.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13236.3,
+          "y": 5930.7,
+          "yaw": 180.0,
+          "scale_cm": 851.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16500.3,
+          "y": 5280.7,
+          "yaw": 0.0,
+          "scale_cm": 884.0
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Yakimanka",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13213.2,
+          "y": -5958.1,
+          "yaw": 0.0,
+          "scale_cm": 887.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14622.3,
+          "y": -5990.3,
+          "yaw": 0.0,
+          "scale_cm": 1025.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15945.2,
+          "y": -5981.9,
+          "yaw": 90.0,
+          "scale_cm": 882.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13155.7,
+          "y": -4550.2,
+          "yaw": 0.0,
+          "scale_cm": 930.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14558.9,
+          "y": -4560.5,
+          "yaw": 90.0,
+          "scale_cm": 940.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15995.2,
+          "y": -4573.9,
+          "yaw": 0.0,
+          "scale_cm": 934.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13254.4,
+          "y": -3247.5,
+          "yaw": 180.0,
+          "scale_cm": 880.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14585.4,
+          "y": -3282.4,
+          "yaw": 180.0,
+          "scale_cm": 970.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15997.5,
+          "y": -3278.7,
+          "yaw": 180.0,
+          "scale_cm": 1015.7
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "St. Basil's Cathedral Dome",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Kremlin South Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Kremlyovskaya Embankment",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Bolshoi Kamenny Bridgeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Tverskaya Central Artery",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Garden Ring Boulevard",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Sofiyskaya River Quay",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "st_basils_dome",
+  "hero_landmark_pos": [
+    -4758.6,
+    8292.5,
+    298.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Kremlyovskaya Embankment Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1131.7
+        ],
+        [
+          -15675.0,
+          1909.6
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2413.6
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2413.6
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1909.6
+        ],
+        [
+          16200.0,
+          -1131.7
+        ]
+      ]
+    },
+    {
+      "name": "Bolshoi Kamenny Bridgeway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5787.0,
+          4145.5
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5148.6,
+          6897.0
+        ],
+        [
+          -5008.6,
+          7772.5
+        ],
+        [
+          -4011.1,
+          7472.0
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1374.5,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5824.5
+        ],
+        [
+          5200.0,
+          4565.9
+        ],
+        [
+          6656.2,
+          3687.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Tverskaya Central Artery Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3630.8
+        ],
+        [
+          -5200.0,
+          -4465.9
+        ],
+        [
+          -3956.2,
+          -5768.3
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Garden Ring Boulevard Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Sofiyskaya River Quay Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15621.5,
+      "y": 2449.1,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13036.2,
+      "y": 2031.1,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8158.7,
+      "y": 890.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3408.6,
+      "y": 7842.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9536.9,
+      "y": -2517.3,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5482.6,
+      "y": 1007.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3173.5,
+      "y": -362.7,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4622.2,
+      "y": 85.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11822.5,
+      "y": -2689.6,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14478.9,
+      "y": -2162.2,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4817.2,
+      "y": 6043.1,
+      "yaw": 87.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2919.2,
+      "y": 6231.9,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5268.3,
+      "y": 5016.1,
+      "yaw": 134.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4852.5,
+      "y": -5358.3,
+      "yaw": 313.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4382.6,
+      "y": -8416.5,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5649.8,
+      "y": -6093.3,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7706.2,
+      "y": -4579.8,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15309.7,
+      "y": -2613.7,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5469.9,
+      "y": 7009.0,
+      "yaw": 80.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3146.5,
+      "y": 6958.7,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6206.5,
+      "y": 3567.1,
+      "yaw": 148.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7812.8,
+      "y": -4045.1,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4095.3,
+      "y": 4831.7,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -15132.9,
+      "y": 2756.9,
+      "yaw": 32.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3778.0,
+      "y": 609.7,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4539.5,
+      "y": -765.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12962.2,
+      "y": -2029.3,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15809.1,
+      "y": -2322.6,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

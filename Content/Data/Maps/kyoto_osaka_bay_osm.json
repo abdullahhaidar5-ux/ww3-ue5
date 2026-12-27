@@ -1,0 +1,1390 @@
+{
+  "map_id": "kyoto_osaka_bay",
+  "display_name": "Osaka Bay: Kansai Approaches",
+  "lat": 34.6937,
+  "lon": 135.5023,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "temperate_harbor",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_kyoto_osaka_bay",
+  "town_names": [
+    "Sakishima",
+    "Maishima",
+    "Nakanoshima",
+    "Sakai Port",
+    "Amagasaki",
+    "Tempozan"
+  ],
+  "districts": [
+    {
+      "name": "Sakishima",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6577.9,
+          "y": 2404.7,
+          "yaw": 270.0,
+          "scale_cm": 932.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5140.0,
+          "y": 2478.2,
+          "yaw": 90.0,
+          "scale_cm": 926.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3858.7,
+          "y": 2413.1,
+          "yaw": 90.0,
+          "scale_cm": 909.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6630.7,
+          "y": 3773.4,
+          "yaw": 270.0,
+          "scale_cm": 862.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5141.5,
+          "y": 3742.4,
+          "yaw": 270.0,
+          "scale_cm": 911.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3763.1,
+          "y": 3843.8,
+          "yaw": 270.0,
+          "scale_cm": 940.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4662.1,
+          "y": 1781.6,
+          "yaw": 90.0,
+          "scale_cm": 920.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4733.6,
+          "y": 4459.4,
+          "yaw": 270.0,
+          "scale_cm": 851.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5680.0,
+          "y": 1776.8,
+          "yaw": 90.0,
+          "scale_cm": 948.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Maishima",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3856.0,
+          "y": 2364.2,
+          "yaw": 0.0,
+          "scale_cm": 853.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5261.5,
+          "y": 2475.7,
+          "yaw": 0.0,
+          "scale_cm": 970.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6564.3,
+          "y": 2417.6,
+          "yaw": 270.0,
+          "scale_cm": 967.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3823.5,
+          "y": 3806.9,
+          "yaw": 270.0,
+          "scale_cm": 877.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5220.2,
+          "y": 3746.2,
+          "yaw": 270.0,
+          "scale_cm": 929.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6569.5,
+          "y": 3773.3,
+          "yaw": 90.0,
+          "scale_cm": 928.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4671.4,
+          "y": 1780.0,
+          "yaw": 90.0,
+          "scale_cm": 873.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5687.3,
+          "y": 1750.4,
+          "yaw": 90.0,
+          "scale_cm": 838.3
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Nakanoshima",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6510.2,
+          "y": -3754.5,
+          "yaw": 90.0,
+          "scale_cm": 986.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5170.1,
+          "y": -3753.8,
+          "yaw": 90.0,
+          "scale_cm": 1035.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3767.9,
+          "y": -3837.9,
+          "yaw": 270.0,
+          "scale_cm": 986.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6528.3,
+          "y": -2478.8,
+          "yaw": 90.0,
+          "scale_cm": 955.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5133.0,
+          "y": -2433.8,
+          "yaw": 180.0,
+          "scale_cm": 963.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3793.2,
+          "y": -2449.1,
+          "yaw": 90.0,
+          "scale_cm": 958.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4690.0,
+          "y": -1740.7,
+          "yaw": 270.0,
+          "scale_cm": 867.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5716.7,
+          "y": -1741.9,
+          "yaw": 270.0,
+          "scale_cm": 990.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Sakai Port",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3771.7,
+          "y": -3843.3,
+          "yaw": 180.0,
+          "scale_cm": 1317.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5233.0,
+          "y": -3796.0,
+          "yaw": 0.0,
+          "scale_cm": 994.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6573.9,
+          "y": -3810.8,
+          "yaw": 0.0,
+          "scale_cm": 1302.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3756.5,
+          "y": -2399.8,
+          "yaw": 0.0,
+          "scale_cm": 1011.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5168.7,
+          "y": -2421.8,
+          "yaw": 0.0,
+          "scale_cm": 1316.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6599.2,
+          "y": -2397.1,
+          "yaw": 90.0,
+          "scale_cm": 1000.7
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Amagasaki",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15992.4,
+          "y": 3955.7,
+          "yaw": 180.0,
+          "scale_cm": 890.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14551.9,
+          "y": 3900.3,
+          "yaw": 180.0,
+          "scale_cm": 868.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13236.2,
+          "y": 3971.0,
+          "yaw": 0.0,
+          "scale_cm": 925.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15952.4,
+          "y": 5222.3,
+          "yaw": 0.0,
+          "scale_cm": 931.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14661.6,
+          "y": 5308.9,
+          "yaw": 180.0,
+          "scale_cm": 892.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13233.3,
+          "y": 5271.3,
+          "yaw": 180.0,
+          "scale_cm": 871.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15123.2,
+          "y": 5941.8,
+          "yaw": 270.0,
+          "scale_cm": 956.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14132.7,
+          "y": 5948.8,
+          "yaw": 270.0,
+          "scale_cm": 920.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15061.1,
+          "y": 3290.6,
+          "yaw": 90.0,
+          "scale_cm": 875.6
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Tempozan",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13183.9,
+          "y": -5259.7,
+          "yaw": 90.0,
+          "scale_cm": 1003.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14572.1,
+          "y": -5321.9,
+          "yaw": 0.0,
+          "scale_cm": 892.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15920.7,
+          "y": -5274.8,
+          "yaw": 270.0,
+          "scale_cm": 976.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13202.9,
+          "y": -3940.8,
+          "yaw": 180.0,
+          "scale_cm": 1021.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14625.3,
+          "y": -3934.1,
+          "yaw": 270.0,
+          "scale_cm": 1023.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15951.1,
+          "y": -3907.2,
+          "yaw": 90.0,
+          "scale_cm": 978.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15118.1,
+          "y": -3266.2,
+          "yaw": 270.0,
+          "scale_cm": 987.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15131.0,
+          "y": -5896.5,
+          "yaw": 90.0,
+          "scale_cm": 991.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Golden Temple Pavilion",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Sakishima Container Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Hanshin Bayshore Line",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Yumeshima Tunnel Approach",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Tempozan Harbour Bridge",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Midosuji Central Blvd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Sakai Industrial Causeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "golden_temple",
+  "hero_landmark_pos": [
+    -4829.4,
+    8379.7,
+    309.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Hanshin Bayshore Line Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1289.0
+        ],
+        [
+          -15675.0,
+          1988.3
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2403.8
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2403.8
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1988.3
+        ],
+        [
+          16200.0,
+          -1289.0
+        ]
+      ]
+    },
+    {
+      "name": "Yumeshima Tunnel Approach Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5782.5,
+          4140.0
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5188.4,
+          6946.1
+        ],
+        [
+          -5079.4,
+          7859.7
+        ],
+        [
+          -4050.9,
+          7521.1
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1370.0,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5868.8
+        ],
+        [
+          5200.0,
+          4644.5
+        ],
+        [
+          6656.2,
+          3731.3
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Tempozan Harbour Bridge Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3675.0
+        ],
+        [
+          -5200.0,
+          -4544.5
+        ],
+        [
+          -3956.2,
+          -5812.5
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Midosuji Central Blvd Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Sakai Industrial Causeway Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15537.0,
+      "y": 2555.8,
+      "yaw": 209.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8057.2,
+      "y": 860.6,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5379.9,
+      "y": 981.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6179.4,
+      "y": 7929.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3479.4,
+      "y": 7929.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5285.9,
+      "y": -5609.2,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9553.8,
+      "y": -2513.1,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3069.3,
+      "y": -382.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4724.9,
+      "y": 59.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6961.9,
+      "y": -1420.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11929.2,
+      "y": -2705.4,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14587.6,
+      "y": -2171.9,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4831.1,
+      "y": 6052.1,
+      "yaw": 89.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2792.6,
+      "y": 6351.8,
+      "yaw": 320.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5170.2,
+      "y": 5186.0,
+      "yaw": 135.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6856.3,
+      "y": 3204.0,
+      "yaw": 331.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4866.2,
+      "y": -5406.0,
+      "yaw": 314.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6672.8,
+      "y": 1303.3,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5338.3,
+      "y": -7326.7,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3182.3,
+      "y": 1705.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4081.4,
+      "y": 4787.7,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6279.3,
+      "y": 4835.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6230.5,
+      "y": -4821.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -16572.6,
+      "y": 6037.7,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 13558.1,
+      "y": -6252.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3673.8,
+      "y": 590.2,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4642.2,
+      "y": -790.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13071.6,
+      "y": -2031.8,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

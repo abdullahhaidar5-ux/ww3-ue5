@@ -1,0 +1,1433 @@
+{
+  "map_id": "delhi_yamuna",
+  "display_name": "Delhi: Yamuna Crossings",
+  "lat": 28.6139,
+  "lon": 77.2295,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_delhi_yamuna",
+  "town_names": [
+    "Rajghat",
+    "Connaught Sector",
+    "Shahdara",
+    "Mayur Vihar",
+    "Chandni Chowk",
+    "Indraprastha"
+  ],
+  "districts": [
+    {
+      "name": "Rajghat",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6595.7,
+          "y": 1705.4,
+          "yaw": 0.0,
+          "scale_cm": 1095.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5227.6,
+          "y": 1808.3,
+          "yaw": 90.0,
+          "scale_cm": 1184.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3787.1,
+          "y": 1694.2,
+          "yaw": 180.0,
+          "scale_cm": 1119.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6571.8,
+          "y": 3090.0,
+          "yaw": 90.0,
+          "scale_cm": 1073.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5228.9,
+          "y": 3135.2,
+          "yaw": 270.0,
+          "scale_cm": 1178.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3833.9,
+          "y": 3097.9,
+          "yaw": 90.0,
+          "scale_cm": 1078.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6562.8,
+          "y": 4499.3,
+          "yaw": 0.0,
+          "scale_cm": 1188.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5203.0,
+          "y": 4505.3,
+          "yaw": 180.0,
+          "scale_cm": 1026.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3252.6,
+          "y": 2413.5,
+          "yaw": 0.0,
+          "scale_cm": 1027.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4450.2,
+          "y": 3780.3,
+          "yaw": 270.0,
+          "scale_cm": 1093.5
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Connaught Sector",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3808.6,
+          "y": 1765.6,
+          "yaw": 90.0,
+          "scale_cm": 1086.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5181.5,
+          "y": 1671.2,
+          "yaw": 270.0,
+          "scale_cm": 1127.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6519.6,
+          "y": 1684.0,
+          "yaw": 0.0,
+          "scale_cm": 1187.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3799.2,
+          "y": 3109.5,
+          "yaw": 0.0,
+          "scale_cm": 1182.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5228.4,
+          "y": 3060.3,
+          "yaw": 90.0,
+          "scale_cm": 1084.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6555.5,
+          "y": 3071.4,
+          "yaw": 180.0,
+          "scale_cm": 976.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3870.6,
+          "y": 4515.7,
+          "yaw": 0.0,
+          "scale_cm": 1217.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5226.2,
+          "y": 4407.7,
+          "yaw": 180.0,
+          "scale_cm": 1099.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6547.1,
+          "y": 4453.1,
+          "yaw": 180.0,
+          "scale_cm": 1155.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4462.3,
+          "y": 2386.1,
+          "yaw": 90.0,
+          "scale_cm": 964.9
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Shahdara",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6559.0,
+          "y": -4455.6,
+          "yaw": 270.0,
+          "scale_cm": 973.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5182.2,
+          "y": -4523.3,
+          "yaw": 270.0,
+          "scale_cm": 1018.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3779.4,
+          "y": -4508.6,
+          "yaw": 270.0,
+          "scale_cm": 936.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6631.7,
+          "y": -3099.3,
+          "yaw": 0.0,
+          "scale_cm": 913.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5140.1,
+          "y": -3165.9,
+          "yaw": 90.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3788.1,
+          "y": -3032.4,
+          "yaw": 0.0,
+          "scale_cm": 1036.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6548.9,
+          "y": -1758.6,
+          "yaw": 0.0,
+          "scale_cm": 969.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5201.5,
+          "y": -1752.1,
+          "yaw": 180.0,
+          "scale_cm": 1029.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3785.1,
+          "y": -1803.9,
+          "yaw": 180.0,
+          "scale_cm": 902.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Mayur Vihar",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3886.1,
+          "y": -4431.5,
+          "yaw": 90.0,
+          "scale_cm": 1243.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5147.5,
+          "y": -4460.7,
+          "yaw": 270.0,
+          "scale_cm": 960.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6573.3,
+          "y": -4417.3,
+          "yaw": 90.0,
+          "scale_cm": 1155.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3824.6,
+          "y": -3154.1,
+          "yaw": 90.0,
+          "scale_cm": 1074.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5138.5,
+          "y": -3161.9,
+          "yaw": 180.0,
+          "scale_cm": 1190.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6606.1,
+          "y": -3157.4,
+          "yaw": 0.0,
+          "scale_cm": 986.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3844.5,
+          "y": -1746.0,
+          "yaw": 0.0,
+          "scale_cm": 1257.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5208.9,
+          "y": -1790.6,
+          "yaw": 90.0,
+          "scale_cm": 934.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6630.7,
+          "y": -1695.5,
+          "yaw": 0.0,
+          "scale_cm": 1274.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Chandni Chowk",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15961.6,
+          "y": 3247.2,
+          "yaw": 90.0,
+          "scale_cm": 944.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14579.8,
+          "y": 3185.2,
+          "yaw": 0.0,
+          "scale_cm": 871.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13241.0,
+          "y": 3212.7,
+          "yaw": 270.0,
+          "scale_cm": 891.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15938.5,
+          "y": 4597.1,
+          "yaw": 180.0,
+          "scale_cm": 894.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14545.9,
+          "y": 4579.5,
+          "yaw": 270.0,
+          "scale_cm": 888.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13209.8,
+          "y": 4598.3,
+          "yaw": 270.0,
+          "scale_cm": 868.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16037.2,
+          "y": 5968.2,
+          "yaw": 270.0,
+          "scale_cm": 962.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14577.7,
+          "y": 5895.0,
+          "yaw": 90.0,
+          "scale_cm": 917.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13191.1,
+          "y": 6024.2,
+          "yaw": 270.0,
+          "scale_cm": 878.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16553.3,
+          "y": 5276.8,
+          "yaw": 90.0,
+          "scale_cm": 877.9
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Indraprastha",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13286.1,
+          "y": -5923.4,
+          "yaw": 0.0,
+          "scale_cm": 998.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14653.6,
+          "y": -5910.4,
+          "yaw": 180.0,
+          "scale_cm": 1013.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16031.7,
+          "y": -5997.1,
+          "yaw": 270.0,
+          "scale_cm": 910.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13172.5,
+          "y": -4565.2,
+          "yaw": 180.0,
+          "scale_cm": 976.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14657.9,
+          "y": -4613.6,
+          "yaw": 270.0,
+          "scale_cm": 923.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16039.4,
+          "y": -4620.4,
+          "yaw": 90.0,
+          "scale_cm": 1005.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13178.1,
+          "y": -3277.0,
+          "yaw": 270.0,
+          "scale_cm": 961.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14663.9,
+          "y": -3269.4,
+          "yaw": 180.0,
+          "scale_cm": 1012.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16041.4,
+          "y": -3258.3,
+          "yaw": 90.0,
+          "scale_cm": 881.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Taj Mahal Marble Citadel",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Yamuna Barrage Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Mahatma Gandhi Ring Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "ITO Yamuna Barrage Span",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Vikas Marg Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Netaji Subhash Avenue",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Geeta Colony Flyover",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "taj_mahal",
+  "hero_landmark_pos": [
+    -4956.3,
+    8278.2,
+    306.5
+  ],
+  "road_polylines": [
+    {
+      "name": "Mahatma Gandhi Ring Rd Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1134.0
+        ],
+        [
+          -15675.0,
+          1910.7
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2413.5
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2413.5
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1910.7
+        ],
+        [
+          16200.0,
+          -1134.0
+        ]
+      ]
+    },
+    {
+      "name": "ITO Yamuna Barrage Span Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5774.6,
+          4146.4
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5259.8,
+          6889.0
+        ],
+        [
+          -5206.3,
+          7758.2
+        ],
+        [
+          -4122.3,
+          7464.0
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1362.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5825.2
+        ],
+        [
+          5200.0,
+          4567.0
+        ],
+        [
+          6656.2,
+          3687.7
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Vikas Marg Causeway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3631.4
+        ],
+        [
+          -5200.0,
+          -4467.0
+        ],
+        [
+          -3956.2,
+          -5768.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Netaji Subhash Avenue Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Geeta Colony Flyover Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15620.3,
+      "y": 2450.6,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13034.6,
+      "y": 2030.8,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8157.2,
+      "y": 890.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5481.1,
+      "y": 1007.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3171.9,
+      "y": -363.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4623.7,
+      "y": 85.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11824.1,
+      "y": -2689.9,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14480.5,
+      "y": -2162.4,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4856.4,
+      "y": 6070.4,
+      "yaw": 92.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2796.7,
+      "y": 6336.9,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5155.2,
+      "y": 5131.5,
+      "yaw": 134.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4852.7,
+      "y": -5359.0,
+      "yaw": 313.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4382.8,
+      "y": -8416.6,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5650.0,
+      "y": -6093.0,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7706.4,
+      "y": -4579.7,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15311.0,
+      "y": -2613.3,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5590.3,
+      "y": 6973.1,
+      "yaw": 86.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3023.8,
+      "y": 7063.8,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6068.7,
+      "y": 3651.1,
+      "yaw": 148.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6306.3,
+      "y": 7828.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9537.2,
+      "y": -2517.2,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7813.1,
+      "y": -4045.0,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11846.2,
+      "y": -3805.3,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4100.6,
+      "y": 4889.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3776.4,
+      "y": 609.4,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4541.0,
+      "y": -765.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12963.8,
+      "y": -2029.4,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15810.7,
+      "y": -2322.6,
+      "yaw": 212.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

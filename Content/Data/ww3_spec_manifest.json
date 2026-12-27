@@ -59075,6 +59075,60 @@
       "desc": "Southern Red Sea mouth of the Suez Canal at Port Tawfiq, flanked by Sinai desert escarpments, oil tanker anchorages, and canal control towers.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "moscow_river",
+      "name": "Moscow: Moskva Riverfront",
+      "theme": "urban",
+      "tag": "moscow · moskva · st basils",
+      "desc": "Moskva River embankments anchored by St. Basil's Cathedral, Kremlin brick bastions, Bolshoi Kamenny crossings, and concentric Garden Ring arteries.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "delhi_yamuna",
+      "name": "Delhi: Yamuna Crossings",
+      "theme": "urban",
+      "tag": "delhi · yamuna · taj mahal",
+      "desc": "Broad Yamuna riverfront causeways anchored by an ivory-marble Taj Mahal mausoleum citadel, Ring Road armored avenues, and dense Old Delhi blocks.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "kyoto_osaka_bay",
+      "name": "Osaka Bay: Kansai Approaches",
+      "theme": "coastal",
+      "tag": "osaka bay · kansai · golden temple",
+      "desc": "Kansai reclaimed port islands, Hanshin Expressway harbor viaducts, deep-water container berths, and the terraced Golden Temple pagoda pavilion.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "marseille_med",
+      "name": "Marseille: Mediterranean Port",
+      "theme": "coastal",
+      "tag": "marseille · vieux-port · arc triomphe",
+      "desc": "Fortified Vieux-Port limestone basin, Joliette container piers, Corniche coastal cliffs, and a monumental neoclassical Arc de Triomphe roundabout.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "finland_karelia",
+      "name": "Karelia: Boreal Forest Line",
+      "theme": "snow",
+      "tag": "karelia · boreal · forest line",
+      "desc": "Snow-dusted Finnish Karelian spruce-pine taiga ridges, frozen logging road choke points, and reinforced granite border bunker lines.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "yemen_aden_port",
+      "name": "Aden: Gulf of Aden Terminal",
+      "theme": "desert",
+      "tag": "aden · gulf of aden · oil terminal",
+      "desc": "Volcanic Aden peninsula oil terminal, Ma'alla container quays, desert coastal causeways, and fortified refinery rigs guarding the Gulf of Aden.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

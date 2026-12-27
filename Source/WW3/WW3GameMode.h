@@ -468,6 +468,7 @@ public:
     void TriggerCameraShake(const FVector& WorldLoc, float Intensity);
     FString GetTimeOfDayString() const;
     AActor* GetCoH3DressingHost() const { return CoH3DressingHost; }
+    bool SetAuthoredSectorOwner(FName SectorId, int32 NewOwnerTeam);
 
 private:
     UPROPERTY() TObjectPtr<ADirectionalLight> Sun;

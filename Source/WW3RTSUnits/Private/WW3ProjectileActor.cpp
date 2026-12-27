@@ -342,34 +342,34 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
     {
         ShellMesh->SetStaticMesh(MissileMesh);
         ShellMesh->SetVisibility(true);
-        // Realistic modern military ordnance proportions (NEVER giant cartoon red-and-white rockets!):
-        // Ballistic: max 300 cm, Cruise: max 240 cm, ATGM/SAM: max 125 cm, Artillery/Rocket: max 75 cm
+        // Realistic modern military ordnance proportions (NEVER giant cartoon bombs or clown rockets!):
+        // Cruise / Ballistic: strictly <= 180 cm, ATGM/SAM: <= 110 cm, ArtilleryShell / RocketUnguided / bomb: strictly <= 60 cm
         if (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 3.4f, 185.f, 300.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 2.2f, 120.f, 180.f);
         }
         else if (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 3.2f, 165.f, 240.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 2.0f, 110.f, 180.f);
         }
         else if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack || OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 2.0f, 88.f, 125.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 1.5f, 75.f, 110.f);
         }
         else
         {
-            // ArtilleryShell / RocketUnguided / mortar / RPG
-            VisualLengthUU = FMath::Clamp(ScaleUU * 1.20f, 55.f, 75.f);
+            // ArtilleryShell / RocketUnguided / mortar / RPG / bomb (strictly <= 60 cm!)
+            VisualLengthUU = FMath::Clamp(ScaleUU * 0.85f, 38.f, 60.f);
         }
         const float UniformS = FMath::Clamp(VisualLengthUU / FMath::Max(1.f, MissileMaxAxis), 0.05f, 12.f);
         ShellMesh->SetWorldScale3D(FVector(UniformS));
 
-        // Override any bright red-and-white clown stripe material slots with matte olive-drab / tactical gunmetal
+        // Override any bright red-and-white clown stripe material slots with matte dark olive steel
         if (UMaterialInterface* BodyBaseMat = GetCachedOrdnanceBodyMaterial())
         {
             if (UMaterialInstanceDynamic* BodyMID = UMaterialInstanceDynamic::Create(BodyBaseMat, this))
             {
-                const FLinearColor OliveDrab(0.22f, 0.24f, 0.20f, 1.0f);
+                const FLinearColor OliveDrab(0.18f, 0.21f, 0.16f, 1.0f);
                 BodyMID->SetVectorParameterValue(TEXT("BaseColor"), OliveDrab);
                 BodyMID->SetVectorParameterValue(TEXT("Color"), OliveDrab);
                 BodyMID->SetVectorParameterValue(TEXT("Tint"), OliveDrab);

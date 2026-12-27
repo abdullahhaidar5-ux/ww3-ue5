@@ -7,6 +7,7 @@
 class AActor;
 class UDecalComponent;
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UNiagaraComponent;
 class UNiagaraSystem;
@@ -152,7 +153,10 @@ struct FWW3VfxDecalSlot
 
     UPROPERTY(Transient)
     TObjectPtr<UDecalComponent> Decal = nullptr;
-    FVector BaseSize = FVector(120.f, 150.f, 150.f);
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> DecalMID = nullptr;
+    FVector BaseSize = FVector(220.f, 150.f, 150.f);
     float Age = 0.f;
     float FadeTimer = -1.f; // >= 0 while fading out ahead of ring-buffer recycle
     bool bActive = false;

@@ -65,6 +65,7 @@ enum class EWW3VfxBucket : uint8
     SmokeScreenWhite  = 7,
     Debris            = 8,
     Tracer            = 9,
+    MuzzleFlashStar   = 10,
     Count             UMETA(Hidden)
 };
 
@@ -114,10 +115,14 @@ struct FWW3VfxEmitter
         WreckFire,
         DustTrail,
         MissilePlume,
-        SmokeScreen
+        SmokeScreen,
+        RocketDemo
     };
     EKind Kind = EKind::SmokeColumn;
     FVector WorldLoc = FVector::ZeroVector;
+    FVector StartWorld = FVector::ZeroVector;
+    FVector TargetWorld = FVector::ZeroVector;
+    float ArcHeightCm = 0.f;
     TWeakObjectPtr<USceneComponent> AttachComp;
     TWeakObjectPtr<UNiagaraComponent> NiagaraComp;
     float Age = 0.f;
@@ -227,11 +232,15 @@ public:
     /** Stretched emissive tracer traveling at ~900 m/s (90,000 cm/s) visual default, kept readable on RTS cameras. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
     void SpawnTracer(const FVector& FromWorld, const FVector& ToWorld, float SpeedCmPerSec = 90000.f,
-                     float WidthCm = 6.f, const FLinearColor& Color = FLinearColor(1.0f, 0.72f, 0.28f, 1.0f));
+                     float WidthCm = 14.f, const FLinearColor& Color = FLinearColor(1.0f, 0.72f, 0.22f, 1.0f));
 
     /** Attaches rocket/missile motor glow + dense long white smoke trail to a flying projectile component. Returns handle. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
     int32 AttachMissilePlume(USceneComponent* TargetComp, float Scale = 1.f);
+
+    /** Spawns a live arcing barrage rocket/ATGM with blazing white-gold exhaust flare & continuous curving white-grey contrail (ref5). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    int32 SpawnIncomingRocketDemo(const FVector& StartWorld, const FVector& TargetWorld, float FlightSec = 1.2f, float Scale = 1.25f);
 
     /** Persistent burning wreck: flickering low flame loops + drifting dark oily smoke column. Returns handle. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")

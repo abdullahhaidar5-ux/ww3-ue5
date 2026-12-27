@@ -123,6 +123,9 @@ public:
     static void DrawCoverShieldIcon(UCanvas* Canvas, float CenterX, float TopY, float Size,
                                     EWW3CombatCoverState CoverState, bool bUnderFire);
 
+    /** Draws a crisp small CoH ground-level cover indicator dot (green #34E65E heavy, amber-yellow #FFD236 light). */
+    static void DrawGroundCoverDot(UCanvas* Canvas, float ScreenX, float ScreenY, bool bHeavyCover, float Scale = 1.f);
+
     /** Draws dark brushed gunmetal panel with 9-slice bevel frame & machined rivets (flat-color fallback if textures absent). */
     static void DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float W, float H,
                                   const FWW3CohHudTexSet& Tex, bool bRivets = true,

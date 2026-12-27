@@ -12,6 +12,8 @@
 class AWW3Entity;
 class AWW3GameMode;
 class AWW3PlayerController;
+class UDecalComponent;
+class UMaterialInterface;
 class UTexture2D;
 class UWW3CommonMenuWidget;
 
@@ -70,6 +72,11 @@ private:
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedPortraits;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlags;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedCohTextures;
+    UPROPERTY(Transient) TArray<TObjectPtr<UDecalComponent>> FrontlineDecalPool;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> FrontlineBlueMat = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> FrontlineRedMat = nullptr;
+    bool bFrontlineMatsChecked = false;
+    uint32 CachedFrontlineSig = 0;
     FString CachedMinimapTerrainKey;
     TSet<FName> MissingCommandIconKeys;
     TSet<FName> MissingPortraitKeys;
@@ -217,6 +224,7 @@ private:
     void DrawTacticalKillfeed();
     void DrawControlGroupBar();
     void DrawSupplyLineOverlay();
+    void HideFrontlineDecals();
     void DrawWorldTerritoryBorders();
     void DrawWorldCoverHints();
     void DrawCapturableBadges();

@@ -16,6 +16,7 @@ class UDecalComponent;
 class UMaterialInterface;
 class UTexture2D;
 class UWW3CommonMenuWidget;
+class UWW3TestRangePanelWidget;
 
 /** Company of Heroes 3-grade Tactical HUD & Command War Room Menu:
  *  - Top-Center Strategic Match Header (Leader Portraits, Funds/Power/Morale, Sector Control Bar, Match Clock, K/L)
@@ -58,12 +59,15 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") bool bForceShowScoreboard = false;
 
     UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
+    UWW3TestRangePanelWidget* GetTestRangePanelWidget() const { return TestRangePanelWidget; }
+    bool IsPointOverTestRangePanel() const;
 
     /** Returns true when developer UI clutter (Test Lab, director strip, tactical button rows, top-right dev tools) is enabled (-WW3Dev or ww3.DevUI 1). */
     static bool IsDevUIEnabled();
 
 private:
     UPROPERTY(Transient) TObjectPtr<UWW3CommonMenuWidget> CommonMenuWidget = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UWW3TestRangePanelWidget> TestRangePanelWidget = nullptr;
 
     // GC-rooted HUD texture caches (prevents RenderThread CanvasRenderThreadScope dangling texture crash P0-TOOL-04)
     UPROPERTY(Transient) TObjectPtr<UTexture2D> MinimapTerrainTex = nullptr;
@@ -86,16 +90,24 @@ private:
     bool bWorldMapTexChecked = false;
 
     bool bCommonMenuVisible = false;
+    bool bTestRangePanelVisible = false;
     bool bShowExtraToolsRow = false;
     bool bTelemetryOverlayVisible = false;
     int32 CommandGridTab = 0; // 0=Build/Train, 1=Abilities, 2=Stances
     TWeakObjectPtr<AWW3Entity> LastPrimarySelectedEntity;
     float LastDrawRealTimeSec = -1.f;
+    float LastTestRangeSyncRealSec = -1.f;
+    int32 LastTestRangeWeatherIdx = 0;
+    int32 LastTestRangeSyncedSpawnTeam = -1;
+    FName LastTestRangeSyncedFaction = NAME_None;
+    FName LastTestRangeWidgetSelectedKey = NAME_None;
+    bool bLastTestRangeWidgetSelectedBld = false;
     float FloatingBarTopY = 530.f;
     float ControlGroupBarTopY = 530.f;
     float TopCenterBannerY = 58.f;
     float MenuVistaTimeSec = 0.f;
     void SyncCommonMenuVisibility(bool bShouldShow);
+    void SyncTestRangePanelWidget(bool bShouldShow);
     void UpdateAuthoredMenuVistaCamera(AWW3GameMode* GM, AWW3PlayerController* PC, float Dt);
     UTexture2D* GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath);
     UTexture2D* GetRootedWorldMapTexture(AWW3GameMode* GM);

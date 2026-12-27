@@ -25,7 +25,7 @@ namespace WW3SoundtrackConst
     static constexpr float YTDwellCombatSec  = 24.0f;
     static constexpr float YTDwellLosingSec  = 22.0f;
     static constexpr float YTCrossfadeSec    = 2.2f;
-    static constexpr float YTLoadTimeoutSec  = 6.0f;
+    static constexpr float YTLoadTimeoutSec  = 15.0f;
     static constexpr double YTRetryCooldownSec = 120.0;
 
     static constexpr float STHotThreshold    = 0.35f;
@@ -358,7 +358,7 @@ void UWW3AudioSubsystem::LoadSoundtrackPreferences()
         {
             if (Pair.Value.IsValid() && Pair.Value->Type == EJson::String)
             {
-                const FString NormKey = NormalizeCustomSlotKey(Pair.Key);
+                const FString NormKey = NormalizeCustomSlotKey(FString(Pair.Key));
                 const FString RawVal = Pair.Value->AsString().TrimStartAndEnd();
                 FString DummyVid, DummyList;
                 if (!NormKey.IsEmpty() && !RawVal.IsEmpty() && ParseYouTubeUrl(RawVal, DummyVid, DummyList))
@@ -1689,6 +1689,7 @@ void UWW3AudioSubsystem::EnterPhaseEnd(bool bVictory)
 
 void UWW3AudioSubsystem::FallbackToBuiltin(const FString& Reason)
 {
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT_FALLBACK: Reason=%s Slot=%s"), *Reason, *LoadedYouTubeSlotKey);
     bYouTubeWant = false;
     bYouTubeStandby = false;
     bYouTubePlaying = false;
@@ -2262,6 +2263,7 @@ void UWW3AudioSubsystem::HandleYouTubeApiReady()
 
 void UWW3AudioSubsystem::HandleYouTubePlayerReady()
 {
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT: Player ready (Slot=%s Want=%d Paused=%d)"), *LoadedYouTubeSlotKey, bYouTubeWant ? 1 : 0, bYouTubeUserPaused ? 1 : 0);
     bYouTubePlayerReady = true;
     // NOTE: Do NOT clear YouTubeLoadStartedAtSec here! Keep the 6s watchdog armed until State == 1 (PLAYING),
     // so if Chromium autoplay blocks playback (stuck in UNSTARTED -1 or CUED 5), we fall back cleanly!
@@ -2279,12 +2281,19 @@ void UWW3AudioSubsystem::HandleYouTubePlayerReady()
     {
         YouTubeHost->SetMuted(false);
         YouTubeHost->SetVolume(ComputeYouTubeTargetVolume());
+        YouTubeHost->TriggerAutoplayGesture();
         YouTubeHost->Play();
     }
 }
 
 void UWW3AudioSubsystem::HandleYouTubeStateChange(int32 State, const FString& VideoId, const FString& Title)
 {
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT_STATE: State=%d Slot=%s Vid=%s Title=%s"), State, *LoadedYouTubeSlotKey, *VideoId, *Title);
+    if ((State == -1 || State == 5) && bYouTubeWant && !bYouTubeStandby && !bYouTubeUserPaused && !bYouTubePlaying && YouTubeHost.IsValid())
+    {
+        YouTubeHost->TriggerAutoplayGesture();
+        YouTubeHost->Play();
+    }
     // YT.PlayerState: -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
     if (!VideoId.IsEmpty())
     {

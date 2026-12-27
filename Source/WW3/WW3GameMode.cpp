@@ -20,6 +20,7 @@
 #include "WW3PhysicsSubsystem.h"
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
+#include "WW3SpecDatabase.h"
 #include "WW3ScaleTable.h"
 #include "WW3FactionVisualRegistry.h"
 #include "WW3TheaterConfig.h"
@@ -300,8 +301,8 @@ AWW3GameMode::AWW3GameMode()
     BaseMaterial = MatF.Object;
 
     AIWavePriority = { TEXT("tank"), TEXT("inf"), TEXT("at"), TEXT("arty"), TEXT("aa"), TEXT("heli"), TEXT("jet") };
-    MaxPopCap = 200;
-    MaxUnitsPerTeam = 200;
+    MaxPopCap = 500;
+    MaxUnitsPerTeam = 500;
     InitDefaultDamageLUT();
 }
 
@@ -542,9 +543,527 @@ bool AWW3GameMode::LoadManifest()
         }
     }
 
-    WW3_LOG(TEXT("WW3GameMode: loaded %d factions, %d maps, %d unit defs, %d building defs"),
-        Factions.Num(), Maps.Num(), NumUnits, NumBlds);
+    bLoadedLiveSpecOverlay = OverlayLiveSpecJsons();
+    WW3_LOG(TEXT("WW3GameMode: loaded %d factions, %d maps, %d unit defs, %d building defs (liveSpecOverlay=%d)"),
+        Factions.Num(), Maps.Num(), NumUnits, NumBlds, bLoadedLiveSpecOverlay ? 1 : 0);
     return Factions.Num() > 0;
+}
+
+bool AWW3GameMode::OverlayLiveSpecJsons()
+{
+    FString SpecDir = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Spec"));
+    if (const UWW3SpecDatabase* SpecDb = UWW3SpecDatabase::Get(this))
+    {
+        if (!SpecDb->GetResolvedSpecDir().IsEmpty())
+        {
+            SpecDir = SpecDb->GetResolvedSpecDir();
+        }
+    }
+
+    auto LoadSpecJson = [&](const TCHAR* FileName, TSharedPtr<FJsonObject>& OutObj) -> bool
+    {
+        FString Raw;
+        const FString FullPath = FPaths::Combine(SpecDir, FileName);
+        if (!FFileHelper::LoadFileToString(Raw, *FullPath)) return false;
+        const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
+        return FJsonSerializer::Deserialize(Reader, OutObj) && OutObj.IsValid();
+    };
+
+    auto ParseAsymBloc = [](const FString& Code) -> EWW3GeopoliticalBloc
+    {
+        const FString Up = Code.ToUpper();
+        if (Up == TEXT("WST")) return EWW3GeopoliticalBloc::WesternEuropean;
+        if (Up == TEXT("EUR")) return EWW3GeopoliticalBloc::Eurasian;
+        if (Up == TEXT("IND")) return EWW3GeopoliticalBloc::IndoPacific;
+        if (Up == TEXT("MEC")) return EWW3GeopoliticalBloc::MiddleEastRegional;
+        return EWW3GeopoliticalBloc::AxisOfResistance;
+    };
+
+    auto ParseSpecCategory = [](const FString& Cat, const FString& Dom) -> EWW3Category
+    {
+        const FString C = Cat.ToLower();
+        const FString D = Dom.ToLower();
+        if (C == TEXT("veh") || C == TEXT("vehicle")) return EWW3Category::Vehicle;
+        if (C == TEXT("air") || C == TEXT("aircraft") || D == TEXT("air")) return EWW3Category::Aircraft;
+        if (C == TEXT("sea") || C == TEXT("nav") || C == TEXT("naval") || D == TEXT("naval")) return EWW3Category::Naval;
+        if (C == TEXT("bld") || C == TEXT("building")) return EWW3Category::Building;
+        return EWW3Category::Infantry;
+    };
+
+    int32 FilesApplied = 0;
+
+    // 1. nations.json -> 5 blocs, morale styles, restriction flags, commander & mods
+    TSharedPtr<FJsonObject> NationsRoot;
+    if (LoadSpecJson(TEXT("nations.json"), NationsRoot))
+    {
+        ++FilesApplied;
+        if (const TArray<TSharedPtr<FJsonValue>>* NatArr = JArr(NationsRoot, TEXT("nations")))
+        {
+            for (const TSharedPtr<FJsonValue>& NV : *NatArr)
+            {
+                const TSharedPtr<FJsonObject> NO = NV.IsValid() ? NV->AsObject() : nullptr;
+                if (!NO.IsValid()) continue;
+                const FName Key(*JStr(NO, TEXT("key")));
+                FWW3FactionDef* F = Factions.Find(Key);
+                if (!F) continue;
+
+                const FString AsymCode = JStr(NO, TEXT("asymBloc"));
+                if (!AsymCode.IsEmpty()) F->Bloc = ParseAsymBloc(AsymCode);
+
+                const FString MoraleKey = JStr(NO, TEXT("moraleStyleKey"));
+                if (!MoraleKey.IsEmpty()) F->Morale.Key = FName(*MoraleKey);
+                if (const TSharedPtr<FJsonObject> MS = JObj(NO, TEXT("moraleStyle")))
+                {
+                    F->Morale.Name = JStr(MS, TEXT("n"), F->Morale.Name);
+                    F->Morale.Rout = static_cast<float>(JNum(MS, TEXT("rout"), F->Morale.Rout));
+                    F->Morale.Courage = static_cast<float>(JNum(MS, TEXT("cour"), F->Morale.Courage));
+                    F->Morale.Loss = static_cast<float>(JNum(MS, TEXT("loss"), F->Morale.Loss));
+                }
+
+                if (const TSharedPtr<FJsonObject> Fl = JObj(NO, TEXT("flags")))
+                {
+                    F->bNoAir = JBool(Fl, TEXT("noAir"), F->bNoAir);
+                    F->bNoShip = JBool(Fl, TEXT("noShip"), F->bNoShip);
+                    F->bShiaCheapForts = JBool(Fl, TEXT("shiaCheapForts"), F->bShiaCheapForts);
+                    F->bTunnels = JBool(Fl, TEXT("tunnels"), F->bTunnels);
+                    F->bHiddenPost = JBool(Fl, TEXT("hiddenPost"), F->bHiddenPost);
+                    F->bMountainFortress = JBool(Fl, TEXT("mountainFortress"), F->bMountainFortress);
+                }
+
+                if (const TSharedPtr<FJsonObject> Mods = JObj(NO, TEXT("mods")))
+                {
+                    F->DamageMod = static_cast<float>(JNum(Mods, TEXT("dmg"), F->DamageMod));
+                    F->CostMod = static_cast<float>(JNum(Mods, TEXT("cost"), F->CostMod));
+                    F->HPMod = static_cast<float>(JNum(Mods, TEXT("hp"), F->HPMod));
+                }
+
+                if (const TSharedPtr<FJsonObject> Cmd = JObj(NO, TEXT("commander")))
+                {
+                    const FString CmdUnit = JStr(Cmd, TEXT("unitKey"));
+                    if (!CmdUnit.IsEmpty()) F->HeroUnitKey = FName(*CmdUnit);
+                    const FString CmdName = JStr(Cmd, TEXT("name"));
+                    if (!CmdName.IsEmpty()) F->HeroName = CmdName;
+                    const FString CmdRole = JStr(Cmd, TEXT("role"));
+                    if (!CmdRole.IsEmpty()) F->HeroTitle = CmdRole;
+                }
+            }
+        }
+    }
+
+    // 2. economy.json -> power table & Battle superweapon parameters (360s charge, $5000 cost)
+    TSharedPtr<FJsonObject> EconRoot;
+    if (LoadSpecJson(TEXT("economy.json"), EconRoot))
+    {
+        ++FilesApplied;
+        if (const TSharedPtr<FJsonObject> Pow = JObj(EconRoot, TEXT("power")))
+        {
+            if (const TSharedPtr<FJsonObject> Tbl = JObj(Pow, TEXT("table")))
+            {
+                if (const TSharedPtr<FJsonObject> Mk = JObj(Tbl, TEXT("make")))
+                {
+                    PowerMakeHQ = static_cast<int32>(JNum(Mk, TEXT("hq"), 10.0));
+                    PowerMakeGen = static_cast<int32>(JNum(Mk, TEXT("gen"), 30.0));
+                }
+                if (const TSharedPtr<FJsonObject> Us = JObj(Tbl, TEXT("use")))
+                {
+                    PowerUse.Reset();
+                    for (const auto& KV : Us->Values)
+                    {
+                        PowerUse.Add(FName(*KV.Key), static_cast<int32>(KV.Value->AsNumber()));
+                    }
+                }
+            }
+        }
+        if (const TSharedPtr<FJsonObject> SW = JObj(EconRoot, TEXT("superweapon")))
+        {
+            const float DefaultBattleCharge = static_cast<float>(JNum(SW, TEXT("battleChargeSec"), 360.0));
+            if (const TSharedPtr<FJsonObject> ByNat = JObj(SW, TEXT("byNation")))
+            {
+                for (const auto& KV : ByNat->Values)
+                {
+                    FWW3FactionDef* F = Factions.Find(FName(*KV.Key));
+                    const TSharedPtr<FJsonObject> SO = KV.Value.IsValid() ? KV.Value->AsObject() : nullptr;
+                    if (!F || !SO.IsValid()) continue;
+                    const FString StrikeName = JStr(SO, TEXT("strikeName"));
+                    if (!StrikeName.IsEmpty()) F->Superweapon.Name = StrikeName;
+                    const FString UpName = JStr(SO, TEXT("uplinkName"));
+                    if (!UpName.IsEmpty()) F->Superweapon.BuildingName = UpName;
+                    F->Superweapon.ChargeSec = static_cast<float>(JNum(SO, TEXT("battleChargeSec"), DefaultBattleCharge));
+                    if (const TSharedPtr<FJsonObject> Salvo = JObj(SO, TEXT("salvo")))
+                    {
+                        F->Superweapon.SalvoCount = FMath::Max(1, static_cast<int32>(JNum(Salvo, TEXT("n"), F->Superweapon.SalvoCount)));
+                        F->Superweapon.Damage = static_cast<float>(JNum(Salvo, TEXT("dmg"), F->Superweapon.Damage));
+                        F->Superweapon.Radius = static_cast<float>(JNum(Salvo, TEXT("r"), F->Superweapon.Radius));
+                        F->Superweapon.Spread = static_cast<float>(JNum(Salvo, TEXT("spread"), F->Superweapon.Spread));
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. buildings.json -> 17 structures + per-nation Battle overrides (bunker, uplink $5000/40s/req airfield|factory, Shia 0.6x forts, restrictions)
+    TSharedPtr<FJsonObject> BldRoot;
+    if (LoadSpecJson(TEXT("buildings.json"), BldRoot))
+    {
+        ++FilesApplied;
+        const TSharedPtr<FJsonObject> Structs = JObj(BldRoot, TEXT("structures"));
+        const TSharedPtr<FJsonObject> ByNation = JObj(BldRoot, TEXT("byNation"));
+        if (ByNation.IsValid())
+        {
+            for (const auto& NatKV : ByNation->Values)
+            {
+                FWW3FactionDef* F = Factions.Find(FName(*NatKV.Key));
+                const TSharedPtr<FJsonObject> NBlds = NatKV.Value.IsValid() ? NatKV.Value->AsObject() : nullptr;
+                if (!F || !NBlds.IsValid()) continue;
+
+                for (const auto& BKV : NBlds->Values)
+                {
+                    const FName BKey(*BKV.Key);
+                    const TSharedPtr<FJsonObject> BO = BKV.Value.IsValid() ? BKV.Value->AsObject() : nullptr;
+                    if (BKey.IsNone() || !BO.IsValid()) continue;
+
+                    const TSharedPtr<FJsonObject> BaseStruct = Structs.IsValid() ? JObj(Structs, *BKV.Key) : nullptr;
+                    const TSharedPtr<FJsonObject> BattleObj = JObj(BO, TEXT("battle"));
+                    const TSharedPtr<FJsonObject> EncObj = JObj(BO, TEXT("encyclopedia"));
+                    const TSharedPtr<FJsonObject> StatObj = BattleObj.IsValid() ? BattleObj : EncObj;
+
+                    FWW3EntityDef& B = F->Buildings.FindOrAdd(BKey);
+                    B.Key = BKey;
+                    B.Category = EWW3Category::Building;
+                    B.Cls = TEXT("building");
+                    B.Armor = TEXT("bld");
+
+                    bool bAllowed = JBool(BO, TEXT("allowedInBattle"), true);
+                    if (F->bNoAir && BKey == TEXT("airfield")) bAllowed = false;
+                    if (F->bNoShip && (BKey == TEXT("shipyard") || BKey == TEXT("coast"))) bAllowed = false;
+                    if (!F->bTunnels && BKey == TEXT("tunnel")) bAllowed = false;
+                    if (!F->bMountainFortress && BKey == TEXT("fort")) bAllowed = false;
+                    B.bAllowedInBattle = bAllowed;
+
+                    if (StatObj.IsValid())
+                    {
+                        const FString BName = JStr(StatObj, TEXT("name"));
+                        if (!BName.IsEmpty()) B.Name = BName;
+                        B.CostFunds = static_cast<int32>(JNum(StatObj, TEXT("cost"), B.CostFunds));
+                        B.HP = static_cast<float>(JNum(StatObj, TEXT("hp"), B.HP));
+                        B.Footprint = static_cast<float>(JNum(StatObj, TEXT("size"), B.Footprint));
+                        B.BuildTimeSec = static_cast<float>(JNum(StatObj, TEXT("time"), B.BuildTimeSec));
+                        const FString ReqStr = JStr(StatObj, TEXT("req"));
+                        B.Requires = ReqStr.IsEmpty() ? NAME_None : FName(*ReqStr);
+
+                        const float BDmg = static_cast<float>(JNum(StatObj, TEXT("dmg"), 0.0));
+                        const float BRng = static_cast<float>(JNum(StatObj, TEXT("rng"), 0.0));
+                        const float BRof = static_cast<float>(JNum(StatObj, TEXT("rof"), 0.0));
+                        if (BDmg > 0.f)
+                        {
+                            B.Weapon.Damage = BDmg;
+                            B.Weapon.Range = (BRng > 0.f) ? BRng : B.Weapon.Range;
+                            B.Weapon.CooldownSec = (BRof > 0.f) ? BRof : FMath::Max(0.25f, B.Weapon.CooldownSec);
+                            B.bNoAttack = false;
+                        }
+                    }
+
+                    if (BaseStruct.IsValid())
+                    {
+                        if (const TSharedPtr<FJsonObject> BaseWep = JObj(BaseStruct, TEXT("weapon")))
+                        {
+                            const FString WType = JStr(BaseWep, TEXT("wpn"));
+                            if (!WType.IsEmpty()) B.Weapon.Type = FName(*WType);
+                            B.Weapon.AntiAir = static_cast<int32>(JNum(BaseWep, TEXT("aa"), B.Weapon.AntiAir));
+                            if (B.Weapon.Damage <= 0.f)
+                            {
+                                B.Weapon.Damage = static_cast<float>(JNum(BaseWep, TEXT("dmg"), 0.0));
+                                B.Weapon.Range = static_cast<float>(JNum(BaseWep, TEXT("rng"), 0.0));
+                                B.Weapon.CooldownSec = FMath::Max(0.25f, static_cast<float>(JNum(BaseWep, TEXT("rof"), 1.0)));
+                                B.bNoAttack = (B.Weapon.Damage <= 0.f);
+                            }
+                        }
+                    }
+
+                    const int32 PM = static_cast<int32>(JNum(BO, TEXT("powerMake"), 0.0));
+                    const int32 PU = static_cast<int32>(JNum(BO, TEXT("powerUse"), 0.0));
+                    B.PowerDelta = (PM > 0) ? PM : -PU;
+
+                    // Canonical Battle uplink override ($5000 / 40s / 360s / req airfield or factory for noAir)
+                    if (BKey == TEXT("uplink"))
+                    {
+                        B.CostFunds = 5000;
+                        B.BuildTimeSec = 40.f;
+                        B.Requires = F->bNoAir ? FName(TEXT("factory")) : FName(TEXT("airfield"));
+                        B.PowerDelta = -20;
+                        B.TechTier = 3;
+                    }
+                    else if (BKey == TEXT("fort"))
+                    {
+                        B.bMountainFortress = true;
+                        B.bTunnelNetwork = true;
+                        B.TechTier = 3;
+                        if (F->bShiaCheapForts && B.CostFunds >= 2400)
+                        {
+                            B.CostFunds = FMath::RoundToInt(static_cast<float>(B.CostFunds) * 0.6f);
+                        }
+                    }
+                    else if (BKey == TEXT("tunnel"))
+                    {
+                        B.bTunnelNetwork = true;
+                    }
+                    else if (BKey == TEXT("bunker"))
+                    {
+                        B.TechTier = 1;
+                    }
+
+                    if (const TArray<TSharedPtr<FJsonValue>>* ProdArr = JArr(BO, TEXT("produces")))
+                    {
+                        if (ProdArr->Num() > 0)
+                        {
+                            B.Produces.Reset();
+                            for (const TSharedPtr<FJsonValue>& PV : *ProdArr)
+                            {
+                                if (PV.IsValid()) B.Produces.AddUnique(FName(*PV->AsString()));
+                            }
+                        }
+                    }
+                    if (BKey == TEXT("hq"))
+                    {
+                        B.Produces.AddUnique(TEXT("dozer"));
+                        B.Produces.AddUnique(TEXT("harv"));
+                    }
+
+                    if (B.MeshKey.IsEmpty() || B.MeshKey.Contains(TEXT("ImportedFromBrowser"), ESearchCase::IgnoreCase))
+                    {
+                        B.MeshKey = (BKey == TEXT("bunker"))
+                            ? FString(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD"))
+                            : FWW3FactionVisualRegistry::ResolveBuildingMeshPath(F->Key, BKey);
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. units.json -> weaponVsArmor + full 22-nation Dec-25 live unit stats, speeds, ammo, limits & rosters
+    TSharedPtr<FJsonObject> UnitsRoot;
+    if (LoadSpecJson(TEXT("units.json"), UnitsRoot))
+    {
+        ++FilesApplied;
+
+        if (const TSharedPtr<FJsonObject> WvA = JObj(UnitsRoot, TEXT("weaponVsArmor")))
+        {
+            for (const auto& W : WvA->Values)
+            {
+                const TSharedPtr<FJsonObject> Row = W.Value.IsValid() ? W.Value->AsObject() : nullptr;
+                if (!Row.IsValid()) continue;
+                const FName WepName(*W.Key);
+                const uint8 WIdx = MapWeaponToLUTIndex(WepName);
+                for (const auto& A : Row->Values)
+                {
+                    const float Mult = static_cast<float>(A.Value->AsNumber());
+                    DamageMatrix.Add(FString(*W.Key) + TEXT("|") + FString(*A.Key), Mult);
+                    const uint8 AIdx = MapArmorToLUTIndex(FName(*A.Key));
+                    if (WIdx < DamageLUTWeaponCount && AIdx < DamageLUTArmorCount)
+                    {
+                        DamageMultLUT[WIdx][AIdx] = Mult;
+                    }
+                    else
+                    {
+                        bHasExtraDamageMatrixKeys = true;
+                    }
+                }
+            }
+        }
+
+        if (const TSharedPtr<FJsonObject> NatMap = JObj(UnitsRoot, TEXT("nations")))
+        {
+            for (const auto& NatKV : NatMap->Values)
+            {
+                FWW3FactionDef* F = Factions.Find(FName(*NatKV.Key));
+                const TSharedPtr<FJsonObject> NObj = NatKV.Value.IsValid() ? NatKV.Value->AsObject() : nullptr;
+                if (!F || !NObj.IsValid()) continue;
+
+                if (const TSharedPtr<FJsonObject> UMap = JObj(NObj, TEXT("units")))
+                {
+                    TSet<FName> LiveUnitKeys;
+                    LiveUnitKeys.Reserve(UMap->Values.Num());
+                    for (const auto& UKV : UMap->Values)
+                    {
+                        const FName UKey(*UKV.Key);
+                        const TSharedPtr<FJsonObject> UO = UKV.Value.IsValid() ? UKV.Value->AsObject() : nullptr;
+                        if (UKey.IsNone() || !UO.IsValid()) continue;
+                        LiveUnitKeys.Add(UKey);
+
+                        const bool bExisted = F->Units.Contains(UKey);
+                        FWW3EntityDef& U = F->Units.FindOrAdd(UKey);
+                        U.Key = UKey;
+
+                        const FString DName = JStr(UO, TEXT("displayName"), JStr(UO, TEXT("name")));
+                        if (!DName.IsEmpty()) U.Name = DName;
+
+                        const FString CatStr = JStr(UO, TEXT("category"));
+                        const FString DomStr = JStr(UO, TEXT("domain"));
+                        if (!CatStr.IsEmpty() || !DomStr.IsEmpty())
+                        {
+                            U.Category = ParseSpecCategory(CatStr, DomStr);
+                        }
+                        const FString ClsStr = JStr(UO, TEXT("class"));
+                        if (!ClsStr.IsEmpty()) U.Cls = FName(*ClsStr);
+                        const FString ProdAt = JStr(UO, TEXT("productionBuilding"));
+                        if (!ProdAt.IsEmpty()) U.ProducedAt = FName(*ProdAt);
+
+                        const TSharedPtr<FJsonObject> Res = JObj(UO, TEXT("resolved"));
+                        const TSharedPtr<FJsonObject> Raw = JObj(UO, TEXT("raw"));
+                        const TSharedPtr<FJsonObject> Stat = Res.IsValid() ? Res : Raw;
+                        if (Stat.IsValid())
+                        {
+                            U.CostFunds = static_cast<int32>(JNum(Stat, TEXT("cost"), U.CostFunds));
+                            const double TrainT = JNum(Stat, TEXT("battleTrainTime"), JNum(Stat, TEXT("time"), U.BuildTimeSec));
+                            if (TrainT > 0.0) U.BuildTimeSec = static_cast<float>(TrainT);
+                            U.HP = FMath::Max(1.f, static_cast<float>(JNum(Stat, TEXT("hp"), U.HP)));
+                            const FString ArmStr = JStr(Stat, TEXT("armor"));
+                            if (!ArmStr.IsEmpty()) U.Armor = FName(*ArmStr);
+                            U.Speed = static_cast<float>(JNum(Stat, TEXT("spd"), U.Speed));
+                            U.Radius = FMath::Max(4.f, static_cast<float>(JNum(Stat, TEXT("radius"), U.Radius)));
+                            U.MinRange = static_cast<float>(JNum(Stat, TEXT("minr"), U.MinRange));
+                        }
+
+                        if (const TSharedPtr<FJsonObject> Wep = JObj(UO, TEXT("weapon")))
+                        {
+                            const FString WType = JStr(Wep, TEXT("type"));
+                            if (!WType.IsEmpty()) U.Weapon.Type = FName(*WType);
+                            U.Weapon.Damage = static_cast<float>(JNum(Wep, TEXT("dmgPerShot"), U.Weapon.Damage));
+                            U.Weapon.CooldownSec = FMath::Max(0.12f, static_cast<float>(JNum(Wep, TEXT("cooldownSec"), U.Weapon.CooldownSec)));
+                            U.Weapon.Range = static_cast<float>(JNum(Wep, TEXT("range"), U.Weapon.Range));
+                            U.Weapon.Splash = static_cast<float>(JNum(Wep, TEXT("blastRadius"), U.Weapon.Splash));
+                            U.Weapon.AntiAir = static_cast<int32>(JNum(Wep, TEXT("targetsAirLevel"), U.Weapon.AntiAir));
+                            U.MinRange = FMath::Max(U.MinRange, static_cast<float>(JNum(Wep, TEXT("minRange"), 0.0)));
+                        }
+
+                        if (const TSharedPtr<FJsonObject> AmmoObj = JObj(UO, TEXT("ammo")))
+                        {
+                            const int32 ExplicitCap = static_cast<int32>(JNum(AmmoObj, TEXT("explicitAmCap"), 0.0));
+                            const int32 MagCap = static_cast<int32>(JNum(AmmoObj, TEXT("magazineCap"), 0.0));
+                            if (ExplicitCap > 0) U.MaxAmmo = ExplicitCap;
+                            else if (MagCap > 0) U.MaxAmmo = MagCap;
+                        }
+
+                        if (const TSharedPtr<FJsonObject> Pre = JObj(UO, TEXT("prerequisites")))
+                        {
+                            U.GeneralRankGate = static_cast<int32>(JNum(Pre, TEXT("generalRankGate"), 0.0));
+                            U.UnitLimit = static_cast<int32>(JNum(Pre, TEXT("limit"), 0.0));
+                            U.bOnePerMatchPermanent = JBool(Pre, TEXT("onePerMatchPermanent"), false);
+                            bool bAllowed = !JBool(Pre, TEXT("disabledInTerritorialBattle"), false);
+                            if (F->bNoAir && U.Category == EWW3Category::Aircraft && U.ProducedAt == TEXT("airfield")) bAllowed = false;
+                            if (F->bNoShip && U.Category == EWW3Category::Naval) bAllowed = false;
+                            U.bAllowedInBattle = bAllowed;
+                        }
+
+                        if (const TSharedPtr<FJsonObject> Tr = JObj(UO, TEXT("specialTraits")))
+                        {
+                            U.bNoAttack = JBool(Tr, TEXT("noAttack"), U.Weapon.Damage <= 0.f);
+                            U.bStealth = JBool(Tr, TEXT("stealth"), U.bStealth) || JBool(Tr, TEXT("camo"), false);
+                            U.bSpy = JBool(Tr, TEXT("spy"), U.bSpy);
+                            U.bSubmarine = JBool(Tr, TEXT("sub"), U.bSubmarine);
+                            U.bAircraftCarrier = JBool(Tr, TEXT("carrier"), U.bAircraftCarrier);
+                            U.bDroneCarrier = U.bDroneCarrier || (UKey == TEXT("dcarrier")) || (UKey == TEXT("drone_carrier")) || JBool(Tr, TEXT("swarm"), false);
+                            U.bEWJammer = U.bEWJammer || (JNum(Tr, TEXT("jamRange"), 0.0) > 0.0) || (UKey == TEXT("ew"));
+                            U.bIronDome = U.bIronDome || (JNum(Tr, TEXT("interceptRange"), 0.0) > 0.0) || (UKey == TEXT("idome"));
+                            U.TransportCapacity = static_cast<int32>(JNum(Tr, TEXT("transportCap"), U.TransportCapacity));
+                            U.bCarryVehicles = JBool(Tr, TEXT("carryVeh"), U.bCarryVehicles);
+                            U.bHasSmoke = JBool(Tr, TEXT("hasSmoke"), U.bHasSmoke);
+                        }
+
+                        if (UKey == TEXT("cleric") || (!F->HeroUnitKey.IsNone() && UKey == F->HeroUnitKey))
+                        {
+                            U.bLeader = true;
+                            U.bForceCommander = true;
+                            U.bSingleModelSquad = true;
+                        }
+                        if (U.bSpy)
+                        {
+                            U.bLeader = false;
+                            U.bForceCommander = false;
+                            U.bSingleModelSquad = true;
+                        }
+
+                        if (!bExisted)
+                        {
+                            const bool bTier3 = (UKey == TEXT("overlord") || UKey == TEXT("ac130") || UKey == TEXT("c17")
+                                || UKey == TEXT("carrier") || UKey == TEXT("jet") || UKey == TEXT("super_tank") || UKey == TEXT("gunship"));
+                            const bool bTier2 = (UKey == TEXT("tank") || UKey == TEXT("arty") || UKey == TEXT("aa")
+                                || UKey == TEXT("dcarrier") || UKey == TEXT("uav") || UKey == TEXT("heli") || UKey == TEXT("heavylift")
+                                || UKey == TEXT("ew") || UKey == TEXT("idome") || UKey == TEXT("sub") || UKey == TEXT("ship"));
+                            U.TechTier = bTier3 ? 3 : (bTier2 ? 2 : 1);
+                        }
+
+                        if (U.MeshKey.IsEmpty() || U.MeshKey.Contains(TEXT("ImportedFromBrowser"), ESearchCase::IgnoreCase))
+                        {
+                            FString Rep = FWW3FactionVisualRegistry::ResolveUnitReplacementMeshPath(FString(), F->Key, UKey);
+                            if (Rep.IsEmpty())
+                            {
+                                if (U.Category == EWW3Category::Infantry)
+                                {
+                                    Rep = FWW3FactionVisualRegistry::ResolveInfantryRoleMeshPath(
+                                        FWW3FactionVisualRegistry::ResolveInfantryRole(UKey, U.Cls, U.bLeader, U.bForceCommander));
+                                }
+                                else if (U.Category == EWW3Category::Aircraft)
+                                {
+                                    Rep = (U.Cls == TEXT("heli") || UKey == TEXT("heli"))
+                                        ? TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_Gunship_HD")
+                                        : TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_StealthJet_HD");
+                                }
+                                else if (U.Category == EWW3Category::Naval)
+                                {
+                                    Rep = (UKey == TEXT("carrier"))
+                                        ? TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_Carrier_HD")
+                                        : ((UKey == TEXT("boat") || UKey == TEXT("fast") || UKey == TEXT("lander"))
+                                            ? TEXT("/Game/Assets/Units/SM_WW3_Unit_Gunboat")
+                                            : TEXT("/Game/Assets/Units/SM_WW3_Unit_Frigate"));
+                                }
+                                else
+                                {
+                                    Rep = (U.Cls == TEXT("ammot") || UKey == TEXT("ammot") || U.Cls == TEXT("harv"))
+                                        ? TEXT("/Game/Assets/Cycle6/SM_WW3_Unit_HEMTT_Supply_HD")
+                                        : ((U.Cls == TEXT("apc") || UKey == TEXT("apc"))
+                                            ? TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_IFV_HD")
+                                            : TEXT("/Game/Assets/Units/SM_WW3_Unit_HeavyMBT"));
+                                }
+                            }
+                            U.MeshKey = Rep;
+                        }
+                    }
+                    // Hide legacy manifest unit keys absent from the canonical Dec-25 live spec (e.g. stale "hero")
+                    for (TPair<FName, FWW3EntityDef>& OldKV : F->Units)
+                    {
+                        if (!LiveUnitKeys.Contains(OldKV.Key) && OldKV.Key != TEXT("dozer") && OldKV.Key != TEXT("harv"))
+                        {
+                            OldKV.Value.bAllowedInBattle = false;
+                        }
+                    }
+                }
+
+                if (const TSharedPtr<FJsonObject> Roster = JObj(NObj, TEXT("rosterByBuilding")))
+                {
+                    for (const auto& RKV : Roster->Values)
+                    {
+                        const FName BKey(*RKV.Key);
+                        FWW3EntityDef* Bld = F->Buildings.Find(BKey);
+                        const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+                        if (!Bld || !RKV.Value.IsValid() || !RKV.Value->TryGetArray(Arr) || !Arr) continue;
+                        Bld->Produces.Reset();
+                        for (const TSharedPtr<FJsonValue>& UV : *Arr)
+                        {
+                            if (UV.IsValid()) Bld->Produces.AddUnique(FName(*UV->AsString()));
+                        }
+                        if (BKey == TEXT("hq"))
+                        {
+                            Bld->Produces.AddUnique(TEXT("dozer"));
+                            Bld->Produces.AddUnique(TEXT("harv"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return FilesApplied > 0;
 }
 
 void AWW3GameMode::LoadBuiltinFallback()
@@ -562,7 +1081,7 @@ void AWW3GameMode::LoadBuiltinFallback()
     for (int32 i = 0; i < 2; ++i)
     {
         FWW3FactionDef F; F.Key = Keys[i]; F.Name = Keys[i]; F.Color = Cols[i]; F.HeroName = TEXT("Commander");
-        F.Morale.Key = (i == 0) ? TEXT("zeal") : TEXT("pro");
+        F.Morale.Key = (i == 0) ? TEXT("zeal") : TEXT("prof");
         F.Morale.Name = (i == 0) ? TEXT("Zealous") : TEXT("Professional");
         F.Morale.Rout = (i == 0) ? 0.f : 0.15f;
         F.Superweapon.Name = TEXT("Rocket Barrage");
@@ -640,6 +1159,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
             }
 
             AIDifficulty = FMath::Clamp(GI->PendingMatch.Difficulty, 0, 3);
+            SelectedAIStyle = GI->PendingMatch.AIStyle;
             SelectedConditionIndex = GI->PendingMatch.ConditionIndex;
             SelectedSeasonIndex = GI->PendingMatch.SeasonIndex;
             SelectedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? GI->PendingMatch.PlayerCountMode : 0;
@@ -670,7 +1190,7 @@ void AWW3GameMode::BeginPlay()
     {
         GEngine->bEnableOnScreenDebugMessages = false;
     }
-    MaxPopCap = UWW3CuratedMapConfig::GetDefaultPopCap();
+    MaxPopCap = GetTeamPopCap(0);
     MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
@@ -743,6 +1263,15 @@ void AWW3GameMode::BeginPlay()
     if (WW3DebugCli::Param(TEXT("WW3VerifyWave6")))
     {
         RunWave6SelfTest();
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (WW3DebugCli::Param(TEXT("WW3VerifyP4")))
+    {
+        RunP4CombatParitySelfTest();
         if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -1251,7 +1780,7 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     ClearMatchActors();
     WinnerTeam = -1;
     MatchTime = 0.f;
-    MaxPopCap = UWW3CuratedMapConfig::GetDefaultPopCap();
+    MaxPopCap = GetTeamPopCap(0);
     MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
@@ -1324,6 +1853,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     if (WW3DebugCli::Param(TEXT("WW3VerifyWave6")))
     {
         RunWave6SelfTest();
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (WW3DebugCli::Param(TEXT("WW3VerifyP4")))
+    {
+        RunP4CombatParitySelfTest();
         if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -1496,26 +2034,52 @@ void AWW3GameMode::SetupMatch()
             SelectedMapIndex = MapMatch;
         }
     }
+    const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
     if (MatchMode == EWW3MatchMode::TestRange)
     {
         TestRangeAIMode = EWW3TestRangeAI::Passive;
-        bGodInfAmmo = true;
-        bGodInvincible = false;
-        bGodInstBuild = false;
+        bGodInstBuild = Spec->TestRange.bDefaultInstBuild;   // true
+        bGodInfAmmo = Spec->TestRange.bDefaultInfAmmo;       // false
+        bGodInvincible = Spec->TestRange.bDefaultInvincible; // false
         bTestRangeClickToSpawn = false;
         bTestRangeControlBoth = true;
         bTestRangeStageFreeze = false;
         bTestRangeAutoOrbit = false;
+        TestRangeRespawnAccum = 0.f;
+        bTestRangeAutoRespawnSuppressed = false;
         MatchSpeedScale = 1.f;
     }
     Teams.SetNum(2);
     Teams[0] = FWW3TeamState(); Teams[0].TeamId = 0; Teams[0].Faction = PlayerFaction; Teams[0].bAI = false;
     Teams[1] = FWW3TeamState(); Teams[1].TeamId = 1; Teams[1].Faction = EnemyFaction; Teams[1].bAI = true;
+    static constexpr float DiffFirstWave[4] = { 420.f, 270.f, 220.f, 200.f };
+    static constexpr float DiffStartWave[4] = { 4.f, 6.f, 6.f, 7.f };
+    const int32 ClampedDiff = FMath::Clamp(AIDifficulty, 0, 3);
+    UWorld* SetupWorld = GetWorld();
     for (FWW3TeamState& T : Teams)
     {
-        T.Funds = (MatchMode == EWW3MatchMode::TestRange) ? 50000.f : (MatchMode == EWW3MatchMode::Tutorial ? 4500.f : 3200.f);
-        T.AIWaveSize = AIWaveStart;
-        T.AIFirstWaveAt = AIFirstWave;
+        T.Funds = (MatchMode == EWW3MatchMode::TestRange)
+            ? static_cast<float>(Spec->TestRange.StartFunds)
+            : (MatchMode == EWW3MatchMode::Tutorial ? 4500.f : Spec->Economy.BattleStartCredits);
+        EWW3AIStyle ResolvedStyle = SelectedAIStyle;
+        if (ResolvedStyle == EWW3AIStyle::Random)
+        {
+            ResolvedStyle = static_cast<EWW3AIStyle>(SimRandInt(SetupWorld, 0, 5));
+        }
+        T.AIStyle = ResolvedStyle;
+        float StyleFirstMult = 1.f;
+        float StyleWaveMult = 1.f;
+        switch (ResolvedStyle)
+        {
+        case EWW3AIStyle::TankRush:        StyleFirstMult = 0.80f; StyleWaveMult = 0.85f; break;
+        case EWW3AIStyle::Guerrilla:       StyleFirstMult = 0.85f; StyleWaveMult = 0.95f; break;
+        case EWW3AIStyle::ArtilleryTurtle: StyleFirstMult = 1.05f; StyleWaveMult = 1.00f; break;
+        case EWW3AIStyle::AirPower:        StyleFirstMult = 0.95f; StyleWaveMult = 0.95f; break;
+        case EWW3AIStyle::NavalCoastal:    StyleFirstMult = 0.90f; StyleWaveMult = 0.95f; break;
+        default: break;
+        }
+        T.AIWaveSize = FMath::Max(3.f, DiffStartWave[ClampedDiff] * StyleWaveMult);
+        T.AIFirstWaveAt = DiffFirstWave[ClampedDiff] * StyleFirstMult;
         T.AIThink = 1.5f;
     }
 
@@ -1629,8 +2193,11 @@ void AWW3GameMode::SetupMatch()
     }
     if (MatchMode == EWW3MatchMode::TestRange)
     {
-        // Clean ww3rts.pages.dev Test Range: spawn a live Red target range outpost right across midfield for instant testing!
-        TestRangeSpawnEnemyOutpost((Base0 + Base1) * 0.5f + FVector(2200.f, 0.f, 0.f));
+        // Full Test Range sandbox init: max Team 0 tech/rank/funds + live Red target pack ahead of Red HQ!
+        TestRangeMaxTech(0);
+        if (Teams.IsValidIndex(0)) Teams[0].Funds = static_cast<float>(Spec->TestRange.StartFunds);
+        if (Teams.IsValidIndex(1)) Teams[1].Funds = static_cast<float>(Spec->TestRange.StartFunds);
+        TestRangeSpawnEnemyOutpost(Base1);
     }
     if (UWorld* W = GetWorld())
     {
@@ -4095,6 +4662,63 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         return E;
     };
 
+    const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
+    const bool bSpawnHarvester = Spec->Economy.bHarvestersEnabledInBattle || (MatchMode == EWW3MatchMode::Tutorial);
+
+    if (MatchMode == EWW3MatchMode::TestRange)
+    {
+        // P6 Test Range Pre-Built Bases:
+        // Blue (Team 0): hq, 2x gen, barracks, factory, airfield (+ shipyard if water)
+        // Red  (Team 1): hq, barracks, factory, turret, sam
+        const float Span = bIsAuthoredMap ? 0.65f : 1.0f;
+        SpawnOpening(TEXT("hq"), true, C);
+        if (TeamId == 0)
+        {
+            SpawnOpening(TEXT("gen"), true, RelOffset(-450.f * Span, -1900.f * Span));
+            SpawnOpening(TEXT("gen"), true, RelOffset(-1150.f * Span, -1900.f * Span));
+            SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 2000.f * Span));
+            SpawnOpening(TEXT("factory"), true, RelOffset(1250.f * Span, -1700.f * Span));
+            if (Fac && !Fac->bNoAir && Fac->Buildings.Contains(TEXT("airfield")))
+            {
+                SpawnOpening(TEXT("airfield"), true, RelOffset(-1500.f * Span, 1700.f * Span));
+            }
+            const FWW3MapDef* CurMap = GetCurrentMap();
+            const bool bMapHasWater = !bIsAuthoredMap && ActiveTheaterProfile.bHasSeaChannel && (CurMap ? CurMap->bHasWater : false);
+            if (bMapHasWater && Fac && !Fac->bNoShip && Fac->Buildings.Contains(TEXT("shipyard")))
+            {
+                SpawnOpening(TEXT("shipyard"), true, RelOffset(2400.f * Span, 2400.f * Span));
+            }
+            SpawnOpening(TEXT("dozer"), false, RelOffset(1450.f * Span, -950.f * Span));
+            for (int32 i = 0; i < 3; ++i)
+            {
+                SpawnOpening(TEXT("inf"), false, RelOffset(1900.f * Span, (-450.f + i * 450.f) * Span));
+            }
+            const FName ArmorKey = (Fac && Fac->Units.Contains(TEXT("tank"))) ? FName(TEXT("tank")) : FName(TEXT("apc"));
+            SpawnOpening(ArmorKey, false, RelOffset(2500.f * Span, -450.f * Span));
+            SpawnOpening(ArmorKey, false, RelOffset(2500.f * Span,  450.f * Span));
+            if (Fac && Fac->Units.Contains(Fac->HeroUnitKey))
+            {
+                if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, RelOffset(1450.f * Span, 650.f * Span)))
+                {
+                    if (!Fac->HeroName.IsEmpty()) Hero->Def.Name = Fac->HeroName;
+                    Hero->Def.bLeader = true;
+                    Hero->Def.bForceCommander = true;
+                    Hero->Def.bSingleModelSquad = true;
+                    CachedLeaders[0] = Hero;
+                    bLeaderCacheDirty[0] = false;
+                }
+            }
+        }
+        else
+        {
+            SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 1900.f * Span));
+            SpawnOpening(TEXT("factory"), true, RelOffset(0.f, -1900.f * Span));
+            SpawnOpening(TEXT("turret"), true, RelOffset(1300.f * Span, -850.f * Span));
+            SpawnOpening(TEXT("sam"), true, RelOffset(1300.f * Span, 850.f * Span));
+        }
+        return;
+    }
+
     if (bIsAuthoredMap)
     {
         // Compact, grounded military FOB cluster around AWW3PlayerStartMarker with asymmetric US armored wedge vs OPFOR irregular flanking formation
@@ -4104,14 +4728,18 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         SpawnOpening(TEXT("hq"), true, C);
         SpawnOpening(TEXT("barracks"), true, bIrregularLayout ? RelOffset(-180.f, 1280.f) : RelOffset(0.f, 1400.f));
         SpawnOpening(TEXT("gen"), true, bIrregularLayout ? RelOffset(160.f, -1180.f) : RelOffset(-150.f, -1100.f));
+        SpawnOpening(TEXT("factory"), true, bIrregularLayout ? RelOffset(-1050.f, -1080.f) : RelOffset(-1150.f, 1180.f));
         // Replace legacy dark dozer with CoH Desert Storm light tactical vehicle (M1151_Humvee for US / Hilux_DShK for OPFOR)
         const FName OpeningSupportKey = (Fac && Fac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("inf");
         AWW3Entity* SupportVeh = SpawnOpening(
             OpeningSupportKey,
             false,
             bIrregularLayout ? RelOffset(1220.f, -1060.f) : RelOffset(920.f, -1220.f));
-        AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, bIrregularLayout ? RelOffset(-780.f, 940.f) : RelOffset(-850.f, 850.f));
-        if (Truck) Truck->JobPhase = 1;
+        if (bSpawnHarvester)
+        {
+            AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, bIrregularLayout ? RelOffset(-780.f, 940.f) : RelOffset(-850.f, 850.f));
+            if (Truck) Truck->JobPhase = 1;
+        }
 
         if (bIrregularLayout)
         {
@@ -4198,9 +4826,13 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
     SpawnOpening(TEXT("hq"), true, C);
     SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 2550.f));
     SpawnOpening(TEXT("gen"), true, RelOffset(-450.f, -2400.f));
+    SpawnOpening(TEXT("factory"), true, RelOffset(-1850.f, 1650.f));
     SpawnOpening(TEXT("dozer"), false, RelOffset(1950.f, -1250.f));
-    AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-1950.f, 1350.f));
-    if (Truck) Truck->JobPhase = 1;
+    if (bSpawnHarvester)
+    {
+        AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-1950.f, 1350.f));
+        if (Truck) Truck->JobPhase = 1;
+    }
 
     // Starting CoH3 combat battlegroup: 6 spaced 4-man infantry fireteams + 2 MBTs + AT squad + Faction Hero
     // Placed cleanly forward of the CoH 2360 cm HQ courtyard and clear of the Mass artillery center-lane corridor!
@@ -4710,6 +5342,68 @@ void AWW3GameMode::Tick(float Dt)
     TickWeather(Dt);
     TickDynamicWeather(Dt);
 
+    // P6 Test Range per-tick sandbox enforcement: infinite treasury, zero Team-0 cooldowns, 30x/instant superweapon, 4s target-pack auto-respawn
+    if (MatchMode == EWW3MatchMode::TestRange)
+    {
+        const UWW3SpecDatabase* TRSpec = UWW3SpecDatabase::GetOrDefault(this);
+        for (FWW3TeamState& T : Teams)
+        {
+            if (T.Funds < static_cast<float>(TRSpec->TestRange.RefillThreshold))
+            {
+                T.Funds = static_cast<float>(TRSpec->TestRange.RefillValue);
+            }
+            if (const FWW3FactionDef* TF = GetTeamFaction(T.TeamId); TF && HasBuilding(T.TeamId, TEXT("uplink")) && !T.HasLowPower())
+            {
+                T.SuperCharge = TF->Superweapon.ChargeSec;
+            }
+        }
+        if (Teams.IsValidIndex(0))
+        {
+            FWW3TeamState& T0 = Teams[0];
+            T0.LeaderAbilityCooldown = 0.f;
+            T0.GeneralPowerCooldown = 0.f;
+            T0.AirborneCooldown = 0.f;
+            T0.RepairPowerCooldown = 0.f;
+            T0.BunkerBusterCooldown = 0.f;
+            T0.NationPowerCooldown = 0.f;
+            T0.BlocSignatureCooldown = 0.f;
+            T0.SurgeOrderCooldown = 0.f;
+            T0.EmergencyFundCooldown = 0.f;
+            T0.DenyPositionCooldown = 0.f;
+            T0.PlanCooldown = 0.f;
+        }
+        if (static_cast<int32>(TestRangeAIMode) <= static_cast<int32>(EWW3TestRangeAI::DefendOnly) && !bTestRangeAutoRespawnSuppressed)
+        {
+            int32 AliveRedUnits = 0;
+            for (const AWW3Entity* E : Entities)
+            {
+                if (E && E->IsAlive() && E->Team == 1 && !E->IsBuilding())
+                {
+                    ++AliveRedUnits;
+                }
+            }
+            if (AliveRedUnits == 0)
+            {
+                TestRangeRespawnAccum += Dt;
+                if (TestRangeRespawnAccum >= TRSpec->TestRange.RespawnSec)
+                {
+                    TestRangeRespawnAccum = 0.f;
+                    AWW3Entity* RedHQ = FindHQ(1);
+                    const FVector RespawnAnchor = RedHQ ? RedHQ->GetActorLocation() : FVector(BaseSeparation * 0.5f, 0.f, 0.f);
+                    TestRangeSpawnEnemyOutpost(RespawnAnchor);
+                }
+            }
+            else
+            {
+                TestRangeRespawnAccum = 0.f;
+            }
+        }
+        else
+        {
+            TestRangeRespawnAccum = 0.f;
+        }
+    }
+
     for (int32 i = 0; i < Teams.Num(); ++i)
     {
         if (Teams[i].bAI && !Teams[i].bDefeated && WinnerTeam < 0)
@@ -4746,6 +5440,7 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
         {
             Terr->ClearDynamicSupplySources();
             TArray<TPair<int32, FVector>> InfPositions;
+            TArray<TPair<int32, FVector>> HostileRoadUnits;
             for (AWW3Entity* E : Entities)
             {
                 if (!E || !E->IsAlive()) continue;
@@ -4757,9 +5452,16 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                 {
                     Terr->RegisterSupplySource(E->Team, E->GetActorLocation(), UWW3TerritorySubsystem::SupplyTruckRadiusUU);
                 }
-                else if (E->Def.Category == EWW3Category::Infantry)
+                else
                 {
-                    InfPositions.Add(TPair<int32, FVector>(E->Team, E->GetActorLocation()));
+                    if (E->Def.Category == EWW3Category::Infantry)
+                    {
+                        InfPositions.Add(TPair<int32, FVector>(E->Team, E->GetActorLocation()));
+                    }
+                    if (E->IsCombatUnit() && !E->bAbandoned && E->Def.Category != EWW3Category::Aircraft && E->Def.Category != EWW3Category::Naval)
+                    {
+                        HostileRoadUnits.Add(TPair<int32, FVector>(E->Team, E->GetActorLocation()));
+                    }
                 }
             }
             if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
@@ -4776,7 +5478,19 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     }
                 }
             }
+            Terr->UpdateEnemyRoadBlocks(HostileRoadUnits);
             Terr->RecomputeSupplyNetwork(Teams.Num());
+            if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
+            {
+                for (const FWW3TownRecord& TR : TownSys->GetTowns())
+                {
+                    if (TR.OwnerTeam >= 0 && !TR.bRazed)
+                    {
+                        const bool bCut = !Terr->IsLocationConnectedToHQ(TR.OwnerTeam, TR.Location);
+                        TownSys->SetTownCutFromSupply(TR.TownId, bCut);
+                    }
+                }
+            }
             Terr->TickCapturables(Step, InfPositions);
 
             // Sync visual flags/rings on capturable actors + announce site captures!
@@ -4945,9 +5659,14 @@ void AWW3GameMode::TickEconomy(float Dt)
         }
     }
 
+    const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
     for (FWW3TeamState& T : Teams)
     {
         if (T.bDefeated) continue;
+        if (TechSys)
+        {
+            TechSys->TickMomentum(T.TeamId, Step);
+        }
         SyncTeamTechAndTownState(T.TeamId);
 
         float Income = 0.f;
@@ -4955,9 +5674,10 @@ void AWW3GameMode::TickEconomy(float Dt)
         if (Terr) Terr->ComputeCapturableEconomy(T.TeamId, Income, BonusPow);
 
         int32 NUnits = 0; float MoraleSum = 0.f;
+        int32 EconCount = 0;
         AWW3Entity* HQ = FindHQ(T.TeamId);
-        // HQ baseline ($6/s) + 3-tier territorial Town income * TownIncomeMult
-        if (HQ) Income += 6.f;
+        // HQ stipend ($12/s from Spec.Economy.HQStipendPerSec) + 3-tier territorial Town income with Upkeep deduction
+        if (HQ) Income += Spec->Economy.HQStipendPerSec;
         if (TownSys)
         {
             const float TownMult = FMath::Max(0.25f, T.ActiveMods.TownIncomeMult);
@@ -4970,13 +5690,15 @@ void AWW3GameMode::TickEconomy(float Dt)
                     {
                         if (TR->OwnerTeam == T.TeamId && !TR->bRazed)
                         {
-                            // Adjust Outpost's default $16/s to the sector's authored ResourceValue.
-                            SectorIncome += (Meta.ResourceValue - 16.f);
+                            // Adjust Outpost's default $15/s to the sector's authored ResourceValue.
+                            SectorIncome += (Meta.ResourceValue - Spec->Economy.TownT1IncomePerSec);
                         }
                     }
                 }
             }
-            Income += FMath::Max(0.f, SectorIncome) * TownMult;
+            const int32 UpkeepBps = UWW3TownEconomySubsystem::ComputeUpkeepRateBps(GetTeamPopUsed(T.TeamId), this);
+            const float UpkeepMult = FMath::Clamp(1.f - static_cast<float>(UpkeepBps) / 10000.f, 0.f, 1.f);
+            Income += FMath::Max(0.f, SectorIncome) * TownMult * UpkeepMult;
         }
 
         for (AWW3Entity* E : Entities)
@@ -5012,13 +5734,13 @@ void AWW3GameMode::TickEconomy(float Dt)
                     }
                 }
             }
-            else if (E->bConstructed && E->Def.Key == TEXT("econ"))
+            else if (E->bConstructed && E->Def.Key == TEXT("econ") && !E->IsDisabled())
             {
-                Income += EconIncomePerSec;
+                Income += Spec->Economy.GetEconBuildingIncomePerSec(EconCount++);
             }
         }
         const FWW3FactionDef* F = GetTeamFaction(T.TeamId);
-        // Force Commander passive income + Emergency Fund penalty (invisible BlocEconBuilt magic money retired!)
+        // Force Commander passive income + Emergency Fund penalty + Easy-only AI handicap (Medium/Hard/Brutal 1.0x fair!)
         if (F && !T.bCommanderLost)
         {
             Income += F->Commander.PassiveIncomePerSec;
@@ -5027,19 +5749,23 @@ void AWW3GameMode::TickEconomy(float Dt)
         {
             Income *= 0.50f;
         }
+        if (T.bAI && AIDifficulty == 0 && MatchMode != EWW3MatchMode::TestRange)
+        {
+            Income *= 0.70f;
+        }
         T.LastIncomePerSec = Income;
         T.Funds += Income * Step;
-        if (MatchMode == EWW3MatchMode::TestRange && T.Funds < 25000.f)
+        if (MatchMode == EWW3MatchMode::TestRange && T.Funds < static_cast<float>(Spec->TestRange.RefillThreshold))
         {
-            T.Funds = 50000.f; // Unlimited Test Range sandbox treasury for BOTH Blue and Red!
+            T.Funds = static_cast<float>(Spec->TestRange.RefillValue);
         }
         T.Morale = NUnits ? MoraleSum / NUnits : 100.f;
-        T.BattlePoints = FMath::Min(999.f, T.BattlePoints + Step * 0.85f);
         if (F && HasBuilding(T.TeamId, TEXT("uplink")) && !T.HasLowPower())
         {
-            T.SuperCharge = FMath::Min(F->Superweapon.ChargeSec, T.SuperCharge + Step * (bGodInstBuild && MatchMode == EWW3MatchMode::TestRange ? 15.f : 1.f));
+            const float SuperRate = (MatchMode == EWW3MatchMode::TestRange) ? Spec->TestRange.SuperChargeMult : 1.f;
+            T.SuperCharge = FMath::Min(F->Superweapon.ChargeSec, T.SuperCharge + Step * SuperRate);
         }
-        // Cooldown decay for all ww3rts.pages.dev General's Powers & High-Stakes Orders
+        // Cooldown decay for all General's Powers & High-Stakes Orders
         const float CdMul = (T.ActivePosture == EWW3StrategicPosture::DeepStrike) ? 1.25f : 1.f;
         T.LeaderAbilityCooldown = FMath::Max(0.f, T.LeaderAbilityCooldown - Step * CdMul);
         T.GeneralPowerCooldown  = FMath::Max(0.f, T.GeneralPowerCooldown - Step * CdMul);
@@ -5048,6 +5774,10 @@ void AWW3GameMode::TickEconomy(float Dt)
         T.BunkerBusterCooldown  = FMath::Max(0.f, T.BunkerBusterCooldown - Step * CdMul);
         T.NationPowerCooldown   = FMath::Max(0.f, T.NationPowerCooldown - Step * CdMul);
         T.BlocSignatureCooldown = FMath::Max(0.f, T.BlocSignatureCooldown - Step * CdMul);
+        T.SurgeOrderCooldown    = FMath::Max(0.f, T.SurgeOrderCooldown - Step);
+        T.EmergencyFundCooldown = FMath::Max(0.f, T.EmergencyFundCooldown - Step);
+        T.DenyPositionCooldown  = FMath::Max(0.f, T.DenyPositionCooldown - Step);
+        T.PlanCooldown          = FMath::Max(0.f, T.PlanCooldown - Step);
         if (T.SurgeProdTimer > 0.f)
         {
             T.SurgeProdTimer = FMath::Max(0.f, T.SurgeProdTimer - Step);
@@ -5066,6 +5796,9 @@ void AWW3GameMode::TickEconomy(float Dt)
 
 void AWW3GameMode::RecomputePower()
 {
+    const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
+    const int32 MakeHQ = Spec->Economy.PowerMakeHQ;
+    const int32 MakeGen = Spec->Economy.PowerMakeGen;
     UWW3TerritorySubsystem* Terr = GetWorld() ? GetWorld()->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
     for (FWW3TeamState& T : Teams)
     {
@@ -5083,13 +5816,18 @@ void AWW3GameMode::RecomputePower()
         if (!E || !E->IsAlive() || !E->IsBuilding() || !E->bConstructed) continue;
         FWW3TeamState* T = GetTeam(E->Team);
         if (!T) continue;
-        if (E->Def.Key == TEXT("hq")) T->PowerMade += PowerMakeHQ;
-        else if (E->Def.Key == TEXT("gen")) T->PowerMade += PowerMakeGen;
-        else if (E->Def.PowerDelta > 0) T->PowerMade += E->Def.PowerDelta;
-        else if (E->Def.PowerDelta < 0) T->PowerUsed += -E->Def.PowerDelta;
-        else if (const int32* U = PowerUse.Find(E->Def.Key)) T->PowerUsed += *U;
+        if (E->Def.Key == TEXT("hq")) T->PowerMade += MakeHQ;
+        else if (E->Def.Key == TEXT("gen")) T->PowerMade += MakeGen;
+        else
+        {
+            const int32 SpecUse = Spec->Economy.GetPowerUseForKey(E->Def.Key);
+            if (SpecUse > 0) T->PowerUsed += SpecUse;
+            else if (E->Def.PowerDelta > 0) T->PowerMade += E->Def.PowerDelta;
+            else if (E->Def.PowerDelta < 0) T->PowerUsed += -E->Def.PowerDelta;
+            else if (const int32* U = PowerUse.Find(E->Def.Key)) T->PowerUsed += *U;
+        }
     }
-    // P2-GPY-03: Enforce low-power disabling of radar, SAM, uplink, airfield, coast & power-draining structures
+    // Enforce low-power disabling of radio, radar, SAM, uplink, airfield, coast & power-draining structures
     for (AWW3Entity* E : Entities)
     {
         if (!E || !E->IsAlive()) continue;
@@ -5098,9 +5836,11 @@ void AWW3GameMode::RecomputePower()
             const FWW3TeamState* T = GetTeamConst(E->Team);
             const bool bLowPow = (T && T->HasLowPower());
             const bool bPowerCritical =
-                (E->Def.Key == TEXT("radar") || E->Def.Key == TEXT("sam") ||
-                 E->Def.Key == TEXT("uplink") || E->Def.Key == TEXT("airfield") ||
-                 E->Def.Key == TEXT("coast") || E->Def.PowerDelta < 0);
+                (E->Def.Key == TEXT("radio") || E->Def.Key == TEXT("radar") ||
+                 E->Def.Key == TEXT("sam") || E->Def.Key == TEXT("uplink") ||
+                 E->Def.Key == TEXT("airfield") || E->Def.Key == TEXT("coast") ||
+                 Spec->Economy.GetPowerUseForKey(E->Def.Key) > 0 ||
+                 E->Def.PowerDelta < 0);
             E->bPoweredOffline = bLowPow && bPowerCritical;
         }
         else
@@ -5518,14 +6258,25 @@ bool AWW3GameMode::CanBuild(int32 TeamId, FName Key, FString* OutReason) const
     if (!T || !F) { if (OutReason) *OutReason = TEXT("No team"); return false; }
     const FWW3EntityDef* D = F->Buildings.Find(Key);
     if (!D) { if (OutReason) *OutReason = TEXT("Unavailable for faction"); return false; }
+    const bool bTestRangeBypass = (MatchMode == EWW3MatchMode::TestRange && TeamId == 0);
+    if (!bTestRangeBypass && !D->bAllowedInBattle)
+    {
+        if (OutReason) *OutReason = TEXT("Unavailable in Battle");
+        return false;
+    }
+    if (!bTestRangeBypass && D->GeneralRankGate > 0 && T->GeneralRank < D->GeneralRankGate)
+    {
+        if (OutReason) *OutReason = FString::Printf(TEXT("Requires General Rank %d!"), D->GeneralRankGate);
+        return false;
+    }
     const UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
-    const bool bTechOk = TechSys ? TechSys->IsEntityTechUnlocked(TeamId, D->TechTier) : (T->TechTier >= D->TechTier);
+    const bool bTechOk = bTestRangeBypass || (TechSys ? TechSys->IsEntityTechUnlocked(TeamId, D->TechTier) : (T->TechTier >= D->TechTier));
     if (!bTechOk)
     {
         if (OutReason) *OutReason = FString::Printf(TEXT("Requires Tech Tier %d!"), D->TechTier);
         return false;
     }
-    if (!D->Requires.IsNone() && !HasBuilding(TeamId, D->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *D->Requires.ToString()); return false; }
+    if (!bTestRangeBypass && !D->Requires.IsNone() && !HasBuilding(TeamId, D->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *D->Requires.ToString()); return false; }
     const float Cost = D->CostFunds * F->CostMod;
     if (T->Funds < Cost) { if (OutReason) *OutReason = FString::Printf(TEXT("Need $%.0f"), Cost); return false; }
     return true;
@@ -5772,8 +6523,48 @@ bool AWW3GameMode::TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* Ou
     if (!F || !T) return false;
     const FWW3EntityDef* U = F->Units.Find(UnitKey);
     if (!U) { if (OutReason) *OutReason = TEXT("Unit unavailable"); return false; }
+    const bool bTestRangeBypass = (MatchMode == EWW3MatchMode::TestRange && TeamId == 0);
+    const bool bTutorialHarvAllow = (MatchMode == EWW3MatchMode::Tutorial && UnitKey == TEXT("harv"));
+    if (!bTestRangeBypass && !U->bAllowedInBattle && !bTutorialHarvAllow)
+    {
+        if (OutReason) *OutReason = TEXT("Unit unavailable in Battle");
+        return false;
+    }
+    if (!bTestRangeBypass && U->GeneralRankGate > 0 && T->GeneralRank < U->GeneralRankGate)
+    {
+        const FString Msg = FString::Printf(TEXT("Requires General Rank %d!"), U->GeneralRankGate);
+        if (OutReason) *OutReason = Msg;
+        return false;
+    }
+    if (!bTestRangeBypass && U->bOnePerMatchPermanent)
+    {
+        if (T->PermanentOnePerMatchLost.Contains(UnitKey) || (U->IsForceCommanderUnit() && T->bCommanderLost))
+        {
+            if (OutReason) *OutReason = TEXT("Unique unit lost permanently this match");
+            return false;
+        }
+    }
+    if (!bTestRangeBypass && U->UnitLimit > 0)
+    {
+        int32 AliveAndQueued = CountUnits(TeamId, UnitKey);
+        for (const AWW3Entity* B : Entities)
+        {
+            if (B && B->IsAlive() && B->Team == TeamId && B->IsBuilding())
+            {
+                for (const FWW3ProductionItem& QI : B->Queue)
+                {
+                    if (QI.UnitKey == UnitKey) ++AliveAndQueued;
+                }
+            }
+        }
+        if (AliveAndQueued >= U->UnitLimit)
+        {
+            if (OutReason) *OutReason = FString::Printf(TEXT("Unit limit reached (%d/%d)"), AliveAndQueued, U->UnitLimit);
+            return false;
+        }
+    }
     const UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
-    const bool bTechOk = TechSys ? TechSys->IsEntityTechUnlocked(TeamId, U->TechTier) : (T->TechTier >= U->TechTier);
+    const bool bTechOk = bTestRangeBypass || (TechSys ? TechSys->IsEntityTechUnlocked(TeamId, U->TechTier) : (T->TechTier >= U->TechTier));
     if (!bTechOk)
     {
         const FString Msg = FString::Printf(TEXT("Requires Tech Tier %d!"), U->TechTier);
@@ -5792,7 +6583,7 @@ bool AWW3GameMode::TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* Ou
         if (OutReason) *OutReason = FString::Printf(TEXT("Pop cap reached (%d/%d, need %d)"), PopUsed, PopCap, PopCost);
         return false;
     }
-    if (!U->Requires.IsNone() && !HasBuilding(TeamId, U->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *U->Requires.ToString()); return false; }
+    if (!bTestRangeBypass && !U->Requires.IsNone() && !HasBuilding(TeamId, U->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *U->Requires.ToString()); return false; }
     float ModCostMult = 1.f;
     if (U->Category == EWW3Category::Infantry)      ModCostMult = T->ActiveMods.InfantryCostMult;
     else if (U->Category == EWW3Category::Vehicle)  ModCostMult = T->ActiveMods.VehicleCostMult;
@@ -5911,6 +6702,12 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
         const FWW3LeaderAbilityDef A = Abs.Num() > 0 ? Abs[0] : FWW3LeaderAbilityDef();
         Mor->TriggerLeaderBuff(TeamId, Anchor->GetActorLocation(), A.RadiusUU * 1.35f, FMath::Max(20.f, A.DurationSec), FMath::Max(0.22f, A.DamageBonus), true);
         T->LeaderAbilityCooldown = A.CooldownSec;
+        if (UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>())
+        {
+            TechSys->AddMomentum(TeamId, 8.f);
+            T->Momentum = TechSys->GetMomentum(TeamId);
+            T->MomentumSurgeTimer = TechSys->GetMomentumSurgeRemaining(TeamId);
+        }
         if (!bIsAuthoredMap)
         {
             SpawnImpactFX(Anchor->GetActorLocation() + FVector(0, 0, 140.f), 580.f, FLinearColor(1.f, 0.85f, 0.22f), 1.5f);
@@ -5947,7 +6744,17 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
 bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FString* OutMsg)
 {
     FWW3TeamState* T = GetTeam(TeamId);
-    if (!T || T->GeneralPowerCooldown > 0.f) return false;
+    if (!T) return false;
+    if (MatchMode != EWW3MatchMode::TestRange)
+    {
+        const float LullSec = UWW3SpecDatabase::GetOrDefault(this)->Powers.PowerOpeningLullSec;
+        if (MatchTime < LullSec)
+        {
+            if (OutMsg) *OutMsg = FString::Printf(TEXT("General's Powers unlock in %.0fs"), LullSec - MatchTime);
+            return false;
+        }
+    }
+    if (T->GeneralPowerCooldown > 0.f) return false;
     T->GeneralPowerCooldown = 70.f;
 
     // Off-map saturation rocket/artillery barrage: 100% deferred ballistic impacts (ZERO Frame-0 instant damage!)
@@ -7060,15 +7867,20 @@ void AWW3GameMode::ApplyDeferredBallisticExplosion(
         return;
     }
 
-    // 2. AWW3Entity splash damage
+    // 2. AWW3Entity splash damage (with Battle-mode 0.50x splash friendly fire to allied non-building units)
     TArray<AWW3Entity*> Victims;
     QueryEntitiesInRadius(ImpactPos, RadiusUU, Victims);
     for (AWW3Entity* E : Victims)
     {
-        if (IsValid(E) && E->IsAlive() && AreEnemies(AttackerTeam, E->Team))
+        if (!IsValid(E) || !E->IsAlive()) continue;
+        if (AreEnemies(AttackerTeam, E->Team))
         {
             const float Dmg = E->IsBuilding() ? BuildingDamage : UnitDamage;
             E->ApplyHit(Dmg, InstigatorEnt, WeaponType, ImpactDir);
+        }
+        else if (MatchMode == EWW3MatchMode::Battle && !E->IsBuilding() && E != InstigatorEnt)
+        {
+            E->ApplyHit(UnitDamage * WW3CombatRules::SplashFriendlyFireMult, InstigatorEnt, WeaponType, ImpactDir);
         }
     }
 
@@ -7410,7 +8222,11 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
             Teams[E->Team].Funds += Salvage;
             PushFloatingCombatText(FString::Printf(TEXT("+$%.0f SALVAGE"), Salvage), E->GetActorLocation() + FVector(0.f, 0.f, 120.f), FLinearColor(0.32f, 0.94f, 0.56f, 1.f), 1.8f);
         }
-        // Permanent Force Commander death check (ONLY real Force Commanders, NEVER Spies!)
+        // Permanent Force Commander / One-per-match unit death check (ONLY real Force Commanders, NEVER Spies!)
+        if (E->Def.bOnePerMatchPermanent)
+        {
+            Teams[E->Team].PermanentOnePerMatchLost.AddUnique(E->Def.Key);
+        }
         if (bWasForceCommander && !Teams[E->Team].bCommanderLost)
         {
             Teams[E->Team].bCommanderLost = true;
@@ -7422,7 +8238,23 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
     if (Killer && Teams.IsValidIndex(Killer->Team))
     {
         Teams[Killer->Team].Kills++;
-        AwardGeneralXP(Killer->Team, E->IsBuilding() ? 450 : FMath::Max(120, E->Def.CostFunds / 3), E->IsBuilding() ? 18.f : 6.f);
+        const int32 Val = E->IsBuilding()
+            ? ((E->Def.Key == TEXT("hq")) ? 2000 : FMath::Max(400, E->Def.CostFunds))
+            : FMath::Max(0, E->Def.CostFunds);
+        const float BPKill = E->IsBuilding() ? 18.f
+            : ((E->Def.Cls == TEXT("tank") || E->Def.Key == TEXT("overlord") || E->Def.Key == TEXT("super_tank")) ? 14.f
+            : ((E->Def.Category == EWW3Category::Aircraft) ? 12.f : 5.f));
+        AwardGeneralXP(Killer->Team, Val, BPKill);
+        if (Killer->Team != E->Team)
+        {
+            if (UWW3TechAndPerkSubsystem* TechSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr)
+            {
+                const float MomDelta = E->IsBuilding() ? 14.f : FMath::Clamp(static_cast<float>(Val) / 140.f, 2.f, 12.f);
+                TechSys->AddMomentum(Killer->Team, MomDelta);
+                Teams[Killer->Team].Momentum = TechSys->GetMomentum(Killer->Team);
+                Teams[Killer->Team].MomentumSurgeTimer = TechSys->GetMomentumSurgeRemaining(Killer->Team);
+            }
+        }
         // Cash Bounty perk payout on enemy destruction
         if (Killer->Team != E->Team && E->Def.CostFunds > 0 && Teams[Killer->Team].ActiveMods.CashBountyRate > 0.f)
         {
@@ -7537,7 +8369,10 @@ FVector AWW3GameMode::FindBuildSpot(int32 TeamId, float R) const
 void AWW3GameMode::TickAI(int32 TeamId, float Dt)
 {
     if (!Teams.IsValidIndex(TeamId)) return;
-    const float DiffSpeed = (AIDifficulty == 0) ? 1.55f : (AIDifficulty == 2 ? 0.72f : 1.0f);
+    static constexpr float DiffCadence[4] = { 1.60f, 1.00f, 0.60f, 0.45f };
+    static constexpr float DiffMaxWave[4] = { 10.f, 22.f, 26.f, 30.f };
+    const int32 ClampedDiff = FMath::Clamp(AIDifficulty, 0, 3);
+    const float DiffSpeed = DiffCadence[ClampedDiff];
     FWW3TeamState& T = Teams[TeamId];
     T.AIThink -= Dt;
     if (T.AIThink > 0.f) return;
@@ -7546,12 +8381,13 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     const FWW3FactionDef* F = GetTeamFaction(TeamId);
     if (!F) return;
     UWorld* W = GetWorld();
+    const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
     UWW3TerritorySubsystem* Terr = W ? W->GetSubsystem<UWW3TerritorySubsystem>() : nullptr;
     UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
     UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
     UWW3AISubsystem* AISub = W ? W->GetSubsystem<UWW3AISubsystem>() : nullptr;
 
-    // 0b) Wave 2 AI Economy/Tech/Perk progression: upgrade towns T1->T2->T3, unlock Tech T2->T3, spend GeneralPoints
+    // 0b) Wave 2 AI Economy/Tech/Perk progression: upgrade towns T1->T2->T3, unlock Tech Fork -> T3, spend GeneralPoints
     if (TownSys)
     {
         for (const FWW3TownRecord& TR : TownSys->GetTowns())
@@ -7570,9 +8406,10 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     if (TechSys)
     {
         const int32 CurTier = TechSys->GetTeamTechTier(TeamId);
+        const bool bPreferAirFire = (T.AIStyle == EWW3AIStyle::AirPower || T.AIStyle == EWW3AIStyle::ArtilleryTurtle);
         if (CurTier == 1 && T.Funds >= UWW3TechAndPerkSubsystem::TechTier2Cost + 200.f)
         {
-            TryUnlockTechTier(TeamId, 0);
+            TryUnlockTechFork(TeamId, bPreferAirFire);
         }
         else if (CurTier == 2 && T.Funds >= UWW3TechAndPerkSubsystem::TechTier3Cost + 300.f)
         {
@@ -7596,10 +8433,16 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     AWW3Entity* Dozer = nullptr;
     bool bConstructing = false;
     TArray<AWW3Entity*> Producers;
+    TMap<FName, int32> BldCounts;
     for (AWW3Entity* E : Entities)
     {
         if (!E || !E->IsAlive() || E->Team != TeamId) continue;
-        if (E->IsBuilding()) { if (!E->bConstructed) bConstructing = true; else if (E->Def.Produces.Num() > 0) Producers.Add(E); }
+        if (E->IsBuilding())
+        {
+            BldCounts.FindOrAdd(E->Def.Key)++;
+            if (!E->bConstructed) bConstructing = true;
+            else if (E->Def.Produces.Num() > 0) Producers.Add(E);
+        }
         else if (E->Def.Cls == TEXT("dozer") && !Dozer) Dozer = E;
     }
 
@@ -7612,19 +8455,75 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
         }
     }
 
-    // 1) Base construction (fair economy — zero money cheats)
+    // 1) Base construction driven by EWW3AIStyle build orders (fair economy — zero money cheats)
     if (!bConstructing)
     {
+        const FWW3MapDef* CurMap = GetCurrentMap();
+        const bool bMapWater = !bIsAuthoredMap && ActiveTheaterProfile.bHasSeaChannel && (CurMap ? CurMap->bHasWater : false);
+
+        TArray<FName> StyleOrder;
+        switch (T.AIStyle)
+        {
+        case EWW3AIStyle::TankRush:
+            StyleOrder = { TEXT("barracks"), TEXT("factory"), TEXT("factory"), TEXT("turret"), TEXT("sam"), TEXT("uplink") };
+            break;
+        case EWW3AIStyle::Guerrilla:
+            StyleOrder = { TEXT("barracks"), TEXT("tunnel"), TEXT("factory"), TEXT("turret"), TEXT("sam"), TEXT("uplink") };
+            break;
+        case EWW3AIStyle::ArtilleryTurtle:
+            StyleOrder = { TEXT("barracks"), TEXT("factory"), TEXT("turret"), TEXT("sam"), TEXT("turret"), TEXT("uplink") };
+            break;
+        case EWW3AIStyle::AirPower:
+            StyleOrder = { TEXT("barracks"), TEXT("factory"), TEXT("airfield"), TEXT("sam"), TEXT("airfield"), TEXT("uplink") };
+            break;
+        case EWW3AIStyle::NavalCoastal:
+            if (bMapWater && !F->bNoShip)
+                StyleOrder = { TEXT("barracks"), TEXT("shipyard"), TEXT("factory"), TEXT("coast"), TEXT("shipyard"), TEXT("uplink") };
+            else
+                StyleOrder = F->AIBuildOrder;
+            break;
+        case EWW3AIStyle::Balanced:
+        default:
+            StyleOrder = F->AIBuildOrder;
+            break;
+        }
+        if (StyleOrder.Num() == 0)
+        {
+            StyleOrder = { TEXT("barracks"), TEXT("factory"), TEXT("turret"), TEXT("sam"), TEXT("airfield"), TEXT("uplink") };
+        }
+
         FName Want = NAME_None;
-        if (T.HasLowPower() || T.PowerBalance() < 6) Want = TEXT("gen");
+        if (T.HasLowPower() || T.PowerBalance() < 6)
+        {
+            Want = TEXT("gen");
+        }
         else
         {
-            static const TSet<FName> Skip = { TEXT("hq"), TEXT("shipyard"), TEXT("coast"), TEXT("garrison"), TEXT("depot") };
-            while (F->AIBuildOrder.IsValidIndex(T.AIBuildIndex))
+            const bool bAllowNavalBlds = (T.AIStyle == EWW3AIStyle::NavalCoastal && bMapWater && !F->bNoShip);
+            static const TSet<FName> BaseSkip = { TEXT("hq"), TEXT("garrison"), TEXT("depot") };
+            while (StyleOrder.IsValidIndex(T.AIBuildIndex))
             {
-                const FName K = F->AIBuildOrder[T.AIBuildIndex];
-                if (Skip.Contains(K) || !F->Buildings.Contains(K) || HasBuilding(TeamId, K, false)) { ++T.AIBuildIndex; continue; }
-                Want = K; break;
+                const FName K = StyleOrder[T.AIBuildIndex];
+                const bool bIsNavalBld = (K == TEXT("shipyard") || K == TEXT("coast"));
+                const FWW3EntityDef* BDef = F->Buildings.Find(K);
+                if (BaseSkip.Contains(K) || (bIsNavalBld && !bAllowNavalBlds) || !BDef || !BDef->bAllowedInBattle)
+                {
+                    ++T.AIBuildIndex;
+                    continue;
+                }
+                // Count how many copies of K appear up through AIBuildIndex so TankRush/AirPower/NavalCoastal build 2nd factories/airfields/shipyards!
+                int32 TargetCopies = 0;
+                for (int32 oi = 0; oi <= T.AIBuildIndex; ++oi)
+                {
+                    if (StyleOrder[oi] == K) ++TargetCopies;
+                }
+                if (BldCounts.FindRef(K) >= TargetCopies)
+                {
+                    ++T.AIBuildIndex;
+                    continue;
+                }
+                Want = K;
+                break;
             }
         }
         if (!Want.IsNone() && F->Buildings.Contains(Want))
@@ -7639,25 +8538,54 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
         }
     }
 
-    // 2) Production
+    // 2) Production weighted by EWW3AIStyle
+    float WInf = 1.0f, WVeh = 1.0f, WArty = 1.0f, WAir = 1.0f, WNav = 1.0f;
+    switch (T.AIStyle)
+    {
+    case EWW3AIStyle::TankRush:        WVeh = 3.0f; WInf = 0.6f; WArty = 0.7f; WAir = 0.6f; WNav = 0.4f; break;
+    case EWW3AIStyle::Guerrilla:       WInf = 1.3f; WVeh = 1.0f; WArty = 0.8f; WAir = 0.5f; WNav = 0.4f; break;
+    case EWW3AIStyle::ArtilleryTurtle: WArty = 2.5f; WVeh = 1.5f; WInf = 1.0f; WAir = 0.7f; WNav = 0.4f; break;
+    case EWW3AIStyle::AirPower:        WAir = 3.5f; WVeh = 1.0f; WInf = 0.9f; WArty = 0.8f; WNav = 0.4f; break;
+    case EWW3AIStyle::NavalCoastal:    WNav = 3.0f; WVeh = 1.2f; WInf = 1.0f; WArty = 1.2f; WAir = 0.8f; break;
+    case EWW3AIStyle::Balanced:
+    default: break;
+    }
+
+    const bool bAIUseHarv = Spec->Economy.bHarvestersEnabledInBattle || (MatchMode == EWW3MatchMode::Tutorial);
     for (AWW3Entity* B : Producers)
     {
         if (B->Queue.Num() > 0) continue;
         if (B->Def.Key == TEXT("hq"))
         {
-            if (CountUnits(TeamId, TEXT("harv")) < 1) TryQueueUnit(B, TEXT("harv"));
+            if (bAIUseHarv && CountUnits(TeamId, TEXT("harv")) < 1) TryQueueUnit(B, TEXT("harv"));
             else if (!Dozer) TryQueueUnit(B, TEXT("dozer"));
             continue;
         }
-        TArray<FName> Options;
-        for (const FName& K : AIWavePriority) { if (B->Def.Produces.Contains(K)) Options.Add(K); }
+        TArray<TPair<FName, float>> WeightedOptions;
+        float TotalWeight = 0.f;
         for (const FName& K : B->Def.Produces)
         {
             const FWW3EntityDef* U = F->Units.Find(K);
-            if (U && !U->bNoAttack && !U->bLeader && U->Weapon.Damage > 0.f) Options.AddUnique(K);
+            if (!U || U->bNoAttack || U->bLeader || !U->bAllowedInBattle || U->Weapon.Damage <= 0.f) continue;
+            if (U->GeneralRankGate > 0 && T.GeneralRank < U->GeneralRankGate) continue;
+            float Wt = 1.0f;
+            if (U->Category == EWW3Category::Aircraft)      Wt = WAir;
+            else if (U->Category == EWW3Category::Naval)    Wt = WNav;
+            else if (U->Cls == TEXT("arty") || U->Weapon.Type == TEXT("arty") || U->Weapon.Type == TEXT("rocket")) Wt = WArty;
+            else if (U->Category == EWW3Category::Vehicle)  Wt = WVeh;
+            else                                            Wt = WInf;
+            if (AIWavePriority.Contains(K)) Wt *= 1.35f;
+            WeightedOptions.Add(TPair<FName, float>(K, Wt));
+            TotalWeight += Wt;
         }
-        if (Options.Num() == 0) continue;
-        const FName Pick = Options[SimRandInt(W, 0, FMath::Min(Options.Num() - 1, 3))];
+        if (WeightedOptions.Num() == 0 || TotalWeight <= 0.f) continue;
+        float Roll = SimRand01(W) * TotalWeight;
+        FName Pick = WeightedOptions.Last().Key;
+        for (const TPair<FName, float>& Opt : WeightedOptions)
+        {
+            Roll -= Opt.Value;
+            if (Roll <= 0.f) { Pick = Opt.Key; break; }
+        }
         const FWW3EntityDef* U = F->Units.Find(Pick);
         if (U && T.Funds >= U->CostFunds * F->CostMod + 250.f) TryQueueUnit(B, Pick);
     }
@@ -7756,7 +8684,7 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
                     IdleCombat[i]->OrderMove(FormPts.IsValidIndex(i) ? FormPts[i] : TargetPt, true);
                 }
                 ++T.AIWavesSent;
-                T.AIWaveSize = FMath::Min(AIMaxWave, T.AIWaveSize + AIWaveInc);
+                T.AIWaveSize = FMath::Min(DiffMaxWave[ClampedDiff], T.AIWaveSize + AIWaveInc);
             }
         }
     }
@@ -7778,6 +8706,12 @@ FString AWW3GameMode::GetActiveMapDisplayName() const
         return ActiveAuthoredMapDisplayName;
     }
     return GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish");
+}
+
+int32 AWW3GameMode::GetTeamPopCap(int32 /*TeamId*/) const
+{
+    const int32 ActivePlayerCount = (SelectedPlayerCountMode == 2) ? 8 : ((SelectedPlayerCountMode == 1) ? 4 : FMath::Max(2, Teams.Num()));
+    return UWW3CuratedMapConfig::GetUnitCapForPlayerCount(ActivePlayerCount);
 }
 
 int32 AWW3GameMode::GetUnitPopCost(FName UnitKey, const FWW3EntityDef* Def) const
@@ -8200,9 +9134,11 @@ void AWW3GameMode::SyncTeamTechAndTownState(int32 TeamId)
         T->GeneralPoints = TechSys->GetGeneralPoints(TeamId);
         T->GeneralRank = TechSys->GetGeneralRank(TeamId);
         T->ActiveMods = TechSys->GetTeamModifiers(TeamId);
-        T->bTechHeavyGround = (T->TechTier >= 2);
-        T->bTechAirFire = (T->TechTier >= 2);
+        T->bTechHeavyGround = TechSys->HasTechHeavyGround(TeamId);
+        T->bTechAirFire = TechSys->HasTechAirFire(TeamId);
         T->bTechTotalWar = (T->TechTier >= 3);
+        T->Momentum = TechSys->GetMomentum(TeamId);
+        T->MomentumSurgeTimer = TechSys->GetMomentumSurgeRemaining(TeamId);
     }
 }
 
@@ -9181,9 +10117,10 @@ void AWW3GameMode::RunWave6SelfTest()
         (ReadSum.bValid == WriteSum.bValid);
     IFileManager::Get().Delete(*TmpSavePath, false, true, true);
 
-    // 9) Native audio without WebBrowser/YouTube active
+    // 9) Audio subsystem ready: YouTube soundtrack defaults ON with safe headless/NullRHI fallback
     const UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
-    const bool bNativeAudioNoWebBrowser = (Aud != nullptr) && !Aud->GetSoundtrackUIState().bYouTubeEnabled;
+    const FWW3SoundtrackUIState AudioUI = Aud ? Aud->GetSoundtrackUIState() : FWW3SoundtrackUIState();
+    const bool bNativeAudioNoWebBrowser = (Aud != nullptr) && (!bHeadlessBenchmarkMode || !AudioUI.bYouTubePlaying);
 
     // 10) Overall PASS gate
     const bool bPass =
@@ -9222,5 +10159,60 @@ void AWW3GameMode::RunWave6SelfTest()
         bSaveLoadRoundtripOk ? TEXT("true") : TEXT("false"),
         bNativeAudioNoWebBrowser ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_Wave6Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RunP4CombatParitySelfTest()
+{
+    // 1) Directional armor 0.80 : 1.20 : 1.60
+    const FVector TargetFwd(1.f, 0.f, 0.f);
+    const float FrontMult = WW3CombatRules::ComputeDirectionalArmorMult(TargetFwd, FVector(-1.f, 0.f, 0.f), true, false);
+    const float SideMult  = WW3CombatRules::ComputeDirectionalArmorMult(TargetFwd, FVector(0.f, 1.f, 0.f), true, false);
+    const float RearMult  = WW3CombatRules::ComputeDirectionalArmorMult(TargetFwd, FVector(1.f, 0.f, 0.f), true, false);
+    const bool bDirArmorOk = FMath::IsNearlyEqual(FrontMult, 0.80f, 0.001f)
+        && FMath::IsNearlyEqual(SideMult, 1.20f, 0.001f)
+        && FMath::IsNearlyEqual(RearMult, 1.60f, 0.001f);
+
+    // 2) Morale doctrine key "prof" -> Professional
+    const EWW3MoraleDoctrine ProfDoc = UWW3MoraleSubsystem::ResolveDoctrine(TEXT("prof"));
+    const bool bMoraleProfOk = (ProfDoc == EWW3MoraleDoctrine::Professional);
+
+    // 3) Class ammo cap: tank == 22
+    const int32 TankAmmoCap = WW3CombatRules::GetClassAmmoCap(TEXT("tank"), TEXT("cannon"), 1.6f, TEXT("WST"), 0);
+    const bool bTankAmmoOk = (TankAmmoCap == 22);
+
+    // 4) Pop cap == 500 (1v1 / <=4p) and unit pop cost == 1 / building == 0
+    const int32 PopCap500 = GetTeamPopCap(0);
+    const int32 UnitPop = GetUnitPopCost(TEXT("tank"), nullptr);
+    const int32 BldPop = UWW3CuratedMapConfig::ResolvePopCost(TEXT("hq"), TEXT("building"), true);
+    const bool bPopCapOk = (PopCap500 == 500) && (UnitPop == 1) && (BldPop == 0);
+
+    // 5) Veterancy damage multipliers [1.0, 1.20, 1.35, 1.50]
+    const bool bVetOk =
+        FMath::IsNearlyEqual(WW3CombatRules::GetVetDamageMult(0), 1.00f, 0.001f) &&
+        FMath::IsNearlyEqual(WW3CombatRules::GetVetDamageMult(1), 1.20f, 0.001f) &&
+        FMath::IsNearlyEqual(WW3CombatRules::GetVetDamageMult(2), 1.35f, 0.001f) &&
+        FMath::IsNearlyEqual(WW3CombatRules::GetVetDamageMult(3), 1.50f, 0.001f);
+
+    const bool bPass = bDirArmorOk && bMoraleProfOk && bTankAmmoOk && bPopCapOk && bVetOk;
+
+    UE_LOG(LogTemp, Display,
+        TEXT("WW3_P4_VERIFY=%s DirArmor=%d(%.2f/%.2f/%.2f) ProfMorale=%d TankAmmo=%d(%d) PopCap=%d(%d) VetMult=%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bDirArmorOk ? 1 : 0, FrontMult, SideMult, RearMult,
+        bMoraleProfOk ? 1 : 0,
+        bTankAmmoOk ? 1 : 0, TankAmmoCap,
+        bPopCapOk ? 1 : 0, PopCap500,
+        bVetOk ? 1 : 0);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"dir_armor_ok\": %s,\n  \"prof_morale_ok\": %s,\n  \"tank_ammo_cap\": %d,\n  \"pop_cap\": %d,\n  \"vet_mult_ok\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bDirArmorOk ? TEXT("true") : TEXT("false"),
+        bMoraleProfOk ? TEXT("true") : TEXT("false"),
+        TankAmmoCap,
+        PopCap500,
+        bVetOk ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_P4Verify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

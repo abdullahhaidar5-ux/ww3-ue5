@@ -60,11 +60,18 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bDead = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 KillCount = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 VetRank = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float UnitXP = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3TacticalStance Stance = EWW3TacticalStance::Normal;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3VehicleKit VehicleKit = EWW3VehicleKit::None;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3InfantryKit InfantryKit = EWW3InfantryKit::None;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3RoofTurret RoofTurret = EWW3RoofTurret::None;
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 SmokeCharges = 4;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") int32 SmokeCharges = 2;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SmokeCooldown = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") bool bPlayerRetreating = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") bool bAbandoned = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") float ReCrewProgress = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") int32 ReCrewTeam = -1;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") float AbandonGraceTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bIsRepairing = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bIsSelling = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SellTimer = 0.f;
@@ -80,6 +87,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float AirWingRegenTimer = 0.f;
     float LastFireTime = -99.f;
     float LastHitTime = -99.f;
+    float LastMoveTimeSec = -99.f;
     float ApsCooldownTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") TArray<FName> CarriedUnitKeys;
     UPROPERTY() TArray<FWW3ProductionItem> Queue;
@@ -107,6 +115,8 @@ public:
     void OrderBuild(AWW3Entity* Site);
     bool OrderDigIn();
     void OrderRetreat();
+    void TriggerMoraleRout();
+    void TriggerCrewBailOut();
     bool OrderGarrison(AActor* BuildingActor, FString* OutMsg = nullptr);
     bool EnterGarrison(AActor* BuildingActor, FString* OutMsg = nullptr);
     bool ExitGarrison(const FVector& ExitLoc = FVector::ZeroVector);
@@ -121,6 +131,7 @@ public:
     EWW3CombatCoverState GetCoverState() const { return CoverState; }
     bool BeginSell();
     bool ApplyVehicleKit(EWW3VehicleKit NewKit);
+    bool ApplyInfantryKit(EWW3InfantryKit NewKit);
     bool ApplyRoofTurret(EWW3RoofTurret NewTurret);
     bool CancelLastQueueItem(float& OutRefund);
     bool TryBoardInto(AWW3Entity* Container, FString* OutMsg = nullptr);
@@ -137,7 +148,7 @@ public:
     void ApplyHit(float Damage, AWW3Entity* Attacker, FName WeaponType = TEXT("rifle"), const FVector& ImpactDir = FVector::ZeroVector);
     void ApplyBlastImpulse(const FVector& BlastCenter, float BlastRadiusUU, float ExplosiveYieldKg);
     void AddMoraleShock(float Amount);
-    void AwardKill();
+    void AwardKill(float VictimCost = 0.f);
     void SetSelected(bool bNew);
     EWW3NavDomain GetNavDomain() const;
     float GetMassTons() const { return VehiclePhys.MassTons; }
@@ -147,7 +158,7 @@ public:
     bool IsHeroUnit() const
     {
         return Def.Category == EWW3Category::Infantry
-            && (Def.Key == TEXT("hero") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
+            && (Def.Key == TEXT("hero") || Def.Key == TEXT("cleric") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
     }
     bool IsAlive() const { return !bDead && Health > 0.f; }
     bool IsCombatUnit() const { return !IsBuilding() && !Def.bNoAttack && Def.Weapon.Damage > 0.f; }
@@ -368,8 +379,14 @@ private:
     void BuildVisuals(const FWW3FactionDef& Faction);
     void UpdateJetAfterburnerPlumes(float TimeSec, float AirSpeedNorm);
     void UpdateSquadAndPostureVisuals(float Dt);
+    float HarvTimer = 0.f;
+    FVector HarvFieldLoc = FVector::ZeroVector;
+    TWeakObjectPtr<AWW3Entity> HarvDepot;
+
     void TickConstruction(float Dt);
     void TickProduction(float Dt);
+    void TickHarvester(float Dt);
+    void TickAbandonedReCrew(float Dt);
     void TickMovement(float Dt);
     void TickCombat(float Dt);
     void TickMoraleAndSupply(float Dt);

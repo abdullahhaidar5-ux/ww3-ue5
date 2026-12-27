@@ -830,6 +830,10 @@ void AWW3PlayerController::OnLeftPressed()
 
     if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeClickToSpawn)
     {
+        if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()); Hud && Hud->IsPointOverTestRangePanel())
+        {
+            return;
+        }
         FVector Pt;
         if (TraceCursorGround(Pt))
         {
@@ -1552,8 +1556,9 @@ void AWW3PlayerController::BeginGeneralPowerTargeting()
 {
     AWW3GameMode* GM = GetWW3GM();
     if (!GM) return;
+    const bool bIsTestRange = (GM->MatchMode == EWW3MatchMode::TestRange);
     const FWW3TeamState* T = GM->GetTeamConst(PlayerTeam);
-    if (T && T->GeneralPowerCooldown > 0.f)
+    if (!bIsTestRange && T && T->GeneralPowerCooldown > 0.f)
     {
         ShowNotice(FString::Printf(TEXT("General Power recharging: %.0fs"), T->GeneralPowerCooldown), 2.f);
         return;
@@ -1969,24 +1974,56 @@ void AWW3PlayerController::ShowNotice(const FString& Msg, float Duration)
 
 void AWW3PlayerController::BeginAirborneTargeting()
 {
+    AWW3GameMode* GM = GetWW3GM();
+    const bool bIsTestRange = (GM && GM->MatchMode == EWW3MatchMode::TestRange);
+    const FWW3TeamState* T = GM ? GM->GetTeamConst(PlayerTeam) : nullptr;
+    if (!bIsTestRange && T && T->AirborneCooldown > 0.f)
+    {
+        ShowNotice(FString::Printf(TEXT("Airborne Drop recharging: %.0fs"), T->AirborneCooldown), 2.f);
+        return;
+    }
     CommandMode = EWW3CommandMode::TargetAirborneDrop;
     ShowNotice(TEXT("AIRBORNE DROP [C]: Right-click drop zone (LMB/Esc cancels)"), 4.f);
 }
 
 void AWW3PlayerController::BeginAreaRepairTargeting()
 {
+    AWW3GameMode* GM = GetWW3GM();
+    const bool bIsTestRange = (GM && GM->MatchMode == EWW3MatchMode::TestRange);
+    const FWW3TeamState* T = GM ? GM->GetTeamConst(PlayerTeam) : nullptr;
+    if (!bIsTestRange && T && T->RepairPowerCooldown > 0.f)
+    {
+        ShowNotice(FString::Printf(TEXT("Field Repair recharging: %.0fs"), T->RepairPowerCooldown), 2.f);
+        return;
+    }
     CommandMode = EWW3CommandMode::TargetAreaRepair;
     ShowNotice(TEXT("FIELD REPAIR [Y]: Right-click friendly forces (LMB/Esc cancels)"), 4.f);
 }
 
 void AWW3PlayerController::BeginBunkerBusterTargeting()
 {
+    AWW3GameMode* GM = GetWW3GM();
+    const bool bIsTestRange = (GM && GM->MatchMode == EWW3MatchMode::TestRange);
+    const FWW3TeamState* T = GM ? GM->GetTeamConst(PlayerTeam) : nullptr;
+    if (!bIsTestRange && T && T->BunkerBusterCooldown > 0.f)
+    {
+        ShowNotice(FString::Printf(TEXT("Bunker Buster recharging: %.0fs"), T->BunkerBusterCooldown), 2.f);
+        return;
+    }
     CommandMode = EWW3CommandMode::TargetBunkerBuster;
     ShowNotice(TEXT("BUNKER BUSTER [N]: Right-click fortified target (LMB/Esc cancels)"), 4.f);
 }
 
 void AWW3PlayerController::BeginNationPowerTargeting()
 {
+    AWW3GameMode* GM = GetWW3GM();
+    const bool bIsTestRange = (GM && GM->MatchMode == EWW3MatchMode::TestRange);
+    const FWW3TeamState* T = GM ? GM->GetTeamConst(PlayerTeam) : nullptr;
+    if (!bIsTestRange && T && T->NationPowerCooldown > 0.f)
+    {
+        ShowNotice(FString::Printf(TEXT("National Power recharging: %.0fs"), T->NationPowerCooldown), 2.f);
+        return;
+    }
     CommandMode = EWW3CommandMode::TargetNationPower;
     ShowNotice(TEXT("NATIONAL POWER [J]: Right-click target area (LMB/Esc cancels)"), 4.f);
 }

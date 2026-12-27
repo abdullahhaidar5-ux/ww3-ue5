@@ -7,6 +7,7 @@
 
 class UWW3AudioSubsystem;
 class SWebBrowser;
+class IWebBrowserWindow;
 class SWidget;
 class SBox;
 class SBorder;
@@ -67,6 +68,7 @@ public:
     void Stop();
     void NextVideo();
     void PrevVideo();
+    void TriggerAutoplayGesture();
     void SetVideoExpanded(bool bExpanded);
     void SetVisibleInViewport(bool bVisible);
 
@@ -86,10 +88,12 @@ private:
 
     TSharedPtr<IHttpRouter> HttpRouter;
     FHttpRouteHandle RouteHandle;
+    FHttpRouteHandle EventRouteHandle;
 
     TWeakObjectPtr<UWW3AudioSubsystem> OwnerSubsystem;
     TWeakObjectPtr<UWW3SoundtrackJSBridge> BoundBridge;
 
+    TSharedPtr<IWebBrowserWindow> BrowserWindow;
     TSharedPtr<SWebBrowser> BrowserWidget;
     TSharedPtr<SBox> FrameBox;
     TSharedPtr<SBorder> FrameBorder;

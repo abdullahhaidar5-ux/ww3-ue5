@@ -18,7 +18,10 @@
 #include "WW3MapAuthoring.h"
 #include "WW3FX.h"
 #include "WW3CommonMenuWidget.h"
+#include "WW3TestRangePanelWidget.h"
 #include "Blueprint/UserWidget.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Layout/WidgetPath.h"
 #include "Components/DecalComponent.h"
 #include "Components/SceneComponent.h"
 #include "Materials/Material.h"
@@ -531,7 +534,12 @@ void AWW3HUD::DrawHUD()
     LastDrawRealTimeSec = RealNow;
 
     const bool bWantMenu = (GM && GM->bInMainMenu);
+    const bool bWantTestRangePanel = !bWantMenu
+        && !(PC && PC->bPhotoMode)
+        && (GM && GM->MatchMode == EWW3MatchMode::TestRange)
+        && UWW3FeatureGate::IsVisible(TEXT("TestRangePanel"));
     SyncCommonMenuVisibility(bWantMenu);
+    SyncTestRangePanelWidget(bWantTestRangePanel);
     if (bWantMenu)
     {
         HideFrontlineDecals();
@@ -604,7 +612,7 @@ void AWW3HUD::DrawHUD()
         DrawCohTelemetryStrip();
     }
     DrawIncomingMissileBanner();
-    if ((bDevUI || UWW3FeatureGate::IsVisible(TEXT("TestRangePanel"))) && GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
+    if (bDevUI && GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
     DrawVisionAndCameraOverlays();
     if (bShowTabScoreboard || bTelemetryOverlayVisible || bDevUI)
     {
@@ -761,7 +769,7 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                     UGameplayStatics::OpenLevel(World, TEXT("/Game/Maps/L_MainMenu"));
                 }
             });
-            CommonMenuWidget->OnLaunchMatch.BindLambda([WeakGM, WeakPC, WeakW](const FWW3MenuLaunchRequest& Req)
+            CommonMenuWidget->OnLaunchMatch.BindLambda([WeakGM, WeakPC, WeakGI, WeakW](const FWW3MenuLaunchRequest& Req)
             {
                 FName RequiredModeFeature = NAME_None;
                 switch (Req.ModeIndex)
@@ -777,13 +785,84 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                 AWW3PlayerController* P = WeakPC.Get();
                 UWorld* World = WeakW.Get();
                 if (!G || !P) return;
+
+                int32 ResolvedGMMapIdx = Req.MapIndex;
+                int32 PendingCuratedMapIdx = Req.MapIndex;
+                FString TargetLevel;
+                if (!UWW3CuratedMapConfig::ShouldUseLegacyMaps())
+                {
+                    TArray<FWW3CuratedMapEntry> VisibleMaps;
+                    UWW3CuratedMapConfig::GetVisibleCuratedMaps(VisibleMaps);
+                    if (VisibleMaps.Num() > 0)
+                    {
+                        PendingCuratedMapIdx = VisibleMaps.IsValidIndex(Req.MapIndex) ? Req.MapIndex : 0;
+                        const FWW3CuratedMapEntry& ChosenEntry = VisibleMaps[PendingCuratedMapIdx];
+                        if (!Req.LevelPath.IsEmpty())
+                        {
+                            TargetLevel = !ChosenEntry.LevelPath.IsEmpty() ? ChosenEntry.LevelPath : Req.LevelPath;
+                        }
+                        for (int32 mi = 0; mi < G->Maps.Num(); ++mi)
+                        {
+                            if (G->Maps[mi].Id == ChosenEntry.Id)
+                            {
+                                ResolvedGMMapIdx = mi;
+                                break;
+                            }
+                        }
+                    }
+                }
+                else if (!Req.LevelPath.IsEmpty())
+                {
+                    TargetLevel = Req.LevelPath;
+                }
+
+                const int32 ResolvedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Req.PlayerCountMode : 0;
+                const FString CurrentWorldPkg = World
+                    ? UWorld::RemovePIEPrefix(World->GetOutermost() ? World->GetOutermost()->GetName() : World->GetMapName())
+                    : FString();
+
+                if (World && !TargetLevel.IsEmpty()
+                    && !TargetLevel.Equals(CurrentWorldPkg, ESearchCase::IgnoreCase)
+                    && FPackageName::DoesPackageExist(TargetLevel))
+                {
+                    G->bInMainMenu = false;
+                    P->bMatchPaused = false;
+                    P->SetPause(false);
+                    if (UWW3MassBattleSubsystem* MassSys = World->GetSubsystem<UWW3MassBattleSubsystem>())
+                    {
+                        MassSys->ClearAllUnits();
+                    }
+                    if (UWW3GameInstance* Inst = WeakGI.Get())
+                    {
+                        Inst->PendingMatch.bConfigured = true;
+                        Inst->PendingMatch.ModeIndex = Req.ModeIndex;
+                        Inst->PendingMatch.PlayerFaction = Req.PlayerFaction;
+                        Inst->PendingMatch.EnemyFaction = Req.EnemyFaction;
+                        Inst->PendingMatch.MapIndex = PendingCuratedMapIdx;
+                        Inst->PendingMatch.Difficulty = FMath::Clamp(Req.Difficulty, 0, 3);
+                        Inst->PendingMatch.ConditionIndex = Req.ConditionIndex;
+                        Inst->PendingMatch.SeasonIndex = Req.SeasonIndex;
+                        Inst->PendingMatch.PlayerCountMode = ResolvedPlayerCountMode;
+                        Inst->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
+                        Inst->PendingMatch.MissionIndex = FMath::Clamp(Req.MissionIndex, 0, AWW3GameMode::NumScriptedMissions - 1);
+                        Inst->PendingMatch.bFogOfWar = Req.bFogOfWar;
+                    }
+                    if (UWW3AudioSubsystem* Aud = World->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        Aud->NotifyBattlePaused(false);
+                        Aud->PlayUISFX(TEXT("confirm"), 0.72f);
+                    }
+                    UGameplayStatics::OpenLevel(World, FName(*TargetLevel), true, TEXT("game=/Script/WW3.WW3GameMode"));
+                    return;
+                }
+
                 G->bInMainMenu = false;
                 P->bMatchPaused = false;
                 P->SetPause(false);
                 G->AIDifficulty = FMath::Clamp(Req.Difficulty, 0, 3);
                 G->SelectedConditionIndex = Req.ConditionIndex;
                 G->SelectedSeasonIndex = Req.SeasonIndex;
-                G->SelectedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Req.PlayerCountMode : 0;
+                G->SelectedPlayerCountMode = ResolvedPlayerCountMode;
                 G->bFogOfWarEnabled = Req.bFogOfWar;
                 G->MassUnitsPerSide = Req.MassUnitsPerSide;
                 G->ActiveMissionIndex = FMath::Clamp(Req.MissionIndex, 0, AWW3GameMode::NumScriptedMissions - 1);
@@ -791,7 +870,7 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                 if (Req.ModeIndex == 1) Mode = EWW3MatchMode::TestRange;
                 else if (Req.ModeIndex == 2) Mode = EWW3MatchMode::Mission;
                 else if (Req.ModeIndex == 3) Mode = EWW3MatchMode::Tutorial;
-                G->RestartMatch(Mode, Req.PlayerFaction, Req.EnemyFaction, Req.MapIndex);
+                G->RestartMatch(Mode, Req.PlayerFaction, Req.EnemyFaction, ResolvedGMMapIdx);
                 P->JumpCameraToHQ();
                 if (World)
                 {
@@ -895,6 +974,336 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
     }
 }
 
+void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
+{
+    UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
+    AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
+    if (!W || !GM || !PC) return;
+
+    if (bShouldShow && !TestRangePanelWidget)
+    {
+        TestRangePanelWidget = CreateWidget<UWW3TestRangePanelWidget>(PC, UWW3TestRangePanelWidget::StaticClass());
+        if (TestRangePanelWidget)
+        {
+            TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
+            TWeakObjectPtr<AWW3PlayerController> WeakPC(PC);
+            TWeakObjectPtr<AWW3HUD> WeakHUD(this);
+
+            TestRangePanelWidget->OnSpawnRequested.BindLambda([WeakGM, WeakPC](FName Key, int32 Side, int32 Qty, bool bIsBuilding)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                const int32 N = G->TestRangeSpawnKey(Side, Key, bIsBuilding, Qty, P->GetCameraFocusWorld());
+                P->ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s)"), N, *Key.ToString(), Side == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+            });
+
+            TestRangePanelWidget->OnSelectSpawnItem.BindLambda([WeakGM](FName Key, int32 Side, bool bIsBuilding)
+            {
+                if (AWW3GameMode* G = WeakGM.Get())
+                {
+                    G->TestRangePendingSpawnKey = Key;
+                    G->TestRangeSpawnTeam = FMath::Clamp(Side, 0, 1);
+                    G->bTestRangePendingIsBuilding = bIsBuilding;
+                }
+            });
+
+            TestRangePanelWidget->OnSpawnSideChanged.BindLambda([WeakGM, WeakHUD](int32 NewSide)
+            {
+                if (AWW3GameMode* G = WeakGM.Get())
+                {
+                    G->TestRangeSpawnTeam = FMath::Clamp(NewSide, 0, 1);
+                }
+                if (AWW3HUD* H = WeakHUD.Get())
+                {
+                    H->LastTestRangeSyncRealSec = -1.f;
+                }
+            });
+
+            TestRangePanelWidget->OnToggleClickMap.BindLambda([WeakGM, WeakPC](bool bEnabled)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                G->bTestRangeClickToSpawn = bEnabled;
+                P->ShowNotice(bEnabled ? TEXT("CLICK MAP TO SPAWN: Left-click battlefield (RMB cancels)") : TEXT("Click-to-Spawn turned OFF"), 2.2f);
+            });
+
+            TestRangePanelWidget->OnSendWave.BindLambda([WeakGM, WeakPC]()
+            {
+                if (AWW3GameMode* G = WeakGM.Get())
+                {
+                    if (AWW3PlayerController* P = WeakPC.Get())
+                    {
+                        G->TestRangeSendAttackWave(P->GetCameraFocusWorld());
+                    }
+                }
+            });
+
+            TestRangePanelWidget->OnClearSide.BindLambda([WeakGM, WeakPC](int32 Side)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                const int32 N = G->TestRangeClearTeamUnits(Side);
+                P->ShowNotice(FString::Printf(TEXT("Cleared %d %s unit(s)"), N, Side == 0 ? TEXT("BLUE") : TEXT("RED")), 2.f);
+            });
+
+            TestRangePanelWidget->OnSetAIMode.BindLambda([WeakGM, WeakPC](int32 AIMode)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                const int32 Clamped = FMath::Clamp(AIMode, 0, 5);
+                G->TestRangeSetAIMode(static_cast<EWW3TestRangeAI>(Clamped));
+                static const TCHAR* AN[6] = { TEXT("PASSIVE"), TEXT("DEFEND ONLY"), TEXT("EASY"), TEXT("NORMAL"), TEXT("HARD"), TEXT("BRUTAL") };
+                P->ShowNotice(FString::Printf(TEXT("Enemy AI -> %s"), AN[Clamped]), 2.2f);
+            });
+
+            TestRangePanelWidget->OnToggleGodFlag.BindLambda([WeakGM](FName FlagName)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                if (!G) return;
+                if (FlagName == TEXT("Invincible"))       G->bGodInvincible = !G->bGodInvincible;
+                else if (FlagName == TEXT("InfAmmo"))     G->bGodInfAmmo = !G->bGodInfAmmo;
+                else if (FlagName == TEXT("InstBuild"))   G->bGodInstBuild = !G->bGodInstBuild;
+                else if (FlagName == TEXT("RideMissile")) G->bRideMissileArmed = !G->bRideMissileArmed;
+            });
+
+            TestRangePanelWidget->OnGodAction.BindLambda([WeakGM, WeakPC, WeakHUD](FName ActionName)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+
+                if (ActionName == TEXT("MaxTech"))
+                {
+                    G->TestRangeMaxTech(0);
+                    P->ShowNotice(TEXT("GOD MODE: Max Tech, Funds, Ranks & Powers!"), 2.5f);
+                }
+                else if (ActionName == TEXT("HealElite"))
+                {
+                    G->TestRangeHealAndElite(0);
+                    P->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Heroic ★3!"), 2.5f);
+                }
+                else if (ActionName == TEXT("DeleteSelected"))
+                {
+                    P->DeleteSelectedInTestRange();
+                }
+                else if (ActionName == TEXT("SaveSetup"))
+                {
+                    FString Msg;
+                    G->TestRangeSaveSetup(&Msg);
+                    if (!Msg.IsEmpty()) P->ShowNotice(Msg, 2.5f);
+                }
+                else if (ActionName == TEXT("Rematch"))
+                {
+                    FString Msg;
+                    G->TestRangeRematch(&Msg);
+                    if (!Msg.IsEmpty()) P->ShowNotice(Msg, 2.5f);
+                }
+                else if (ActionName == TEXT("ChangeNations"))
+                {
+                    G->bInMainMenu = true;
+                    P->SetPause(true);
+                    if (AWW3HUD* H = WeakHUD.Get())
+                    {
+                        H->SyncCommonMenuVisibility(true);
+                        if (H->CommonMenuWidget)
+                        {
+                            H->CommonMenuWidget->NavigateToScreen(EWW3MenuScreen::TestRange);
+                        }
+                    }
+                }
+            });
+
+            TestRangePanelWidget->OnSetTimeScale.BindLambda([WeakGM, WeakPC](float Scale)
+            {
+                AWW3GameMode* G = WeakGM.Get();
+                AWW3PlayerController* P = WeakPC.Get();
+                if (!G || !P) return;
+                if (Scale <= 0.01f)
+                {
+                    P->bMatchPaused = true;
+                    P->SetPause(true);
+                    P->ShowNotice(TEXT("Test Range PAUSED"), 1.8f);
+                }
+                else
+                {
+                    P->bMatchPaused = false;
+                    P->SetPause(false);
+                    G->SetMatchTimeDilation(Scale);
+                    P->ShowNotice(FString::Printf(TEXT("Battle Speed: %.2fx"), Scale), 1.8f);
+                }
+            });
+
+            TestRangePanelWidget->OnSetWeatherPreset.BindLambda([WeakGM, WeakHUD](int32 PresetIdx)
+            {
+                if (AWW3HUD* H = WeakHUD.Get())
+                {
+                    H->LastTestRangeWeatherIdx = FMath::Clamp(PresetIdx, 0, 6);
+                }
+                if (AWW3GameMode* G = WeakGM.Get())
+                {
+                    G->TestRangeSetWeatherAndTime(PresetIdx);
+                }
+            });
+
+            TestRangePanelWidget->AddToViewport(15);
+            bTestRangePanelVisible = true;
+            LastTestRangeSyncRealSec = -1.f;
+        }
+    }
+
+    if (TestRangePanelWidget && bShouldShow != bTestRangePanelVisible)
+    {
+        bTestRangePanelVisible = bShouldShow;
+        TestRangePanelWidget->SetVisibility(bShouldShow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+        if (bShouldShow)
+        {
+            LastTestRangeSyncRealSec = -1.f;
+        }
+    }
+
+    if (!bShouldShow || !TestRangePanelWidget) return;
+
+    if (LastTestRangeSyncRealSec >= 0.f)
+    {
+        GM->TestRangeSpawnCount = FMath::Clamp(TestRangePanelWidget->GetState().BatchQty, 1, 10);
+    }
+
+    const float RealNow = static_cast<float>(W->GetRealTimeSeconds());
+    const int32 SpawnSide = FMath::Clamp(GM->TestRangeSpawnTeam, 0, 1);
+    const FWW3FactionDef* SpawnFac = GM->GetTeamFaction(SpawnSide);
+    const FName CurFacKey = SpawnFac ? SpawnFac->Key : NAME_None;
+    const bool bNeedSync = (LastTestRangeSyncRealSec < 0.f)
+        || (RealNow - LastTestRangeSyncRealSec >= 0.2f)
+        || (LastTestRangeSyncedSpawnTeam != SpawnSide)
+        || (LastTestRangeSyncedFaction != CurFacKey);
+    if (!bNeedSync) return;
+
+    LastTestRangeSyncRealSec = RealNow;
+    LastTestRangeSyncedSpawnTeam = SpawnSide;
+    LastTestRangeSyncedFaction = CurFacKey;
+
+    FWW3TestRangePanelState State;
+    for (AWW3Entity* E : GM->Entities)
+    {
+        if (E && E->IsAlive() && !E->IsBuilding())
+        {
+            if (E->Team == 0) ++State.BlueCount;
+            else if (E->Team == 1) ++State.RedCount;
+        }
+    }
+
+    const FWW3FactionDef* BF = GM->GetTeamFaction(0);
+    const FWW3FactionDef* RF = GM->GetTeamFaction(1);
+    State.BlueNationName = BF ? BF->Name : GM->PlayerFaction.ToString();
+    State.RedNationName = RF ? RF->Name : GM->EnemyFaction.ToString();
+    State.SpawnSide = SpawnSide;
+    State.BatchQty = FMath::Clamp(GM->TestRangeSpawnCount, 1, 10);
+    State.bClickMap = GM->bTestRangeClickToSpawn;
+    State.AIMode = FMath::Clamp(static_cast<int32>(GM->TestRangeAIMode), 0, 5);
+    State.bInvincible = GM->bGodInvincible;
+    State.bInfAmmo = GM->bGodInfAmmo;
+    State.bInstBuild = GM->bGodInstBuild;
+    State.bRideMissile = GM->bRideMissileArmed;
+    State.bPaused = PC->bMatchPaused;
+    State.SpeedScale = GM->MatchSpeedScale;
+    State.ActiveWeatherIdx = LastTestRangeWeatherIdx;
+    const FWW3MapDef* CurMap = GM->GetCurrentMap();
+    State.bHasWater = CurMap ? CurMap->bHasWater : false;
+
+    if (SpawnFac)
+    {
+        State.Roster.Reserve(SpawnFac->Units.Num() + SpawnFac->Buildings.Num());
+        for (const TPair<FName, FWW3EntityDef>& Pair : SpawnFac->Units)
+        {
+            if (!Pair.Value.bAllowedInBattle) continue;
+            FWW3TestRangeSpawnItem Item;
+            Item.Key = Pair.Key;
+            Item.DisplayName = Pair.Value.Name.IsEmpty() ? Pair.Key.ToString() : Pair.Value.Name;
+            Item.Cost = Pair.Value.CostFunds;
+            Item.bIsBuilding = false;
+
+            const FString KeyL = Pair.Key.ToString().ToLower();
+            const FString ClsL = Pair.Value.Cls.ToString().ToLower();
+            if (KeyL == TEXT("super_tank") || KeyL == TEXT("overlord") || KeyL == TEXT("carrier")
+                || KeyL == TEXT("cleric") || KeyL == TEXT("hero")
+                || (!SpawnFac->HeroUnitKey.IsNone() && Pair.Key == SpawnFac->HeroUnitKey)
+                || Pair.Value.bForceCommander || Pair.Value.bLeader)
+            {
+                Item.Category = EWW3TestRangeCategory::SuperHeavy;
+            }
+            else if (Pair.Value.Category == EWW3Category::Infantry)
+            {
+                Item.Category = EWW3TestRangeCategory::Infantry;
+            }
+            else if (Pair.Value.Category == EWW3Category::Aircraft || ClsL == TEXT("drone") || KeyL == TEXT("drone"))
+            {
+                Item.Category = EWW3TestRangeCategory::Air;
+            }
+            else if (Pair.Value.Category == EWW3Category::Naval)
+            {
+                Item.Category = EWW3TestRangeCategory::Naval;
+            }
+            else
+            {
+                Item.Category = EWW3TestRangeCategory::Armor;
+            }
+            State.Roster.Add(MoveTemp(Item));
+        }
+
+        for (const TPair<FName, FWW3EntityDef>& Pair : SpawnFac->Buildings)
+        {
+            if (!Pair.Value.bAllowedInBattle) continue;
+            FWW3TestRangeSpawnItem Item;
+            Item.Key = Pair.Key;
+            Item.DisplayName = Pair.Value.Name.IsEmpty() ? Pair.Key.ToString() : Pair.Value.Name;
+            Item.Cost = Pair.Value.CostFunds;
+            Item.Category = EWW3TestRangeCategory::Buildings;
+            Item.bIsBuilding = true;
+            State.Roster.Add(MoveTemp(Item));
+        }
+
+        State.Roster.Sort([](const FWW3TestRangeSpawnItem& A, const FWW3TestRangeSpawnItem& B)
+        {
+            if (A.Category != B.Category) return static_cast<uint8>(A.Category) < static_cast<uint8>(B.Category);
+            if (A.Cost != B.Cost) return A.Cost < B.Cost;
+            const int32 NameCmp = A.DisplayName.Compare(B.DisplayName, ESearchCase::IgnoreCase);
+            if (NameCmp != 0) return NameCmp < 0;
+            return A.Key.LexicalLess(B.Key);
+        });
+    }
+
+    TestRangePanelWidget->SyncState(State);
+
+    const FName WidgetSelKey = TestRangePanelWidget->GetSelectedSpawnKey();
+    const bool bWidgetSelBld = TestRangePanelWidget->IsSelectedSpawnBuilding();
+    if (!WidgetSelKey.IsNone() && (WidgetSelKey != LastTestRangeWidgetSelectedKey || bWidgetSelBld != bLastTestRangeWidgetSelectedBld))
+    {
+        LastTestRangeWidgetSelectedKey = WidgetSelKey;
+        bLastTestRangeWidgetSelectedBld = bWidgetSelBld;
+        GM->TestRangePendingSpawnKey = WidgetSelKey;
+        GM->bTestRangePendingIsBuilding = bWidgetSelBld;
+    }
+}
+
+bool AWW3HUD::IsPointOverTestRangePanel() const
+{
+    if (!TestRangePanelWidget || !bTestRangePanelVisible) return false;
+    const ESlateVisibility Vis = TestRangePanelWidget->GetVisibility();
+    if (Vis == ESlateVisibility::Collapsed || Vis == ESlateVisibility::Hidden) return false;
+    if (!FSlateApplication::IsInitialized()) return false;
+    const TSharedPtr<SWidget> RootSlate = TestRangePanelWidget->GetCachedWidget();
+    if (!RootSlate.IsValid()) return false;
+    const FVector2D CursorDesktop = FSlateApplication::Get().GetCursorPos();
+    const FWidgetPath Path = FSlateApplication::Get().LocateWindowUnderMouse(
+        CursorDesktop, FSlateApplication::Get().GetInteractiveTopLevelWindows(), false);
+    return Path.IsValid() && Path.ContainsWidget(RootSlate.Get());
+}
+
 void AWW3HUD::RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param, const FVector& WorldTarget, FName Payload)
 {
     FClickableRect R;
@@ -915,6 +1324,10 @@ void AWW3HUD::RegisterPanelBlocker(float X, float Y, float W, float H)
 
 bool AWW3HUD::IsPointOverHUD(const FVector2D& ScreenPos) const
 {
+    if (IsPointOverTestRangePanel())
+    {
+        return true;
+    }
     for (const FBox2D& Rect : PanelBlockerRects)
     {
         if (ScreenPos.X >= Rect.Min.X && ScreenPos.X <= Rect.Max.X &&
@@ -1024,6 +1437,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("SoundtrackPlay"))  { if (Aud) Aud->SoundtrackTogglePlayPause(); }
             else if (R.Action == TEXT("SoundtrackNext"))  { if (Aud) Aud->SoundtrackNextTrack(); }
             else if (R.Action == TEXT("SoundtrackMode"))  { if (Aud) { Aud->CycleSoundtrackMode(); PC->ShowNotice(FString::Printf(TEXT("Soundtrack style: %s"), *Aud->GetModeDisplayLabel()), 2.f); } }
+            else if (R.Action == TEXT("SoundtrackYT"))    { if (Aud) Aud->ToggleYouTubeVideoOverlay(); }
             else if (R.Action == TEXT("ProdQueueCancel"))
             {
                 if (AWW3Entity* SelBld = PC->GetPrimarySelectedBuilding())
@@ -1061,6 +1475,8 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("VehKit"))      PC->BuyKitForSelected(static_cast<EWW3VehicleKit>(R.Param));
             else if (R.Action == TEXT("RoofTurret"))  PC->BuyRoofTurretForSelected(static_cast<EWW3RoofTurret>(R.Param));
             else if (R.Action == TEXT("TechTier"))    { FString M; GM->TryUnlockTechTier(PC->PlayerTeam, R.Param, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("TechFork"))    { FString M; GM->TryUnlockTechFork(PC->PlayerTeam, R.Param != 0, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
+            else if (R.Action == TEXT("BlocUpgrade")) { FString M; GM->TryUnlockBlocUpgrade(PC->PlayerTeam, R.Payload, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("BlocDoc"))     { FString M; GM->TryUnlockBlocDoctrine(PC->PlayerTeam, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("Posture"))     { FString M; GM->TrySetStrategicPosture(PC->PlayerTeam, static_cast<EWW3StrategicPosture>(R.Param), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("BattlePlan"))  { FString M; GM->TrySelectBattlePlan(PC->PlayerTeam, static_cast<EWW3BattlePlan>(R.Param), &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
@@ -1277,7 +1693,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             }
             else if (R.Action == TEXT("SetDiff"))
             {
-                GM->AIDifficulty = FMath::Clamp(R.Param, 0, 2);
+                GM->AIDifficulty = FMath::Clamp(R.Param, 0, 3);
                 return true;
             }
             if (R.Action == TEXT("VolBar") && Aud)
@@ -3406,8 +3822,9 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const float Pad = FMath::RoundToFloat(5.f * S);
     const float Gap = FMath::RoundToFloat(4.f * S);
-    const float PopH = FMath::RoundToFloat(28.f * S);
-    const float RowsH = FMath::Max(48.f, R.W - Pad * 2.f - PopH - Gap);
+    const float PopH = FMath::RoundToFloat(24.f * S);
+    const float MomH = FMath::RoundToFloat(18.f * S);
+    const float RowsH = FMath::Max(48.f, R.W - Pad * 2.f - PopH - MomH - Gap * 2.f);
     const float RowH = (RowsH - Gap * 2.f) / 3.f;
     const float InnerW = R.Z - Pad * 2.f;
 
@@ -3465,14 +3882,15 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     const FLinearColor FuelCol = FLinearColor::FromSRGBColor(FColor(0x78, 0xCC, 0xFF, 255));
 
     // Row 1: Manpower -> War Funds (+income/s)
+    const bool bTestRangeMode = (GM->MatchMode == EWW3MatchMode::TestRange);
     DrawResRow(0, Tex.IconManpower, TEXT("$"),
-        FString::Printf(TEXT("%d"), FMath::FloorToInt(T->Funds)),
-        FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(T->LastIncomePerSec))),
+        bTestRangeMode ? FString(TEXT("UNLIMITED")) : FString::Printf(TEXT("%d"), FMath::FloorToInt(T->Funds)),
+        bTestRangeMode ? FString() : FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(T->LastIncomePerSec))),
         ManpowerCol,
         bLowPower ? FLinearColor::FromSRGBColor(FColor(0xFF, 0xAA, 0x44, 255)) : FLinearColor::FromSRGBColor(FColor(0x96, 0xFF, 0xA8, 255)),
         TEXT("MANPOWER / WAR FUNDS"),
-        FString::Printf(TEXT("Funds: $%d  |  Income: +$%.1f/s"), FMath::FloorToInt(T->Funds), T->LastIncomePerSec),
-        bLowPower ? TEXT("Low power slows economy and training!") : TEXT("Used to construct structures and train squads."));
+        bTestRangeMode ? FString(TEXT("Funds: UNLIMITED (Test Range)")) : FString::Printf(TEXT("Funds: $%d  |  Income: +$%.1f/s"), FMath::FloorToInt(T->Funds), T->LastIncomePerSec),
+        bLowPower ? TEXT("LOW POWER! Air defense, Strike Center, Airfield & Radar offline.") : TEXT("Used to construct structures and train squads."));
 
     // Row 2: Munitions -> Battle/Command Points (+rate)
     DrawResRow(1, Tex.IconMunitions, TEXT("M"),
@@ -3494,6 +3912,45 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
         TEXT("FUEL / POWER GRID"),
         FString::Printf(TEXT("Power Made: %d  |  Used: %d  |  Net: %+d"), T->PowerMade, T->PowerUsed, PowerBal),
         bLowPower ? TEXT("BROWNOUT! Build a Power Generator immediately.") : TEXT("Positive grid margin maintains full build & radar speed."));
+
+    // War Momentum strip (0..100% -> 20s SURGE +12% DMG/ROF)
+    {
+        const float MomPct = TechSys ? FMath::Clamp(TechSys->GetMomentum(PC->PlayerTeam), 0.f, 100.f) : 0.f;
+        const bool bSurgeActive = TechSys && TechSys->IsMomentumSurgeActive(PC->PlayerTeam);
+        const float SurgeRem = TechSys ? FMath::Max(0.f, TechSys->GetMomentumSurgeRemaining(PC->PlayerTeam)) : 0.f;
+        const float MomY = R.Y + Pad + RowsH + Gap;
+        const float MomX = R.X + Pad;
+        FWW3CohHudDraw::DrawInsetBox(Canvas, MomX, MomY, InnerW, MomH, FLinearColor(0.020f, 0.023f, 0.028f, 0.97f));
+        const float FillFrac = bSurgeActive ? FMath::Clamp(SurgeRem / 20.f, 0.f, 1.f) : (MomPct / 100.f);
+        const float SurgePulse = bSurgeActive ? (0.5f + 0.5f * FMath::Sin(RealSec * 8.0f)) : 0.f;
+        const FLinearColor MomBarCol = bSurgeActive
+            ? FLinearColor(1.0f, 0.42f + 0.28f * SurgePulse, 0.14f, 0.92f)
+            : FLinearColor(0.92f, 0.66f, 0.22f, 0.78f);
+        if (FillFrac > 0.01f)
+        {
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, MomX + 2.f, MomY + 2.f, FMath::Max(2.f, (InnerW - 4.f) * FillFrac), FMath::Max(2.f, MomH - 4.f), MomBarCol);
+        }
+        const FString MomLabel = bSurgeActive
+            ? FString::Printf(TEXT("SURGE %.0fs +12%% DMG/ROF"), SurgeRem)
+            : FString::Printf(TEXT("MOMENTUM %.0f%%"), MomPct);
+        const float MomTxtScale = FMath::Clamp(0.68f * S, 0.56f, 1.24f);
+        const FString SafeMom = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, MomLabel, InnerW - 8.f * S, MomTxtScale);
+        const FVector2D MomSz = FWW3TacticalHUDHelper::MeasureText(Canvas, SafeMom, MomTxtScale);
+        const FLinearColor MomTxtCol = bSurgeActive
+            ? FLinearColor(1.0f, 0.92f, 0.62f, 1.f)
+            : FLinearColor::FromSRGBColor(FColor(0xF6, 0xEC, 0xD4, 255));
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SafeMom, MomX + InnerW * 0.5f, MomY + (MomH - MomSz.Y) * 0.46f, MomTxtCol, MomTxtScale, false, true);
+        if (MX >= MomX && MX <= MomX + InnerW && MY >= MomY && MY <= MomY + MomH)
+        {
+            HoverTooltipTitle = bSurgeActive ? TEXT("WAR MOMENTUM SURGE ACTIVE!") : TEXT("WAR MOMENTUM");
+            HoverTooltipLine1 = bSurgeActive
+                ? FString::Printf(TEXT("SURGE: %.1fs remaining — +12%% Damage & +12%% Fire Rate."), SurgeRem)
+                : FString::Printf(TEXT("Momentum: %.0f%% (Builds from combat kills & sector captures)."), MomPct);
+            HoverTooltipLine2 = TEXT("At 100% triggers a 20s War Momentum Surge (+12% DMG / ROF).");
+            HoverTooltipAccent = bSurgeActive ? FLinearColor(1.0f, 0.44f, 0.16f, 1.f) : FLinearColor(0.95f, 0.72f, 0.24f, 1.f);
+            LastHoveredButtonRect = FVector4(MomX, MomY, InnerW, MomH);
+        }
+    }
 
     // Bottom Pop Cap row ("POP x/200")
     const float PY = R.Y + R.W - Pad - PopH;

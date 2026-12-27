@@ -61,28 +61,27 @@ namespace WW3CombatConst
     static constexpr float CoverSlotSpacingUU         = 95.f;   // Lateral spacing along cover edge
     static constexpr float CoverBlockDotMin           = 0.25f;  // Min dot(toThreat, coverBlockDir) to count as covered
 
-    static constexpr float CoverHeavyDmgMult          = 0.50f;  // -50% incoming damage
-    static constexpr float CoverHeavyHEDmgMult        = 0.75f;
-    static constexpr float CoverLightDmgMult          = 0.75f;  // -25% incoming damage
-    static constexpr float CoverLightHEDmgMult        = 0.90f;
-    static constexpr float CoverExposedMovingDmgMult  = 1.25f;  // +25% when moving in the open
-    static constexpr float CoverDugoutDmgMult         = 0.42f;
-    static constexpr float CoverDugoutHEDmgMult       = 0.65f;
-    static constexpr float CoverGarrisonDmgMult       = 0.35f;
-    static constexpr float CoverGarrisonHEDmgMult     = 0.65f;
+    static constexpr float CoverHeavyDmgMult          = WW3CombatRules::CoverHeavyMult;     // 0.60f
+    static constexpr float CoverHeavyHEDmgMult        = WW3CombatRules::CoverHeavyHEMult;   // 0.50f
+    static constexpr float CoverLightDmgMult          = WW3CombatRules::CoverLightMult;     // 0.65f
+    static constexpr float CoverLightHEDmgMult        = WW3CombatRules::CoverLightHEMult;   // 0.80f
+    static constexpr float CoverDugoutDmgMult         = WW3CombatRules::CoverDugoutMult;    // 0.45f
+    static constexpr float CoverDugoutHEDmgMult       = WW3CombatRules::CoverDugoutHEMult;  // 0.30f
+    static constexpr float CoverGarrisonDmgMult       = WW3CombatRules::CoverGarrisonMult;  // 0.45f
+    static constexpr float CoverGarrisonHEDmgMult     = WW3CombatRules::CoverGarrisonHEMult;// 0.30f
 
     // --- 2. Suppression ---
-    static constexpr float SuppressedThreshold        = 0.50f;  // >= 0.50 = suppressed (-50% acc, -50% speed, crouch)
-    static constexpr float PinnedThreshold            = 0.85f;  // >= 0.85 = pinned (immobile except retreat, prone/kneel)
-    static constexpr float SuppressionDecayPerSec     = 0.25f;  // Full 1.0 -> 0.0 in ~4.0 s
+    static constexpr float SuppressedThreshold        = WW3CombatRules::SuppressedThreshold;   // >= 0.50
+    static constexpr float PinnedThreshold            = WW3CombatRules::PinnedThreshold;       // >= 0.85
+    static constexpr float SuppressionDecayPerSec     = WW3CombatRules::SuppressionDecayPerSec;// 0.22/s
     static constexpr float SuppressionCoverDecayMult  = 1.45f;  // Faster recovery while in cover
 
-    static constexpr float SuppressedSpeedMult        = 0.50f;
-    static constexpr float PinnedSpeedMult            = 0.00f;
+    static constexpr float SuppressedSpeedMult        = WW3CombatRules::SuppressedSpeedMult;   // 0.55f
+    static constexpr float PinnedSpeedMult            = WW3CombatRules::PinnedSpeedMult;       // 0.15f
     static constexpr float SuppressedAccuracyMult     = 0.50f;
     static constexpr float PinnedAccuracyMult         = 0.25f;
-    static constexpr float SuppressedFireRateMult     = 0.65f;
-    static constexpr float PinnedFireRateMult         = 0.35f;
+    static constexpr float SuppressedFireRateMult     = 1.f / WW3CombatRules::SuppressedCooldownMult; // ~0.571f
+    static constexpr float PinnedFireRateMult         = 1.f / WW3CombatRules::PinnedCooldownMult;     // ~0.571f
 
     static constexpr float SuppressionMGImpulse       = 0.26f;  // ~4 MG hits pin an exposed squad
     static constexpr float SuppressionRifleImpulse    = 0.06f;  // Light chip suppression from rifles
@@ -98,21 +97,21 @@ namespace WW3CombatConst
     static constexpr float ArmorRatingMedium          = 60.f;   // IFVs, SPGs, APCs
     static constexpr float ArmorRatingLight           = 25.f;   // Trucks, jeeps, MRAPs, dozers
 
-    static constexpr float DeflectedDamageMult        = 0.12f;  // Glancing deflection chip damage
+    static constexpr float DeflectedDamageMult        = 0.00f;  // Small-arms ricochet bounce (0 damage)
     static constexpr float DeflectedTextCooldownSec   = 0.85f;  // Throttle "Deflected" spam per vehicle
-    static constexpr float PenFrontDmgMult            = 1.00f;
-    static constexpr float PenSideDmgMult             = 1.28f;
-    static constexpr float PenRearDmgMult             = 1.62f;
+    static constexpr float PenFrontDmgMult            = WW3CombatRules::HeavyFrontArmorMult; // 0.80f
+    static constexpr float PenSideDmgMult             = WW3CombatRules::HeavySideArmorMult;  // 1.20f
+    static constexpr float PenRearDmgMult             = WW3CombatRules::HeavyRearArmorMult;  // 1.60f
 
-    static constexpr float CritChanceFront            = 0.14f;
-    static constexpr float CritChanceSide             = 0.24f;
-    static constexpr float CritChanceRear             = 0.38f;
+    static constexpr float CritChanceFront            = 0.05f;
+    static constexpr float CritChanceSide             = 0.17f;
+    static constexpr float CritChanceRear             = 0.30f;
     static constexpr float CritLowHPBonusChance       = 0.10f;  // Extra chance below 60% HP
     static constexpr float CritMinPenDamage           = 10.f;   // Ignore tiny chip shots for crits
-    static constexpr float EngineDamagedSpeedMult     = 0.50f;
+    static constexpr float EngineDamagedSpeedMult     = WW3CombatRules::EngineFireSpeedMult; // 0.60f
     static constexpr float DriverKilledSpeedMult      = 0.65f;
-    static constexpr float DriverKilledStunSec        = 3.50f;
-    static constexpr float CritRepairIntervalSec      = 4.0f;   // Seconds of active repair to clear one crit
+    static constexpr float DriverKilledStunSec        = WW3CombatRules::CrewStunDurationSec; // 8.0f
+    static constexpr float CritRepairIntervalSec      = WW3CombatRules::CritDozerClearSec;   // 3.5f
 
     // --- 4. Garrison ---
     static constexpr float GarrisonRangeBonusMult     = 1.15f;
@@ -224,7 +223,8 @@ struct WW3_API FWW3CombatMechanics
         FName TargetUnitCls,
         float TargetHealthRatio,
         uint8 ExistingCritsMask,
-        float IncomingBaseDamage);
+        float IncomingBaseDamage,
+        bool bHullDown = false);
     static FString GetVehicleCritLabel(EWW3VehicleCritType Crit);
 
     // --- Garrison ---

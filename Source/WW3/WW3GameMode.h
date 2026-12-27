@@ -157,6 +157,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") FName EnemyFaction = TEXT("US");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedMapIndex = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 AIDifficulty = 1; // 0=Easy, 1=Medium, 2=Hard, 3=Brutal
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") EWW3AIStyle SelectedAIStyle = EWW3AIStyle::Balanced;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedConditionIndex = 1; // 0=Random, 1=Day, 2=Dusk, 3=Night, 4=Live day, 5=Rain, 6=Sandstorm, 7=Snow
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedSeasonIndex = 0;    // 0=Map default, 1=Summer, 2=Autumn mud, 3=Winter snow
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 SelectedPlayerCountMode = 0;// 0=1v1 (500 cap), 1=2v2 (500 cap), 2=4v4 (300 cap)
@@ -167,8 +168,9 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Match") bool bInMainMenu = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float UUPerSimPx = 10.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float BaseSeparation = 22000.f;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 200;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Population") int32 MaxPopCap = 200;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 500;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Population") int32 MaxPopCap = 500;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Data") bool bLoadedLiveSpecOverlay = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") bool bIsAuthoredMap = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") FName ActiveAuthoredMapId = NAME_None;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") FString ActiveAuthoredMapDisplayName;
@@ -205,8 +207,9 @@ public:
     UPROPERTY() TArray<TObjectPtr<AActor>> EditorSpawnedActors;
     void PushTacticalAlert(const FString& Title, const FString& Detail, const FVector& WorldLoc, const FLinearColor& Accent = FLinearColor(0.95f, 0.78f, 0.28f, 1.f), float Duration = 9.f);
     void PushFloatingCombatText(const FString& Text, const FVector& WorldLoc, const FLinearColor& Color, float Duration = 1.6f);
-    void SpawnSmokeZone(const FVector& WorldLoc, float RadiusUU = 720.f, float Duration = 14.f);
+    void SpawnSmokeZone(const FVector& WorldLoc, float RadiusUU = 950.f, float Duration = 14.f);
     bool IsLocationInSmoke(const FVector& WorldLoc) const;
+    bool DoesSmokeBlockLineOfFire(const FVector& Start, const FVector& End, FName WeaponType) const;
     bool IsNearFriendlyRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& WorldLoc) const;
     void NotifyPlayerUnderAttack(AWW3Entity* Victim);
     void RecordSoundtrackStrike(const FVector& WorldLoc);
@@ -223,10 +226,12 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") FName TestRangePendingSpawnKey = TEXT("tank");
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangePendingIsBuilding = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInvincible = false;
-    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInfAmmo = true;
-    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInstBuild = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInfAmmo = false;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bGodInstBuild = true;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bRideMissileArmed = false;
     UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") float MatchSpeedScale = 1.f;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") float TestRangeRespawnAccum = 0.f;
+    UPROPERTY(BlueprintReadWrite, Category = "WW3|TestRange") bool bTestRangeAutoRespawnSuppressed = false;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|TestRange") TWeakObjectPtr<AWW3ProjectileActor> ActiveRideMissile;
 
     // ---- economy tunables
@@ -340,7 +345,7 @@ public:
     const FWW3MapDef* GetCurrentMap() const { return Maps.IsValidIndex(SelectedMapIndex) ? &Maps[SelectedMapIndex] : nullptr; }
     bool IsAuthoredMap() const { return bIsAuthoredMap; }
     FString GetActiveMapDisplayName() const;
-    int32 GetTeamPopCap(int32 TeamId) const { return MaxPopCap; }
+    int32 GetTeamPopCap(int32 TeamId) const;
     int32 GetUnitPopCost(FName UnitKey, const FWW3EntityDef* Def = nullptr) const;
     int32 GetTeamPopUsed(int32 TeamId, bool bIncludeQueued = true) const;
     const FWW3AuthoredSectorMeta* FindAuthoredSectorForTown(int32 TownId) const;
@@ -367,8 +372,11 @@ public:
     bool TryUseNationPower(int32 TeamId, const FVector& Target, FString* OutMsg = nullptr);
     bool TryBuildRevetment(int32 TeamId, EWW3RevetmentKind Kind, const FVector& Loc, FString* OutMsg = nullptr);
     bool TryBuyVehicleKit(AWW3Entity* Unit, EWW3VehicleKit Kit, FString* OutMsg = nullptr);
+    bool TryBuyInfantryKit(AWW3Entity* Unit, EWW3InfantryKit Kit, FString* OutMsg = nullptr);
     bool TryBuyRoofTurret(AWW3Entity* Unit, EWW3RoofTurret Turret, FString* OutMsg = nullptr);
     bool TryUnlockTechTier(int32 TeamId, int32 TierIdx, FString* OutMsg = nullptr);
+    bool TryUnlockTechFork(int32 TeamId, bool bAirFire, FString* OutMsg = nullptr);
+    bool TryUnlockBlocUpgrade(int32 TeamId, FName UpgradeId, FString* OutMsg = nullptr);
     bool TryUpgradeTown(int32 TeamId, int32 TownId);
     bool TryUnlockOrActivateCommanderPerk(int32 TeamId, EWW3CommanderPerkId PerkId, const FVector& TargetWorldLoc);
     int32 FindTownAtWorldLocation(const FVector& WorldLoc, float MaxRadiusUU = 1100.f) const;
@@ -395,7 +403,7 @@ public:
     void TestRangeSpawnEnemyOutpost(const FVector& Center);
     int32 TestRangeClearTeamUnits(int32 TeamId);
     void TestRangeSetAIMode(EWW3TestRangeAI NewMode);
-    void TestRangeSetWeatherAndTime(int32 PresetIdx); // 0=Day, 1=Dusk, 2=Night, 3=Rain, 4=Sandstorm, 5=Snow, 6=Storm
+    void TestRangeSetWeatherAndTime(int32 PresetIdx); // 0=Day, 1=Dusk, 2=Night, 3=LiveDay, 4=Rain, 5=Sandstorm, 6=Snow
     void TestRangeCycleNation(int32 TeamId);
     bool TestRangeSaveSetup(FString* OutMsg = nullptr);
     bool TestRangeRematch(FString* OutMsg = nullptr);
@@ -571,6 +579,7 @@ private:
     void RunWave4SelfTest();
     void RunWave5SelfTest();
     void RunWave6SelfTest();
+    void RunP4CombatParitySelfTest();
     void ApplyScriptedMissionSetup(const FVector& Base0, const FVector& Base1);
 
     // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
@@ -582,6 +591,7 @@ private:
     void SyncMassExternalCombatBridge(UWW3MassBattleSubsystem* MassSys);
 
     bool LoadManifest();
+    bool OverlayLiveSpecJsons();
     void LoadBuiltinFallback();
     void PopulateWW3PagesDevMetadata();
     void PrewarmCoreAssets();

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "WW3Types.h"
 #include "WW3HUDViewModel.h"
 #include "WW3GameInstance.generated.h"
 
@@ -23,6 +24,7 @@ struct WW3_API FWW3PendingMatchConfig
     UPROPERTY(BlueprintReadWrite) int32 MassUnitsPerSide = 500;
     UPROPERTY(BlueprintReadWrite) int32 MissionIndex = 0;
     UPROPERTY(BlueprintReadWrite) bool bFogOfWar = true;
+    UPROPERTY(BlueprintReadWrite) EWW3AIStyle AIStyle = EWW3AIStyle::Balanced;
 };
 
 /** Persistent WW3 GameInstance:

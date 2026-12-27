@@ -428,44 +428,25 @@ bool FWW3CombatMechanics::FindSnapCoverSlots(
 // 2. Damage, Suppression & Ballistics
 // ============================================================================
 
-float FWW3CombatMechanics::GetCoverDamageMultiplier(EWW3CoverLevel Cover, FName WeaponType, bool bMovingInOpen)
+float FWW3CombatMechanics::GetCoverDamageMultiplier(EWW3CoverLevel Cover, FName WeaponType, bool /*bMovingInOpen*/)
 {
-    const bool bHE = IsHEWeapon(WeaponType);
-    switch (Cover)
-    {
-    case EWW3CoverLevel::Light:    return bHE ? WW3CombatConst::CoverLightHEDmgMult    : WW3CombatConst::CoverLightDmgMult;
-    case EWW3CoverLevel::Heavy:    return bHE ? WW3CombatConst::CoverHeavyHEDmgMult    : WW3CombatConst::CoverHeavyDmgMult;
-    case EWW3CoverLevel::Dugout:   return bHE ? WW3CombatConst::CoverDugoutHEDmgMult   : WW3CombatConst::CoverDugoutDmgMult;
-    case EWW3CoverLevel::Garrison: return bHE ? WW3CombatConst::CoverGarrisonHEDmgMult : WW3CombatConst::CoverGarrisonDmgMult;
-    default:                       return bMovingInOpen ? WW3CombatConst::CoverExposedMovingDmgMult : 1.00f;
-    }
+    return WW3CombatRules::GetCoverDamageMultiplier(Cover, IsHEWeapon(WeaponType));
 }
 
 EWW3SuppressionState FWW3CombatMechanics::ClassifySuppression(float Suppression01)
 {
-    if (Suppression01 >= WW3CombatConst::PinnedThreshold)     return EWW3SuppressionState::Pinned;
-    if (Suppression01 >= WW3CombatConst::SuppressedThreshold) return EWW3SuppressionState::Suppressed;
-    return EWW3SuppressionState::None;
+    return WW3CombatRules::ClassifySuppression(Suppression01);
 }
 
 float FWW3CombatMechanics::GetSuppressionSpeedMultiplier(EWW3SuppressionState State)
 {
-    switch (State)
-    {
-    case EWW3SuppressionState::Pinned:     return WW3CombatConst::PinnedSpeedMult;
-    case EWW3SuppressionState::Suppressed: return WW3CombatConst::SuppressedSpeedMult;
-    default:                               return 1.0f;
-    }
+    return WW3CombatRules::GetSuppressionSpeedMultiplier(State);
 }
 
 float FWW3CombatMechanics::GetSuppressionFireRateMultiplier(EWW3SuppressionState State)
 {
-    switch (State)
-    {
-    case EWW3SuppressionState::Pinned:     return WW3CombatConst::PinnedFireRateMult;
-    case EWW3SuppressionState::Suppressed: return WW3CombatConst::SuppressedFireRateMult;
-    default:                               return 1.0f;
-    }
+    const float CdMult = WW3CombatRules::GetSuppressionCooldownMultiplier(State);
+    return (CdMult > 0.f) ? (1.f / CdMult) : 1.0f;
 }
 
 float FWW3CombatMechanics::GetWeaponSuppressionImpulse(FName WeaponType, FName UnitKey, FName UnitCls, float BaseDamage)
@@ -599,7 +580,8 @@ FWW3VehicleHitEval FWW3CombatMechanics::EvaluateVehicleHit(
     FName TargetUnitCls,
     float TargetHealthRatio,
     uint8 ExistingCritsMask,
-    float IncomingBaseDamage)
+    float IncomingBaseDamage,
+    bool bHullDown)
 {
     FWW3VehicleHitEval Eval;
 
@@ -608,10 +590,17 @@ FWW3VehicleHitEval FWW3CombatMechanics::EvaluateVehicleHit(
     const FVector Fwd2D = TargetFwd2D.GetSafeNormal2D().IsNearlyZero() ? FVector::ForwardVector : TargetFwd2D.GetSafeNormal2D();
     const FVector Right2D = TargetRight2D.GetSafeNormal2D().IsNearlyZero() ? FVector::RightVector : TargetRight2D.GetSafeNormal2D();
 
-    const float DotFwd = static_cast<float>(FVector::DotProduct(Fwd2D, ToAttacker2D));
     const float DotRight = static_cast<float>(FVector::DotProduct(Right2D, ToAttacker2D));
 
-    Eval.Arc = WW3CombatRules::ClassifyArmorArcFromToAttackerDot(DotFwd);
+    const FString ArmorL = TargetArmorClass.ToString().ToLower();
+    const FString ClsL = TargetUnitCls.ToString().ToLower();
+    const bool bHeavyArmor = (ArmorL == TEXT("heavy") || ClsL == TEXT("tank") || ClsL == TEXT("mbt") || ClsL == TEXT("supertank"));
+    const bool bHeavyTank = bHeavyArmor && (ClsL == TEXT("tank") || ClsL == TEXT("mbt") || ClsL == TEXT("supertank"));
+
+    // Authoritative WW3CombatRules directional armor (0.80 front / 1.20 side / 1.60 rear; hull-down 0.50/0.60)
+    uint8 FacingIdx = 0;
+    const float DirArmorMult = WW3CombatRules::ComputeDirectionalArmorMult(Fwd2D, SafeIn, bHeavyArmor, bHullDown, &FacingIdx);
+    Eval.Arc = static_cast<EWW3ArmorArc>(FacingIdx);
     Eval.HitZone = WW3CombatRules::GetArmorArcHitZoneName(Eval.Arc);
 
     const float ArcArmorMult = (Eval.Arc == EWW3ArmorArc::Front)
@@ -642,33 +631,20 @@ FWW3VehicleHitEval FWW3CombatMechanics::EvaluateVehicleHit(
     Eval.IncidenceDeg = FMath::RadiansToDegrees(FMath::Acos(CosInc));
     Eval.ReflectDir = (SafeIn - 2.f * FVector::DotProduct(SafeIn, FaceNormal) * FaceNormal).GetSafeNormal();
 
-    const float ObliquePenalty = (Eval.IncidenceDeg > 55.f)
-        ? FMath::Clamp((Eval.IncidenceDeg - 55.f) / 35.f * 0.25f, 0.f, 0.25f)
-        : 0.f;
-
-    float PenChance = 0.50f + ((Eval.WeaponPen - Eval.EffectiveArmor) / FMath::Max(Eval.EffectiveArmor, 20.f)) * 0.65f - ObliquePenalty;
-    if (Eval.WeaponPen <= 20.f && BaseArmor >= WW3CombatConst::ArmorRatingHeavy)
-    {
-        // Small arms nearly always deflect off MBT armor
-        const float Cap = (Eval.Arc == EWW3ArmorArc::Rear) ? 0.16f : ((Eval.Arc == EWW3ArmorArc::Side) ? 0.10f : 0.05f);
-        PenChance = FMath::Min(PenChance, Cap);
-    }
-    Eval.PenChance = FMath::Clamp(PenChance, 0.05f, 0.98f);
-
-    const float PenRoll = AWW3GameMode::SimRand01(World);
-    if (PenRoll >= Eval.PenChance)
+    // Small-arms bounce rule (WW3CombatRules: gun/snipe deal 0 damage off heavy tanks)
+    if (WW3CombatRules::IsSmallArmsBounce(WeaponType, bHeavyTank))
     {
         Eval.bDeflected = true;
-        Eval.DamageMult = WW3CombatConst::DeflectedDamageMult;
+        Eval.PenChance = 0.f;
+        Eval.DamageMult = 0.f;
         return Eval;
     }
 
     Eval.bDeflected = false;
-    Eval.DamageMult = (Eval.Arc == EWW3ArmorArc::Front)
-        ? WW3CombatConst::PenFrontDmgMult
-        : ((Eval.Arc == EWW3ArmorArc::Side) ? WW3CombatConst::PenSideDmgMult : WW3CombatConst::PenRearDmgMult);
+    Eval.PenChance = 1.f;
+    Eval.DamageMult = DirArmorMult;
 
-    // Critical hit roll on meaningful penetrating hits
+    // Critical hit roll on meaningful penetrating hits (rules.json: 0.05 front / 0.17 side / 0.30 rear)
     if (IncomingBaseDamage * Eval.DamageMult >= WW3CombatConst::CritMinPenDamage && Eval.WeaponPen >= 35.f)
     {
         float CritChance = (Eval.Arc == EWW3ArmorArc::Rear)

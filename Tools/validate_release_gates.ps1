@@ -307,8 +307,8 @@ if (-not $SkipRuntime) {
         # --- Release assertions ---
         $RelIds = Get-AllEntryIds $DumpRelease
         $RelMaps = @($DumpRelease.maps)
-        $RelForbidden = @("Multiplayer", "Missions", "Continue", "LoadGame", "SaveMatch", "Replays", "MapEditor", "TeamSizes", "TestRange")
-        $RelRequired  = @("Battle", "Tutorial", "Settings", "Extras", "Credits")
+        $RelForbidden = @("Multiplayer", "Missions", "Continue", "LoadGame", "SaveMatch", "Replays", "MapEditor", "TeamSizes")
+        $RelRequired  = @("Battle", "Tutorial", "TestRange", "Settings", "Extras", "Credits")
         $RelLeaked    = @($RelForbidden | Where-Object { $RelIds.Contains($_) })
         $RelMissing   = @($RelRequired  | Where-Object { -not $RelIds.Contains($_) })
         $RelHasDS     = $RelMaps -contains "DesertStorm"
@@ -324,7 +324,7 @@ if (-not $SkipRuntime) {
 
         # Verify -WW3Dev cannot unlock anything under Release
         $RelDevIds = Get-AllEntryIds $DumpReleaseDev
-        $RelDevLeaked = @($RelForbidden + @("DevTools", "TestRangePanel") | Where-Object { $RelDevIds.Contains($_) })
+        $RelDevLeaked = @($RelForbidden + @("DevTools") | Where-Object { $RelDevIds.Contains($_) })
         Add-CheckResult -Category "Runtime" -Name "Release + -WW3Dev leaks nothing" `
             -Passed ($DumpReleaseDev.effectiveChannel -eq "Release" -and $RelDevLeaked.Count -eq 0) `
             -Details $(if ($RelDevLeaked.Count -eq 0) { "-WW3Dev ignored under Release channel" } else { "LEAKED WITH -WW3Dev: $($RelDevLeaked -join ', ')" })

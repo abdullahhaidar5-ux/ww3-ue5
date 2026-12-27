@@ -17,10 +17,32 @@ enum class EWW3Category : uint8
 UENUM(BlueprintType)
 enum class EWW3GeopoliticalBloc : uint8
 {
-    AxisOfResistance,
-    WesternEuropean,
-    Eurasian,
-    IndoPacific
+    AxisOfResistance = 0,
+    WesternEuropean = 1,
+    Eurasian = 2,
+    IndoPacific = 3,
+    MiddleEastRegional = 4
+};
+
+UENUM(BlueprintType)
+enum class EWW3AIStyle : uint8
+{
+    Balanced,
+    TankRush,
+    Guerrilla,
+    ArtilleryTurtle,
+    AirPower,
+    NavalCoastal,
+    Random
+};
+
+UENUM(BlueprintType)
+enum class EWW3InfantryKit : uint8
+{
+    None,
+    Thermobaric,
+    AntiDrone,
+    AntiTank
 };
 
 UENUM(BlueprintType)
@@ -74,7 +96,8 @@ enum class EWW3VehicleKit : uint8
     None,
     DozerBlade,
     HeavyArmor,
-    SlatCage
+    SlatCage,
+    HeavyMineRoller
 };
 
 UENUM(BlueprintType)
@@ -287,6 +310,13 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bMountainFortress = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 TransportCapacity = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bCarryVehicles = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bAllowedInBattle = true;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bOnePerMatchPermanent = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 UnitLimit = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 MaxAmmo = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 GeneralRankGate = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float MinRange = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHasSmoke = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FString MeshKey;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FString> SubMeshKeys;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName MeshFallback = TEXT("Cube");
@@ -361,6 +391,12 @@ struct FWW3FactionDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float DamageMod = 1.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float CostMod = 1.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float HPMod = 1.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bNoAir = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bNoShip = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bShiaCheapForts = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bTunnels = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bHiddenPost = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bMountainFortress = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FWW3MoraleStyle Morale;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) EWW3GeopoliticalBloc Bloc = EWW3GeopoliticalBloc::WesternEuropean;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FWW3ForceCommanderDef Commander;
@@ -455,6 +491,14 @@ struct FWW3TeamState
     UPROPERTY(BlueprintReadOnly) float SurgeProdTimer = 0.f;
     UPROPERTY(BlueprintReadOnly) float SurgeRetoolTimer = 0.f;
     UPROPERTY(BlueprintReadOnly) float EmergencyFundPenaltyTimer = 0.f;
+    UPROPERTY(BlueprintReadOnly) EWW3AIStyle AIStyle = EWW3AIStyle::Balanced;
+    UPROPERTY(BlueprintReadOnly) float Momentum = 0.f;
+    UPROPERTY(BlueprintReadOnly) float MomentumSurgeTimer = 0.f;
+    UPROPERTY(BlueprintReadOnly) float SurgeOrderCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) float EmergencyFundCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) float DenyPositionCooldown = 0.f;
+    UPROPERTY(BlueprintReadOnly) float PlanCooldown = 0.f;
+    UPROPERTY() TArray<FName> PermanentOnePerMatchLost;
     UPROPERTY() TMap<FName, int32> AutoBuildTargets;
     UPROPERTY() TArray<FName> TunnelStoredUnitKeys;
 

@@ -142,7 +142,7 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         }
         const FString K = UnitKey.ToString().ToLower();
         const FString C = Cls.ToString().ToLower();
-        if (K.Contains(TEXT("hero")) || K.Contains(TEXT("leader")) || K.Contains(TEXT("cmd")) || K.Contains(TEXT("ayatollah")) || K.Contains(TEXT("general")))
+        if (K == TEXT("cleric") || K.Contains(TEXT("cleric")) || K.Contains(TEXT("hero")) || K.Contains(TEXT("leader")) || K.Contains(TEXT("cmd")) || K.Contains(TEXT("ayatollah")) || K.Contains(TEXT("general")))
         {
             return EWW3InfantryRole::Commander;
         }
@@ -212,6 +212,35 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         if (Low.Contains(TEXT("technical")))
         {
             return TEXT("/Game/Assets/Units/SM_WW3_Unit_Technical");
+        }
+        // P3 live-spec unit & building fallbacks (zero cube/invisible fallbacks)
+        if (UK == TEXT("overlord") || UK == TEXT("super_tank"))
+        {
+            return TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_SuperTank_HD");
+        }
+        if (UK == TEXT("ac130"))
+        {
+            return TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_HeavyBomber_HD");
+        }
+        if (UK == TEXT("c17") || UK == TEXT("heavylift"))
+        {
+            return TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_Airlift_HD");
+        }
+        if (UK == TEXT("dcarrier") || UK == TEXT("drone_carrier"))
+        {
+            return TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD");
+        }
+        if (UK == TEXT("uav"))
+        {
+            return TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Reaper");
+        }
+        if (UK == TEXT("cleric"))
+        {
+            return TEXT("/Game/Assets/Infantry/SM_WW3_Inf_Commander");
+        }
+        if (UK == TEXT("bunker"))
+        {
+            return TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD");
         }
         return FString();
     }

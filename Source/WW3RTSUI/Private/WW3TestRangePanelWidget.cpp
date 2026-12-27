@@ -333,7 +333,7 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::RebuildWidget()
                                             WW3TestRangeStyle::GoldAccent,
                                             FLinearColor(1.45f, 1.35f, 0.95f, 1.f),
                                             FOnClicked::CreateLambda([WeakThis]() { if (UWW3TestRangePanelWidget* S = WeakThis.Get()) S->SetActiveTab(0); return FReply::Handled(); }),
-                                            11, FMargin(4.f, 5.f))
+                                            10, FMargin(2.f, 5.f))
                                     ]
                                     + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f, 0.f))
                                     [
@@ -343,7 +343,7 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::RebuildWidget()
                                             WW3TestRangeStyle::GoldAccent,
                                             FLinearColor(1.45f, 1.35f, 0.95f, 1.f),
                                             FOnClicked::CreateLambda([WeakThis]() { if (UWW3TestRangePanelWidget* S = WeakThis.Get()) S->SetActiveTab(1); return FReply::Handled(); }),
-                                            11, FMargin(4.f, 5.f))
+                                            10, FMargin(2.f, 5.f))
                                     ]
                                     + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f, 0.f, 0.f, 0.f))
                                     [
@@ -353,7 +353,7 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::RebuildWidget()
                                             WW3TestRangeStyle::GoldAccent,
                                             FLinearColor(1.45f, 1.35f, 0.95f, 1.f),
                                             FOnClicked::CreateLambda([WeakThis]() { if (UWW3TestRangePanelWidget* S = WeakThis.Get()) S->SetActiveTab(2); return FReply::Handled(); }),
-                                            11, FMargin(4.f, 5.f))
+                                            10, FMargin(2.f, 5.f))
                                     ]
                                 ]
                                 // Tab body switcher (preserves search box focus & scroll position across SyncState/tab flips)

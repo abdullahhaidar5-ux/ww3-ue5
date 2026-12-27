@@ -6,10 +6,19 @@
 #include "Engine/GameViewportClient.h"
 #include "Misc/App.h"
 #include "SWebBrowser.h"
+#include "WebBrowserModule.h"
+#include "IWebBrowserSingleton.h"
+#include "IWebBrowserWindow.h"
+#include "Modules/ModuleManager.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "HttpServerModule.h"
 #include "IHttpRouter.h"
 #include "HttpPath.h"
 #include "HttpServerResponse.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Dom/JsonObject.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SOverlay.h"
@@ -145,12 +154,67 @@ bool FWW3YouTubeHost::StartLoopbackServer()
                 EHttpServerRequestVerbs::VERB_GET,
                 FHttpRequestHandler::CreateLambda([HtmlPayload](const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
                 {
+                    UE_LOG(LogTemp, Display, TEXT("WW3_YT_HOST: Serving /yt.html (%d bytes)"), HtmlPayload.Len());
                     TUniquePtr<FHttpServerResponse> Resp = FHttpServerResponse::Create(HtmlPayload, TEXT("text/html; charset=utf-8"));
                     if (Resp)
                     {
                         Resp->Headers.Add(TEXT("Referrer-Policy"), { TEXT("strict-origin-when-cross-origin") });
                         Resp->Headers.Add(TEXT("Cache-Control"), { TEXT("no-store") });
                     }
+                    OnComplete(MoveTemp(Resp));
+                    return true;
+                }));
+            TWeakObjectPtr<UWW3SoundtrackJSBridge> WeakBridge(BoundBridge);
+            EventRouteHandle = HttpRouter->BindRoute(
+                FHttpPath(TEXT("/yt-evt")),
+                EHttpServerRequestVerbs::VERB_POST,
+                FHttpRequestHandler::CreateLambda([WeakBridge](const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+                {
+                    FUTF8ToTCHAR BodyConv(reinterpret_cast<const ANSICHAR*>(Request.Body.GetData()), Request.Body.Num());
+                    const FString BodyStr(BodyConv.Length(), BodyConv.Get());
+                    TSharedPtr<FJsonObject> Obj;
+                    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(BodyStr);
+                    if (FJsonSerializer::Deserialize(Reader, Obj) && Obj.IsValid())
+                    {
+                        FString Ev;
+                        Obj->TryGetStringField(TEXT("ev"), Ev);
+                        if (UWW3SoundtrackJSBridge* Br = WeakBridge.Get())
+                        {
+                            if (Ev == TEXT("api"))
+                            {
+                                Br->OnApiReady();
+                            }
+                            else if (Ev == TEXT("ready"))
+                            {
+                                Br->OnPlayerReady();
+                            }
+                            else if (Ev == TEXT("state"))
+                            {
+                                int32 St = -1;
+                                FString Vid, Title;
+                                Obj->TryGetNumberField(TEXT("st"), St);
+                                Obj->TryGetStringField(TEXT("vid"), Vid);
+                                Obj->TryGetStringField(TEXT("title"), Title);
+                                Br->OnStateChange(St, Vid, Title);
+                            }
+                            else if (Ev == TEXT("err"))
+                            {
+                                int32 Code = 0;
+                                FString Vid;
+                                Obj->TryGetNumberField(TEXT("code"), Code);
+                                Obj->TryGetStringField(TEXT("vid"), Vid);
+                                Br->OnPlayerError(Code, Vid);
+                            }
+                            else if (Ev == TEXT("apierr"))
+                            {
+                                FString Reason;
+                                Obj->TryGetStringField(TEXT("reason"), Reason);
+                                Br->OnApiError(Reason);
+                            }
+                        }
+                    }
+                    TUniquePtr<FHttpServerResponse> Resp = FHttpServerResponse::Create(TEXT("ok"), TEXT("text/plain"));
+                    if (Resp) Resp->Headers.Add(TEXT("Cache-Control"), { TEXT("no-store") });
                     OnComplete(MoveTemp(Resp));
                     return true;
                 }));
@@ -165,11 +229,13 @@ bool FWW3YouTubeHost::StartLoopbackServer()
 
 void FWW3YouTubeHost::StopLoopbackServer()
 {
-    if (HttpRouter.IsValid() && RouteHandle.IsValid())
+    if (HttpRouter.IsValid())
     {
-        HttpRouter->UnbindRoute(RouteHandle);
+        if (RouteHandle.IsValid()) HttpRouter->UnbindRoute(RouteHandle);
+        if (EventRouteHandle.IsValid()) HttpRouter->UnbindRoute(EventRouteHandle);
     }
     RouteHandle.Reset();
+    EventRouteHandle.Reset();
     HttpRouter.Reset();
     BoundPort = 0;
 }
@@ -207,28 +273,29 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
   let pendingCfg = null;
   let endTimer = null;
 
-  function bridge() {
-    return (window.ue && window.ue.ww3ytbridge) ? window.ue.ww3ytbridge : null;
+  function sendEvt(payload) {
+    try {
+      fetch('/yt-evt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(function () {});
+    } catch (e) {}
   }
   function notifyApiReady() {
-    const b = bridge();
-    if (b && b.onapiready) { try { b.onapiready(); } catch (e) {} }
+    sendEvt({ ev: 'api' });
   }
   function notifyPlayerReady() {
-    const b = bridge();
-    if (b && b.onplayerready) { try { b.onplayerready(); } catch (e) {} }
+    sendEvt({ ev: 'ready' });
   }
   function notifyState(st, vid, title) {
-    const b = bridge();
-    if (b && b.onstatechange) { try { b.onstatechange(st | 0, String(vid || ''), String(title || '')); } catch (e) {} }
+    sendEvt({ ev: 'state', st: st | 0, vid: String(vid || ''), title: String(title || '') });
   }
   function notifyError(code, vid) {
-    const b = bridge();
-    if (b && b.onplayererror) { try { b.onplayererror(code | 0, String(vid || '')); } catch (e) {} }
+    sendEvt({ ev: 'err', code: code | 0, vid: String(vid || '') });
   }
   function notifyApiError(reason) {
-    const b = bridge();
-    if (b && b.onapierror) { try { b.onapierror(String(reason || 'unknown')); } catch (e) {} }
+    sendEvt({ ev: 'apierr', reason: String(reason || 'unknown') });
   }
 
   function destroyPlayer() {
@@ -497,23 +564,45 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
         return false;
     }
 
-    if (!StartLoopbackServer())
-    {
-        return false;
-    }
-
     OwnerSubsystem = Owner;
     BoundBridge = BridgeObj;
     bPageLoaded = false;
     bNavigatedToLoopback = false;
 
+    if (!StartLoopbackServer())
+    {
+        return false;
+    }
+
+    IWebBrowserModule& WebBrowserMod = FModuleManager::LoadModuleChecked<IWebBrowserModule>(TEXT("WebBrowser"));
+    IWebBrowserSingleton* WebSingleton = WebBrowserMod.GetSingleton();
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT_HOST: WebBrowser module loaded (Singleton=%d)"), WebSingleton != nullptr ? 1 : 0);
+    if (!WebSingleton)
+    {
+        StopLoopbackServer();
+        return false;
+    }
+
     const FString TargetUrl = FString::Printf(TEXT("http://127.0.0.1:%u/yt.html"), BoundPort);
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
 
-    // Construct with about:blank + SupportsTransparency(true) so we can BindUObject BEFORE loading yt.html
-    // (eliminates BindUObject race condition and prevents opaque black CEF boxes over HUD/Menu).
-    SAssignNew(BrowserWidget, SWebBrowser)
-        .InitialURL(TEXT("about:blank"))
+    FCreateBrowserWindowSettings CreateSettings;
+    CreateSettings.InitialURL = TEXT("about:blank");
+    CreateSettings.bUseTransparency = true;
+    CreateSettings.bShowErrorMessage = false;
+    CreateSettings.BrowserFrameRate = 15;
+    CreateSettings.ContentsToLoad = FString();
+    CreateSettings.BackgroundColor = FColor(7, 10, 13, 0);
+    BrowserWindow = WebSingleton->CreateBrowserWindow(CreateSettings);
+    if (!BrowserWindow.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("WW3_YT_HOST: CreateBrowserWindow returned null"));
+        StopLoopbackServer();
+        return false;
+    }
+
+    // Construct with pre-created BrowserWindow + about:blank so we can BindUObject and send trusted mouse gestures
+    SAssignNew(BrowserWidget, SWebBrowser, BrowserWindow)
         .ShowControls(false)
         .ShowAddressBar(false)
         .ShowErrorMessage(false)
@@ -530,12 +619,17 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
                 return;
             }
             bPageLoaded = true;
+            UE_LOG(LogTemp, Display, TEXT("WW3_YT_HOST: Loopback page loaded (%s)"), *CurUrl);
             if (!PendingLoadScript.IsEmpty())
             {
                 const FString ToRun = PendingLoadScript;
                 PendingLoadScript.Reset();
                 ExecJS(ToRun);
             }
+        })
+        .OnConsoleMessage_Lambda([](const FString& Message, const FString& Source, int32 Line, EWebBrowserConsoleLogSeverity Severity)
+        {
+            UE_LOG(LogTemp, Display, TEXT("WW3_YT_JS[%d]: %s (%s:%d)"), static_cast<int32>(Severity), *Message, *Source, Line);
         })
         .OnLoadError_Lambda([this]()
         {
@@ -605,6 +699,7 @@ void FWW3YouTubeHost::Shutdown()
     FrameBorder.Reset();
     FrameBox.Reset();
     BrowserWidget.Reset();
+    BrowserWindow.Reset();
     PendingLoadScript.Reset();
     StopLoopbackServer();
     bInitialized = false;
@@ -624,18 +719,28 @@ void FWW3YouTubeHost::UpdateContainerLayout()
         FrameBox->SetHeightOverride(144.f);
         FrameBox->SetRenderTransform(TOptional<FSlateRenderTransform>());
         FrameBox->SetRenderOpacity(1.0f);
+        if (FrameBorder.IsValid())
+        {
+            FrameBorder->SetBorderBackgroundColor(FLinearColor(0.92f, 0.76f, 0.30f, 0.85f));
+        }
         FrameBox->SetVisibility(EVisibility::Visible);
         ViewportOverlay->SetVisibility(EVisibility::SelfHitTestInvisible);
     }
     else
     {
-        // Collapse & move off-screen (1x1) so CEF NEVER renders a solid black box or YouTube thumbnail over HUD/Menu
-        FrameBox->SetWidthOverride(1.f);
-        FrameBox->SetHeightOverride(1.f);
-        FrameBox->SetRenderTransform(FSlateRenderTransform(FVector2f(10000.f, -10000.f)));
-        FrameBox->SetRenderOpacity(0.0f);
-        FrameBox->SetVisibility(EVisibility::Collapsed);
-        ViewportOverlay->SetVisibility(EVisibility::Collapsed);
+        // Keep active & >= 200x112 with HitTestInvisible + tiny non-zero opacity (0.005f) so UE5 Slate does NOT
+        // early-out Paint (0.0f skips Paint and blocks CEF browser creation!) and YouTube IFrame API allows autoplay,
+        // while remaining visually invisible (1/255 alpha) and 100% click-through.
+        FrameBox->SetWidthOverride(200.f);
+        FrameBox->SetHeightOverride(112.f);
+        FrameBox->SetRenderTransform(TOptional<FSlateRenderTransform>());
+        FrameBox->SetRenderOpacity(0.005f);
+        if (FrameBorder.IsValid())
+        {
+            FrameBorder->SetBorderBackgroundColor(FLinearColor::Transparent);
+        }
+        FrameBox->SetVisibility(EVisibility::HitTestInvisible);
+        ViewportOverlay->SetVisibility(EVisibility::SelfHitTestInvisible);
     }
 }
 
@@ -740,4 +845,22 @@ void FWW3YouTubeHost::PrevVideo()
 {
     if (!bInitialized || !bPageLoaded) return;
     ExecJS(TEXT("window.ww3YtPrev && window.ww3YtPrev();"));
+}
+
+void FWW3YouTubeHost::TriggerAutoplayGesture()
+{
+    if (!bInitialized || !BrowserWindow.IsValid() || !BrowserWidget.IsValid()) return;
+
+    // Deliver a trusted Chromium mouse click at the center of the 200x112 YouTube iframe
+    // so CEF3 grants media autoplay user-activation without requiring a manual click on the hidden player.
+    const FGeometry Geo = BrowserWidget->GetCachedGeometry();
+    const FVector2D LocalSize = Geo.GetLocalSize().IsNearlyZero() ? FVector2D(200.0, 112.0) : FVector2D(Geo.GetLocalSize());
+    const FVector2D AbsPos = Geo.LocalToAbsolute(LocalSize * 0.5);
+    TSet<FKey> Pressed;
+    Pressed.Add(EKeys::LeftMouseButton);
+    const FPointerEvent DownEvt(0, AbsPos, AbsPos, Pressed, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+    const FPointerEvent UpEvt(0, AbsPos, AbsPos, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+    BrowserWindow->OnMouseButtonDown(Geo, DownEvt, false);
+    BrowserWindow->OnMouseButtonUp(Geo, UpEvt, false);
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT_HOST: Sent Chromium autoplay activation gesture (%.0fx%.0f)"), LocalSize.X, LocalSize.Y);
 }

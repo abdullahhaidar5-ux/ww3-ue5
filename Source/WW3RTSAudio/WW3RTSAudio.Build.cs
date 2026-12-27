@@ -21,6 +21,7 @@ public class WW3RTSAudio : ModuleRules
         {
             "Slate",
             "SlateCore",
+            "InputCore",
             "WebBrowser",
             "HTTPServer"
         });

@@ -219,6 +219,9 @@ private:
         const int32 KillDerived = (KillCount >= 6) ? 3 : ((KillCount >= 4) ? 2 : ((KillCount >= 2) ? 1 : 0));
         return FMath::Clamp(FMath::Max(VetRank, KillDerived), 0, 3);
     }
+    int32 ComputeLiveDefconLevel(const AWW3GameMode* GM, const AWW3PlayerController* PC, int32 CurTechTier,
+                                 int32& OutHostileMissiles, int32& OutCombinedCasualties) const;
+    static int32 ClassifyUnitTacticalRole(const FWW3EntityDef& Def);
     void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector, FName Payload = NAME_None);
     void RegisterPanelBlocker(float X, float Y, float W, float H);
 };

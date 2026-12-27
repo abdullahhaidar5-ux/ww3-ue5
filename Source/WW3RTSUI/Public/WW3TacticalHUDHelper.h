@@ -80,6 +80,19 @@ public:
                                        const FLinearColor& FillColor, const FLinearColor& BorderColor,
                                        const FLinearColor& TextColor, float Scale = 1.f, bool bLeftAccentBar = true);
 
+    /** Sleek Zero Hour / Modern Warfare color-coded DEFCON 5..1 escalation readiness pill.
+     *  Right-aligned at RightX; returns rendered pill width in pixels. Strictly fits inside Top Warbar. */
+    static float MeasureDefconPillWidth(UCanvas* Canvas, int32 DefconLevel, float Scale = 1.f);
+    static float DrawDefconPill(UCanvas* Canvas, float RightX, float TopY, int32 DefconLevel,
+                                float Pulse01, float Scale = 1.f, float* OutHeight = nullptr);
+
+    /** Compact Zero Hour / CoH3 color-coded Mixed-Squad Battlegroup Role Composition Chips
+     *  ([INF xN] [ARM xN] [ARTY xN] [AIR xN] [NAV xN] [SUP xN]) rendered strictly inside [X, X+MaxW] x [Y, Y+H].
+     *  RoleCounts must point to 6 ints: [0]=INF, [1]=ARM, [2]=ARTY, [3]=AIR, [4]=NAV, [5]=SUP. */
+    static float DrawBattlegroupRoleChips(UCanvas* Canvas, float X, float Y, float MaxW, float H,
+                                          const int32* RoleCounts, int32 TotalSelected,
+                                          float Scale = 1.f);
+
     /** Smooth multi-segment expanding radar sonar/warning ring + crisp center crosshair strictly clipped to RadarRect (X,Y,W,H). */
     static void DrawMinimapPingRing(UCanvas* Canvas, const FVector2D& CenterPx, const FVector4& RadarRect,
                                     const FLinearColor& Color, float Phase01, float MaxRadiusPx = 22.f,

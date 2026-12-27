@@ -74,6 +74,58 @@ namespace
         }
         return BestAnchor;
     }
+
+    struct FMassNearGoalProgress
+    {
+        FWW3FixedVec2 GoalSnapshot;
+        int64 BestDistSqMm = TNumericLimits<int64>::Max();
+        uint16 LowProgressTicks = 0;
+    };
+
+    struct FMassPipelineProgressState
+    {
+        uint32 LastTickNum = 0;
+        TMap<uint32, FMassNearGoalProgress> ByDetId;
+    };
+
+    TMap<const FWW3MassProcessorPipeline*, FMassPipelineProgressState>& GetMassProgressStore()
+    {
+        static TMap<const FWW3MassProcessorPipeline*, FMassPipelineProgressState> Store;
+        return Store;
+    }
+
+    void ClearMassProgressForPipeline(const FWW3MassProcessorPipeline* Pipe)
+    {
+        if (Pipe)
+        {
+            GetMassProgressStore().Remove(Pipe);
+        }
+    }
+
+    int64 GetFormationSpacingUUForClass(EWW3MassUnitClass UnitClass)
+    {
+        switch (UnitClass)
+        {
+        case EWW3MassUnitClass::HeavyArmor:
+        case EWW3MassUnitClass::Artillery:
+            return 560LL;
+        case EWW3MassUnitClass::LightVehicle:
+            return 420LL;
+        case EWW3MassUnitClass::Aircraft:
+            return 380LL;
+        case EWW3MassUnitClass::Infantry:
+        default:
+            return 220LL;
+        }
+    }
+
+    float GetAgentNavRadiusForClass(EWW3MassUnitClass UnitClass, float FragmentRadiusUU)
+    {
+        const float ClassDefault = (UnitClass == EWW3MassUnitClass::HeavyArmor || UnitClass == EWW3MassUnitClass::Artillery)
+            ? 260.f
+            : (UnitClass == EWW3MassUnitClass::LightVehicle ? 190.f : 90.f);
+        return FMath::Max(FragmentRadiusUU, ClassDefault);
+    }
 }
 
 void FWW3MassProcessorPipeline::InitializeQueries(FMassEntityManager& EM)
@@ -82,6 +134,7 @@ void FWW3MassProcessorPipeline::InitializeQueries(FMassEntityManager& EM)
     {
         return;
     }
+    ClearMassProgressForPipeline(this);
 
     const TSharedRef<FMassEntityManager> SharedEM = EM.AsShared();
 
@@ -89,6 +142,7 @@ void FWW3MassProcessorPipeline::InitializeQueries(FMassEntityManager& EM)
     CommandQuery.Clear();
     CommandQuery.Initialize(SharedEM);
     CommandQuery.AddRequirement<FWW3UnitIdentityFragment>(EMassFragmentAccess::ReadOnly);
+    CommandQuery.AddRequirement<FWW3TransformFragment>(EMassFragmentAccess::ReadOnly);
     CommandQuery.AddRequirement<FWW3HealthFragment>(EMassFragmentAccess::ReadOnly);
     CommandQuery.AddRequirement<FWW3FactionFragment>(EMassFragmentAccess::ReadWrite);
     CommandQuery.AddRequirement<FWW3OrderFragment>(EMassFragmentAccess::ReadWrite);
@@ -214,6 +268,7 @@ void FWW3MassProcessorPipeline::InitializeQueries(FMassEntityManager& EM)
 
 void FWW3MassProcessorPipeline::ResetQueries()
 {
+    ClearMassProgressForPipeline(this);
     CommandQuery.Clear();
     SpatialIndexQuery.Clear();
     TargetAndFireQuery.Clear();
@@ -245,15 +300,93 @@ void FWW3MassProcessorPipeline::ExecuteChunkedCommandPhase(FMassExecutionContext
         return;
     }
 
+    // Gather commanded units' current positions & classes (keyed by DeterministicId -> chunk-layout invariant)
+    struct FMassCmdUnitInfo
+    {
+        FWW3FixedVec2 FixedPos;
+        EWW3MassUnitClass UnitClass = EWW3MassUnitClass::Infantry;
+        float RadiusUU = 90.f;
+    };
+    TSet<uint32> NeededIds;
+    for (const FWW3LockstepCommand& Cmd : *SimCtx.ScratchCommands)
+    {
+        for (uint32 DetId : Cmd.UnitIds)
+        {
+            NeededIds.Add(DetId);
+        }
+    }
+
+    TMap<uint32, FMassCmdUnitInfo> UnitInfoById;
+    UnitInfoById.Reserve(NeededIds.Num());
+    CommandQuery.ForEachEntityChunk(ExecCtx, [&NeededIds, &UnitInfoById](FMassExecutionContext& ChunkCtx)
+    {
+        const int32 Num = ChunkCtx.GetNumEntities();
+        TConstArrayView<FWW3UnitIdentityFragment> Ids     = ChunkCtx.GetFragmentView<FWW3UnitIdentityFragment>();
+        TConstArrayView<FWW3TransformFragment>    Xfs     = ChunkCtx.GetFragmentView<FWW3TransformFragment>();
+        TConstArrayView<FWW3HealthFragment>       Healths = ChunkCtx.GetFragmentView<FWW3HealthFragment>();
+        for (int32 i = 0; i < Num; ++i)
+        {
+            if (!Healths[i].bAlive) continue;
+            const uint32 DetId = Ids[i].DeterministicId;
+            if (NeededIds.Contains(DetId))
+            {
+                FMassCmdUnitInfo Info;
+                Info.FixedPos = Xfs[i].FixedPos;
+                Info.UnitClass = Ids[i].UnitClass;
+                Info.RadiusUU = Xfs[i].RadiusUU;
+                UnitInfoById.Add(DetId, Info);
+            }
+        }
+    });
+
+    UWW3PathfindingSubsystem* PathSys = (SimCtx.PathSys && SimCtx.PathSys->IsGridBuilt()) ? SimCtx.PathSys : nullptr;
+    FMassPipelineProgressState& ProgState = GetMassProgressStore().FindOrAdd(this);
+
     SimCtx.ScratchCommandLookup->Reset();
     for (const FWW3LockstepCommand& Cmd : *SimCtx.ScratchCommands)
     {
         const int32 N = Cmd.UnitIds.Num();
         if (N <= 0) continue;
 
-        // Deterministic integer grid column count (zero FMath::Sqrt)
-        const int64 RootFloor = FWW3FixedVec2::ISqrt64(static_cast<int64>(N));
-        const int32 Cols = FMath::Max(1, static_cast<int32>((RootFloor * RootFloor < N) ? (RootFloor + 1) : RootFloor));
+        // Deterministic group centroid & class-appropriate formation spacing (Infantry 220, LightVeh 420, Heavy/Arty 560)
+        int64 SumXmm = 0;
+        int64 SumYmm = 0;
+        int32 FoundCount = 0;
+        int64 GroupSpacingUU = 220LL;
+        for (uint32 DetId : Cmd.UnitIds)
+        {
+            if (const FMassCmdUnitInfo* Info = UnitInfoById.Find(DetId))
+            {
+                SumXmm += Info->FixedPos.Xmm;
+                SumYmm += Info->FixedPos.Ymm;
+                ++FoundCount;
+                GroupSpacingUU = FMath::Max(GroupSpacingUU, GetFormationSpacingUUForClass(Info->UnitClass));
+            }
+        }
+        const int64 CentroidXmm = (FoundCount > 0) ? (SumXmm / static_cast<int64>(FoundCount)) : Cmd.TargetFixedPos.Xmm;
+        const int64 CentroidYmm = (FoundCount > 0) ? (SumYmm / static_cast<int64>(FoundCount)) : Cmd.TargetFixedPos.Ymm;
+        const FWW3FixedVec2 CentroidFixed(CentroidXmm, CentroidYmm);
+
+        // Travel-facing basis in 1000-scaled deterministic integer fixed point
+        int64 FwdX1000 = 1000LL;
+        int64 FwdY1000 = 0LL;
+        const int64 TravelDxMm = Cmd.TargetFixedPos.Xmm - CentroidXmm;
+        const int64 TravelDyMm = Cmd.TargetFixedPos.Ymm - CentroidYmm;
+        const int64 TravelDistMm = FWW3FixedVec2::ISqrt64(TravelDxMm * TravelDxMm + TravelDyMm * TravelDyMm);
+        if (TravelDistMm > 100LL)
+        {
+            FwdX1000 = (TravelDxMm * 1000LL) / TravelDistMm;
+            FwdY1000 = (TravelDyMm * 1000LL) / TravelDistMm;
+        }
+        const int64 RightX1000 = -FwdY1000;
+        const int64 RightY1000 =  FwdX1000;
+
+        // Aspect-balanced tactical columns (deterministic integer ISqrt64)
+        const int64 WideTarget = FMath::Max<int64>(1LL, (static_cast<int64>(N) * 16LL) / 10LL);
+        const int64 RootFloor = FWW3FixedVec2::ISqrt64(WideTarget);
+        const int32 RawCols = static_cast<int32>((RootFloor * RootFloor < WideTarget) ? (RootFloor + 1) : RootFloor);
+        const int32 Cols = FMath::Clamp(RawCols, 1, FMath::Min(N, 10));
+        const int64 SpacingMm = GroupSpacingUU * FWW3FixedVec2::MmPerUU;
 
         const bool bUseFormationOffset =
             Cmd.OrderType == EWW3MassOrderType::Move ||
@@ -266,22 +399,56 @@ void FWW3MassProcessorPipeline::ExecuteChunkedCommandPhase(FMassExecutionContext
 
         for (int32 k = 0; k < N; ++k)
         {
+            const uint32 DetId = Cmd.UnitIds[k];
+            const FMassCmdUnitInfo* Info = UnitInfoById.Find(DetId);
             int64 OffsetXmm = 0;
             int64 OffsetYmm = 0;
             if (bUseFormationOffset && N > 1)
             {
                 const int32 Row = k / Cols;
                 const int32 Col = k % Cols;
-                OffsetXmm = static_cast<int64>((Row - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
-                OffsetYmm = static_cast<int64>((Col - Cols / 2) * 210) * FWW3FixedVec2::MmPerUU;
+                const int32 RowWidth = FMath::Min(Cols, N - Row * Cols);
+                const int64 LatHalfSteps = static_cast<int64>(2 * Col - (RowWidth - 1));
+                const int64 DepthSteps = static_cast<int64>(Row);
+
+                OffsetXmm = (RightX1000 * LatHalfSteps * SpacingMm) / 2000LL - (FwdX1000 * DepthSteps * SpacingMm) / 1000LL;
+                OffsetYmm = (RightY1000 * LatHalfSteps * SpacingMm) / 2000LL - (FwdY1000 * DepthSteps * SpacingMm) / 1000LL;
             }
+
+            FWW3FixedVec2 SlotFixed(Cmd.TargetFixedPos.Xmm + OffsetXmm, Cmd.TargetFixedPos.Ymm + OffsetYmm);
+            if (SimCtx.MapBounds)
+            {
+                SlotFixed = SimCtx.MapBounds->ClampFixedPos(SlotFixed);
+            }
+
+            // Validate & clamp each formation slot onto the unit's connected reachability island
+            if (PathSys && bUseFormationOffset)
+            {
+                const EWW3MassUnitClass UCls = Info ? Info->UnitClass : EWW3MassUnitClass::LightVehicle;
+                const EWW3NavDomain UnitDom = (UCls == EWW3MassUnitClass::Aircraft)
+                    ? EWW3NavDomain::Aircraft
+                    : (UCls == EWW3MassUnitClass::Infantry ? EWW3NavDomain::Infantry : EWW3NavDomain::GroundVehicle);
+                if (UnitDom != EWW3NavDomain::Aircraft)
+                {
+                    const FVector StartWorld = Info ? Info->FixedPos.ToWorld(0.f) : CentroidFixed.ToWorld(0.f);
+                    const float AgentRadUU = Info ? GetAgentNavRadiusForClass(Info->UnitClass, Info->RadiusUU) : 140.f;
+                    const FVector SafeSlot = PathSys->ClampToNearestTraversableForStart(StartWorld, SlotFixed.ToWorld(0.f), UnitDom, AgentRadUU);
+                    SlotFixed = FWW3FixedVec2::FromWorld(SafeSlot);
+                    if (SimCtx.MapBounds)
+                    {
+                        SlotFixed = SimCtx.MapBounds->ClampFixedPos(SlotFixed);
+                    }
+                }
+            }
+
+            ProgState.ByDetId.Remove(DetId);
 
             FWW3UnitCommandAssignment Assign;
             Assign.OrderType = Cmd.OrderType;
             Assign.TargetDeterministicId = Cmd.TargetUnitId;
-            Assign.GoalFixedPos = FWW3FixedVec2(Cmd.TargetFixedPos.Xmm + OffsetXmm, Cmd.TargetFixedPos.Ymm + OffsetYmm);
+            Assign.GoalFixedPos = SlotFixed;
             Assign.bAppendToQueue = Cmd.bAppendToQueue;
-            SimCtx.ScratchCommandLookup->Add(Cmd.UnitIds[k], Assign);
+            SimCtx.ScratchCommandLookup->Add(DetId, Assign);
         }
     }
 
@@ -1119,6 +1286,16 @@ void FWW3MassProcessorPipeline::ExecuteChunkedDamageMoraleAndDestroyPhase(FMassE
     }
 
     // 4D. Defer-destroy dead entities cleanly (zero dead entity leak in Mass chunks!)
+    if (!DeadDetIds.IsEmpty())
+    {
+        if (FMassPipelineProgressState* ProgState = GetMassProgressStore().Find(this))
+        {
+            for (uint32 DeadId : DeadDetIds)
+            {
+                ProgState->ByDetId.Remove(DeadId);
+            }
+        }
+    }
     if (!DeadHandles.IsEmpty())
     {
         ExecCtx.Defer().DestroyEntities(TConstArrayView<FMassEntityHandle>(DeadHandles));
@@ -1157,6 +1334,13 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
     const UWW3TerritorySubsystem* TerritorySys = SimCtx.TerritorySys;
     const UWW3MassBattleSubsystem* MassBattle = SimCtx.World ? SimCtx.World->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
     const TArray<FWW3ExternalCombatTarget>* ExtTargets = MassBattle ? &MassBattle->GetExternalStructureTargets() : nullptr;
+
+    FMassPipelineProgressState& ProgState = GetMassProgressStore().FindOrAdd(this);
+    if (TickNum == 0u || TickNum < ProgState.LastTickNum)
+    {
+        ProgState.ByDetId.Reset();
+    }
+    ProgState.LastTickNum = TickNum;
 
     MovementQuery.ForEachEntityChunk(ExecCtx, [&](FMassExecutionContext& ChunkCtx)
     {
@@ -1269,7 +1453,43 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
             FWW3FixedVec2 ActiveGoalFixed = Order.GoalFixedPos;
             bool bWantsMove = false;
             const bool bReverseMove = (Order.OrderType == EWW3MassOrderType::ReverseMove);
-            constexpr int64 ArrivalDistSqMm = 1800LL * 1800LL; // 180 UU = 1800 mm
+            const int64 ArrivalDistUU = FMath::Max<int64>(200LL, FMath::RoundToInt64(static_cast<double>(Xf.RadiusUU) * 1.4));
+            const int64 ArrivalDistMm = ArrivalDistUU * FWW3FixedVec2::MmPerUU;
+            const int64 ArrivalDistSqMm = ArrivalDistMm * ArrivalDistMm;
+            constexpr int64 NearGoalBlockedDistSqMm = 4800LL * 4800LL; // 480 UU
+            int64 ActiveDistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
+
+            auto CheckNearGoalStallArrival = [&](const FWW3FixedVec2& GoalPt, int64 DistSqToPtMm) -> bool
+            {
+                if (DistSqToPtMm > NearGoalBlockedDistSqMm)
+                {
+                    ProgState.ByDetId.Remove(IdFrag.DeterministicId);
+                    return false;
+                }
+                FMassNearGoalProgress& P = ProgState.ByDetId.FindOrAdd(IdFrag.DeterministicId);
+                if (P.GoalSnapshot != GoalPt)
+                {
+                    P.GoalSnapshot = GoalPt;
+                    P.BestDistSqMm = DistSqToPtMm;
+                    P.LowProgressTicks = 0;
+                    return false;
+                }
+                const int64 CurDistMm = FWW3FixedVec2::ISqrt64(DistSqToPtMm);
+                const int64 BestDistMm = FWW3FixedVec2::ISqrt64(P.BestDistSqMm);
+                if (CurDistMm + 45LL < BestDistMm)
+                {
+                    P.BestDistSqMm = DistSqToPtMm;
+                    P.LowProgressTicks = 0;
+                    return false;
+                }
+                ++P.LowProgressTicks;
+                if (P.LowProgressTicks > 12u)
+                {
+                    ProgState.ByDetId.Remove(IdFrag.DeterministicId);
+                    return true;
+                }
+                return false;
+            };
 
             if (Morale.bRouting && Fac.MoraleDoctrine == EWW3MoraleDoctrine::Zealous)
             {
@@ -1287,6 +1507,8 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     MaxXmm,
                     MinYmm,
                     MaxYmm);
+                ActiveDistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
+                ProgState.ByDetId.Remove(IdFrag.DeterministicId);
                 bWantsMove = true;
                 if (Morale.Morale01 > 0.45f)
                 {
@@ -1296,7 +1518,8 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
             else if (Order.OrderType == EWW3MassOrderType::ForceFireGround)
             {
                 const int64 StopRangeMm = FMath::Max<int64>(100, (RangeMm * 92LL) / 100LL);
-                if (Xf.FixedPos.DistSqMm(Order.GoalFixedPos) > StopRangeMm * StopRangeMm)
+                ActiveDistToGoalSqMm = Xf.FixedPos.DistSqMm(Order.GoalFixedPos);
+                if (ActiveDistToGoalSqMm > StopRangeMm * StopRangeMm)
                 {
                     ActiveGoalFixed = Order.GoalFixedPos;
                     bWantsMove = true;
@@ -1307,25 +1530,31 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     bWantsMove = false;
                     Order.bGoalReached = 1;
                 }
+                ProgState.ByDetId.Remove(IdFrag.DeterministicId);
             }
             else if (Order.OrderType == EWW3MassOrderType::Guard)
             {
                 const int64 LeashMm = FMath::Max<int64>((RangeMm * 140LL) / 100LL, 18000LL);
                 const int64 LeashMmSq = LeashMm * LeashMm;
+                const int64 DistToAnchorSqMm = Xf.FixedPos.DistSqMm(Order.GoalFixedPos);
                 if (TargetIdx != INDEX_NONE && !bInRangeToFire && Order.GoalFixedPos.DistSqMm(Proxies[TargetIdx].FixedPos) <= LeashMmSq)
                 {
                     ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
+                    ActiveDistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
+                    ProgState.ByDetId.Remove(IdFrag.DeterministicId);
                     bWantsMove = true;
                 }
-                else if (!bInRangeToFire && Xf.FixedPos.DistSqMm(Order.GoalFixedPos) > ArrivalDistSqMm)
+                else if (!bInRangeToFire && DistToAnchorSqMm > ArrivalDistSqMm && !CheckNearGoalStallArrival(Order.GoalFixedPos, DistToAnchorSqMm))
                 {
                     ActiveGoalFixed = Order.GoalFixedPos;
+                    ActiveDistToGoalSqMm = DistToAnchorSqMm;
                     bWantsMove = true;
                     Order.bGoalReached = 0;
                 }
                 else
                 {
                     Order.bGoalReached = 1;
+                    ProgState.ByDetId.Remove(IdFrag.DeterministicId);
                 }
             }
             else if (Order.OrderType == EWW3MassOrderType::Move ||
@@ -1336,15 +1565,18 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                      (!bInRangeToFire && (Order.OrderType == EWW3MassOrderType::AttackMove || Order.OrderType == EWW3MassOrderType::AttackTarget)))
             {
                 bool bTargetDeadOrMissing = false;
+                bool bChasingLiveTarget = false;
                 if (Order.OrderType == EWW3MassOrderType::AttackTarget)
                 {
                     if (TargetIdx != INDEX_NONE)
                     {
                         ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
+                        bChasingLiveTarget = true;
                     }
                     else if (ExplicitExtTarget)
                     {
                         ActiveGoalFixed = FWW3FixedVec2::FromWorld(ExplicitExtTarget->WorldPos);
+                        bChasingLiveTarget = true;
                     }
                     else if (Order.TargetDeterministicId != 0)
                     {
@@ -1354,16 +1586,24 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 else if (TargetIdx != INDEX_NONE && Order.OrderType == EWW3MassOrderType::AttackMove)
                 {
                     ActiveGoalFixed = Proxies[TargetIdx].FixedPos;
+                    bChasingLiveTarget = true;
                 }
 
                 const int64 DistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
+                ActiveDistToGoalSqMm = DistToGoalSqMm;
 
-                if (!bTargetDeadOrMissing && DistToGoalSqMm > ArrivalDistSqMm)
+                const bool bBlockedNearGoalArrived = !bChasingLiveTarget && !bTargetDeadOrMissing &&
+                    (Order.OrderType != EWW3MassOrderType::Patrol) &&
+                    (DistToGoalSqMm > ArrivalDistSqMm) &&
+                    CheckNearGoalStallArrival(ActiveGoalFixed, DistToGoalSqMm);
+
+                if (!bTargetDeadOrMissing && !bBlockedNearGoalArrived && DistToGoalSqMm > ArrivalDistSqMm)
                 {
                     bWantsMove = true;
                 }
                 else
                 {
+                    ProgState.ByDetId.Remove(IdFrag.DeterministicId);
                     FWW3QueuedOrder NextQueued;
                     if (Queue.Pop(NextQueued))
                     {
@@ -1373,7 +1613,8 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                         Order.TargetDeterministicId = NextQueued.TargetDeterministicId;
                         Order.bGoalReached = 0;
                         ActiveGoalFixed = Order.GoalFixedPos;
-                        bWantsMove = (Xf.FixedPos.DistSqMm(ActiveGoalFixed) > ArrivalDistSqMm);
+                        ActiveDistToGoalSqMm = Xf.FixedPos.DistSqMm(ActiveGoalFixed);
+                        bWantsMove = (ActiveDistToGoalSqMm > ArrivalDistSqMm);
                     }
                     else
                     {
@@ -1389,6 +1630,12 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     }
                 }
             }
+            else
+            {
+                ProgState.ByDetId.Remove(IdFrag.DeterministicId);
+            }
+
+            const float AgentNavRadiusUU = GetAgentNavRadiusForClass(IdFrag.UnitClass, Xf.RadiusUU);
 
             // Desired steering direction in 1000-scaled integer fixed point
             int64 DirX1000 = 0;
@@ -1399,12 +1646,39 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 const int64 GoalDyMm = ActiveGoalFixed.Ymm - Xf.FixedPos.Ymm;
                 const int64 DistSqMm = GoalDxMm * GoalDxMm + GoalDyMm * GoalDyMm;
 
-                // Direct LOS steering < 2500 UU; budgeted 8x8 macro flow field >= 2500 UU
-                if (NavDom != EWW3NavDomain::Aircraft && PathSys && DistSqMm >= MacroFlowThresholdMmSq)
+                // Zero blind-LOS driving: < 2500 UU ONLY goes straight if segment is verified traversable!
+                bool bUseFlowField = false;
+                if (NavDom != EWW3NavDomain::Aircraft && PathSys)
+                {
+                    bUseFlowField = (DistSqMm >= MacroFlowThresholdMmSq);
+                    if (!bUseFlowField)
+                    {
+                        const FVector CurW = Xf.FixedPos.ToWorld(Xf.WorldPos.Z);
+                        const FVector GoalW = ActiveGoalFixed.ToWorld(Xf.WorldPos.Z);
+                        if (!PathSys->IsSegmentTraversable(CurW, GoalW, NavDom, AgentNavRadiusUU))
+                        {
+                            bUseFlowField = true;
+                        }
+                    }
+                }
+
+                if (bUseFlowField && PathSys)
                 {
                     const FWW3FlowFieldQueryResult FF = PathSys->SampleMacroFlowField(Xf.FixedPos, ActiveGoalFixed, static_cast<uint8>(NavDom), TickNum);
-                    DirX1000 = FMath::RoundToInt64(static_cast<double>(FF.Direction.X) * 1000.0);
-                    DirY1000 = FMath::RoundToInt64(static_cast<double>(FF.Direction.Y) * 1000.0);
+                    if (!FF.Direction.IsNearlyZero())
+                    {
+                        DirX1000 = FMath::RoundToInt64(static_cast<double>(FF.Direction.X) * 1000.0);
+                        DirY1000 = FMath::RoundToInt64(static_cast<double>(FF.Direction.Y) * 1000.0);
+                    }
+                    else
+                    {
+                        const int64 DistMm = FWW3FixedVec2::ISqrt64(DistSqMm);
+                        if (DistMm > 0)
+                        {
+                            DirX1000 = (GoalDxMm * 1000LL) / DistMm;
+                            DirY1000 = (GoalDyMm * 1000LL) / DistMm;
+                        }
+                    }
                 }
                 else
                 {
@@ -1417,7 +1691,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 }
             }
 
-            // Integer millimeter separation + hard non-penetration push against spatial neighbors
+            // Integer millimeter separation + hard non-penetration push against spatial neighbors + static obstacle repulsion
             int64 SepX1000 = 0;
             int64 SepY1000 = 0;
             int64 HardPushXmm = 0;
@@ -1479,6 +1753,17 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     }
                     return true;
                 });
+
+                // Smooth static obstacle repulsion so Mass units glide cleanly around buildings/cliffs/banks before guardrail clamp
+                if (PathSys)
+                {
+                    const FVector2D ObsRep = PathSys->SampleObstacleRepulsion(FVector2D(CurXUU, CurYUU), NavDom, AgentNavRadiusUU);
+                    if (!ObsRep.IsNearlyZero())
+                    {
+                        SepX1000 += FMath::RoundToInt64(static_cast<double>(ObsRep.X) * 950.0);
+                        SepY1000 += FMath::RoundToInt64(static_cast<double>(ObsRep.Y) * 950.0);
+                    }
+                }
             }
 
             // Canonical suppression + terrain + critical + retreat speed multipliers
@@ -1499,9 +1784,13 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
             }
             const int64 MaxStepMm = FMath::Max<int64>(1, (MaxSpeedMmPerSec * static_cast<int64>(FixedDtMs)) / 1000LL);
 
-            // Combine desired direction + separation into target step point and advance via WW3SimMath::StepTowardMm
+            // Combine desired direction + separation into target velocity (vehicles constrained to Yaw4096 heading!)
             const int64 CombX1000 = (bWantsMove ? DirX1000 : 0LL) + (SepX1000 * 72LL) / 100LL;
             const int64 CombY1000 = (bWantsMove ? DirY1000 : 0LL) + (SepY1000 * 72LL) / 100LL;
+            const bool bIsGroundVehicle =
+                (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle) ||
+                (IdFrag.UnitClass == EWW3MassUnitClass::HeavyArmor) ||
+                (IdFrag.UnitClass == EWW3MassUnitClass::Artillery);
 
             FWW3FixedVec2 TargetVelMmPerSec(0, 0);
             if (CombX1000 != 0 || CombY1000 != 0)
@@ -1510,8 +1799,47 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                 if (CombMag > 0)
                 {
                     const int64 ClampedMag = FMath::Min<int64>(CombMag, 1000LL);
-                    TargetVelMmPerSec.Xmm = (CombX1000 * MaxSpeedMmPerSec * ClampedMag) / (CombMag * 1000LL);
-                    TargetVelMmPerSec.Ymm = (CombY1000 * MaxSpeedMmPerSec * ClampedMag) / (CombMag * 1000LL);
+                    if (bIsGroundVehicle)
+                    {
+                        // Non-holonomic ground vehicle kinematics: smooth turn rate + short reverse gear (eliminates sideways hovercraft sliding!)
+                        const int32 WantMoveYaw4096 = WW3SimMath::Atan2_4096(CombY1000, CombX1000);
+                        const int32 FwdErr4096 = FMath::Abs(WW3SimMath::DeltaAngle4096(Xf.Yaw4096, WantMoveYaw4096));
+                        const bool bShortAutoReverse = (!bReverseMove && bWantsMove && FwdErr4096 > 1365 && ActiveDistToGoalSqMm <= 6500LL * 6500LL);
+                        const bool bUseReverseGear = bReverseMove || bShortAutoReverse;
+                        const int32 HullTargetYaw4096 = bUseReverseGear
+                            ? WW3SimMath::WrapAngle4096(WantMoveYaw4096 + 2048)
+                            : WantMoveYaw4096;
+
+                        const int32 TurnRate4096PerSec = (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle) ? 2450 : 1950;
+                        const int32 MaxTurn4096 = FMath::Max(1, (TurnRate4096PerSec * FixedDtMs) / 1000);
+                        Xf.Yaw4096 = WW3SimMath::MoveAngleToward4096(Xf.Yaw4096, HullTargetYaw4096, MaxTurn4096);
+                        Xf.YawDeg = WW3SimMath::Angle4096ToDegrees(Xf.Yaw4096);
+
+                        const int32 AlignErr4096 = FMath::Abs(WW3SimMath::DeltaAngle4096(Xf.Yaw4096, HullTargetYaw4096));
+                        int64 Throttle1000 = 1000LL;
+                        if (AlignErr4096 >= 680)
+                        {
+                            Throttle1000 = (IdFrag.UnitClass == EWW3MassUnitClass::LightVehicle) ? 220LL : 120LL;
+                        }
+                        else if (AlignErr4096 > 170)
+                        {
+                            Throttle1000 = 1000LL - ((static_cast<int64>(AlignErr4096 - 170) * 650LL) / 510LL);
+                        }
+
+                        const int64 EffMaxSpeedMm = bShortAutoReverse ? ((MaxSpeedMmPerSec * 65LL) / 100LL) : MaxSpeedMmPerSec;
+                        const int64 DriveSign = bUseReverseGear ? -1LL : 1LL;
+                        const int64 HullDirX1000 = DriveSign * static_cast<int64>(WW3SimMath::Cos1000(Xf.Yaw4096));
+                        const int64 HullDirY1000 = DriveSign * static_cast<int64>(WW3SimMath::Sin1000(Xf.Yaw4096));
+                        const int64 DriveSpeedMm = (EffMaxSpeedMm * ClampedMag * Throttle1000) / 1000000LL;
+                        TargetVelMmPerSec.Xmm = (HullDirX1000 * DriveSpeedMm) / 1000LL;
+                        TargetVelMmPerSec.Ymm = (HullDirY1000 * DriveSpeedMm) / 1000LL;
+                    }
+                    else
+                    {
+                        // Nimble/holonomic steering preserved for Infantry & Aircraft
+                        TargetVelMmPerSec.Xmm = (CombX1000 * MaxSpeedMmPerSec * ClampedMag) / (CombMag * 1000LL);
+                        TargetVelMmPerSec.Ymm = (CombY1000 * MaxSpeedMmPerSec * ClampedMag) / (CombMag * 1000LL);
+                    }
                 }
             }
 
@@ -1546,7 +1874,7 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
                     NextFixed.Xmm = FMath::Clamp<int64>(NextFixed.Xmm, MinXmm, MaxXmm);
                     NextFixed.Ymm = FMath::Clamp<int64>(NextFixed.Ymm, MinYmm, MaxYmm);
                     const float TerrainZ = PathSys->SampleTerrainHeightZ(CandidateWorld, true);
-                    FinalZ = bOnBridge ? FMath::Max(TerrainZ, CandidateWorld.Z) : TerrainZ;
+                    FinalZ = bOnBridge ? FMath::Max(TerrainZ, static_cast<float>(CandidateWorld.Z)) : TerrainZ;
                 }
                 else
                 {
@@ -1565,15 +1893,18 @@ void FWW3MassProcessorPipeline::ExecuteChunkedMovementPhase(FMassExecutionContex
             const int64 SpeedSqMm = Xf.VelocityMmPerSec.Xmm * Xf.VelocityMmPerSec.Xmm + Xf.VelocityMmPerSec.Ymm * Xf.VelocityMmPerSec.Ymm;
             if (SpeedSqMm > 2500LL) // > 50 mm/s = 5 UU/s
             {
-                int32 WantYaw4096 = WW3SimMath::Atan2_4096(Xf.VelocityMmPerSec.Ymm, Xf.VelocityMmPerSec.Xmm);
-                if (bReverseMove)
+                if (!bIsGroundVehicle)
                 {
-                    WantYaw4096 = WW3SimMath::WrapAngle4096(WantYaw4096 + 2048);
+                    int32 WantYaw4096 = WW3SimMath::Atan2_4096(Xf.VelocityMmPerSec.Ymm, Xf.VelocityMmPerSec.Xmm);
+                    if (bReverseMove)
+                    {
+                        WantYaw4096 = WW3SimMath::WrapAngle4096(WantYaw4096 + 2048);
+                    }
+                    const int32 TurnRate4096PerSec = (IdFrag.UnitClass == EWW3MassUnitClass::Infantry) ? 4800 : 1850;
+                    const int32 MaxTurn4096 = FMath::Max(1, (TurnRate4096PerSec * FixedDtMs) / 1000);
+                    Xf.Yaw4096 = WW3SimMath::MoveAngleToward4096(Xf.Yaw4096, WantYaw4096, MaxTurn4096);
+                    Xf.YawDeg = WW3SimMath::Angle4096ToDegrees(Xf.Yaw4096);
                 }
-                const int32 TurnRate4096PerSec = (IdFrag.UnitClass == EWW3MassUnitClass::Infantry) ? 4800 : 1850;
-                const int32 MaxTurn4096 = FMath::Max(1, (TurnRate4096PerSec * FixedDtMs) / 1000);
-                Xf.Yaw4096 = WW3SimMath::MoveAngleToward4096(Xf.Yaw4096, WantYaw4096, MaxTurn4096);
-                Xf.YawDeg = WW3SimMath::Angle4096ToDegrees(Xf.Yaw4096);
                 Xf.AnimPhase += FixedDt * 5.0f;
             }
 

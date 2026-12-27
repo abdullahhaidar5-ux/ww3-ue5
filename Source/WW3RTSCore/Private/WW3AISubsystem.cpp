@@ -1,4 +1,6 @@
 #include "WW3AISubsystem.h"
+#include "WW3PathfindingSubsystem.h"
+#include "Engine/World.h"
 
 void UWW3AISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -73,39 +75,133 @@ void UWW3AISubsystem::ComputeFormationPositions(const FVector& Destination, cons
     if (UnitCount <= 0) return;
 
     const FVector Fwd = FacingDir.IsNearlyZero() ? FVector::ForwardVector : FacingDir.GetSafeNormal2D();
-    const Tactix::FTactixVec3 LeaderPos(Destination.X, Destination.Y, Destination.Z);
-    const Tactix::FTactixVec3 LeaderFwd(Fwd.X, Fwd.Y, 0.f);
-
-    Tactix::FTactixFormation<64> Form;
-    const Tactix::ETactixFormationKind Kind = bLineFormation
-        ? Tactix::ETactixFormationKind::Line
-        : (UnitCount <= 5 ? Tactix::ETactixFormationKind::Wedge : Tactix::ETactixFormationKind::Box);
-
+    const FVector Right(-Fwd.Y, Fwd.X, 0.f);
     const float EffectiveSpacing = FMath::Max(SpacingUU, 160.f);
-    const uint32 ClampedCount = static_cast<uint32>(FMath::Min(UnitCount, 64));
-    Form.Build(Kind, ClampedCount, EffectiveSpacing);
 
-    // Measure exact backward depth of one 64-unit formation block so additional ranks (>64)
-    // tile cleanly behind the formation instead of stacking onto identical coordinates!
-    float MinLocalX = 0.f;
-    for (uint32 k = 0; k < ClampedCount; ++k)
+    const UWW3PathfindingSubsystem* PathSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr;
+    const bool bGridReady = (PathSys && PathSys->IsGridBuilt());
+
+    FVector SafeDest = Destination;
+    if (bGridReady)
     {
-        MinLocalX = FMath::Min(MinLocalX, Form.GetSlot(k).LocalOffset.X);
+        SafeDest = PathSys->ClampToNearestTraversable(Destination, EWW3NavDomain::GroundVehicle, 20);
+        SafeDest.Z = PathSys->SampleTerrainHeightZ(SafeDest, true);
     }
-    const float BlockDepthUU = (-MinLocalX) + EffectiveSpacing;
+
+    // Build aspect-balanced tactical formation slots (replacing awkward 2-wide Box snake!)
+    TArray<FVector> RawSlots;
+    RawSlots.Reserve(UnitCount);
+
+    if (UnitCount == 1)
+    {
+        RawSlots.Add(SafeDest);
+    }
+    else if (bLineFormation)
+    {
+        const int32 MaxLineCols = 12;
+        const int32 Cols = FMath::Min(UnitCount, MaxLineCols);
+        for (int32 i = 0; i < UnitCount; ++i)
+        {
+            const int32 Row = i / Cols;
+            const int32 Col = i % Cols;
+            const int32 RowCols = FMath::Min(Cols, UnitCount - Row * Cols);
+            const float Lat = (static_cast<float>(Col) - static_cast<float>(RowCols - 1) * 0.5f) * EffectiveSpacing;
+            const float Depth = -static_cast<float>(Row) * EffectiveSpacing;
+            RawSlots.Add(SafeDest + Right * Lat + Fwd * Depth);
+        }
+    }
+    else if (UnitCount <= 5)
+    {
+        // Clean centered tactical wedge / chevron for small squads
+        static constexpr float WedgeLat[5]   = { 0.f, -0.95f,  0.95f, -1.90f,  1.90f };
+        static constexpr float WedgeDepth[5] = { 0.55f, -0.25f, -0.25f, -1.05f, -1.05f };
+        for (int32 i = 0; i < UnitCount; ++i)
+        {
+            RawSlots.Add(SafeDest + Right * (WedgeLat[i] * EffectiveSpacing) + Fwd * (WedgeDepth[i] * EffectiveSpacing));
+        }
+    }
+    else
+    {
+        // Aspect-balanced tactical ranks: wider frontline (~1.6:1), centered rows, trailing cleanly behind click anchor
+        const int32 Cols = FMath::Clamp(FMath::CeilToInt(FMath::Sqrt(static_cast<float>(UnitCount) * 1.6f)), 3, 10);
+        const int32 Rows = (UnitCount + Cols - 1) / Cols;
+        for (int32 i = 0; i < UnitCount; ++i)
+        {
+            const int32 Row = i / Cols;
+            const int32 Col = i % Cols;
+            const int32 RowCols = FMath::Min(Cols, UnitCount - Row * Cols);
+            const float Lat = (static_cast<float>(Col) - static_cast<float>(RowCols - 1) * 0.5f) * EffectiveSpacing;
+            const float Depth = -(static_cast<float>(Row) - static_cast<float>(Rows - 1) * 0.35f) * EffectiveSpacing;
+            RawSlots.Add(SafeDest + Right * Lat + Fwd * Depth);
+        }
+    }
 
     OutPositions.Reserve(UnitCount);
-    const int32 BlockSize = static_cast<int32>(ClampedCount);
-    for (int32 i = 0; i < UnitCount; ++i)
+    if (!bGridReady)
     {
-        const int32 RankBlock = i / BlockSize;
-        const uint32 SlotIdx = static_cast<uint32>(i % BlockSize);
-        const float BackOffsetUU = static_cast<float>(RankBlock) * BlockDepthUU;
-        const Tactix::FTactixVec3 BlockLeaderPos(
-            LeaderPos.X - LeaderFwd.X * BackOffsetUU,
-            LeaderPos.Y - LeaderFwd.Y * BackOffsetUU,
-            LeaderPos.Z);
-        const Tactix::FTactixVec3 W = Form.GetSlotWorldPosition(SlotIdx, BlockLeaderPos, LeaderFwd);
-        OutPositions.Add(FVector(W.X, W.Y, Destination.Z));
+        for (FVector Slot : RawSlots)
+        {
+            Slot.Z = Destination.Z;
+            OutPositions.Add(Slot);
+        }
+        return;
+    }
+
+    // Validate every slot against NavGrid clearance & SafeDest's reachability island, spiral-searching outward/backward on collision
+    const float ProbeRadiusUU = FMath::Clamp(EffectiveSpacing * 0.36f, 90.f, 220.f);
+    const float MinSepSq = FMath::Square(EffectiveSpacing * 0.62f);
+
+    auto OverlapsAssigned = [&OutPositions, MinSepSq](const FVector& Cand) -> bool
+    {
+        for (const FVector& Existing : OutPositions)
+        {
+            if (static_cast<float>(FVector::DistSquared2D(Cand, Existing)) < MinSepSq)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // Outward/backward biased spiral directions (rearward & lateral first so obstructed slots step back, never into enemy fire)
+    const FVector SearchDirs[8] = {
+        -Fwd,
+        (-Fwd + Right).GetSafeNormal2D(),
+        (-Fwd - Right).GetSafeNormal2D(),
+        Right,
+        -Right,
+        (Fwd + Right).GetSafeNormal2D(),
+        (Fwd - Right).GetSafeNormal2D(),
+        Fwd
+    };
+
+    for (const FVector& Raw : RawSlots)
+    {
+        FVector Accepted = PathSys->ClampToNearestTraversableForStart(SafeDest, Raw, EWW3NavDomain::GroundVehicle, ProbeRadiusUU);
+        const bool bRawClean = (static_cast<float>(FVector::DistSquared2D(Accepted, Raw)) < FMath::Square(95.f)) && !OverlapsAssigned(Accepted);
+
+        if (!bRawClean)
+        {
+            bool bFoundSpiral = false;
+            const float RingStep = EffectiveSpacing * 0.58f;
+            for (int32 Ring = 1; Ring <= 8 && !bFoundSpiral; ++Ring)
+            {
+                const float R = RingStep * static_cast<float>(Ring);
+                for (int32 d = 0; d < 8; ++d)
+                {
+                    const FVector Probe = Raw + SearchDirs[d] * R;
+                    const FVector Clamped = PathSys->ClampToNearestTraversableForStart(SafeDest, Probe, EWW3NavDomain::GroundVehicle, ProbeRadiusUU);
+                    if (PathSys->IsTraversable(Clamped, EWW3NavDomain::GroundVehicle) && !OverlapsAssigned(Clamped))
+                    {
+                        Accepted = Clamped;
+                        bFoundSpiral = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        Accepted.Z = PathSys->SampleTerrainHeightZ(Accepted, true);
+        OutPositions.Add(Accepted);
     }
 }

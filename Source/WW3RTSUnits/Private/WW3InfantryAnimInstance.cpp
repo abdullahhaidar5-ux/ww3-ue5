@@ -14,6 +14,7 @@ namespace
     constexpr float kJogSpeedRef  = 345.f;
     constexpr float kIdleThreshold = 14.f;
     constexpr float kUpperBodyBlendOutSec = 0.12f;
+    constexpr float kProneBlendDurationSec = 0.18f;
 }
 
 UWW3InfantryAnimInstance::UWW3InfantryAnimInstance()
@@ -30,7 +31,10 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
 {
     SpeedCmPerSec = 0.f;
     MoveAngleDeg = 0.f;
-    PhaseOffset = RandomPhaseOffset;
+    PhaseOffset = FMath::Frac(FMath::Abs(RandomPhaseOffset));
+    PlayRateJitter = 1.f;
+    IdleYawBiasDeg = 0.f;
+    StanceArchetype = EWW3InfantryStanceArchetype::StandingReady;
     bKneeling = false;
     bProne = false;
     bDead = false;
@@ -44,6 +48,27 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
     Proxy.LocoPhase = RandomPhaseOffset;
     Proxy.IdleTime = RandomPhaseOffset;
     Proxy.CrouchAlpha = 0.f;
+    Proxy.ProneAlpha = 0.f;
+    Proxy.IdleSwayBlend = 1.f;
+}
+
+void UWW3InfantryAnimInstance::ConfigureSoldierVariation(
+    float InNormalizedPhaseOffset,
+    float InPlayRateJitter,
+    float InIdleYawBiasDeg,
+    EWW3InfantryStanceArchetype InStanceArchetype)
+{
+    PhaseOffset = FMath::Clamp(InNormalizedPhaseOffset, 0.f, 1.f);
+    PlayRateJitter = FMath::Clamp(InPlayRateJitter, 0.90f, 1.10f);
+    IdleYawBiasDeg = FMath::Clamp(InIdleYawBiasDeg, -14.f, 14.f);
+    StanceArchetype = InStanceArchetype;
+
+    // Seed desynchronized idle & locomotion clocks directly from normalized phase
+    const double PhaseSec = static_cast<double>(PhaseOffset) * 7.5;
+    Proxy.IdleTime = PhaseSec;
+    Proxy.LocoPhase = PhaseSec * 0.5;
+    // Start LowCrouchWatch soldiers already dropped smoothly into kneeling watch on spawn (no standing pop!)
+    Proxy.CrouchAlpha = (StanceArchetype == EWW3InfantryStanceArchetype::LowCrouchWatch) ? 1.f : 0.f;
 }
 
 void UWW3InfantryAnimInstance::SetLocomotionState(float InSpeedCmPerSec, float InMoveAngleDeg, bool bInKneeling, bool bInProne)
@@ -158,6 +183,7 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 
     Input.IdleADS = Inst->AnimSet.IdleADS.Get();
     Input.KneelIdle = Inst->AnimSet.KneelIdle.Get();
+    Input.PronePinned = Inst->AnimSet.PronePinned.Get();
     Input.CrouchIdle = Inst->AnimSet.CrouchIdle.Get();
     Input.CrouchFwd = Inst->AnimSet.CrouchFwd.Get();
     Input.OverhandThrow = Inst->AnimSet.OverhandThrow.Get();
@@ -174,6 +200,9 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
     Input.SpeedCmPerSec = Inst->SpeedCmPerSec;
     Input.MoveAngleDeg = Inst->MoveAngleDeg;
     Input.PhaseOffset = Inst->PhaseOffset;
+    Input.PlayRateJitter = Inst->PlayRateJitter;
+    Input.IdleYawBiasDeg = Inst->IdleYawBiasDeg;
+    Input.StanceArchetype = Inst->StanceArchetype;
     Input.bKneeling = Inst->bKneeling;
     Input.bProne = Inst->bProne;
     Input.bDead = Inst->bDead;
@@ -189,15 +218,28 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 void FWW3InfantryAnimInstanceProxy::Update(float DeltaSeconds)
 {
     const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
-    IdleTime += Dt;
-    const float StrideRate = (Input.SpeedCmPerSec > kIdleThreshold)
-        ? FMath::Clamp(Input.SpeedCmPerSec / 170.f, 0.65f, 1.95f)
-        : 0.f;
-    LocoPhase += Dt * StrideRate;
+    const float Rate = FMath::Clamp(Input.PlayRateJitter, 0.90f, 1.10f);
+    IdleTime += static_cast<double>(Dt * Rate);
 
-    const bool bHasCrouchClip = (Input.CrouchIdle != nullptr || Input.KneelIdle != nullptr);
-    const float TargetCrouch = (Input.bKneeling && bHasCrouchClip) ? 1.f : 0.f;
+    const bool bMoving = (Input.SpeedCmPerSec > kIdleThreshold);
+    const float StrideRate = bMoving
+        ? FMath::Clamp(Input.SpeedCmPerSec / 170.f, 0.65f, 1.95f) * Rate
+        : 0.f;
+    LocoPhase += static_cast<double>(Dt * StrideRate);
+
+    // Rapid 0.18s drop to flat-on-belly prone when Pinned!
+    const float TargetProne = Input.bProne ? 1.f : 0.f;
+    ProneAlpha = FMath::FInterpConstantTo(ProneAlpha, TargetProne, Dt, 1.f / kProneBlendDurationSec);
+
+    // Cover/suppressed kneel OR stationary LowCrouchWatch archetype (1-2 men per squad drop to one-knee watch!)
+    const bool bHasCrouchClip = (Input.KneelIdle != nullptr || Input.CrouchIdle != nullptr || Input.CrouchFwd != nullptr);
+    const bool bStationaryWatchKneel = (!bMoving && Input.StanceArchetype == EWW3InfantryStanceArchetype::LowCrouchWatch);
+    const bool bWantCrouch = (!Input.bProne) && (Input.bKneeling || bStationaryWatchKneel);
+    const float TargetCrouch = (bWantCrouch && bHasCrouchClip) ? 1.f : 0.f;
     CrouchAlpha = FMath::FInterpTo(CrouchAlpha, TargetCrouch, Dt, 7.5f);
+
+    const float TargetIdleSway = (bMoving || Input.bDead) ? 0.f : (Input.bProne ? 0.25f : 1.f);
+    IdleSwayBlend = FMath::FInterpTo(IdleSwayBlend, TargetIdleSway, Dt, 5.0f);
 }
 
 void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContainer& Bones)
@@ -211,6 +253,9 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
     CachedBoneSerial = Serial;
     UpperBodyWeights.Init(0.f, NumCompact);
 
+    PelvisIdx    = FCompactPoseBoneIndex(INDEX_NONE);
+    Spine02Idx   = FCompactPoseBoneIndex(INDEX_NONE);
+    HeadIdx      = FCompactPoseBoneIndex(INDEX_NONE);
     UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
@@ -219,11 +264,14 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
     const FReferenceSkeleton& RefSkel = Bones.GetSkeletonAsset()
         ? Bones.GetSkeletonAsset()->GetReferenceSkeleton()
         : Bones.GetReferenceSkeleton();
-    const int32 SpineSkelIdx = RefSkel.FindBoneIndex(TEXT("spine_01"));
-    const int32 UpperArmLSkel = RefSkel.FindBoneIndex(TEXT("upperarm_l"));
-    const int32 LowerArmLSkel = RefSkel.FindBoneIndex(TEXT("lowerarm_l"));
-    const int32 HandLSkel     = RefSkel.FindBoneIndex(TEXT("hand_l"));
-    const int32 HandRSkel     = RefSkel.FindBoneIndex(TEXT("hand_r"));
+    const int32 PelvisSkelIdx  = RefSkel.FindBoneIndex(TEXT("pelvis"));
+    const int32 Spine01SkelIdx = RefSkel.FindBoneIndex(TEXT("spine_01"));
+    const int32 Spine02SkelIdx = RefSkel.FindBoneIndex(TEXT("spine_02"));
+    const int32 HeadSkelIdx    = RefSkel.FindBoneIndex(TEXT("head"));
+    const int32 UpperArmLSkel  = RefSkel.FindBoneIndex(TEXT("upperarm_l"));
+    const int32 LowerArmLSkel  = RefSkel.FindBoneIndex(TEXT("lowerarm_l"));
+    const int32 HandLSkel      = RefSkel.FindBoneIndex(TEXT("hand_l"));
+    const int32 HandRSkel      = RefSkel.FindBoneIndex(TEXT("hand_r"));
 
     for (FCompactPoseBoneIndex CompactIdx(0); CompactIdx < NumCompact; ++CompactIdx)
     {
@@ -231,14 +279,17 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
             ? Bones.GetSkeletonPoseIndexFromCompactPoseIndex(CompactIdx).GetInt()
             : Bones.MakeMeshPoseIndex(CompactIdx).GetInt();
         if (SkelBoneIdx == INDEX_NONE) continue;
-        if (SpineSkelIdx != INDEX_NONE && (SkelBoneIdx == SpineSkelIdx || RefSkel.BoneIsChildOf(SkelBoneIdx, SpineSkelIdx)))
+        if (Spine01SkelIdx != INDEX_NONE && (SkelBoneIdx == Spine01SkelIdx || RefSkel.BoneIsChildOf(SkelBoneIdx, Spine01SkelIdx)))
         {
             UpperBodyWeights[CompactIdx.GetInt()] = 1.f;
         }
-        if (SkelBoneIdx == UpperArmLSkel) UpperArmLIdx = CompactIdx;
-        if (SkelBoneIdx == LowerArmLSkel) LowerArmLIdx = CompactIdx;
-        if (SkelBoneIdx == HandLSkel)     HandLIdx     = CompactIdx;
-        if (SkelBoneIdx == HandRSkel)     HandRIdx     = CompactIdx;
+        if (SkelBoneIdx == PelvisSkelIdx)  PelvisIdx    = CompactIdx;
+        if (SkelBoneIdx == Spine02SkelIdx) Spine02Idx   = CompactIdx;
+        if (SkelBoneIdx == HeadSkelIdx)    HeadIdx      = CompactIdx;
+        if (SkelBoneIdx == UpperArmLSkel)  UpperArmLIdx = CompactIdx;
+        if (SkelBoneIdx == LowerArmLSkel)  LowerArmLIdx = CompactIdx;
+        if (SkelBoneIdx == HandLSkel)      HandLIdx     = CompactIdx;
+        if (SkelBoneIdx == HandRSkel)      HandRIdx     = CompactIdx;
     }
 }
 
@@ -275,6 +326,89 @@ void FWW3InfantryAnimInstanceProxy::SampleClamped(const UAnimSequence* Seq, doub
     Seq->GetAnimationPose(PoseData, FAnimExtractContext(SampleT, false));
 }
 
+void FWW3InfantryAnimInstanceProxy::ApplyIdleVariationAndSway(FPoseContext& Output) const
+{
+    if (IdleSwayBlend <= 0.02f || (!Spine02Idx.IsValid() && !HeadIdx.IsValid()))
+    {
+        return;
+    }
+
+    const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+    const float T = static_cast<float>(IdleTime);
+    const float Phi = Input.PhaseOffset * 6.2831853f;
+    const float FreqMul = FMath::Clamp(Input.PlayRateJitter, 0.90f, 1.10f);
+
+    // Per-archetype subtle upper-body posture bias so StandingReady / StandingAlertAim / LowCrouchWatch read distinct
+    float BaseSpinePitchDeg = 0.f;
+    float BaseSpineYawDeg   = Input.IdleYawBiasDeg * 0.25f;
+    float ScanAmpScale      = 1.0f;
+    if (Input.StanceArchetype == EWW3InfantryStanceArchetype::StandingAlertAim)
+    {
+        BaseSpinePitchDeg = -3.8f; // Alert slight forward combat lean into the sights
+        ScanAmpScale      = 0.72f; // Tighter focused sector scan
+    }
+    else if (Input.StanceArchetype == EWW3InfantryStanceArchetype::LowCrouchWatch)
+    {
+        BaseSpinePitchDeg = -2.0f;
+        ScanAmpScale      = 0.85f;
+    }
+
+    // Gentle organic look-around & breathing micro-sway with unique per-soldier frequency & phase
+    const float SpineYawDeg   = (BaseSpineYawDeg + FMath::Sin(T * 0.52f * FreqMul + Phi) * 5.2f * ScanAmpScale) * IdleSwayBlend;
+    const float SpinePitchDeg = (BaseSpinePitchDeg + FMath::Sin(T * 1.45f * FreqMul + Phi * 1.7f) * 1.45f) * IdleSwayBlend;
+    const float HeadYawDeg    = (FMath::Sin(T * 0.78f * FreqMul + Phi * 2.3f + 0.9f) * 10.5f * ScanAmpScale) * IdleSwayBlend;
+    const float HeadPitchDeg  = (FMath::Sin(T * 0.61f * FreqMul + Phi * 1.3f + 2.1f) * 2.8f * ScanAmpScale) * IdleSwayBlend;
+
+    auto ApplyCSDeltaToLocal = [&](FCompactPoseBoneIndex BoneIdx, const FQuat& DeltaCS)
+    {
+        if (!BoneIdx.IsValid()) return;
+        FCSPose<FCompactPose> CSPose;
+        CSPose.InitPose(Output.Pose);
+        const FCompactPoseBoneIndex ParentIdx = Bones.GetParentBoneIndex(BoneIdx);
+        const FQuat ParentCSRot = ParentIdx.IsValid() ? CSPose.GetComponentSpaceTransform(ParentIdx).GetRotation() : FQuat::Identity;
+        const FQuat BoneCSRot   = CSPose.GetComponentSpaceTransform(BoneIdx).GetRotation();
+        // Rotate bone in Component Space without counter-rotating children (children inherit smoothly via FK!)
+        const FQuat NewLocalRot = (ParentCSRot.Inverse() * (DeltaCS * BoneCSRot)).GetNormalized();
+        Output.Pose[BoneIdx].SetRotation(NewLocalRot);
+    };
+
+    if (Spine02Idx.IsValid())
+    {
+        const FQuat SpineDeltaCS =
+            FQuat(FVector::UpVector, FMath::DegreesToRadians(SpineYawDeg)) *
+            FQuat(FVector::ForwardVector, FMath::DegreesToRadians(SpinePitchDeg));
+        ApplyCSDeltaToLocal(Spine02Idx, SpineDeltaCS);
+    }
+
+    if (HeadIdx.IsValid())
+    {
+        const FQuat HeadDeltaCS =
+            FQuat(FVector::UpVector, FMath::DegreesToRadians(HeadYawDeg)) *
+            FQuat(FVector::ForwardVector, FMath::DegreesToRadians(HeadPitchDeg));
+        ApplyCSDeltaToLocal(HeadIdx, HeadDeltaCS);
+    }
+}
+
+void FWW3InfantryAnimInstanceProxy::ApplyProceduralProneFallback(FPoseContext& Output, float Alpha) const
+{
+    // Safe fallback if AS_Rifle_Prone_Pinned has not been imported yet: drops pelvis to Z=18cm and pitches flat.
+    if (Alpha <= 0.01f || !PelvisIdx.IsValid()) return;
+    const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+    FCSPose<FCompactPose> CSPose;
+    CSPose.InitPose(Output.Pose);
+
+    const FCompactPoseBoneIndex ParentIdx = Bones.GetParentBoneIndex(PelvisIdx);
+    const FTransform ParentCS = ParentIdx.IsValid() ? CSPose.GetComponentSpaceTransform(ParentIdx) : FTransform::Identity;
+    FTransform PelvisCS = CSPose.GetComponentSpaceTransform(PelvisIdx);
+    const FQuat PitchCS = FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-80.f * Alpha));
+    PelvisCS.SetRotation((PitchCS * PelvisCS.GetRotation()).GetNormalized());
+    FVector Loc = PelvisCS.GetLocation();
+    Loc.Z = FMath::Lerp(Loc.Z, 18.0, static_cast<double>(Alpha));
+    PelvisCS.SetLocation(Loc);
+
+    Output.Pose[PelvisIdx] = PelvisCS.GetRelativeTransform(ParentCS);
+}
+
 void FWW3InfantryAnimInstanceProxy::ApplyLeftHandWeaponIK(FPoseContext& Output, float Weight) const
 {
     if (Weight <= 0.05f
@@ -299,8 +433,9 @@ void FWW3InfantryAnimInstanceProxy::ApplyLeftHandWeaponIK(FPoseContext& Output, 
     FTransform LowerArmCS = CSPose.GetComponentSpaceTransform(LowerArmLIdx);
     FTransform HandLCS    = CSPose.GetComponentSpaceTransform(HandLIdx);
 
-    // Elbow pole target: slightly left/outward & downward in Manny component space (+X left, -Z down)
-    const FVector ElbowTargetCS = UpperArmCS.GetLocation() + FVector(22.f, 6.f, -26.f);
+    // Elbow pole target: outward & down (kept low/wide when prone so elbow stays planted in sand)
+    const FVector PoleOffset = FMath::Lerp(FVector(22.0, 6.0, -26.0), FVector(26.0, 12.0, -14.0), static_cast<double>(ProneAlpha));
+    const FVector ElbowTargetCS = UpperArmCS.GetLocation() + PoleOffset;
     const FVector BlendedEffector = FMath::Lerp(HandLCS.GetLocation(), TargetCS, FMath::Clamp(Weight, 0.f, 1.f));
 
     AnimationCore::SolveTwoBoneIK(UpperArmCS, LowerArmCS, HandLCS, ElbowTargetCS, BlendedEffector, false, 1.0, 1.0);
@@ -368,7 +503,7 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
 
     auto BlendUpperSeq = [&](const UAnimSequence* Seq, float SeqTime, float MaxWeight, bool bLooping)
     {
-        if (!Seq || UpperBodyWeights.Num() == 0) return;
+        if (!Seq || UpperBodyWeights.Num() == 0 || MaxWeight <= 0.01f) return;
         const float Len = Seq->GetPlayLength();
         if (Len <= KINDA_SMALL_NUMBER) return;
         float W = MaxWeight;
@@ -401,17 +536,18 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
         }
     };
 
-    // 3. Cover / Suppressed Crouch-Idle or Crouch-Move (CC0 Quaternius UAL legs + upper-body Rifle ADS!)
+    // 3. Cover / Suppressed / LowCrouchWatch:
+    //    Stationary -> prefer clean asymmetric one-knee AS_Rifle_Kneel_Idle!
+    //    Moving     -> AS_UAL_Crouch_Fwd with upper-body Rifle ADS layered on spine_01+!
     if (CrouchAlpha > 0.01f)
     {
         const UAnimSequence* CrouchClip = bMoving
-            ? (Input.CrouchFwd ? Input.CrouchFwd : (Input.CrouchIdle ? Input.CrouchIdle : Input.KneelIdle))
-            : (Input.CrouchIdle ? Input.CrouchIdle : Input.KneelIdle);
+            ? (Input.CrouchFwd ? Input.CrouchFwd : (Input.KneelIdle ? Input.KneelIdle : Input.CrouchIdle))
+            : (Input.KneelIdle ? Input.KneelIdle : Input.CrouchIdle);
         if (CrouchClip)
         {
             FPoseContext CrouchPose(Output);
             SampleLooping(CrouchClip, bMoving ? LocoPhase : IdleTime, CrouchPose);
-            // Layer Manny Rifle ADS upper body onto Quaternius crouch legs so rifle aims straight forward!
             if (CrouchClip == Input.CrouchIdle || CrouchClip == Input.CrouchFwd)
             {
                 FPoseContext AdsPose(Output);
@@ -430,31 +566,54 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
         }
     }
 
-    // 4. Upper-body action layers: OverhandThrow / Reload / Fire / HitReact
-    float LeftHandIKWeight = 0.88f;
-    if (Input.ThrowTime >= 0.f && Input.OverhandThrow)
+    // 4. Full-body PRONE flat-on-stomach override when Pinned! (suppresses upright standing & kneeling)
+    if (ProneAlpha > 0.01f)
     {
-        BlendUpperSeq(Input.OverhandThrow, Input.ThrowTime, 1.f, false);
+        if (Input.PronePinned)
+        {
+            FPoseContext PronePose(Output);
+            SampleLooping(Input.PronePinned, IdleTime, PronePose);
+            FPoseContext BaseCopy(Output);
+            BaseCopy.Pose.CopyBonesFrom(Output.Pose);
+            BaseCopy.Curve.CopyFrom(Output.Curve);
+            FAnimationPoseData OutData(Output);
+            FAnimationRuntime::BlendTwoPosesTogether(FAnimationPoseData(BaseCopy), FAnimationPoseData(PronePose), 1.f - ProneAlpha, OutData);
+        }
+        else
+        {
+            ApplyProceduralProneFallback(Output, ProneAlpha);
+        }
+    }
+
+    // 5. Upper-body action layers (attenuated while flat prone so standing clips never pop torso upright!)
+    const float UprightActionScale = FMath::Clamp(1.f - ProneAlpha * 1.15f, 0.f, 1.f);
+    float LeftHandIKWeight = FMath::Lerp(0.88f, 0.78f, ProneAlpha);
+    if (Input.ThrowTime >= 0.f && Input.OverhandThrow && UprightActionScale > 0.05f)
+    {
+        BlendUpperSeq(Input.OverhandThrow, Input.ThrowTime, UprightActionScale, false);
         LeftHandIKWeight = 0.f;
     }
-    else if (Input.ReloadTime >= 0.f && Input.Reload)
+    else if (Input.ReloadTime >= 0.f && Input.Reload && UprightActionScale > 0.05f)
     {
-        BlendUpperSeq(Input.Reload, Input.ReloadTime, 1.f, false);
+        BlendUpperSeq(Input.Reload, Input.ReloadTime, UprightActionScale, false);
         LeftHandIKWeight = 0.f;
     }
-    else if (Input.FireTime >= 0.f && Input.Fire)
+    else if (Input.FireTime >= 0.f && Input.Fire && UprightActionScale > 0.05f)
     {
-        BlendUpperSeq(Input.Fire, Input.FireTime, 1.f, false);
+        BlendUpperSeq(Input.Fire, Input.FireTime, UprightActionScale, false);
         LeftHandIKWeight = 0.80f;
     }
-    if (Input.HitReactTime >= 0.f)
+    if (Input.HitReactTime >= 0.f && UprightActionScale > 0.05f)
     {
         const UAnimSequence* HR = Input.HitReacts[FMath::Clamp(Input.HitReactIndex, 0, 3)];
-        BlendUpperSeq(HR, Input.HitReactTime, 0.85f, false);
+        BlendUpperSeq(HR, Input.HitReactTime, 0.85f * UprightActionScale, false);
         LeftHandIKWeight *= 0.35f;
     }
 
-    // 5. Two-bone left-hand IK keeping off-hand locked cleanly onto weapon handguard!
+    // 6. Gentle procedural spine_02 / head look-around micro-sway & stance archetype variation
+    ApplyIdleVariationAndSway(Output);
+
+    // 7. Two-bone left-hand IK keeping off-hand locked cleanly onto weapon handguard!
     ApplyLeftHandWeaponIK(Output, LeftHandIKWeight);
     return true;
 }

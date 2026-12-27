@@ -32,14 +32,18 @@ struct FWW3InfantryPoolEntry
     bool bIsDead = false;
     float FireCooldownAnim = 0.f;
     float ShotsSinceReload = 0.f;
+    float IdleYawBiasDeg = 0.f;
+    float CurrentYawBiasDeg = 0.f;
+    EWW3InfantryStanceArchetype StanceArchetype = EWW3InfantryStanceArchetype::StandingReady;
 };
 
 /**
  * Pooled animated skeletal soldier visual manager with built-in URO & distance-based
  * Animation Budget management for 150-200+ modern soldiers.
  * Supports 1 US OCP soldier + 4 mixed OPFOR variants (red/black shemagh, cap+scarf, balaclava),
- * C++-registered weapon_r and muzzle sockets, CC0 Quaternius crouch/throw states, and
- * clean static-mesh fallback when cvar ww3.Infantry.Skeletal = 0 or headless (-NullRHI).
+ * C++-registered weapon_r and muzzle sockets, per-soldier stance/phase/yaw variation,
+ * asymmetric one-knee cover kneel, flat-on-belly pinned prone, and clean static-mesh fallback
+ * when cvar ww3.Infantry.Skeletal = 0 or headless (-NullRHI).
  */
 UCLASS()
 class WW3RTSUNITS_API UWW3InfantryVisualSubsystem : public UTickableWorldSubsystem

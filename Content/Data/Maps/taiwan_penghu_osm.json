@@ -1,0 +1,1383 @@
+{
+  "map_id": "taiwan_penghu",
+  "display_name": "Penghu Islands: Amphibious Strait",
+  "lat": 23.5712,
+  "lon": 119.5793,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "coastal_subtropical",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_taiwan_penghu",
+  "town_names": [
+    "Magong",
+    "Baisha",
+    "Xiyu",
+    "Huxi",
+    "Zhongtun",
+    "Suogang"
+  ],
+  "districts": [
+    {
+      "name": "Magong",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6627.8,
+          "y": 2415.8,
+          "yaw": 90.0,
+          "scale_cm": 940.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5178.7,
+          "y": 2398.4,
+          "yaw": 0.0,
+          "scale_cm": 874.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3872.1,
+          "y": 2353.6,
+          "yaw": 0.0,
+          "scale_cm": 979.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6612.1,
+          "y": 3791.8,
+          "yaw": 270.0,
+          "scale_cm": 864.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5199.7,
+          "y": 3725.2,
+          "yaw": 270.0,
+          "scale_cm": 940.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3841.3,
+          "y": 3807.3,
+          "yaw": 90.0,
+          "scale_cm": 955.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4713.6,
+          "y": 4477.6,
+          "yaw": 270.0,
+          "scale_cm": 923.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5656.3,
+          "y": 1732.7,
+          "yaw": 90.0,
+          "scale_cm": 835.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4669.0,
+          "y": 1795.3,
+          "yaw": 90.0,
+          "scale_cm": 917.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Baisha",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3769.3,
+          "y": 2487.6,
+          "yaw": 0.0,
+          "scale_cm": 889.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5224.9,
+          "y": 2407.1,
+          "yaw": 270.0,
+          "scale_cm": 975.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6620.4,
+          "y": 2421.0,
+          "yaw": 180.0,
+          "scale_cm": 959.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3883.7,
+          "y": 3710.7,
+          "yaw": 0.0,
+          "scale_cm": 952.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5231.7,
+          "y": 3823.6,
+          "yaw": 180.0,
+          "scale_cm": 878.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6532.5,
+          "y": 3723.2,
+          "yaw": 0.0,
+          "scale_cm": 931.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4699.8,
+          "y": 1767.8,
+          "yaw": 90.0,
+          "scale_cm": 838.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5664.4,
+          "y": 1743.2,
+          "yaw": 90.0,
+          "scale_cm": 904.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3686.6,
+          "y": 4459.0,
+          "yaw": 270.0,
+          "scale_cm": 956.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Xiyu",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6547.0,
+          "y": -3793.5,
+          "yaw": 270.0,
+          "scale_cm": 970.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5194.7,
+          "y": -3727.7,
+          "yaw": 0.0,
+          "scale_cm": 890.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3788.8,
+          "y": -3818.4,
+          "yaw": 180.0,
+          "scale_cm": 907.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6519.7,
+          "y": -2351.7,
+          "yaw": 180.0,
+          "scale_cm": 890.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5222.2,
+          "y": -2415.4,
+          "yaw": 270.0,
+          "scale_cm": 885.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3791.3,
+          "y": -2435.4,
+          "yaw": 270.0,
+          "scale_cm": 888.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5726.6,
+          "y": -1763.6,
+          "yaw": 270.0,
+          "scale_cm": 931.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4713.4,
+          "y": -1716.4,
+          "yaw": 270.0,
+          "scale_cm": 901.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Huxi",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3810.2,
+          "y": -3817.7,
+          "yaw": 90.0,
+          "scale_cm": 1226.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5243.7,
+          "y": -3835.8,
+          "yaw": 90.0,
+          "scale_cm": 993.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6537.7,
+          "y": -3749.4,
+          "yaw": 270.0,
+          "scale_cm": 1205.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3784.0,
+          "y": -2419.6,
+          "yaw": 90.0,
+          "scale_cm": 927.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5244.6,
+          "y": -2422.6,
+          "yaw": 0.0,
+          "scale_cm": 1130.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6562.7,
+          "y": -2465.2,
+          "yaw": 0.0,
+          "scale_cm": 961.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Zhongtun",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15930.3,
+          "y": 3985.2,
+          "yaw": 180.0,
+          "scale_cm": 962.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14555.8,
+          "y": 3949.5,
+          "yaw": 270.0,
+          "scale_cm": 964.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13206.8,
+          "y": 3939.2,
+          "yaw": 90.0,
+          "scale_cm": 958.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16027.5,
+          "y": 5246.7,
+          "yaw": 270.0,
+          "scale_cm": 904.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14569.0,
+          "y": 5319.8,
+          "yaw": 270.0,
+          "scale_cm": 904.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13283.4,
+          "y": 5338.8,
+          "yaw": 90.0,
+          "scale_cm": 963.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14088.9,
+          "y": 5973.4,
+          "yaw": 270.0,
+          "scale_cm": 918.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15072.2,
+          "y": 3292.1,
+          "yaw": 90.0,
+          "scale_cm": 835.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15074.6,
+          "y": 5912.9,
+          "yaw": 270.0,
+          "scale_cm": 902.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Suogang",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13151.5,
+          "y": -5349.9,
+          "yaw": 0.0,
+          "scale_cm": 973.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14547.4,
+          "y": -5261.6,
+          "yaw": 90.0,
+          "scale_cm": 970.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15960.5,
+          "y": -5346.2,
+          "yaw": 0.0,
+          "scale_cm": 881.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13184.7,
+          "y": -3882.9,
+          "yaw": 90.0,
+          "scale_cm": 1014.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14621.1,
+          "y": -3935.5,
+          "yaw": 180.0,
+          "scale_cm": 1022.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15976.0,
+          "y": -3874.5,
+          "yaw": 270.0,
+          "scale_cm": 907.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15115.1,
+          "y": -5973.1,
+          "yaw": 90.0,
+          "scale_cm": 875.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15127.8,
+          "y": -3250.5,
+          "yaw": 270.0,
+          "scale_cm": 920.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Xiyu Coastal Bunker Fort",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Magong Naval Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Penghu Great Causeway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "County Route 203",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Magong Naval Pier Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Xiyu Coastal Battery Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Huxi Airfield Bypass",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "alpine_bunker_fort",
+  "hero_landmark_pos": [
+    -4919.7,
+    8293.9,
+    299.2
+  ],
+  "road_polylines": [
+    {
+      "name": "Penghu Great Causeway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1322.6
+        ],
+        [
+          -15675.0,
+          2005.0
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2401.7
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2401.7
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -2005.0
+        ],
+        [
+          16200.0,
+          -1322.6
+        ]
+      ]
+    },
+    {
+      "name": "County Route 203 Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5776.9,
+          4145.4
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5239.2,
+          6897.8
+        ],
+        [
+          -5169.7,
+          7773.9
+        ],
+        [
+          -4101.7,
+          7472.8
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1364.4,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5878.2
+        ],
+        [
+          5200.0,
+          4661.3
+        ],
+        [
+          6656.2,
+          3740.7
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Magong Naval Pier Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3684.5
+        ],
+        [
+          -5200.0,
+          -4561.3
+        ],
+        [
+          -3956.2,
+          -5822.0
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Xiyu Coastal Battery Track Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Huxi Airfield Bypass Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15518.6,
+      "y": 2577.3,
+      "yaw": 209.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8036.2,
+      "y": 854.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5358.7,
+      "y": 976.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5287.6,
+      "y": -5606.3,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9557.1,
+      "y": -2512.3,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3047.8,
+      "y": -386.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4746.1,
+      "y": 54.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6982.8,
+      "y": -1427.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11951.3,
+      "y": -2708.5,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14610.1,
+      "y": -2174.0,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4848.9,
+      "y": 6065.4,
+      "yaw": 91.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2821.5,
+      "y": 6330.7,
+      "yaw": 320.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5200.9,
+      "y": 5171.1,
+      "yaw": 135.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6889.0,
+      "y": 3191.9,
+      "yaw": 330.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4869.4,
+      "y": -5416.1,
+      "yaw": 314.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4401.6,
+      "y": -8424.8,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6651.9,
+      "y": 1297.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 2200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5340.1,
+      "y": -7323.8,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -13962.6,
+      "y": 2538.3,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6312.1,
+      "y": 4871.2,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6225.3,
+      "y": 4813.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6220.4,
+      "y": -4793.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4042.0,
+      "y": -4799.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -16517.2,
+      "y": 3188.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3652.3,
+      "y": 586.2,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4663.5,
+      "y": -796.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13094.1,
+      "y": -2032.4,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

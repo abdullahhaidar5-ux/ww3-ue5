@@ -59021,6 +59021,60 @@
       "desc": "Southern Taiwan's strategic Zuoying naval harbor, Cijin barrier spit, 85 Sky Tower command skyline, and deep-water submarine berths.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "beijing_ring",
+      "name": "Beijing: Central Axis",
+      "theme": "urban",
+      "tag": "beijing · forbidden city · axis",
+      "desc": "Imperial Meridian Gate bastion anchoring Beijing's grand Central Axis, Chang'an Avenue armored corridors, and concentric urban ring boulevards.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "kuala_lumpur_twin",
+      "name": "Kuala Lumpur: City Center",
+      "theme": "urban",
+      "tag": "kuala lumpur · petronas · klcc",
+      "desc": "Twin 88-story Petronas glass-and-steel supertalls rising above KLCC's urban jungle, Klang River bridges, and tropical highway interchanges.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "toronto_lakefront",
+      "name": "Toronto: Great Lakes Front",
+      "theme": "urban",
+      "tag": "toronto · cn tower · ontario",
+      "desc": "Lake Ontario harborfront dominated by the CN Spire Tower's SkyPod, Gardiner elevated expressway, Billy Bishop island causeway, and rail yards.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "rotterdam_europoort",
+      "name": "Rotterdam: North Sea Port",
+      "theme": "coastal",
+      "tag": "rotterdam · europoort · north sea",
+      "desc": "Europe's largest deep-water North Sea logistics hub, Nieuwe Maas bascule tower crossings, Maasvlakte container cranes, and fortified dikes.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "taiwan_penghu",
+      "name": "Penghu Islands: Amphibious Strait",
+      "theme": "coastal",
+      "tag": "penghu · strait · amphibious",
+      "desc": "Strategic Taiwan Strait basalt archipelago featuring Magong naval berths, Penghu Great Bridge causeways, and coastal anti-landing bunkers.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "sinai_suez_south",
+      "name": "Suez: Red Sea Entrance",
+      "theme": "desert",
+      "tag": "suez · red sea · port tawfiq",
+      "desc": "Southern Red Sea mouth of the Suez Canal at Port Tawfiq, flanked by Sinai desert escarpments, oil tanker anchorages, and canal control towers.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

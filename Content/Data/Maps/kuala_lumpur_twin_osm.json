@@ -1,0 +1,1432 @@
+{
+  "map_id": "kuala_lumpur_twin",
+  "display_name": "Kuala Lumpur: City Center",
+  "lat": 3.1579,
+  "lon": 101.7116,
+  "terrain_archetype": "DniproUrban",
+  "biome": "tropical_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_kuala_lumpur_twin",
+  "town_names": [
+    "KLCC",
+    "Bukit Bintang",
+    "Kampung Baru",
+    "Chow Kit",
+    "Ampang",
+    "Brickfields"
+  ],
+  "districts": [
+    {
+      "name": "KLCC",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6531.8,
+          "y": 1802.2,
+          "yaw": 90.0,
+          "scale_cm": 1215.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5140.9,
+          "y": 1781.7,
+          "yaw": 0.0,
+          "scale_cm": 1207.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3868.4,
+          "y": 1692.1,
+          "yaw": 180.0,
+          "scale_cm": 1010.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5197.0,
+          "y": 3134.0,
+          "yaw": 90.0,
+          "scale_cm": 1068.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3881.8,
+          "y": 3164.8,
+          "yaw": 180.0,
+          "scale_cm": 1028.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6579.5,
+          "y": 4400.7,
+          "yaw": 180.0,
+          "scale_cm": 1211.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5169.6,
+          "y": 4522.4,
+          "yaw": 180.0,
+          "scale_cm": 1196.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3796.8,
+          "y": 4477.0,
+          "yaw": 180.0,
+          "scale_cm": 1089.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -4502.7,
+          "y": 3813.8,
+          "yaw": 270.0,
+          "scale_cm": 987.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3271.0,
+          "y": 2437.5,
+          "yaw": 90.0,
+          "scale_cm": 1020.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Bukit Bintang",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3861.9,
+          "y": 1778.8,
+          "yaw": 0.0,
+          "scale_cm": 1070.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5178.5,
+          "y": 1801.6,
+          "yaw": 270.0,
+          "scale_cm": 1135.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6637.3,
+          "y": 1691.5,
+          "yaw": 90.0,
+          "scale_cm": 1120.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3790.7,
+          "y": 3063.7,
+          "yaw": 180.0,
+          "scale_cm": 1156.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6560.9,
+          "y": 3041.7,
+          "yaw": 180.0,
+          "scale_cm": 1177.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3846.4,
+          "y": 4400.6,
+          "yaw": 180.0,
+          "scale_cm": 1072.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5216.0,
+          "y": 4496.7,
+          "yaw": 90.0,
+          "scale_cm": 1047.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6550.6,
+          "y": 4523.6,
+          "yaw": 180.0,
+          "scale_cm": 1015.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3284.0,
+          "y": 3755.0,
+          "yaw": 0.0,
+          "scale_cm": 1017.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4500.7,
+          "y": 3780.6,
+          "yaw": 270.0,
+          "scale_cm": 956.5
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Kampung Baru",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6519.9,
+          "y": -4427.0,
+          "yaw": 90.0,
+          "scale_cm": 1024.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5225.6,
+          "y": -4430.6,
+          "yaw": 90.0,
+          "scale_cm": 914.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3776.3,
+          "y": -4492.3,
+          "yaw": 270.0,
+          "scale_cm": 969.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6510.5,
+          "y": -3073.7,
+          "yaw": 90.0,
+          "scale_cm": 937.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5161.7,
+          "y": -3137.2,
+          "yaw": 180.0,
+          "scale_cm": 966.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3814.5,
+          "y": -3031.8,
+          "yaw": 90.0,
+          "scale_cm": 933.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6615.1,
+          "y": -1782.6,
+          "yaw": 0.0,
+          "scale_cm": 941.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5230.2,
+          "y": -1682.0,
+          "yaw": 90.0,
+          "scale_cm": 1026.0
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Chow Kit",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3753.5,
+          "y": -4399.3,
+          "yaw": 0.0,
+          "scale_cm": 1260.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5238.2,
+          "y": -4511.5,
+          "yaw": 0.0,
+          "scale_cm": 942.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6561.7,
+          "y": -4394.1,
+          "yaw": 0.0,
+          "scale_cm": 1261.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3879.5,
+          "y": -3147.9,
+          "yaw": 0.0,
+          "scale_cm": 1005.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5254.9,
+          "y": -3048.0,
+          "yaw": 0.0,
+          "scale_cm": 1190.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6521.9,
+          "y": -3128.1,
+          "yaw": 90.0,
+          "scale_cm": 973.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3800.7,
+          "y": -1794.7,
+          "yaw": 0.0,
+          "scale_cm": 1261.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5195.7,
+          "y": -1715.3,
+          "yaw": 0.0,
+          "scale_cm": 1007.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6601.9,
+          "y": -1702.8,
+          "yaw": 0.0,
+          "scale_cm": 1168.9
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Ampang",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15995.1,
+          "y": 3246.1,
+          "yaw": 270.0,
+          "scale_cm": 970.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14550.8,
+          "y": 3306.0,
+          "yaw": 180.0,
+          "scale_cm": 864.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13276.7,
+          "y": 3292.1,
+          "yaw": 0.0,
+          "scale_cm": 898.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16011.0,
+          "y": 4532.2,
+          "yaw": 180.0,
+          "scale_cm": 957.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14560.8,
+          "y": 4564.4,
+          "yaw": 180.0,
+          "scale_cm": 927.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13244.4,
+          "y": 4636.1,
+          "yaw": 180.0,
+          "scale_cm": 892.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15910.0,
+          "y": 6022.6,
+          "yaw": 90.0,
+          "scale_cm": 952.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14581.4,
+          "y": 5898.5,
+          "yaw": 90.0,
+          "scale_cm": 933.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13280.4,
+          "y": 6019.0,
+          "yaw": 270.0,
+          "scale_cm": 882.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15294.8,
+          "y": 3898.6,
+          "yaw": 90.0,
+          "scale_cm": 941.8
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Brickfields",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13263.8,
+          "y": -5967.0,
+          "yaw": 270.0,
+          "scale_cm": 932.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14595.4,
+          "y": -5956.8,
+          "yaw": 90.0,
+          "scale_cm": 922.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16002.4,
+          "y": -5999.2,
+          "yaw": 90.0,
+          "scale_cm": 967.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13276.1,
+          "y": -4533.0,
+          "yaw": 270.0,
+          "scale_cm": 1018.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14648.1,
+          "y": -4583.5,
+          "yaw": 270.0,
+          "scale_cm": 985.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15971.5,
+          "y": -4550.8,
+          "yaw": 180.0,
+          "scale_cm": 904.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13198.7,
+          "y": -3182.1,
+          "yaw": 180.0,
+          "scale_cm": 987.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14534.9,
+          "y": -3186.1,
+          "yaw": 270.0,
+          "scale_cm": 938.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15972.1,
+          "y": -3298.5,
+          "yaw": 270.0,
+          "scale_cm": 907.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Petronas Twin Towers",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_mosque",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "KLCC Logistics Hub",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Jalan Ampang Corridor",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "AKLEH Elevated Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Jalan Tun Razak Ring",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Klang River Bridgeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Bukit Bintang Boulevard",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "petronas_towers",
+  "hero_landmark_pos": [
+    -4688.0,
+    8279.2,
+    300.6
+  ],
+  "road_polylines": [
+    {
+      "name": "Jalan Ampang Corridor Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1120.9
+        ],
+        [
+          -15675.0,
+          1904.2
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2414.3
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2414.3
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1904.2
+        ],
+        [
+          16200.0,
+          -1120.9
+        ]
+      ]
+    },
+    {
+      "name": "AKLEH Elevated Highway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5791.4,
+          4146.3
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5108.9,
+          6889.6
+        ],
+        [
+          -4938.0,
+          7759.2
+        ],
+        [
+          -3971.4,
+          7464.6
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1378.9,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5821.5
+        ],
+        [
+          5200.0,
+          4560.4
+        ],
+        [
+          6656.2,
+          3684.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Jalan Tun Razak Ring Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3627.7
+        ],
+        [
+          -5200.0,
+          -4460.4
+        ],
+        [
+          -3956.2,
+          -5765.2
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Klang River Bridgeway Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Bukit Bintang Boulevard Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15627.2,
+      "y": 2441.4,
+      "yaw": 212.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13043.4,
+      "y": 2032.3,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8165.9,
+      "y": 893.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5489.9,
+      "y": 1009.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3180.9,
+      "y": -361.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4614.9,
+      "y": 87.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11815.0,
+      "y": -2688.5,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14471.2,
+      "y": -2161.6,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4803.5,
+      "y": 6032.6,
+      "yaw": 86.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2977.2,
+      "y": 6180.9,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4851.6,
+      "y": -5354.9,
+      "yaw": 313.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4381.4,
+      "y": -8416.0,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5649.2,
+      "y": -6094.4,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15303.4,
+      "y": -2615.3,
+      "yaw": 212.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5424.8,
+      "y": 7019.6,
+      "yaw": 78.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3205.6,
+      "y": 6907.4,
+      "yaw": 319.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6038.0,
+      "y": 7829.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9535.7,
+      "y": -2517.6,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11844.6,
+      "y": -3805.0,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3323.4,
+      "y": -1762.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -15139.7,
+      "y": 2751.0,
+      "yaw": 32.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3785.3,
+      "y": 611.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4532.2,
+      "y": -763.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12954.5,
+      "y": -2029.2,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15801.8,
+      "y": -2322.5,
+      "yaw": 212.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5764.5,
+      "y": 5167.8,
+      "yaw": 67.9,
+      "scale": 1.0
+    }
+  ]
+}

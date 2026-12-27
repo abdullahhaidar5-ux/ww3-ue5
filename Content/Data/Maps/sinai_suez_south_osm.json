@@ -1,0 +1,1377 @@
+{
+  "map_id": "sinai_suez_south",
+  "display_name": "Suez: Red Sea Entrance",
+  "lat": 29.9668,
+  "lon": 32.5498,
+  "terrain_archetype": "SuezCanal",
+  "biome": "desert_canal",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_sinai_suez_south",
+  "town_names": [
+    "Port Tawfiq",
+    "Suez City",
+    "Ain Sokhna",
+    "Oyoun Mousa",
+    "Adabiya",
+    "Ataka"
+  ],
+  "districts": [
+    {
+      "name": "Port Tawfiq",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6648.3,
+          "y": 2366.9,
+          "yaw": 180.0,
+          "scale_cm": 846.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5153.5,
+          "y": 2359.1,
+          "yaw": 180.0,
+          "scale_cm": 877.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3874.8,
+          "y": 2394.9,
+          "yaw": 270.0,
+          "scale_cm": 884.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6520.4,
+          "y": 3723.0,
+          "yaw": 90.0,
+          "scale_cm": 951.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5235.0,
+          "y": 3811.7,
+          "yaw": 90.0,
+          "scale_cm": 969.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3821.3,
+          "y": 3736.8,
+          "yaw": 270.0,
+          "scale_cm": 860.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4661.5,
+          "y": 4405.1,
+          "yaw": 270.0,
+          "scale_cm": 859.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4658.2,
+          "y": 1778.8,
+          "yaw": 90.0,
+          "scale_cm": 831.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5705.5,
+          "y": 1746.9,
+          "yaw": 90.0,
+          "scale_cm": 882.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Suez City",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3782.0,
+          "y": 2452.6,
+          "yaw": 180.0,
+          "scale_cm": 930.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5169.3,
+          "y": 2392.5,
+          "yaw": 180.0,
+          "scale_cm": 883.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6531.8,
+          "y": 2356.0,
+          "yaw": 180.0,
+          "scale_cm": 902.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3760.8,
+          "y": 3738.1,
+          "yaw": 90.0,
+          "scale_cm": 930.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5159.4,
+          "y": 3721.6,
+          "yaw": 0.0,
+          "scale_cm": 890.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6560.9,
+          "y": 3826.2,
+          "yaw": 270.0,
+          "scale_cm": 875.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5668.4,
+          "y": 1719.4,
+          "yaw": 90.0,
+          "scale_cm": 915.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4666.4,
+          "y": 1769.1,
+          "yaw": 90.0,
+          "scale_cm": 876.3
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Ain Sokhna",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6621.8,
+          "y": -3824.5,
+          "yaw": 90.0,
+          "scale_cm": 1016.6
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5131.5,
+          "y": -3776.1,
+          "yaw": 0.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6609.9,
+          "y": -2430.6,
+          "yaw": 0.0,
+          "scale_cm": 1079.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5209.1,
+          "y": -2382.7,
+          "yaw": 180.0,
+          "scale_cm": 987.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3837.9,
+          "y": -2480.0,
+          "yaw": 0.0,
+          "scale_cm": 1028.7
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Oyoun Mousa",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3812.7,
+          "y": -3724.1,
+          "yaw": 270.0,
+          "scale_cm": 1259.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5185.1,
+          "y": -3759.1,
+          "yaw": 90.0,
+          "scale_cm": 1042.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6575.0,
+          "y": -3840.6,
+          "yaw": 90.0,
+          "scale_cm": 1296.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3887.4,
+          "y": -2402.6,
+          "yaw": 0.0,
+          "scale_cm": 941.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5192.8,
+          "y": -2446.9,
+          "yaw": 270.0,
+          "scale_cm": 1193.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6597.9,
+          "y": -2424.7,
+          "yaw": 180.0,
+          "scale_cm": 999.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Adabiya",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -15971.6,
+          "y": 3863.3,
+          "yaw": 0.0,
+          "scale_cm": 882.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14558.4,
+          "y": 3857.6,
+          "yaw": 270.0,
+          "scale_cm": 892.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13282.8,
+          "y": 3918.7,
+          "yaw": 180.0,
+          "scale_cm": 953.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -16009.7,
+          "y": 5305.7,
+          "yaw": 90.0,
+          "scale_cm": 895.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14542.7,
+          "y": 5267.3,
+          "yaw": 90.0,
+          "scale_cm": 941.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13231.5,
+          "y": 5252.7,
+          "yaw": 0.0,
+          "scale_cm": 910.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15138.7,
+          "y": 5979.1,
+          "yaw": 270.0,
+          "scale_cm": 897.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15070.6,
+          "y": 3241.7,
+          "yaw": 90.0,
+          "scale_cm": 900.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14124.3,
+          "y": 5969.2,
+          "yaw": 270.0,
+          "scale_cm": 844.3
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Ataka",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13170.2,
+          "y": -5295.6,
+          "yaw": 180.0,
+          "scale_cm": 892.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14661.5,
+          "y": -5312.1,
+          "yaw": 0.0,
+          "scale_cm": 993.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15971.1,
+          "y": -5308.4,
+          "yaw": 0.0,
+          "scale_cm": 1032.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13185.4,
+          "y": -3924.0,
+          "yaw": 180.0,
+          "scale_cm": 1038.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14645.5,
+          "y": -3862.3,
+          "yaw": 90.0,
+          "scale_cm": 955.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 16006.6,
+          "y": -3957.1,
+          "yaw": 0.0,
+          "scale_cm": 945.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14061.0,
+          "y": -5956.3,
+          "yaw": 90.0,
+          "scale_cm": 868.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15113.2,
+          "y": -5936.9,
+          "yaw": 90.0,
+          "scale_cm": 952.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Suez Southern Control Tower",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Adabiya Container Pier",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Ahmed Hamdi Tunnel Rd",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Port Tawfiq Corniche",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Adabiya Freight Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Sinai Red Sea Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Suez Refinery Causeway",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "suez_control_tower",
+  "hero_landmark_pos": [
+    -4652.0,
+    8367.0,
+    309.0
+  ],
+  "road_polylines": [
+    {
+      "name": "Ahmed Hamdi Tunnel Rd Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1288.0
+        ],
+        [
+          -15675.0,
+          1987.7
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2403.9
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2403.9
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1987.7
+        ],
+        [
+          16200.0,
+          -1288.0
+        ]
+      ]
+    },
+    {
+      "name": "Port Tawfiq Corniche Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5793.6,
+          4140.8
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5088.6,
+          6938.9
+        ],
+        [
+          -4902.0,
+          7847.0
+        ],
+        [
+          -3951.1,
+          7513.9
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1381.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5868.5
+        ],
+        [
+          5200.0,
+          4644.0
+        ],
+        [
+          6656.2,
+          3731.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Adabiya Freight Highway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3674.7
+        ],
+        [
+          -5200.0,
+          -4544.0
+        ],
+        [
+          -3956.2,
+          -5812.2
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Sinai Red Sea Track Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Suez Refinery Causeway Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15537.6,
+      "y": 2555.1,
+      "yaw": 209.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8057.8,
+      "y": 860.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5380.5,
+      "y": 981.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9553.7,
+      "y": -2513.2,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3069.9,
+      "y": -382.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4724.3,
+      "y": 59.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6961.3,
+      "y": -1420.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11928.6,
+      "y": -2705.3,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14587.0,
+      "y": -2171.8,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4798.2,
+      "y": 6027.2,
+      "yaw": 85.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2922.2,
+      "y": 6245.2,
+      "yaw": 320.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5289.6,
+      "y": 5068.0,
+      "yaw": 135.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7003.2,
+      "y": 3122.7,
+      "yaw": 331.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4866.1,
+      "y": -5405.7,
+      "yaw": 314.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4398.4,
+      "y": -8423.4,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5658.3,
+      "y": -6078.2,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6673.4,
+      "y": 1303.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6394.9,
+      "y": -1220.4,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15400.5,
+      "y": -2598.6,
+      "yaw": 209.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5413.6,
+      "y": 7021.5,
+      "yaw": 78.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -5190.5,
+      "y": 5713.6,
+      "yaw": 85.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6289.9,
+      "y": 4834.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6356.9,
+      "y": 4798.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3674.4,
+      "y": 590.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4641.6,
+      "y": -790.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13070.9,
+      "y": -2031.8,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 3480.8,
+      "y": 6724.6,
+      "yaw": 320.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -4248.1,
+      "y": -6028.7,
+      "yaw": 134.4,
+      "scale": 1.0
+    }
+  ]
+}

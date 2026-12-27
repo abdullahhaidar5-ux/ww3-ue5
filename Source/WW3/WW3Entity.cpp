@@ -595,6 +595,15 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
     InfantryKit = EWW3InfantryKit::None;
     SmokeCharges = WW3CombatRules::SmokeMaxCharges;
     bPlayerRetreating = false;
+    bGuardOrder = false;
+    GuardAnchor = FVector::ZeroVector;
+    GuardFollowTarget.Reset();
+    bForceFireGround = false;
+    ForceFireLocation = FVector::ZeroVector;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    RepairBuildingTarget.Reset();
+    bEngagingMassTarget = false;
     bAbandoned = false;
     ReCrewProgress = 0.f;
     ReCrewTeam = -1;
@@ -3907,6 +3916,8 @@ void AWW3Entity::ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bo
     if (bClearQueue) ClearWaypointQueue();
     bPlayerRetreating = false;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     if (bInGarrison) ExitGarrison();
@@ -3921,13 +3932,17 @@ void AWW3Entity::ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bo
     bAttackMove = bInAttackMove;
     bExplicitAttackOrder = false;
     bGuardOrder = false;
-    if (!bInAttackMove)
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    AttackTarget = nullptr;
+    bKamikazeDiving = false;
+    bKamikazeDiveSoundPlayed = false;
+    if (bInAttackMove)
     {
-        AttackTarget = nullptr;
-        bKamikazeDiving = false;
-        bKamikazeDiveSoundPlayed = false;
+        ScanTimer = FMath::Min(ScanTimer, 0.08f);
     }
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     RequestPathTo(MoveTarget, Def.Cls == TEXT("harv") || Def.Cls == TEXT("dozer"));
 }
 
@@ -4009,12 +4024,17 @@ bool AWW3Entity::AdvanceWaypointQueue()
         if (NextWP.OrderType == EWW3MassOrderType::ForceFireGround)
         {
             bForceFireGround = true;
+            bForceFireEntity = false;
+            ForceFireTarget.Reset();
             ForceFireLocation = NextWP.WorldPos;
             AttackTarget = nullptr;
             bExplicitAttackOrder = false;
             bGuardOrder = false;
+            GuardFollowTarget.Reset();
+            bEngagingMassTarget = false;
             BuildSite = nullptr;
-            if (FVector::Dist2D(GetActorLocation(), ForceFireLocation) > RangeUU() * 0.90f)
+            RepairBuildingTarget.Reset();
+            if (static_cast<float>(FVector::Dist2D(GetActorLocation(), ForceFireLocation)) > RangeUU() * 0.90f)
             {
                 MoveTarget = FVector(ForceFireLocation.X, ForceFireLocation.Y, BaseZ);
                 bHasMove = true;
@@ -4026,13 +4046,25 @@ bool AWW3Entity::AdvanceWaypointQueue()
         if (NextWP.OrderType == EWW3MassOrderType::Guard)
         {
             bForceFireGround = false;
+            bForceFireEntity = false;
+            ForceFireTarget.Reset();
             bGuardOrder = true;
+            GuardFollowTarget.Reset();
             bExplicitAttackOrder = false;
+            AttackTarget = nullptr;
+            bEngagingMassTarget = false;
             GuardAnchor = FVector(NextWP.WorldPos.X, NextWP.WorldPos.Y, BaseZ);
             MoveTarget = GuardAnchor;
+            if (IsDroneAircraft() || IsJetAircraft())
+            {
+                DroneOrbitCenter = FVector2D(NextWP.WorldPos.X, NextWP.WorldPos.Y);
+                bHasDroneOrbitCenter = true;
+            }
             bHasMove = true;
             bAttackMove = true;
+            ScanTimer = FMath::Min(ScanTimer, 0.08f);
             BuildSite = nullptr;
+            RepairBuildingTarget.Reset();
             RequestPathTo(MoveTarget, false);
             return true;
         }
@@ -4041,11 +4073,16 @@ bool AWW3Entity::AdvanceWaypointQueue()
             if (AWW3Entity* TargetEnt = GM->FindEntityByUniqueId(NextWP.TargetDeterministicId); TargetEnt && TargetEnt->IsAlive())
             {
                 bForceFireGround = false;
+                bForceFireEntity = false;
+                ForceFireTarget.Reset();
                 AttackTarget = TargetEnt;
                 bHasMove = false;
                 bExplicitAttackOrder = true;
                 bGuardOrder = false;
+                GuardFollowTarget.Reset();
+                bEngagingMassTarget = false;
                 BuildSite = nullptr;
+                RepairBuildingTarget.Reset();
                 RequestPathTo(TargetEnt->GetActorLocation(), false);
                 return true;
             }
@@ -4063,10 +4100,16 @@ void AWW3Entity::OrderForceFireGround(const FVector& TargetLoc)
 {
     if (!IsAlive() || Def.bNoAttack || Def.Weapon.Damage <= 0.f) return;
     ClearWaypointQueue();
+    bPlayerRetreating = false;
     AttackTarget = nullptr;
     bExplicitAttackOrder = false;
     bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bEngagingMassTarget = false;
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
 
     float GroundZ = static_cast<float>(TargetLoc.Z);
     if (UWorld* W = GetWorld())
@@ -4085,10 +4128,10 @@ void AWW3Entity::OrderForceFireGround(const FVector& TargetLoc)
 
     if (!IsBuilding())
     {
-        const float Dist = FVector::Dist2D(GetActorLocation(), ForceFireLocation);
+        const float Dist = static_cast<float>(FVector::Dist2D(GetActorLocation(), ForceFireLocation));
         if (Dist > RangeUU() * 0.90f)
         {
-            if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; }
+            if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; SyncCoverStateEnum(); }
             MoveTarget = FVector(ForceFireLocation.X, ForceFireLocation.Y, BaseZ);
             bHasMove = true;
             bAttackMove = false;
@@ -4103,19 +4146,75 @@ void AWW3Entity::OrderForceFireGround(const FVector& TargetLoc)
     }
 }
 
+void AWW3Entity::OrderForceFireEntity(AWW3Entity* Target)
+{
+    if (!IsAlive() || Def.bNoAttack || Def.Weapon.Damage <= 0.f) return;
+    if (!Target || !Target->IsAlive() || Target == this) return;
+    ClearWaypointQueue();
+    bPlayerRetreating = false;
+    AttackTarget = nullptr;
+    bExplicitAttackOrder = false;
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bForceFireGround = false;
+    bEngagingMassTarget = false;
+    BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
+    PendingGarrisonTarget.Reset();
+    bHasCoverSnapSlots = false;
+
+    bForceFireEntity = true;
+    ForceFireTarget = Target;
+
+    if (!IsBuilding())
+    {
+        const float Dist = static_cast<float>(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation())) - Target->GetSelectRadius();
+        if (IsSuicideDrone() || IsJetAircraft() || Dist > RangeUU() * 0.90f)
+        {
+            if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; SyncCoverStateEnum(); }
+            MoveTarget = FVector(Target->GetActorLocation().X, Target->GetActorLocation().Y, BaseZ);
+            bHasMove = true;
+            bAttackMove = false;
+            if (!bInGarrison)
+            {
+                RequestPathTo(MoveTarget, false);
+            }
+        }
+        else
+        {
+            bHasMove = false;
+            PathWaypoints.Reset();
+            PathWaypointIdx = 0;
+        }
+    }
+    if (Team == 0 && GM && !GM->bInMainMenu)
+    {
+        if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+        {
+            Aud->PlayBarkByName(FactionKey, Def.bLeader ? TEXT("hatk") : TEXT("attack"),
+                Target->GetActorLocation(), static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.90f);
+        }
+    }
+}
+
 void AWW3Entity::OrderAttack(AWW3Entity* Target)
 {
     if (IsBuilding() || !IsCombatUnit() || !Target) return;
     ClearWaypointQueue();
     bPlayerRetreating = false;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     AttackTarget = Target;
     bHasMove = false;
     bExplicitAttackOrder = true;
     bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     if (!bInGarrison)
     {
         RequestPathTo(Target->GetActorLocation(), false);
@@ -4134,15 +4233,117 @@ void AWW3Entity::OrderGuard(const FVector& Anchor)
 {
     if (IsBuilding()) return;
     ClearWaypointQueue();
+    bPlayerRetreating = false;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    PendingGarrisonTarget.Reset();
+    bHasCoverSnapSlots = false;
+    if (bInGarrison) ExitGarrison();
+    if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; SyncCoverStateEnum(); }
     bGuardOrder = true;
+    GuardFollowTarget.Reset();
     bExplicitAttackOrder = false;
+    AttackTarget = nullptr;
+    bEngagingMassTarget = false;
     GuardAnchor = FVector(Anchor.X, Anchor.Y, BaseZ);
     MoveTarget = GuardAnchor;
+    if (IsDroneAircraft() || IsJetAircraft())
+    {
+        DroneOrbitCenter = FVector2D(Anchor.X, Anchor.Y);
+        bHasDroneOrbitCenter = true;
+    }
     bHasMove = true;
     bAttackMove = true;
+    ScanTimer = FMath::Min(ScanTimer, 0.08f);
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     RequestPathTo(MoveTarget, false);
+    if (Team == 0 && GM && !GM->bInMainMenu)
+    {
+        if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+        {
+            Aud->PlayBarkByName(FactionKey, Def.bLeader ? TEXT("hmove") : TEXT("move"),
+                GuardAnchor, static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.90f);
+        }
+    }
+}
+
+void AWW3Entity::OrderGuardEntity(AWW3Entity* FriendlyTarget)
+{
+    if (IsBuilding()) return;
+    if (!FriendlyTarget || !FriendlyTarget->IsAlive() || FriendlyTarget == this)
+    {
+        OrderGuard(GetActorLocation());
+        return;
+    }
+    ClearWaypointQueue();
+    bPlayerRetreating = false;
+    bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    PendingGarrisonTarget.Reset();
+    bHasCoverSnapSlots = false;
+    if (bInGarrison) ExitGarrison();
+    if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; SyncCoverStateEnum(); }
+    bGuardOrder = true;
+    GuardFollowTarget = FriendlyTarget;
+    bExplicitAttackOrder = false;
+    AttackTarget = nullptr;
+    bEngagingMassTarget = false;
+    const FVector AnchorLoc = FriendlyTarget->GetActorLocation();
+    GuardAnchor = FVector(AnchorLoc.X, AnchorLoc.Y, BaseZ);
+    const uint32 SeedId = (UniqueEntityId != 0u) ? UniqueEntityId : GetUniqueID();
+    const float EscortAngle = static_cast<float>(SeedId % 12u) * 0.523599f;
+    const float EscortDist = FriendlyTarget->GetSelectRadius() + VisualRadius + 240.f;
+    MoveTarget = FVector(
+        AnchorLoc.X + FMath::Cos(EscortAngle) * EscortDist,
+        AnchorLoc.Y + FMath::Sin(EscortAngle) * EscortDist,
+        BaseZ);
+    if (IsDroneAircraft() || IsJetAircraft())
+    {
+        DroneOrbitCenter = FVector2D(AnchorLoc.X, AnchorLoc.Y);
+        bHasDroneOrbitCenter = true;
+    }
+    bHasMove = true;
+    bAttackMove = true;
+    ScanTimer = FMath::Min(ScanTimer, 0.08f);
+    BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
+    RequestPathTo(MoveTarget, false);
+    if (Team == 0 && GM && !GM->bInMainMenu)
+    {
+        if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+        {
+            Aud->PlayBarkByName(FactionKey, Def.bLeader ? TEXT("hmove") : TEXT("move"),
+                GuardAnchor, static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.90f);
+        }
+    }
+}
+
+void AWW3Entity::OrderScatter(const FVector& AwayFromOrigin, int32 ScatterIdx, int32 ScatterTotal)
+{
+    if (IsBuilding() || !IsAlive()) return;
+    const FVector MyLoc = GetActorLocation();
+    FVector Dir = (MyLoc - AwayFromOrigin).GetSafeNormal2D();
+    const uint32 SeedId = (UniqueEntityId != 0u) ? UniqueEntityId : GetUniqueID();
+    if (Dir.IsNearlyZero() || FVector::DistSquared2D(MyLoc, AwayFromOrigin) < FMath::Square(35.f))
+    {
+        const float Angle = static_cast<float>(ScatterIdx) * 2.399963f + static_cast<float>(SeedId % 17u) * 0.3696f;
+        Dir = FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+    }
+    else if (ScatterTotal > 1)
+    {
+        const float FanDeg = (static_cast<float>((ScatterIdx + static_cast<int32>(SeedId % 5u)) % 5) - 2.f) * 9.f;
+        Dir = Dir.RotateAngleAxis(FanDeg, FVector::UpVector).GetSafeNormal2D();
+    }
+    const float Frac = static_cast<float>((SeedId + static_cast<uint32>(ScatterIdx * 7)) % 11u) / 10.f;
+    const float ScatterDist = FMath::Lerp(520.f, 740.f, Frac);
+    FVector Dest = MyLoc + Dir * ScatterDist;
+    Dest.X = FMath::Clamp(static_cast<float>(Dest.X), -21200.f, 21200.f);
+    Dest.Y = FMath::Clamp(static_cast<float>(Dest.Y), -14800.f, 14800.f);
+    Dest.Z = BaseZ;
+    ExecuteMoveInternal(Dest, false, true);
 }
 
 void AWW3Entity::OrderStop()
@@ -4150,13 +4351,18 @@ void AWW3Entity::OrderStop()
     ClearWaypointQueue();
     bPlayerRetreating = false;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
     bHasMove = false;
     bExplicitAttackOrder = false;
     bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
     bKamikazeDiving = false;
     bKamikazeDiveSoundPlayed = false;
     AttackTarget = nullptr;
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     EngineThrottle = 0.f;
     if (Def.Category == EWW3Category::Vehicle)
     {
@@ -4671,6 +4877,11 @@ void AWW3Entity::OrderRetreat()
     if (IsBuilding() || !GM) return;
     ClearWaypointQueue();
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     if (bInGarrison) ExitGarrison();
@@ -4679,6 +4890,7 @@ void AWW3Entity::OrderRetreat()
     SyncCoverStateEnum();
     AttackTarget = nullptr;
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     bPlayerRetreating = true;
     RoutTimer = 0.f;
     if (AWW3Entity* HQ = GM->FindHQ(Team))
@@ -4689,6 +4901,7 @@ void AWW3Entity::OrderRetreat()
         MoveTarget = HQ->GetActorLocation() + FVector(Rx, Ry, 0.f);
         MoveTarget.Z = BaseZ;
         bHasMove = true;
+        bAttackMove = false;
         RequestPathTo(MoveTarget, true);
     }
 }
@@ -4698,6 +4911,11 @@ void AWW3Entity::TriggerMoraleRout()
     if (IsBuilding() || !GM) return;
     ClearWaypointQueue();
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     if (bInGarrison) ExitGarrison();
@@ -4706,6 +4924,7 @@ void AWW3Entity::TriggerMoraleRout()
     SyncCoverStateEnum();
     AttackTarget = nullptr;
     BuildSite = nullptr;
+    RepairBuildingTarget.Reset();
     bPlayerRetreating = false;
     RoutTimer = 6.0f;
     if (AWW3Entity* HQ = GM->FindHQ(Team))
@@ -4716,6 +4935,7 @@ void AWW3Entity::TriggerMoraleRout()
         MoveTarget = HQ->GetActorLocation() + FVector(Rx, Ry, 0.f);
         MoveTarget.Z = BaseZ;
         bHasMove = true;
+        bAttackMove = false;
         RequestPathTo(MoveTarget, true);
     }
 }
@@ -4745,6 +4965,12 @@ void AWW3Entity::OrderBuild(AWW3Entity* Site)
     ClearWaypointQueue();
     bPlayerRetreating = false;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    RepairBuildingTarget.Reset();
     BuildSite = Site;
     if (Site)
     {
@@ -4752,7 +4978,48 @@ void AWW3Entity::OrderBuild(AWW3Entity* Site)
         MoveTarget = Site->GetActorLocation() + (Dir.IsNearlyZero() ? FVector(1.f, 0.f, 0.f) : Dir) * (Site->GetSelectRadius() + 180.f);
         MoveTarget.Z = BaseZ;
         bHasMove = true;
+        bAttackMove = false;
         RequestPathTo(MoveTarget, false);
+    }
+}
+
+void AWW3Entity::OrderRepairBuilding(AWW3Entity* FriendlyBld)
+{
+    if (IsBuilding() || !IsAlive() || !FriendlyBld || !FriendlyBld->IsAlive() || !FriendlyBld->IsBuilding()) return;
+    if (!FriendlyBld->bConstructed)
+    {
+        OrderBuild(FriendlyBld);
+        return;
+    }
+    ClearWaypointQueue();
+    bPlayerRetreating = false;
+    bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    AttackTarget = nullptr;
+    bExplicitAttackOrder = false;
+    BuildSite = nullptr;
+    RepairBuildingTarget = FriendlyBld;
+    if (FriendlyBld->Health < FriendlyBld->MaxHealth)
+    {
+        FriendlyBld->bIsRepairing = true;
+    }
+    const FVector Dir = (GetActorLocation() - FriendlyBld->GetActorLocation()).GetSafeNormal2D();
+    MoveTarget = FriendlyBld->GetActorLocation() + (Dir.IsNearlyZero() ? FVector(1.f, 0.f, 0.f) : Dir) * (FriendlyBld->GetSelectRadius() + 180.f);
+    MoveTarget.Z = BaseZ;
+    bHasMove = true;
+    bAttackMove = false;
+    RequestPathTo(MoveTarget, false);
+    if (Team == 0 && GM && !GM->bInMainMenu)
+    {
+        if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+        {
+            Aud->PlayBarkByName(FactionKey, TEXT("move"),
+                FriendlyBld->GetActorLocation(), static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.90f);
+        }
     }
 }
 
@@ -5123,6 +5390,12 @@ bool AWW3Entity::OrderGarrison(AActor* BuildingActor, FString* OutMsg)
     if (bInGarrison) ExitGarrison();
     PendingGarrisonTarget = BuildingActor;
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    RepairBuildingTarget.Reset();
     bHasCoverSnapSlots = false;
     bHasMove = true;
     bAttackMove = false;
@@ -5486,12 +5759,120 @@ void AWW3Entity::Tick(float Dt)
         BuildSite = nullptr;
     }
 
-    // Guard order: if pulled far from guard anchor, return smoothly
-    if (bGuardOrder && !AttackTarget.IsValid() && !bHasMove && FVector::DistSquared2D(GetActorLocation(), GuardAnchor) > FMath::Square(750.f))
+    // Dozer active structural repair on damaged friendly buildings
+    if (RepairBuildingTarget.IsValid())
     {
-        MoveTarget = GuardAnchor;
-        bHasMove = true;
-        bAttackMove = true;
+        AWW3Entity* RepBld = RepairBuildingTarget.Get();
+        if (!RepBld || !RepBld->IsAlive() || RepBld->Health >= RepBld->MaxHealth - 0.5f)
+        {
+            if (RepBld && RepBld->Health >= RepBld->MaxHealth - 0.5f)
+            {
+                RepBld->Health = RepBld->MaxHealth;
+                RepBld->bIsRepairing = false;
+            }
+            RepairBuildingTarget.Reset();
+        }
+        else if (Def.Cls == TEXT("dozer"))
+        {
+            const float RepairReach = RepBld->GetSelectRadius() + VisualRadius + 460.f;
+            const float DistToBld = static_cast<float>(FVector::Dist2D(GetActorLocation(), RepBld->GetActorLocation()));
+            if (DistToBld <= RepairReach)
+            {
+                bHasMove = false;
+                RepBld->bIsRepairing = true;
+                const float DozerHeal = (RepBld->MaxHealth / 25.f) * Dt;
+                RepBld->Health = FMath::Min(RepBld->MaxHealth, RepBld->Health + DozerHeal);
+                SmokeTimer -= Dt;
+                if (SmokeTimer <= 0.f)
+                {
+                    SmokeTimer = 0.75f;
+                    const FVector SparkPos = RepBld->GetActorLocation() + FVector(FMath::FRandRange(-140.f, 140.f), FMath::FRandRange(-140.f, 140.f), 55.f);
+                    if (UWW3VfxDirector* VfxDir = GetWorld() ? GetWorld()->GetSubsystem<UWW3VfxDirector>() : nullptr)
+                    {
+                        VfxDir->SpawnDustPuff(SparkPos, RepBld->GetSelectRadius() * 0.35f, 0.9f, GM->GetBiomeDustTint());
+                    }
+                }
+                if (RepBld->Health >= RepBld->MaxHealth - 0.5f)
+                {
+                    RepBld->Health = RepBld->MaxHealth;
+                    RepBld->bIsRepairing = false;
+                    RepairBuildingTarget.Reset();
+                }
+            }
+        }
+    }
+
+    // C&C Generals Guard: follow escorted unit, enforce guard leash return, and return to guard anchor when threats clear
+    if (bGuardOrder)
+    {
+        const float GuardLeashR = FMath::Max(RangeUU() * 2.0f, (IsJetAircraft() || Def.Weapon.AntiAir > 0) ? 4800.f : 2800.f);
+        if (GuardFollowTarget.IsValid())
+        {
+            AWW3Entity* FollowEnt = GuardFollowTarget.Get();
+            if (FollowEnt && FollowEnt->IsAlive())
+            {
+                const FVector FollowLoc = FollowEnt->GetActorLocation();
+                GuardAnchor = FVector(FollowLoc.X, FollowLoc.Y, BaseZ);
+                if (IsDroneAircraft() || IsJetAircraft())
+                {
+                    DroneOrbitCenter = FVector2D(FollowLoc.X, FollowLoc.Y);
+                    bHasDroneOrbitCenter = true;
+                }
+            }
+            else
+            {
+                GuardFollowTarget.Reset();
+            }
+        }
+
+        const FVector MyLoc = GetActorLocation();
+        const float DistFromAnchor = static_cast<float>(FVector::Dist2D(MyLoc, GuardAnchor));
+        if (AttackTarget.IsValid())
+        {
+            AWW3Entity* AtkT = AttackTarget.Get();
+            const float TargetDistFromAnchor = (AtkT && AtkT->IsAlive())
+                ? static_cast<float>(FVector::Dist2D(AtkT->GetActorLocation(), GuardAnchor))
+                : 0.f;
+            if (DistFromAnchor > GuardLeashR && TargetDistFromAnchor > GuardLeashR + RangeUU() * 0.5f)
+            {
+                AttackTarget = nullptr;
+                bExplicitAttackOrder = false;
+                MoveTarget = GuardAnchor;
+                bHasMove = true;
+                bAttackMove = true;
+                RequestPathTo(MoveTarget, false);
+            }
+        }
+        else
+        {
+            if (GuardFollowTarget.IsValid())
+            {
+                if (DistFromAnchor > 480.f)
+                {
+                    const float MoveTargetDistFromAnchor = static_cast<float>(FVector::Dist2D(MoveTarget, GuardAnchor));
+                    if (!bHasMove || MoveTargetDistFromAnchor > 360.f)
+                    {
+                        const uint32 SeedId = (UniqueEntityId != 0u) ? UniqueEntityId : GetUniqueID();
+                        const float EscortAngle = static_cast<float>(SeedId % 12u) * 0.523599f;
+                        const float EscortDist = GuardFollowTarget->GetSelectRadius() + VisualRadius + 240.f;
+                        MoveTarget = FVector(
+                            GuardAnchor.X + FMath::Cos(EscortAngle) * EscortDist,
+                            GuardAnchor.Y + FMath::Sin(EscortAngle) * EscortDist,
+                            BaseZ);
+                        bHasMove = true;
+                        bAttackMove = true;
+                        RequestPathTo(MoveTarget, false);
+                    }
+                }
+            }
+            else if (!bHasMove && DistFromAnchor > 550.f)
+            {
+                MoveTarget = GuardAnchor;
+                bHasMove = true;
+                bAttackMove = true;
+                RequestPathTo(MoveTarget, false);
+            }
+        }
     }
 
     TickMoraleAndSupply(Dt);
@@ -6121,12 +6502,56 @@ void AWW3Entity::TickMovement(float Dt)
         }
         else
         {
-            const float DistToFF = FVector::Dist2D(ForceFireLocation, MyLoc);
+            const float DistToFF = static_cast<float>(FVector::Dist2D(ForceFireLocation, MyLoc));
             if (DistToFF > RangeUU() * 0.90f)
             {
                 Goal = ForceFireLocation;
                 bGo = true;
                 if (PathWaypoints.IsEmpty() && PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
+                {
+                    RequestPathTo(Goal, false);
+                }
+            }
+            else
+            {
+                bHasMove = false;
+                bGo = false;
+            }
+        }
+    }
+    else if (bForceFireEntity && !IsBuilding())
+    {
+        AWW3Entity* FFT = ForceFireTarget.Get();
+        if (!FFT || !FFT->IsAlive())
+        {
+            bForceFireEntity = false;
+            ForceFireTarget.Reset();
+            bHasMove = false;
+            bGo = false;
+        }
+        else if (bIsSuicideDrone)
+        {
+            Goal = FFT->GetActorLocation();
+            bGo = true;
+            bHasSuicideDiveTarget = true;
+            SuicideDiveTargetPos = FFT->GetActorLocation();
+            SuicideDiveTargetRadius = FFT->GetSelectRadius();
+            SuicideDiveTargetEnt = FFT;
+        }
+        else if (bIsJet)
+        {
+            Goal = FFT->GetActorLocation();
+            bGo = true;
+        }
+        else
+        {
+            const float DistToFF = static_cast<float>(FVector::Dist2D(FFT->GetActorLocation(), MyLoc)) - FFT->GetSelectRadius();
+            if (DistToFF > RangeUU() * 0.90f)
+            {
+                Goal = FFT->GetActorLocation();
+                bGo = true;
+                PathReplanTimer -= Dt;
+                if ((PathWaypoints.IsEmpty() || PathReplanTimer <= 0.f) && PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
                 {
                     RequestPathTo(Goal, false);
                 }
@@ -6209,9 +6634,9 @@ void AWW3Entity::TickMovement(float Dt)
         bKamikazeDiving = false;
         bKamikazeDiveSoundPlayed = false;
     }
-    if (!bGo && !bForceFireGround && bHasMove)
+    if (!bGo && !bForceFireGround && !bForceFireEntity && bHasMove)
     {
-        if (bAttackMove && AttackTarget.IsValid()) { bGo = false; }
+        if (bAttackMove && (AttackTarget.IsValid() || bEngagingMassTarget)) { bGo = false; }
         else
         {
             Goal = MoveTarget;
@@ -6245,7 +6670,7 @@ void AWW3Entity::TickMovement(float Dt)
         }
         else
         {
-            const bool bFinishedMove = (bHasMove && !AttackTarget.IsValid() && !bForceFireGround);
+            const bool bFinishedMove = (bHasMove && !AttackTarget.IsValid() && !bForceFireGround && !bForceFireEntity);
             if (bFinishedMove) bHasMove = false;
             bGo = false;
             const FVector ArrivalDir2D = (Goal - MyLoc).GetSafeNormal2D();
@@ -6375,9 +6800,11 @@ void AWW3Entity::TickMovement(float Dt)
         const FVector2D Fwd2D(static_cast<float>(Fwd3.X), static_cast<float>(Fwd3.Y));
         const FVector2D Right2D(static_cast<float>(Right3.X), static_cast<float>(Right3.Y));
 
-        AWW3Entity* JetTarget = AttackTarget.Get();
+        AWW3Entity* JetTarget = (bForceFireEntity && ForceFireTarget.IsValid() && ForceFireTarget->IsAlive())
+            ? ForceFireTarget.Get()
+            : AttackTarget.Get();
         const bool bJetEngageEntity = (JetTarget != nullptr && JetTarget->IsAlive()
-            && !bTRDefendOrPassive && (!bTestRange || bExplicitAttackOrder || bAttackMove));
+            && (bForceFireEntity || (!bTRDefendOrPassive && (!bTestRange || bExplicitAttackOrder || bAttackMove))));
         if (bForceFireGround || bJetEngageEntity)
         {
             const FVector AimPos = bForceFireGround ? ForceFireLocation : JetTarget->GetActorLocation();
@@ -6479,7 +6906,7 @@ void AWW3Entity::TickMovement(float Dt)
         const float ArrivalDist = bIsSuicideDrone ? 180.f : 48.f;
         if (D < ArrivalDist && PathWaypoints.Num() <= 1)
         {
-            const bool bFinishedMove = (bHasMove && !AttackTarget.IsValid() && !bForceFireGround);
+            const bool bFinishedMove = (bHasMove && !AttackTarget.IsValid() && !bForceFireGround && !bForceFireEntity);
             if (bFinishedMove)
             {
                 bHasMove = false;
@@ -6975,7 +7402,17 @@ AWW3Entity* AWW3Entity::FindTarget() const
     if (!GM || EWDisabledTimer > 0.f || bPoweredOffline) return nullptr;
     const float Range = RangeUU() * FMath::Max(0.5f, GM->CurrentWeather.Vis);
     const bool bAntiDroneKit = (Def.Category == EWW3Category::Infantry && InfantryKit == EWW3InfantryKit::AntiDrone);
-    const float ScanR = FMath::Max(Range, IsSuicideDrone() ? 3200.f : 1950.f);
+    const bool bAirGuardCapable = (Def.Weapon.AntiAir > 0 || IsJetAircraft());
+    float ScanR = FMath::Max(Range, IsSuicideDrone() ? 3200.f : 1950.f);
+    if (bGuardOrder)
+    {
+        const float GuardScanFloor = bAirGuardCapable ? 3600.f : 2400.f;
+        ScanR = FMath::Max(ScanR, FMath::Max(Range * 1.65f, GuardScanFloor));
+    }
+    const float GuardLeashMaxDist = bGuardOrder
+        ? (FMath::Max(RangeUU() * 2.0f, bAirGuardCapable ? 4800.f : 2800.f) + RangeUU())
+        : 0.f;
+    const float GuardLeashMaxDistSq = GuardLeashMaxDist * GuardLeashMaxDist;
     const float MinRngUU = (Def.MinRange > 0.f) ? (Def.MinRange * GM->UUPerSimPx) : 0.f;
     AWW3Entity* Best = nullptr;
     float BestScore = TNumericLimits<float>::Max();
@@ -6992,6 +7429,12 @@ AWW3Entity* AWW3Entity::FindTarget() const
             if (!GM->AreEnemies(Team, Entry.Team)) return true;
             if (Entry.Category == EWW3Category::Aircraft && Def.Weapon.AntiAir <= 0 && !bAntiDroneKit) return true;
             if (Entry.Category != EWW3Category::Aircraft && Def.Weapon.AntiAir >= 2) return true;
+            if (bGuardOrder)
+            {
+                const float GDX = Entry.Pos.X - static_cast<float>(GuardAnchor.X);
+                const float GDY = Entry.Pos.Y - static_cast<float>(GuardAnchor.Y);
+                if (GDX * GDX + GDY * GDY > GuardLeashMaxDistSq) return true;
+            }
             const float DX = Entry.Pos.X - static_cast<float>(Me.X);
             const float DY = Entry.Pos.Y - static_cast<float>(Me.Y);
             const float D2 = DX * DX + DY * DY;
@@ -7005,7 +7448,11 @@ AWW3Entity* AWW3Entity::FindTarget() const
                 if (!E->IsDroneAircraft() || D > 1800.f) return true;
             }
             if (GM->DoesSmokeBlockLineOfFire(Me, E->GetActorLocation(), Def.Weapon.Type)) return true;
-            const float Score = D + (Entry.bIsBuilding ? 750.f : 0.f);
+            float Score = D + (Entry.bIsBuilding ? 750.f : 0.f);
+            if (bGuardOrder && bAirGuardCapable && Entry.Category == EWW3Category::Aircraft)
+            {
+                Score -= 800.f;
+            }
             if (Score < BestScore)
             {
                 BestScore = Score;
@@ -7019,17 +7466,22 @@ AWW3Entity* AWW3Entity::FindTarget() const
     for (AWW3Entity* E : GM->Entities)
     {
         if (!E || !E->IsAlive() || !GM->AreEnemies(Team, E->Team)) continue;
+        if (bGuardOrder && FVector::DistSquared2D(GuardAnchor, E->GetActorLocation()) > GuardLeashMaxDistSq) continue;
         if (E->IsCloaked() && FVector::DistSquared2D(Me, E->GetActorLocation()) > FMath::Square(850.f)) continue;
         if (E->Def.Category == EWW3Category::Aircraft && Def.Weapon.AntiAir <= 0)
         {
             if (!bAntiDroneKit || !E->IsDroneAircraft()) continue;
         }
         if (E->Def.Category != EWW3Category::Aircraft && Def.Weapon.AntiAir >= 2) continue;
-        const float D = FVector::Dist2D(Me, E->GetActorLocation()) - E->GetSelectRadius();
+        const float D = static_cast<float>(FVector::Dist2D(Me, E->GetActorLocation())) - E->GetSelectRadius();
         if (D > ScanR || (MinRngUU > 0.f && D < MinRngUU)) continue;
         if (E->Def.Category == EWW3Category::Aircraft && Def.Weapon.AntiAir <= 0 && D > 1800.f) continue;
         if (GM->DoesSmokeBlockLineOfFire(Me, E->GetActorLocation(), Def.Weapon.Type)) continue;
-        const float Score = D + (E->IsBuilding() ? 750.f : 0.f);
+        float Score = D + (E->IsBuilding() ? 750.f : 0.f);
+        if (bGuardOrder && bAirGuardCapable && E->Def.Category == EWW3Category::Aircraft)
+        {
+            Score -= 800.f;
+        }
         if (Score < BestScore) { BestScore = Score; Best = E; }
     }
     return Best;
@@ -7102,6 +7554,7 @@ void AWW3Entity::UpdateTurretAim(float Dt, const FVector& AimWorldPos, bool bHas
 
 void AWW3Entity::TickCombat(float Dt)
 {
+    bEngagingMassTarget = false;
     if (Def.Weapon.Damage <= 0.f || Def.bNoAttack)
     {
         UpdateTurretAim(Dt, FVector::ZeroVector, false);
@@ -7172,7 +7625,7 @@ void AWW3Entity::TickCombat(float Dt)
     if (bForceFireGround)
     {
         UpdateTurretAim(Dt, ForceFireLocation, true);
-        const float DistToGround = FVector::Dist2D(ForceFireLocation, GetActorLocation());
+        const float DistToGround = static_cast<float>(FVector::Dist2D(ForceFireLocation, GetActorLocation()));
         if (DistToGround <= RangeUU())
         {
             FaceTargetHullIfStationary(ForceFireLocation);
@@ -7193,23 +7646,56 @@ void AWW3Entity::TickCombat(float Dt)
         return;
     }
 
+    // C&C Generals Force-Fire Entity (Ctrl+Right-Click on any entity, including friendly/neutral)
+    if (bForceFireEntity)
+    {
+        AWW3Entity* FFT = ForceFireTarget.Get();
+        if (!FFT || !FFT->IsAlive())
+        {
+            bForceFireEntity = false;
+            ForceFireTarget.Reset();
+            UpdateTurretAim(Dt, FVector::ZeroVector, false);
+            return;
+        }
+        UpdateTurretAim(Dt, FFT->GetActorLocation(), true);
+        const float DistToFF = static_cast<float>(FVector::Dist2D(FFT->GetActorLocation(), GetActorLocation())) - FFT->GetSelectRadius();
+        if (DistToFF <= RangeUU())
+        {
+            FaceTargetHullIfStationary(FFT->GetActorLocation());
+            if (IsJetAircraft())
+            {
+                const FVector ToTarget2D = (FFT->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+                const bool bJetAligned = !ToTarget2D.IsNearlyZero() && FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToTarget2D) > 0.35f;
+                if (JetBreakawayTimer > 0.f || !bJetAligned)
+                {
+                    return;
+                }
+            }
+            if (Cooldown <= 0.f)
+            {
+                FireAt(FFT);
+            }
+        }
+        return;
+    }
+
     ScanTimer -= Dt;
     AWW3Entity* T = AttackTarget.Get();
     if (T && !T->IsAlive()) { AttackTarget = nullptr; T = nullptr; }
 
     if (!T && ScanTimer <= 0.f)
     {
-        ScanTimer = 0.30f;
+        ScanTimer = (bAttackMove || bGuardOrder) ? 0.20f : 0.30f;
         AWW3Entity* Found = FindTarget();
-        const bool bTestRangeIdleHold = (GM && GM->MatchMode == EWW3MatchMode::TestRange && !bHasMove && !bExplicitAttackOrder);
+        const bool bTestRangeIdleHold = (GM && GM->MatchMode == EWW3MatchMode::TestRange && !bHasMove && !bExplicitAttackOrder && !bGuardOrder);
         if (Found && (IsBuilding() || !bHasMove || bAttackMove || bInDugout))
         {
-            const float D = FVector::Dist2D(Found->GetActorLocation(), GetActorLocation()) - Found->GetSelectRadius();
+            const float D = static_cast<float>(FVector::Dist2D(Found->GetActorLocation(), GetActorLocation())) - Found->GetSelectRadius();
             if (D <= RangeUU() || (!IsBuilding() && !bInDugout && !bTestRangeIdleHold)) { AttackTarget = Found; T = Found; }
         }
-        else if (Found && bHasMove)
+        else if (Found && bHasMove && bHasIndependentTurret)
         {
-            const float D = FVector::Dist2D(Found->GetActorLocation(), GetActorLocation()) - Found->GetSelectRadius();
+            const float D = static_cast<float>(FVector::Dist2D(Found->GetActorLocation(), GetActorLocation())) - Found->GetSelectRadius();
             if (D <= RangeUU())
             {
                 UpdateTurretAim(Dt, Found->GetActorLocation(), true);
@@ -7231,6 +7717,10 @@ void AWW3Entity::TickCombat(float Dt)
                 FVector MassTargetPos = FVector::ZeroVector;
                 if (MassSys->FindNearestEnemyMassUnit(GetActorLocation(), Team, RangeUU(), MassTargetId, MassTargetPos))
                 {
+                    if ((bAttackMove || bGuardOrder) && !IsBuilding() && !IsJetAircraft() && !IsSuicideDrone())
+                    {
+                        bEngagingMassTarget = true;
+                    }
                     UpdateTurretAim(Dt, MassTargetPos, true);
                     FaceTargetHullIfStationary(MassTargetPos);
                     if (Cooldown <= 0.f)
@@ -7263,7 +7753,7 @@ void AWW3Entity::TickCombat(float Dt)
     const float MinRngUU = (Def.MinRange > 0.f && GM) ? (Def.MinRange * GM->UUPerSimPx) : 0.f;
     if (D > EffectiveRange)
     {
-        const bool bTestRangeHoldPos = (GM && GM->MatchMode == EWW3MatchMode::TestRange && !bExplicitAttackOrder);
+        const bool bTestRangeHoldPos = (GM && GM->MatchMode == EWW3MatchMode::TestRange && !bExplicitAttackOrder && !bAttackMove && !bGuardOrder);
         if (IsBuilding() || bInDugout || bTestRangeHoldPos) AttackTarget = nullptr;
         return;
     }
@@ -7415,6 +7905,12 @@ void AWW3Entity::DetonateKamikaze(const FVector& ImpactLoc, AWW3Entity* DirectTa
     bKamikazeDiving = false;
     ClearWaypointQueue();
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    RepairBuildingTarget.Reset();
     AttackTarget = nullptr;
     StopDroneBuzzAudio();
     DetachEngineAudioLoop();
@@ -8750,6 +9246,12 @@ void AWW3Entity::Die(AWW3Entity* Killer)
     Health = 0.f;
     ClearWaypointQueue();
     bForceFireGround = false;
+    bForceFireEntity = false;
+    ForceFireTarget.Reset();
+    bGuardOrder = false;
+    GuardFollowTarget.Reset();
+    bEngagingMassTarget = false;
+    RepairBuildingTarget.Reset();
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     StopDroneBuzzAudio();

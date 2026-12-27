@@ -10646,10 +10646,58 @@ void AWW3GameMode::RunRealismSelfTest()
     MatchMode = SavedMode;
     MatchTime = SavedTime;
 
-    const bool bPass = bArtyOk && bMortarOk && bCruiseOk && bBallisticOk && bNiagaraDefaultOk && bSmokeColsOk && bTutorialCleanOk;
+    // 5) C&C Generals Command Semantics (OrderGuardEntity, OrderScatter, OrderForceFireEntity)
+    bool bGeneralsOrdersOk = false;
+    if (UWorld* W = GetWorld())
+    {
+        FActorSpawnParameters SP;
+        SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        AWW3Entity* UnitA = W->SpawnActor<AWW3Entity>(AWW3Entity::StaticClass(), FVector(1000.f, 1000.f, 0.f), FRotator::ZeroRotator, SP);
+        AWW3Entity* UnitB = W->SpawnActor<AWW3Entity>(AWW3Entity::StaticClass(), FVector(2400.f, 1200.f, 0.f), FRotator::ZeroRotator, SP);
+        if (UnitA && UnitB)
+        {
+            UnitA->SetActorTickEnabled(false);
+            UnitB->SetActorTickEnabled(false);
+            UnitA->Team = 0;
+            UnitB->Team = 0;
+            UnitA->Def.Category = EWW3Category::Vehicle;
+            UnitB->Def.Category = EWW3Category::Vehicle;
+            UnitA->Def.bNoAttack = false;
+            UnitA->Def.Weapon.Damage = 50.f;
+            UnitA->Def.Weapon.Range = 220.f;
+            UnitA->MaxHealth = 100.f;
+            UnitA->Health = 100.f;
+            UnitA->bDead = false;
+            UnitB->MaxHealth = 100.f;
+            UnitB->Health = 100.f;
+            UnitB->bDead = false;
+
+            UnitA->OrderGuardEntity(UnitB);
+            const bool bGuardEntOk = UnitA->bGuardOrder
+                && (UnitA->GuardFollowTarget.Get() == UnitB)
+                && (static_cast<float>(FVector::Dist2D(UnitA->GuardAnchor, UnitB->GetActorLocation())) < 10.f);
+
+            UnitA->OrderScatter(FVector(1000.f, 1000.f, 0.f), 0, 2);
+            const bool bScatterOk = UnitA->HasMoveOrder()
+                && !UnitA->IsAttackMoveOrder()
+                && !UnitA->bGuardOrder
+                && !UnitA->GuardFollowTarget.IsValid()
+                && (static_cast<float>(FVector::Dist2D(UnitA->GetMoveTarget(), UnitA->GetActorLocation())) > 400.f);
+
+            UnitA->OrderForceFireEntity(UnitB);
+            const bool bForceFireEntOk = UnitA->bForceFireEntity
+                && (UnitA->ForceFireTarget.Get() == UnitB);
+
+            bGeneralsOrdersOk = bGuardEntOk && bScatterOk && bForceFireEntOk;
+        }
+        if (UnitA) UnitA->Destroy();
+        if (UnitB) UnitB->Destroy();
+    }
+
+    const bool bPass = bArtyOk && bMortarOk && bCruiseOk && bBallisticOk && bNiagaraDefaultOk && bSmokeColsOk && bTutorialCleanOk && bGeneralsOrdersOk;
 
     UE_LOG(LogTemp, Display,
-        TEXT("WW3_REALISM_VERIFY=%s Arty=%d Mortar=%d Cruise=%d Ballistic=%d NiagaraDefault=%d(%d) MaxSmokeCols=%d(%d) TutAlertClean=%d"),
+        TEXT("WW3_REALISM_VERIFY=%s Arty=%d Mortar=%d Cruise=%d Ballistic=%d NiagaraDefault=%d(%d) MaxSmokeCols=%d(%d) TutAlertClean=%d GeneralsOrders=%d"),
         bPass ? TEXT("PASS") : TEXT("FAIL"),
         bArtyOk ? 1 : 0,
         bMortarOk ? 1 : 0,
@@ -10657,10 +10705,11 @@ void AWW3GameMode::RunRealismSelfTest()
         bBallisticOk ? 1 : 0,
         bNiagaraDefaultOk ? 1 : 0, NiagaraCVarVal,
         bSmokeColsOk ? 1 : 0, SmokeColCap,
-        bTutorialCleanOk ? 1 : 0);
+        bTutorialCleanOk ? 1 : 0,
+        bGeneralsOrdersOk ? 1 : 0);
 
     const FString JsonOut = FString::Printf(
-        TEXT("{\n  \"result\": \"%s\",\n  \"arty_ok\": %s,\n  \"mortar_ok\": %s,\n  \"cruise_ok\": %s,\n  \"ballistic_ok\": %s,\n  \"niagara_default_val\": %d,\n  \"max_smoke_columns\": %d,\n  \"tutorial_alert_clean\": %s\n}\n"),
+        TEXT("{\n  \"result\": \"%s\",\n  \"arty_ok\": %s,\n  \"mortar_ok\": %s,\n  \"cruise_ok\": %s,\n  \"ballistic_ok\": %s,\n  \"niagara_default_val\": %d,\n  \"max_smoke_columns\": %d,\n  \"tutorial_alert_clean\": %s,\n  \"generals_orders_ok\": %s\n}\n"),
         bPass ? TEXT("PASS") : TEXT("FAIL"),
         bArtyOk ? TEXT("true") : TEXT("false"),
         bMortarOk ? TEXT("true") : TEXT("false"),
@@ -10668,7 +10717,8 @@ void AWW3GameMode::RunRealismSelfTest()
         bBallisticOk ? TEXT("true") : TEXT("false"),
         NiagaraCVarVal,
         SmokeColCap,
-        bTutorialCleanOk ? TEXT("true") : TEXT("false"));
+        bTutorialCleanOk ? TEXT("true") : TEXT("false"),
+        bGeneralsOrdersOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_RealismVerify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

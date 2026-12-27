@@ -97,6 +97,7 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FVector LastOrderWorld = FVector::ZeroVector;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") float OrderMarkerTimer = 0.f;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bLastOrderAttack = false;
+    UPROPERTY(BlueprintReadOnly, Category = "WW3|State") bool bLastOrderMoveOnly = false;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") FString StatusMessage;
     UPROPERTY(BlueprintReadOnly, Category = "WW3|State") float StatusMessageTimer = 0.f;
 
@@ -166,6 +167,7 @@ public:
     void JumpCameraToHQ();
     void JumpCameraToWorld(const FVector& WorldPos);
     void StopSelectedUnits();
+    void ScatterSelectedUnits();
     void RetreatSelectedUnits();
     void JumpToLastAlert();
     void AddCameraShake(float Intensity);
@@ -202,6 +204,10 @@ private:
     TWeakObjectPtr<AWW3Entity> LastSellTarget;
     double LastMassClickTime = 0.0;
     FVector LastMassClickWorld = FVector::ZeroVector;
+    double LastGroundRightClickTime = 0.0;
+    FVector LastGroundRightClickWorld = FVector::ZeroVector;
+    double LastGuardKeyTime = 0.0;
+    double LastStopKeyTime = 0.0;
     FVector2D RightPanStartPos = FVector2D::ZeroVector;
     void ApplyVisionAndPhotoPostProcess();
 
@@ -267,8 +273,9 @@ private:
     bool HasAnySelectedMobileUnits() const;
     void CollectSelectedMassIds(TArray<uint32>& OutMassIds) const;
     void UpdateCursorModeSync();
-    void IssueForceFireAt(const FVector& Pt, bool bQueueWaypoint);
-    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove = false, bool bQueueWaypoint = false, AActor* HitActor = nullptr);
+    bool TryConfirmActiveCommandModeAt(const FVector& Pt, AWW3Entity* HitEnt, bool bQueueWaypoint, bool bFromMinimap = false);
+    void IssueForceFireAt(const FVector& Pt, AWW3Entity* HitEnt = nullptr, bool bQueueWaypoint = false);
+    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove = false, bool bQueueWaypoint = false, AActor* HitActor = nullptr, bool bForceMoveOnly = false);
 
     // input handlers
     void OnZoomIn();
@@ -283,6 +290,7 @@ private:
     void OnTabPressed();
     void OnKeyAPressed();
     void OnKeySPressed();
+    void OnKeyXPressed();
     void OnKeyRPressed();
     void OnNum0() { HandleNumberKey(0); }
     void OnNum1() { HandleNumberKey(1); }

@@ -344,19 +344,39 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         return;
     }
 
-    // Missile Ride-Cam: tracks live launched Superweapon / Ballistic Missile in flight!
+    // Missile Ride-Cam: gimbal-safe tracking of live launched Superweapon / Silo Missile!
+    // Preserves LastRideCamYaw (with gentle orbital sweep) during straight-+Z vertical cold-launch,
+    // then smoothly tracks horizontal velocity yaw once Speed2D > 120 cm/s (ZERO gimbal spin!).
     if (GM && GM->bRideMissileArmed && GM->ActiveRideMissile.IsValid())
     {
-        bRidingMissile = true;
         AWW3ProjectileActor* Msl = GM->ActiveRideMissile.Get();
+        if (!bRidingMissile)
+        {
+            bRidingMissile = true;
+            LastRideCamYaw = CameraYaw;
+        }
         const FVector MPos = Msl->GetActorLocation();
-        const FRotator MRot = Msl->GetActorRotation();
+        const FVector MVel = Msl->GetVelocityUU();
+        const float Speed2D = static_cast<float>(FVector2D(MVel.X, MVel.Y).Size());
+        if (Speed2D > 120.f)
+        {
+            const float TargetYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(MVel.Y, MVel.X)));
+            const float DeltaYaw = FRotator::NormalizeAxis(TargetYaw - LastRideCamYaw);
+            LastRideCamYaw = FRotator::NormalizeAxis(LastRideCamYaw + DeltaYaw * FMath::Clamp(Dt * 6.5f, 0.f, 1.f));
+        }
+        else
+        {
+            // Straight-vertical silo climb: smoothly orbit around the ascending missile without gimbal flip
+            LastRideCamYaw = FRotator::NormalizeAxis(LastRideCamYaw + 22.f * Dt);
+        }
         Cam->SetActorLocation(FMath::VInterpTo(Cam->GetActorLocation(), MPos, Dt, 14.f));
-        Cam->SetActorRotation(FRotator(0.f, MRot.Yaw, 0.f));
+        Cam->SetActorRotation(FRotator(0.f, LastRideCamYaw, 0.f));
         if (Cam->Arm)
         {
-            Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, 920.f, Dt, 8.f);
-            Cam->Arm->SetRelativeRotation(FRotator(-22.f, 0.f, 0.f));
+            const float TargetArm = (Speed2D <= 120.f) ? 1150.f : 920.f;
+            const float TargetPitch = (Speed2D <= 120.f) ? -14.f : -22.f;
+            Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, TargetArm, Dt, 8.f);
+            Cam->Arm->SetRelativeRotation(FMath::RInterpTo(Cam->Arm->GetRelativeRotation(), FRotator(TargetPitch, 0.f, 0.f), Dt, 6.f));
         }
         return;
     }
@@ -549,19 +569,53 @@ void AWW3PlayerController::UpdateGhost()
 {
     if (!GhostActor || !GhostMesh) return;
     AWW3GameMode* GM = GetWW3GM();
-    if (CommandMode != EWW3CommandMode::PlaceBuilding || !GM || GM->bInMainMenu)
+    if (!GM || GM->bInMainMenu)
     {
         GhostActor->SetActorHiddenInGame(true);
         return;
     }
-    const FWW3FactionDef* F = GM->GetTeamFaction(PlayerTeam);
-    const FWW3EntityDef* D = F ? F->Buildings.Find(PendingBuildingKey) : nullptr;
+
+    // Test Range click-to-spawn building preview ghost directly at CursorWorld!
+    const bool bIsPlaceBuilding = (CommandMode == EWW3CommandMode::PlaceBuilding);
+    const bool bIsTestRangeBldGhost = !bIsPlaceBuilding
+        && CommandMode == EWW3CommandMode::Normal
+        && GM->MatchMode == EWW3MatchMode::TestRange
+        && GM->bTestRangeClickToSpawn
+        && !GM->bTestRangeSettingBluePin
+        && !GM->bTestRangeSettingRedPin
+        && GM->bTestRangePendingIsBuilding
+        && !GM->TestRangePendingSpawnKey.IsNone();
+
+    if (!bIsPlaceBuilding && !bIsTestRangeBldGhost)
+    {
+        GhostActor->SetActorHiddenInGame(true);
+        return;
+    }
+
+    if (bIsTestRangeBldGhost)
+    {
+        float MX = 0.f, MY = 0.f;
+        if (GetMousePosition(MX, MY))
+        {
+            if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()); Hud && Hud->IsPointOverHUD(FVector2D(MX, MY)))
+            {
+                GhostActor->SetActorHiddenInGame(true);
+                return;
+            }
+        }
+    }
+
+    const int32 ActiveGhostTeam = bIsPlaceBuilding ? PlayerTeam : FMath::Clamp(GM->TestRangeSpawnTeam, 0, 1);
+    const FName ActiveBldKey = bIsPlaceBuilding ? PendingBuildingKey : GM->TestRangePendingSpawnKey;
+    const FWW3FactionDef* F = GM->GetTeamFaction(ActiveGhostTeam);
+    const FWW3EntityDef* D = F ? F->Buildings.Find(ActiveBldKey) : nullptr;
     if (!D) { GhostActor->SetActorHiddenInGame(true); return; }
 
     // Swap ghost mesh to actual building 3D mesh with translucent CoH3 Fresnel blueprint shader!
-    if (LastGhostBuildingKey != PendingBuildingKey)
+    const FName CacheKey = FName(*FString::Printf(TEXT("%d_%s"), ActiveGhostTeam, *ActiveBldKey.ToString()));
+    if (LastGhostBuildingKey != CacheKey)
     {
-        LastGhostBuildingKey = PendingBuildingKey;
+        LastGhostBuildingKey = CacheKey;
         UStaticMesh* BldMesh = !D->MeshKey.IsEmpty() ? GM->ResolveMesh(D->MeshKey, NAME_None) : nullptr;
         GhostMesh->SetStaticMesh(BldMesh ? BldMesh : GM->CubeMesh.Get());
         if (GhostMID)
@@ -571,29 +625,42 @@ void AWW3PlayerController::UpdateGhost()
         }
     }
 
-    const FVector SnappedPos(
-        FMath::RoundToFloat(CursorWorld.X / 100.f) * 100.f,
-        FMath::RoundToFloat(CursorWorld.Y / 100.f) * 100.f,
-        CursorWorld.Z);
-    const float TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(PendingBuildingKey, D->Footprint);
-    PlacementFailReason.Reset();
-    bPlacementValid = CallValidateBuildingPlacement(GM, PlayerTeam, PendingBuildingKey, SnappedPos, BuildGhostYawDeg, PlacementFailReason, 0);
+    const FVector TargetPos = bIsPlaceBuilding
+        ? FVector(
+            FMath::RoundToFloat(static_cast<float>(CursorWorld.X) / 100.f) * 100.f,
+            FMath::RoundToFloat(static_cast<float>(CursorWorld.Y) / 100.f) * 100.f,
+            CursorWorld.Z)
+        : CursorWorld;
+    const float ActiveYaw = bIsPlaceBuilding ? BuildGhostYawDeg : (ActiveGhostTeam == 0 ? 0.f : 180.f);
+    const float TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(ActiveBldKey, D->Footprint);
+    if (bIsPlaceBuilding)
+    {
+        PlacementFailReason.Reset();
+        bPlacementValid = CallValidateBuildingPlacement(GM, PlayerTeam, ActiveBldKey, TargetPos, ActiveYaw, PlacementFailReason, 0);
+    }
+    else
+    {
+        bPlacementValid = true;
+    }
     GhostActor->SetActorHiddenInGame(false);
-    GhostActor->SetActorRotation(FRotator(0.f, BuildGhostYawDeg, 0.f));
+    GhostActor->SetActorRotation(FRotator(0.f, ActiveYaw, 0.f));
 
     if (UStaticMesh* M = GhostMesh->GetStaticMesh())
     {
         const FBox B = M->GetBounds().GetBox();
         const FVector Sz = B.GetSize();
-        const float MaxH = FMath::Max3<float>((float)Sz.X, (float)Sz.Y, 1.f);
+        const float MaxH = FMath::Max3<float>(static_cast<float>(Sz.X), static_cast<float>(Sz.Y), 1.f);
         const float Sc = TargetDim / MaxH;
-        const float BotZ = (float)B.Min.Z * Sc;
+        const float BotZ = static_cast<float>(B.Min.Z) * Sc;
         GhostMesh->SetRelativeScale3D(FVector(Sc));
-        GhostActor->SetActorLocation(FVector(SnappedPos.X, SnappedPos.Y, SnappedPos.Z - BotZ + 8.f));
+        GhostActor->SetActorLocation(FVector(TargetPos.X, TargetPos.Y, TargetPos.Z - BotZ + 8.f));
     }
     if (GhostMID)
     {
-        GhostMID->SetVectorParameterValue(TEXT("Color"), bPlacementValid ? FLinearColor(0.18f, 0.96f, 0.42f, 0.55f) : FLinearColor(0.98f, 0.20f, 0.16f, 0.55f));
+        const FLinearColor GhostCol = bIsTestRangeBldGhost
+            ? (ActiveGhostTeam == 0 ? FLinearColor(0.24f, 0.78f, 1.0f, 0.55f) : FLinearColor(1.0f, 0.30f, 0.22f, 0.55f))
+            : (bPlacementValid ? FLinearColor(0.18f, 0.96f, 0.42f, 0.55f) : FLinearColor(0.98f, 0.20f, 0.16f, 0.55f));
+        GhostMID->SetVectorParameterValue(TEXT("Color"), GhostCol);
     }
 }
 
@@ -775,19 +842,46 @@ void AWW3PlayerController::OnLeftPressed()
         return;
     }
 
-    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeClickToSpawn)
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange)
     {
-        if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()); Hud && Hud->IsPointOverTestRangePanel())
+        if (GM->bTestRangeSettingBluePin || GM->bTestRangeSettingRedPin)
         {
+            if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()); Hud && Hud->IsPointOverTestRangePanel())
+            {
+                return;
+            }
+            FVector Pt;
+            if (TraceCursorGround(Pt))
+            {
+                if (GM->bTestRangeSettingBluePin)
+                {
+                    GM->TestRangeBlueSpawnPin = Pt;
+                    GM->bTestRangeSettingBluePin = false;
+                    ShowNotice(TEXT("BLUE Spawn Beacon moved!"), 2.f);
+                }
+                else
+                {
+                    GM->TestRangeRedSpawnPin = Pt;
+                    GM->bTestRangeSettingRedPin = false;
+                    ShowNotice(TEXT("RED Spawn Beacon moved!"), 2.f);
+                }
+            }
             return;
         }
-        FVector Pt;
-        if (TraceCursorGround(Pt))
+        if (GM->bTestRangeClickToSpawn)
         {
-            const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, GM->TestRangePendingSpawnKey, GM->bTestRangePendingIsBuilding, GM->TestRangeSpawnCount, Pt);
-            ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s) at cursor"), N, *GM->TestRangePendingSpawnKey.ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+            if (AWW3HUD* Hud = Cast<AWW3HUD>(GetHUD()); Hud && Hud->IsPointOverTestRangePanel())
+            {
+                return;
+            }
+            FVector Pt;
+            if (TraceCursorGround(Pt))
+            {
+                const int32 N = GM->TestRangeSpawnKey(GM->TestRangeSpawnTeam, GM->TestRangePendingSpawnKey, GM->bTestRangePendingIsBuilding, GM->TestRangeSpawnCount, Pt);
+                ShowNotice(FString::Printf(TEXT("Spawned %dx %s (%s) at cursor"), N, *GM->TestRangePendingSpawnKey.ToString(), GM->TestRangeSpawnTeam == 0 ? TEXT("BLUE") : TEXT("RED")), 1.8f);
+            }
+            return;
         }
-        return;
     }
 
     if (GM && GM->bMapEditorActive)
@@ -927,10 +1021,13 @@ void AWW3PlayerController::OnRightPressed()
         }
     }
 
-    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeClickToSpawn)
+    // Never silently disable Test Range Click-to-Spawn on Right-Click: RMB ALWAYS issues normal C&C Generals Attack/Move orders!
+    // (Only cancel active Blue/Red Spawn Pin placement mode on RMB; use ESC or the Click Map button to toggle Click-to-Spawn.)
+    if (GM && GM->MatchMode == EWW3MatchMode::TestRange && (GM->bTestRangeSettingBluePin || GM->bTestRangeSettingRedPin))
     {
-        GM->bTestRangeClickToSpawn = false;
-        ShowNotice(TEXT("Click-to-Spawn turned OFF"), 1.6f);
+        GM->bTestRangeSettingBluePin = false;
+        GM->bTestRangeSettingRedPin = false;
+        ShowNotice(TEXT("Spawn Beacon placement cancelled"), 1.6f);
         return;
     }
     if (CommandMode == EWW3CommandMode::PlaceBuilding)
@@ -1816,6 +1913,22 @@ void AWW3PlayerController::ToggleMainMenu()
     {
         CancelCommandMode();
         return;
+    }
+    if (AWW3GameMode* GMTR = GetWW3GM(); GMTR && !GMTR->bInMainMenu && GMTR->MatchMode == EWW3MatchMode::TestRange)
+    {
+        if (GMTR->bTestRangeSettingBluePin || GMTR->bTestRangeSettingRedPin)
+        {
+            GMTR->bTestRangeSettingBluePin = false;
+            GMTR->bTestRangeSettingRedPin = false;
+            ShowNotice(TEXT("Spawn Beacon placement cancelled"), 1.6f);
+            return;
+        }
+        if (GMTR->bTestRangeClickToSpawn)
+        {
+            GMTR->bTestRangeClickToSpawn = false;
+            ShowNotice(TEXT("Click-to-Spawn OFF (Box-select units — click 'Click Map' to re-enable)"), 2.0f);
+            return;
+        }
     }
     if (AWW3GameMode* GM = GetWW3GM())
     {

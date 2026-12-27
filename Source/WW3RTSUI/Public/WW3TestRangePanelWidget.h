@@ -82,7 +82,19 @@ struct WW3RTSUI_API FWW3TestRangePanelState
     int32 BatchQty = 1;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
-    bool bClickMap = false;
+    bool bClickMap = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
+    FName PendingSpawnKey = TEXT("tank");
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
+    bool bPendingIsBuilding = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
+    bool bSettingBluePin = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
+    bool bSettingRedPin = false;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|TestRange")
     int32 AIMode = 0;
@@ -119,6 +131,7 @@ DECLARE_DELEGATE_FourParams(FOnWW3TestRangeSpawnRequested, FName /*Key*/, int32 
 DECLARE_DELEGATE_ThreeParams(FOnWW3TestRangeSelectSpawnItem, FName /*Key*/, int32 /*Side*/, bool /*bIsBuilding*/);
 DECLARE_DELEGATE_OneParam(FOnWW3TestRangeSpawnSideChanged, int32 /*NewSide*/);
 DECLARE_DELEGATE_OneParam(FOnWW3TestRangeToggleClickMap, bool /*bEnabled*/);
+DECLARE_DELEGATE_OneParam(FOnWW3TestRangeSetSpawnPinMode, int32 /*Side*/);
 DECLARE_DELEGATE(FOnWW3TestRangeSendWave);
 DECLARE_DELEGATE_OneParam(FOnWW3TestRangeClearSide, int32 /*Side*/);
 DECLARE_DELEGATE_OneParam(FOnWW3TestRangeSetAIMode, int32 /*AIMode*/);
@@ -145,6 +158,7 @@ public:
     FOnWW3TestRangeSelectSpawnItem OnSelectSpawnItem;
     FOnWW3TestRangeSpawnSideChanged OnSpawnSideChanged;
     FOnWW3TestRangeToggleClickMap OnToggleClickMap;
+    FOnWW3TestRangeSetSpawnPinMode OnSetSpawnPinMode;
     FOnWW3TestRangeSendWave OnSendWave;
     FOnWW3TestRangeClearSide OnClearSide;
     FOnWW3TestRangeSetAIMode OnSetAIMode;

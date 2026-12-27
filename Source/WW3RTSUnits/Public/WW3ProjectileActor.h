@@ -110,12 +110,12 @@ public:
     /** Sets original weapon type key (auto-enables Bunker Buster subterranean penetration delay for "bb"). */
     void SetSourceWeaponType(FName InWeaponType);
 
-    /** Explicitly enables or disables vertical VLS cold-launch + pitch-over for CruiseMissile launches. */
-    void SetVlsColdLaunch(bool bEnable, float InColdLaunchSec = 0.45f)
+    /** Explicitly enables or disables vertical VLS cold-launch + pitch-over for CruiseMissile & BallisticStrike launches. */
+    void SetVlsColdLaunch(bool bEnable, float InColdLaunchSec = 1.20f)
     {
         bUseVlsColdLaunch = bEnable;
         bExplicitVlsSetting = true;
-        ColdLaunchSec = FMath::Clamp(InColdLaunchSec, 0.15f, 1.2f);
+        ColdLaunchSec = FMath::Clamp(InColdLaunchSec, 0.25f, 2.0f);
     }
 
     /** Registers a looping flight audio component so it stops cleanly on detonation/EndPlay. */
@@ -159,12 +159,13 @@ private:
     float CorkscrewPhase          = 0.f;
     float DragCoefficient         = 0.00001f;
     float GravScale               = 1.0f;
-    float ColdLaunchSec           = 0.45f;
-    float PitchOverSec            = 0.55f;
+    float ColdLaunchSec           = 1.20f;
+    float PitchOverSec            = 0.75f;
     float SamVerticalBoostSec     = 0.20f;
     float BaseBallisticSpeedUU    = 4600.f;
     float ReentryPlasmaAlpha      = 0.f;
     float VaporTrailTimer         = 0.f;
+    float SiloPlumePulseTimer     = 0.f;
     float SubterraneanDelayRemaining = 0.f;
     FVector PendingSubterraneanPos   = FVector::ZeroVector;
     FVector PendingSubterraneanDir   = FVector::DownVector;
@@ -178,6 +179,7 @@ private:
     bool bUseVlsColdLaunch        = false;
     bool bExplicitVlsSetting      = false;
     bool bVlsPlumeSpawned         = false;
+    bool bBallisticBoostArcSolved = false;
     bool bCruiseTerminalDive      = false;
     bool bWhistleTriggered        = false;
     bool bPoweredAudioTriggered   = false;

@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UPointLightComponent;
+class UAudioComponent;
 class UNiagaraComponent;
 class UStaticMesh;
 class UMaterialInterface;
@@ -16,6 +17,8 @@ enum class EWW3OrdnanceKind : uint8
 {
     BulletTracer,
     TankAPFSDS,
+    ArtilleryShell,
+    MortarShell,
     RocketUnguided,
     ATGMTopAttack,
     SAMGuided,
@@ -43,6 +46,7 @@ class WW3RTSUNITS_API AWW3ProjectileActor : public AActor
 public:
     AWW3ProjectileActor();
     virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     /** Classifies a WW3 weapon type into an authoritative EWW3OrdnanceKind. */
     static EWW3OrdnanceKind ClassifyWeaponOrdnance(FName WeaponType, bool bHeavySplash, bool bIsOffMapStrike = false, bool bAntiAir = false);
@@ -103,9 +107,30 @@ public:
     /** Assigns an optional moving target actor for proportional-navigation terminal homing. */
     void SetHomingTarget(AActor* TargetActor);
 
+    /** Sets original weapon type key (auto-enables Bunker Buster subterranean penetration delay for "bb"). */
+    void SetSourceWeaponType(FName InWeaponType);
+
+    /** Explicitly enables or disables vertical VLS cold-launch + pitch-over for CruiseMissile launches. */
+    void SetVlsColdLaunch(bool bEnable, float InColdLaunchSec = 0.45f)
+    {
+        bUseVlsColdLaunch = bEnable;
+        bExplicitVlsSetting = true;
+        ColdLaunchSec = FMath::Clamp(InColdLaunchSec, 0.15f, 1.2f);
+    }
+
+    /** Registers a looping flight audio component so it stops cleanly on detonation/EndPlay. */
+    void SetFlightLoopAudio(UAudioComponent* InAudioComp);
+
+    /** Audio callbacks bound by AWW3GameMode (keeps WW3RTSUnits decoupled from WW3RTSAudio). */
+    TFunction<void(AWW3ProjectileActor*)> OnPoweredLaunchAudio;
+    TFunction<void(const FVector&, float)> OnIncomingWhistleAudio;
+    TFunction<void(const FVector&, bool)> OnMassiveImpactAudio;
+
     FVector GetVelocityUU() const { return Velocity; }
     EWW3OrdnanceKind GetOrdnanceKind() const { return OrdnanceKind; }
     bool IsPoweredOrdnance() const;
+    bool IsArtilleryOrdnance() const;
+    bool IsBunkerBuster() const { return bIsBunkerBuster; }
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> ShellMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RocketExhaustComp;
@@ -134,11 +159,31 @@ private:
     float CorkscrewPhase          = 0.f;
     float DragCoefficient         = 0.00001f;
     float GravScale               = 1.0f;
+    float ColdLaunchSec           = 0.45f;
+    float PitchOverSec            = 0.55f;
+    float SamVerticalBoostSec     = 0.20f;
+    float BaseBallisticSpeedUU    = 4600.f;
+    float ReentryPlasmaAlpha      = 0.f;
+    float VaporTrailTimer         = 0.f;
+    float SubterraneanDelayRemaining = 0.f;
+    FVector PendingSubterraneanPos   = FVector::ZeroVector;
+    FVector PendingSubterraneanDir   = FVector::DownVector;
+    FName SourceWeaponType        = NAME_None;
+    TWeakObjectPtr<UAudioComponent> FlightLoopAudioComp;
     bool bSpawnCrater             = false;
     bool bOffMapStrike            = false;
     bool bRicocheted              = false;
     bool bImpactFired             = false;
     bool bTopAttackDiving         = false;
+    bool bUseVlsColdLaunch        = false;
+    bool bExplicitVlsSetting      = false;
+    bool bVlsPlumeSpawned         = false;
+    bool bCruiseTerminalDive      = false;
+    bool bWhistleTriggered        = false;
+    bool bPoweredAudioTriggered   = false;
+    bool bIsBunkerBuster          = false;
+    bool bPendingSubterraneanDetonation = false;
+    bool bPendingSubterraneanTerrain    = true;
     FWW3OnProjectileImpact OnImpact;
     FWW3OnProjectileContrailPuff OnContrailPuff;
     FWW3OnProjectileShockwave OnShockwave;
@@ -146,5 +191,8 @@ private:
 
     void SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMaterialInterface* TracerMat, const FLinearColor& Color, float ScaleUU);
     void UpdateExhaustVisuals(const FVector& Pos, const FVector& DirNorm);
+    void StopFlightLoopAudio();
+    void StopTrailEffects();
+    void FinalizeImpact(const FVector& HitPos, const FVector& HitDir, bool bHitTerrain, bool bFromSubterranean);
     void TriggerImpact(const FVector& HitPos, bool bHitTerrain);
 };

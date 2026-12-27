@@ -3,6 +3,7 @@
   "display_name": "Korean DMZ: Iron Triangle",
   "lat": 38.22,
   "lon": 127.22,
+  "archetype": "DniproUrban",
   "terrain_archetype": "DniproUrban",
   "biome": "fortified_valley",
   "has_water": true,
@@ -14,6 +15,12 @@
     "Sashi-ri",
     "Jajak-ri",
     "Panbu-ri"
+  ],
+  "hero_landmark": "seoul_namsan_tower",
+  "hero_landmark_pos": [
+    0.0,
+    5800.0,
+    180.0
   ],
   "districts": [
     {
@@ -412,7 +419,7 @@
       "building_count": 8
     },
     {
-      "name": "Imjingak Observatory",
+      "name": "Cheorwon Namsan Observatory",
       "kind": "landmark",
       "x": -4800.0,
       "y": 9400.0,
@@ -430,7 +437,7 @@
       "building_count": 1
     },
     {
-      "name": "Cheorwon Fortress",
+      "name": "Iron Triangle Command Bunker",
       "kind": "landmark",
       "x": 4800.0,
       "y": -9400.0,
@@ -571,12 +578,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "seoul_namsan_tower",
-  "hero_landmark_pos": [
-    -4692.4,
-    8316.1,
-    293.5
   ],
   "road_polylines": [
     {

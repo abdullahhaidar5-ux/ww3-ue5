@@ -3,6 +3,7 @@
   "display_name": "Donbas Steppe",
   "lat": 48.02,
   "lon": 37.8,
+  "archetype": "DniproUrban",
   "terrain_archetype": "DniproUrban",
   "biome": "steppe_river",
   "has_water": true,
@@ -14,6 +15,12 @@
     "Vesele",
     "Yakovlivka",
     "Opytne"
+  ],
+  "hero_landmark": "azovstal_works",
+  "hero_landmark_pos": [
+    2800.0,
+    3200.0,
+    150.0
   ],
   "districts": [
     {
@@ -412,7 +419,7 @@
       "building_count": 8
     },
     {
-      "name": "Monument to John Hughes",
+      "name": "Donetsk Industrial Steel Complex",
       "kind": "landmark",
       "x": -4800.0,
       "y": 9400.0,
@@ -444,7 +451,7 @@
       "building_count": 3
     },
     {
-      "name": "Government of the Donetsk People's Republic",
+      "name": "Donbas Coking & Coal Works",
       "kind": "landmark",
       "x": 4800.0,
       "y": -9400.0,
@@ -585,12 +592,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "azovstal_works",
-  "hero_landmark_pos": [
-    -4846.7,
-    8378.6,
-    301.7
   ],
   "road_polylines": [
     {

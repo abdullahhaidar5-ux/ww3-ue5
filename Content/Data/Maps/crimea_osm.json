@@ -3,21 +3,28 @@
   "display_name": "Crimean Isthmus",
   "lat": 46.15,
   "lon": 33.68,
+  "archetype": "CrimeaIsthmus",
   "terrain_archetype": "CrimeaIsthmus",
   "biome": "steppe_coast",
   "has_water": true,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_crimea",
   "town_names": [
-    "Kerch",
-    "Taman",
+    "Perekop",
     "Armiansk",
-    "Krasnoperekopsk",
-    "Dzhankoy",
-    "Feodosia"
+    "Dzhankoi",
+    "Sevastopol",
+    "Kerch",
+    "Simferopol"
+  ],
+  "hero_landmark": "gibraltar_bastion",
+  "hero_landmark_pos": [
+    4200.0,
+    -4800.0,
+    165.0
   ],
   "districts": [
     {
-      "name": "Kerch",
+      "name": "Perekop",
       "kind": "suburb",
       "x": -5200.0,
       "y": 3100.0,
@@ -91,7 +98,7 @@
       "building_count": 9
     },
     {
-      "name": "Taman",
+      "name": "Armiansk",
       "kind": "suburb",
       "x": 5200.0,
       "y": 3100.0,
@@ -158,7 +165,7 @@
       "building_count": 8
     },
     {
-      "name": "Armiansk",
+      "name": "Dzhankoi",
       "kind": "village",
       "x": -5200.0,
       "y": -3100.0,
@@ -225,7 +232,7 @@
       "building_count": 8
     },
     {
-      "name": "Krasnoperekopsk",
+      "name": "Sevastopol",
       "kind": "industrial",
       "x": 5200.0,
       "y": -3100.0,
@@ -278,7 +285,7 @@
       "building_count": 6
     },
     {
-      "name": "Dzhankoy",
+      "name": "Kerch",
       "kind": "suburb",
       "x": -14600.0,
       "y": 4600.0,
@@ -359,7 +366,7 @@
       "building_count": 10
     },
     {
-      "name": "Feodosia",
+      "name": "Simferopol",
       "kind": "village",
       "x": 14600.0,
       "y": -4600.0,
@@ -426,7 +433,7 @@
       "building_count": 8
     },
     {
-      "name": "Yeni-Kale Fortress",
+      "name": "Sevastopol Coastal Bastion",
       "kind": "landmark",
       "x": -4800.0,
       "y": 9400.0,
@@ -613,12 +620,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "azovstal_works",
-  "hero_landmark_pos": [
-    -4954.5,
-    8320.7,
-    302.0
   ],
   "road_polylines": [
     {
@@ -1319,14 +1320,6 @@
       "x": -3200.0,
       "y": -6540.0,
       "yaw": 0.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 5282.3,
-      "y": -5615.5,
-      "yaw": 60.5,
       "scale": 1.0
     },
     {

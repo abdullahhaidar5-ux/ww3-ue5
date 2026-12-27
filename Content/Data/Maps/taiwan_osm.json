@@ -3,6 +3,7 @@
   "display_name": "Taiwan Strait",
   "lat": 25.17,
   "lon": 121.44,
+  "archetype": "TaiwanStrait",
   "terrain_archetype": "TaiwanStrait",
   "biome": "coastal_subtropical",
   "has_water": true,
@@ -14,6 +15,12 @@
     "Beitou",
     "Sanchong",
     "Datong"
+  ],
+  "hero_landmark": "taipei_tower",
+  "hero_landmark_pos": [
+    5200.0,
+    2400.0,
+    270.0
   ],
   "districts": [
     {
@@ -592,12 +599,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "taipei_tower",
-  "hero_landmark_pos": [
-    -4767.8,
-    8330.8,
-    290.8
   ],
   "road_polylines": [
     {
@@ -1194,14 +1195,6 @@
       "x": -4559.3,
       "y": -2845.6,
       "yaw": 357.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 4725.0,
-      "y": 3385.0,
-      "yaw": 0.0,
       "scale": 1.0
     },
     {

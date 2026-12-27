@@ -3,17 +3,24 @@
   "display_name": "Suwalki Gap: NATO Corridor",
   "lat": 54.15,
   "lon": 23.18,
+  "archetype": "SuwalkiGap",
   "terrain_archetype": "SuwalkiGap",
   "biome": "baltic_corridor",
   "has_water": false,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_suwalki_gap",
   "town_names": [
     "Suwalki",
-    "Augustów",
-    "Marijampolė",
-    "Lazdijai",
+    "Augustow",
     "Sejny",
-    "Kalvarija"
+    "Lazdijai",
+    "Marijampole",
+    "Goldap"
+  ],
+  "hero_landmark": "fulda_cathedral",
+  "hero_landmark_pos": [
+    -3800.0,
+    -4600.0,
+    135.0
   ],
   "districts": [
     {
@@ -91,7 +98,7 @@
       "building_count": 9
     },
     {
-      "name": "Augustów",
+      "name": "Augustow",
       "kind": "suburb",
       "x": 5200.0,
       "y": 3100.0,
@@ -158,7 +165,7 @@
       "building_count": 8
     },
     {
-      "name": "Marijampolė",
+      "name": "Sejny",
       "kind": "village",
       "x": -5200.0,
       "y": -3100.0,
@@ -271,7 +278,7 @@
       "building_count": 6
     },
     {
-      "name": "Sejny",
+      "name": "Marijampole",
       "kind": "suburb",
       "x": -14600.0,
       "y": 4600.0,
@@ -345,7 +352,7 @@
       "building_count": 9
     },
     {
-      "name": "Kalvarija",
+      "name": "Goldap",
       "kind": "village",
       "x": 14600.0,
       "y": -4600.0,
@@ -430,7 +437,7 @@
       "building_count": 1
     },
     {
-      "name": "Augustów Canal Lock",
+      "name": "Augustow Canal Lock",
       "kind": "landmark",
       "x": 4800.0,
       "y": -9400.0,
@@ -571,12 +578,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "fulda_cathedral",
-  "hero_landmark_pos": [
-    -4768.4,
-    8371.5,
-    296.7
   ],
   "road_polylines": [
     {

@@ -3,21 +3,28 @@
   "display_name": "Straits of Thunder",
   "lat": 26.58,
   "lon": 56.45,
+  "archetype": "HormuzStrait",
   "terrain_archetype": "HormuzStrait",
   "biome": "coastal_desert",
   "has_water": true,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_strait",
   "town_names": [
-    "Pā Tall-e Īsīn",
-    "Sarrīq-e Meygūnī",
-    "Chahchekor",
-    "Elahieh jonubi",
-    "shahrak andishe farhangian",
-    "Tal Siah"
+    "Bandar Abbas",
+    "Qeshm",
+    "Hormoz",
+    "Minab",
+    "Khamir",
+    "Larak"
+  ],
+  "hero_landmark": "oil_refinery_rig",
+  "hero_landmark_pos": [
+    200.0,
+    3200.0,
+    45.0
   ],
   "districts": [
     {
-      "name": "Pā Tall-e Īsīn",
+      "name": "Bandar Abbas",
       "kind": "suburb",
       "x": -5200.0,
       "y": 3100.0,
@@ -91,7 +98,7 @@
       "building_count": 9
     },
     {
-      "name": "Sarrīq-e Meygūnī",
+      "name": "Qeshm",
       "kind": "suburb",
       "x": 5200.0,
       "y": 3100.0,
@@ -158,7 +165,7 @@
       "building_count": 8
     },
     {
-      "name": "Chahchekor",
+      "name": "Hormoz",
       "kind": "village",
       "x": -5200.0,
       "y": -3100.0,
@@ -225,7 +232,7 @@
       "building_count": 8
     },
     {
-      "name": "Elahieh jonubi",
+      "name": "Minab",
       "kind": "industrial",
       "x": 5200.0,
       "y": -3100.0,
@@ -278,7 +285,7 @@
       "building_count": 6
     },
     {
-      "name": "shahrak andishe farhangian",
+      "name": "Khamir",
       "kind": "suburb",
       "x": -14600.0,
       "y": 4600.0,
@@ -352,7 +359,7 @@
       "building_count": 9
     },
     {
-      "name": "Tal Siah",
+      "name": "Larak",
       "kind": "village",
       "x": 14600.0,
       "y": -4600.0,
@@ -592,12 +599,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "oil_refinery_rig",
-  "hero_landmark_pos": [
-    -4713.2,
-    8354.4,
-    306.7
   ],
   "road_polylines": [
     {

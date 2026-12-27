@@ -3,6 +3,7 @@
   "display_name": "Suez: Red Sea Entrance",
   "lat": 29.9668,
   "lon": 32.5498,
+  "archetype": "SuezCanal",
   "terrain_archetype": "SuezCanal",
   "biome": "desert_canal",
   "has_water": true,
@@ -14,6 +15,12 @@
     "Oyoun Mousa",
     "Adabiya",
     "Ataka"
+  ],
+  "hero_landmark": "suez_control_tower",
+  "hero_landmark_pos": [
+    -2600.0,
+    -2400.0,
+    180.0
   ],
   "districts": [
     {
@@ -585,12 +592,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "suez_control_tower",
-  "hero_landmark_pos": [
-    -4652.0,
-    8367.0,
-    309.0
   ],
   "road_polylines": [
     {

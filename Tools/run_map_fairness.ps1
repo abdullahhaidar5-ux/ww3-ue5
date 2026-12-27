@@ -11,7 +11,7 @@ $IniPath     = Join-Path $ProjectRoot "Config\DefaultGame.ini"
 $ProjectFile = Join-Path $ProjectRoot "WW3.uproject"
 $LogDir      = Join-Path $ProjectRoot "Saved\Logs"
 $LockPath    = "C:\WW3_Build\.agents\EDITOR.lock"
-$EditorExe   = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+$EditorExe   = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 
 if (-not (Test-Path $IniPath)) {
     throw "Missing DefaultGame.ini at $IniPath"
@@ -112,7 +112,7 @@ try {
         $MapId = $Entry.Id
         $MapArg = $Entry.LevelPath
         if ($MapArg -ne "/Game/Maps/WW3_Main") {
-            $MapArg = "$MapArg?game=/Script/WW3.WW3GameMode"
+            $MapArg = "${MapArg}?game=/Script/WW3.WW3GameMode"
         }
 
         $SafeId = ($MapId -replace '[^A-Za-z0-9_\-]', '_')

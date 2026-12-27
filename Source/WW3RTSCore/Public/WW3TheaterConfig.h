@@ -100,6 +100,10 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FString PreferredMinimapTexturePath;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) bool bHasSeaChannel = true;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float WaterSurfaceZ = -120.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor SunColor = FLinearColor(1.00f, 0.94f, 0.84f, 1.f);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunTempK = 5150.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor PrimaryBiomeTint = FLinearColor(1.06f, 0.96f, 0.84f, 1.f);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor SecondaryBiomeTint = FLinearColor(0.92f, 0.84f, 0.72f, 1.f);
 
     static FORCEINLINE FString ResolveExistingPackagePath(const FString& PrimaryPkg, const FString& AltNestedPkg, const FString& FallbackPkg)
     {
@@ -181,6 +185,9 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         // Exact 12 real AWS Terrarium DEM StaticMeshes at /Game/Maps/Terrain/SM_WW3_Terrain_<PascalName>:
         // HormuzStrait, FuldaGap, SalangPass, TaiwanStrait, DniproUrban, CrimeaIsthmus,
         // KoreanDMZ, SuezCanal, SuwalkiGap, PanamaLocks, GibraltarRock, AlpineMountain
+        // + Wave 5 Real-World South Lebanon Terraced Highlands: ArabSalim
+        if (IdL == TEXT("arab_salim") || DemArch == TEXT("arab_salim") || DemArch == TEXT("levant"))
+            return TEXT("ArabSalim");
         if (IdL == TEXT("suwalki_gap") || IdL == TEXT("suwalki") || IdL.Contains(TEXT("baltic")) || IdL == TEXT("rhine") || IdL == TEXT("rhine_front") || IdL == TEXT("koblenz_rhine") || IdL == TEXT("lake_balaton"))
             return TEXT("SuwalkiGap");
         if (IdL == TEXT("suez") || IdL == TEXT("suez_canal") || IdL.Contains(TEXT("red_sea")) || IdL == TEXT("nile") || IdL == TEXT("euphrates") || IdL == TEXT("mesopotamia") || IdL == TEXT("hawizeh") || IdL == TEXT("hawizeh_marshes") || IdL == TEXT("southern_marshes"))
@@ -555,11 +562,11 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             LegacyTheater = TEXT("StraitsOfThunder");
             bSeaChannel = true;
         }
-        else if (IdL == TEXT("downtown_metro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))
+        else if (IdL == TEXT("arab_salim"))
         {
-            DemArch = TEXT("urban_metro");
-            Biome = TEXT("urban_metro");
-            LegacyTheater = TEXT("FuldaGap");
+            DemArch = TEXT("arab_salim");
+            Biome = TEXT("levant");
+            LegacyTheater = TEXT("SalangPass");
             bSeaChannel = false;
         }
         else if (IdL == TEXT("dnipro"))
@@ -568,6 +575,13 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             Biome = TEXT("urban_metro");
             LegacyTheater = bHasWater ? TEXT("StraitsOfThunder") : TEXT("FuldaGap");
             bSeaChannel = bHasWater;
+        }
+        else if (IdL == TEXT("downtown_metro") || IdL == TEXT("gaza") || IdL == TEXT("aleppo") || ThL.Contains(TEXT("urban")) || ThL.Contains(TEXT("city")))
+        {
+            DemArch = TEXT("urban_metro");
+            Biome = TEXT("urban_metro");
+            LegacyTheater = TEXT("FuldaGap");
+            bSeaChannel = false;
         }
         else if (IdL == TEXT("suwalki_gap") || IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads"))
         {
@@ -711,10 +725,12 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         const FString PreferredTerrain = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s"), *DemPascal);
         const FString PreferredTerrainNested = FString::Printf(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_%s/StaticMeshes/SM_WW3_Terrain_%s"), *DemPascal, *DemPascal);
 
-        const FString PerMapMinimap = !IdL.IsEmpty()
-            ? FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *IdL)
-            : FString();
-        const FString PascalMinimap = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemPascal);
+        const FString PerMapMinimap = (IdL == TEXT("arab_salim"))
+            ? FString(TEXT("/Game/Maps/Terrain/T_WW3_Minimap_ArabSalim"))
+            : (!IdL.IsEmpty() ? FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *IdL) : FString());
+        const FString PascalMinimap = (DemPascal == TEXT("ArabSalim"))
+            ? FString(TEXT("/Game/Maps/Terrain/T_WW3_Minimap_ArabSalim"))
+            : FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemPascal);
         const FString ArchetypeMinimap = FString::Printf(TEXT("/Game/UI/Minimap/T_Minimap_%s"), *DemStr);
         const FString AltMinimap = (FPackageName::IsValidLongPackageName(PascalMinimap) && FPackageName::DoesPackageExist(PascalMinimap))
             ? PascalMinimap
@@ -729,6 +745,14 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         Out.MinimapTexturePath = ResolveExistingPackagePath(PerMapMinimap, AltMinimap, FallbackMinimap);
         Out.bHasSeaChannel = bSeaChannel;
         Out.WaterSurfaceZ = bSeaChannel ? -120.f : -9000.f;
+        if (IdL == TEXT("arab_salim") || Biome == TEXT("levant"))
+        {
+            // Warm Mediterranean/Levantine golden-hour sunlight & terraced olive/limestone palette
+            Out.SunColor = FLinearColor(1.00f, 0.90f, 0.74f, 1.f);
+            Out.SunTempK = 4850.f;
+            Out.PrimaryBiomeTint = FLinearColor(1.10f, 0.98f, 0.80f, 1.f);
+            Out.SecondaryBiomeTint = FLinearColor(0.72f, 0.78f, 0.56f, 1.f);
+        }
         return Out;
     }
 };

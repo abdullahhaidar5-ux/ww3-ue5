@@ -23,7 +23,8 @@ enum class EWW3WeaponAudioClass : uint8
     TankCannon,
     Autocannon,
     Mortar_Launch,
-    Artillery_Launch
+    Artillery_Launch,
+    SuppressedRifle
 };
 
 /** Explosion size tiers matching Explosion_Small / Medium / Large (Near + Far). */
@@ -117,7 +118,7 @@ struct WW3RTSAUDIO_API FWW3AttachedEngineLoop
     bool bWithTracks = false;
 };
 
-/** Speed-of-sound delayed sound event (e.g. explosions > 150 m from camera). */
+/** Speed-of-sound delayed sound event (continuous delay beyond 35 m from camera). */
 USTRUCT()
 struct WW3RTSAUDIO_API FWW3DelayedAudioEvent
 {

@@ -228,7 +228,7 @@ public:
     UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Combat")
     void PlayImpact(EWW3WeaponAudioClass WeaponClass, EWW3ImpactSurface Surface, const FVector& WorldLoc, float VolumeScale = 1.0f);
 
-    /** Play tiered explosion (Near/Far crossfade + speed-of-sound delay beyond 150 m). */
+    /** Play tiered explosion (Near/Far crossfade + continuous speed-of-sound delay beyond 35 m). */
     UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Combat")
     void PlayExplosion(EWW3ExplosionSize Size, const FVector& WorldLoc, float VolumeScale = 1.0f);
 
@@ -262,6 +262,16 @@ public:
     void PlayMassiveExplosionSound(const FVector& WorldLoc);
     UAudioComponent* SpawnDroneBuzzLoop(USceneComponent* AttachTo, bool bIsFPV = false);
     void PlayDroneDiveSound(const FVector& WorldLoc, bool bIsFPV = false);
+
+    // ---- Wave 5 Hyper-Realistic Combat Audio & Mass Battle Integration ----
+    void PlaySuperweaponLaunchKlaxon(const FVector& SiloLoc, bool bIsPlayer = true);
+    void PlaySiloIgnitionRoar(const FVector& SiloLoc);
+    UAudioComponent* SpawnJetEngineLoop(USceneComponent* AttachTo);
+    void PlayJetFlybySonic(const FVector& WorldLoc);
+    UAudioComponent* SpawnTurretTraverseLoop(USceneComponent* AttachTo);
+    void PlayInfantryFootstep(const FVector& WorldLoc, float VolumeScale = 0.45f);
+    void PlayInfantryReload(const FVector& WorldLoc);
+    void IngestMassCombatEvent(const FVector& WorldLoc, const FVector& ListenerLoc, bool bIsExplosion, uint8 WeaponClass);
 
     float GetCombatIntensity() const { return CombatIntensity; }
     FString GetDiagnosticSummary() const;
@@ -353,6 +363,8 @@ private:
     void FadeOutBuiltinAll(float FadeSec = 2.2f);
     void TickBuiltinDecks(float DeltaSeconds);
     const FBuiltinTrackInfo* PickBuiltinTrack(const FString& PoolName);
+    const FBuiltinTrackInfo* PickBuiltinTrackForMood(const FString& PoolName, EWW3SoundtrackMood ForMood);
+    float ComputeDesiredBuiltinPitch() const;
     static FString FormatBuiltinTrackTitle(const FString& TrackId, const FBuiltinTrackInfo* Info);
     FString GetBuiltinPoolForCurrentPhase() const;
 
@@ -360,7 +372,8 @@ private:
     void TickIntelligentSoundtrack(float DeltaSeconds, bool bInMainMenu, int32 MatchOutcome);
     bool EnsureYouTubeHost();
     bool CanUseYouTube(const FString& SlotKey) const;
-    void StartYouTubeSlot(const FString& SlotKey, bool bForMenu, bool bWithCrossfade);
+    void StartYouTubeSlot(const FString& SlotKey, bool bForMenu, bool bWithCrossfade, bool bForceNewTrack = false);
+    void BeginYouTubeFadeOutToPause(float FadeSec, bool bToStandby, bool bShutdownAfter = false);
     void EnterPhaseMenu(bool bForceReload = false);
     void EnterPhaseCalm(bool bFromCombatCrossfade);
     void EnterPhaseCombat(bool bManual);
@@ -369,13 +382,15 @@ private:
     TArray<FString> BuildOrderedPlaylist(const TArray<FString>& BaseVids, EWW3SoundtrackMood ForMood, const FFactionSoundtrackConfig* FacCfg) const;
     bool EvaluateFactionLosing(float DeltaSeconds);
     void RecomputeMoodFromScene();
+    uint8 ComputeDesiredIntensityTier() const;
+    void EvaluateIntensityTierTransitions();
     float ComputeDesiredEnergy() const;
     int32 ComputeYouTubeTargetVolume() const;
     float ComputeBuiltinMusicGain() const;
     void TriggerVoiceDuck(float HoldSec);
     void TriggerSceneSwell(float Mult, float DurationSec);
     void TriggerMajorSwell(float Mult, float DurationSec);
-    void SyncYouTubePlaybackAndVolume();
+    void SyncYouTubePlaybackAndVolume(bool bForceVolume = false);
     void FallbackToBuiltin(const FString& Reason);
     void UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bool bIsRaining);
     void ApplyAmbienceVolumes(bool bInMainMenu);
@@ -386,6 +401,9 @@ private:
     void ReloadActiveSlotIfMatching(const FString& NormalizedSlotKey);
 
     // ---- Layered Combat Audio internals (WW3CombatAudio.cpp) ----
+    bool CanPlayCombatAudio(bool bAllowWhilePaused = false) const;
+    void RegisterManagedLoop(UAudioComponent* Comp);
+    void SetAllCombatLoopsPaused(bool bPaused);
     void InitCombatAudioPipeline();
     void ShutdownCombatAudioPipeline();
     void TickCombatAudio(float DeltaSeconds);
@@ -439,6 +457,7 @@ private:
     UPROPERTY() TObjectPtr<UAudioComponent> WindComponent;
     UPROPERTY() TObjectPtr<UAudioComponent> RumbleComponent;
     UPROPERTY() TObjectPtr<UAudioComponent> RainComponent;
+    UPROPERTY() TObjectPtr<UAudioComponent> WarzoneBedComp;
     UPROPERTY() TObjectPtr<UAudioComponent> ActiveVOComponent;
 
     // Embedded YouTube bridge
@@ -482,19 +501,28 @@ private:
     // Timing, fade, energy, ducking & swells
     float SubsystemTimeSec = 0.f;
     float PhaseEnteredAtSec = 0.f;
-    float YouTubeFade = 1.f;
-    float YouTubeFadeTarget = 1.f;
+    float YouTubeFade = 0.05f;
+    float YouTubeFadeTarget = 0.05f;
     float YouTubeFadeRate = 0.5f;
     bool bYouTubeFadingToStandby = false;
+    bool bYouTubeFadingOutToPause = false;
+    bool bPendingYouTubeShutdownAfterFade = false;
     bool bYouTubeCrossfadeInPending = false;
+    bool bYouTubeDualDeckCrossfadePending = false;
     bool bPendingReloadAfterFadeOut = false;
     FString PendingSlotAfterFadeOut;
     bool bPendingSlotForMenu = false;
+
+    uint8 ActiveIntensityTier = 0;
+    float IntensityTierEnteredAtSec = 0.f;
+    float LastYouTubeIntensitySwapAtSec = -99.f;
+    float BuiltinPitchCurrent = 1.0f;
 
     float CombatIntensity = 0.f;      // AU.heat (0..1)
     float ScreenHeat = 0.f;           // YT_MUS.scrHeat (0..1)
     float EnergyMult = 1.f;           // YT_MUS.energy (0.74..1.0)
     float VoiceDuckMult = 1.f;        // YT_MUS.duck (0.84..1.0)
+    float VoiceDuckTarget = 1.f;
     float VoiceDuckRemaining = 0.f;
     float SwellMult = 1.f;            // YT_MUS.swell (1.0..1.25)
     float SwellRemaining = 0.f;
@@ -519,7 +547,9 @@ private:
     float BoomSFXCooldown = 0.f;
     float EngineCooldown = 0.f;
     float LastYouTubeSyncAccum = 0.f;
+    float YouTubeWatchdogAccum = 0.f;
     float AmbiencePauseFade = 1.f;
+    float SmoothedWarzoneBedGain = 0.f;
     bool bLastAmbInMainMenu = true;
 
     // ---- Layered Combat Audio State (WW3CombatAudio.cpp) ----
@@ -536,22 +566,38 @@ private:
     UPROPERTY() TObjectPtr<USoundAttenuation> MissileFlightAttenuation;
     UPROPERTY() TObjectPtr<USoundAttenuation> MassiveExplosionAttenuation;
     UPROPERTY() TObjectPtr<USoundAttenuation> DroneBuzzAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> JetEngineAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> TurretTraverseAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> FoleyAttenuation;
 
     UPROPERTY() TObjectPtr<USoundConcurrency> SmallArmsConcurrency;
     UPROPERTY() TObjectPtr<USoundConcurrency> ExplosionConcurrency;
     UPROPERTY() TObjectPtr<USoundConcurrency> CannonConcurrency;
     UPROPERTY() TObjectPtr<USoundConcurrency> ImpactConcurrency;
-    UPROPERTY() TObjectPtr<USoundConcurrency> EngineConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> VehicleEngineConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> AircraftEngineConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> MissileAudioConcurrency;
     UPROPERTY() TObjectPtr<USoundConcurrency> BarkConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> FoleyConcurrency;
 
     UPROPERTY() TMap<FString, FWW3CombatLayerBank> CombatLayerBanks;
     UPROPERTY() TMap<int32, FWW3AttachedEngineLoop> AttachedEngineLoops;
     UPROPERTY() TArray<FWW3DelayedAudioEvent> PendingDelayedSounds;
 
+    TArray<TWeakObjectPtr<UAudioComponent>> ManagedLoopComponents;
     TMap<FString, int32> LastVariationByBank;
     TMap<FString, bool> ExistingBankCache;
     TMap<int32, float> LastBarkTimeByUnit;
     TMap<FString, float> LastBarkTimeByKey;
+
+    float LastJetFlybySec = -10.f;
+    float LastReloadSoundSec = -10.f;
+    uint64 FootstepBudgetFrame = 0;
+    int32 FootstepsThisFrame = 0;
+    TMap<FIntPoint, float> LastFootstepByArea;
+    uint64 MassAudioBudgetFrame = 0;
+    int32 MassWeaponShotsThisFrame = 0;
+    int32 MassExplosionsThisFrame = 0;
 
     float CombatDuckMult = 1.f;
     float CombatDuckTarget = 1.f;

@@ -61,7 +61,8 @@ public:
     bool IsVideoExpanded() const { return bVideoExpanded; }
 
     void LoadPlaylist(const FString& PlaylistId, const FString& SeedVideoId, const TArray<FString>& VideoIds, int32 InitialVolume, bool bAutoPlay, bool bFilterSadTitles);
-    void SetVolume(int32 Volume0To100);
+    void CrossfadeToPlaylist(const FString& SlotKey, const TArray<FString>& VideoIds, int32 TargetVolume, float CrossfadeSec = 2.2f, const FString& PlaylistId = FString(), const FString& SeedVideoId = FString(), bool bFilterSadTitles = false);
+    void SetVolume(int32 Volume0To100, bool bForce = false);
     void SetMuted(bool bMute);
     void Play();
     void Pause();
@@ -102,4 +103,5 @@ private:
 
     FString PendingLoadScript;
     int32 LastSentVol = -1;
+    int8 LastSentMuted = -1;
 };

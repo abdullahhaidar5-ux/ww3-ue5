@@ -29,6 +29,9 @@ private:
 
     float DioramaOrbitDeg = 18.f;
     float DioramaTimeSec = 0.f;
+    bool bHasAuthoredVista = false;
+    FVector VistaFocusBase = FVector(-14600.f, 400.f, 460.f);
+    float VistaBaseYawDeg = -38.f;
 
     void HandleEscapePressed();
 };

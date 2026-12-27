@@ -71,11 +71,20 @@ void AWW3HUD::DrawFloatingCombatTexts()
         }
 
         const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
-        const FLinearColor Col(FT.Color.R, FT.Color.G, FT.Color.B, Alpha);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FT.Text, DrawX, DrawY, Col, TextScale);
+        const bool bIsPinnedText = FT.Text.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
+        if (bIsPinnedText)
+        {
+            FWW3CohHudDraw::DrawSuppressionAlertBadge(Canvas, SP.X, DrawY - 4.f * S, EWW3SuppressionState::Pinned,
+                FMath::Clamp(S * 1.05f, 0.85f, 1.5f), true, Alpha);
+        }
+        else
+        {
+            const FLinearColor Col(FT.Color.R, FT.Color.G, FT.Color.B, Alpha);
+            FWW3CohHudDraw::DrawOutlinedText(Canvas, FT.Text, DrawX, DrawY, Col, TextScale, false, false, 2.0f);
+        }
     }
 
-    // CoH-style pushed floating texts (+XP green, Pinned! red, Immobilized / Driver Killed red) with upward drift
+    // CoH-style pushed floating texts (+XP green, Pinned! red, Immobilized / Driver Killed red) with crisp 2px black outline & upward drift
     for (const FWW3CohWorldTextEntry& LT : LocalWorldTexts)
     {
         FVector2D SP;
@@ -87,7 +96,8 @@ void AWW3HUD::DrawFloatingCombatTexts()
         const float Progress = FMath::Clamp(LT.ElapsedSec / FMath::Max(0.2f, LT.DurationSec), 0.f, 1.f);
         const float DriftY = -32.f * Progress * S;
         const FString Str = LT.Text.ToString();
-        const float LScale = FMath::Clamp(TextScale * 1.05f, 0.72f, 1.35f);
+        const bool bIsPinnedText = Str.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
+        const float LScale = FMath::Clamp(TextScale * (bIsPinnedText ? 1.15f : 1.06f), 0.76f, 1.42f);
         const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, Str, LScale);
         const float TextW = FMath::Max(24.f, TxtSz.X);
         const float TextH = FMath::Max(14.f, TxtSz.Y);
@@ -99,14 +109,23 @@ void AWW3HUD::DrawFloatingCombatTexts()
         {
             continue;
         }
-        if (IsBoxObstructed(FVector4(DrawX - 3.f, DrawY - 2.f, TextW + 6.f, TextH + 4.f)))
+        if (IsBoxObstructed(FVector4(DrawX - 3.f, DrawY - 2.f, TextW + 6.f, TextH + (bIsPinnedText ? 22.f : 4.f))))
         {
             continue;
         }
 
         const float Alpha = (Progress > 0.65f) ? FMath::Clamp((1.f - Progress) / 0.35f, 0.f, 1.f) : 1.f;
-        const FLinearColor Col(LT.Color.R, LT.Color.G, LT.Color.B, LT.Color.A * Alpha);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Str, DrawX, DrawY, Col, LScale);
+        if (bIsPinnedText)
+        {
+            // Bold 2px black-outlined #FF3B30 "Pinned!" paired with crimson suppression shield (matches ref3_suppression.png)
+            FWW3CohHudDraw::DrawSuppressionAlertBadge(Canvas, SP.X, DrawY - 2.f * S, EWW3SuppressionState::Pinned,
+                FMath::Clamp(S * 1.08f, 0.88f, 1.55f), true, Alpha);
+        }
+        else
+        {
+            const FLinearColor Col(LT.Color.R, LT.Color.G, LT.Color.B, LT.Color.A * Alpha);
+            FWW3CohHudDraw::DrawOutlinedText(Canvas, Str, DrawX, DrawY, Col, LScale, false, false, 2.0f);
+        }
     }
 }
 
@@ -257,6 +276,7 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
 
 void AWW3HUD::DrawSoundtrackBar()
 {
+    if (!IsDevUIEnabled()) return;
     UWorld* W = GetWorld();
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!W || !PC || !Canvas) return;

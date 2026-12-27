@@ -14,7 +14,7 @@ from veh_geometry import (
     UV_DET_AMBER, UV_DET_DRUM, UV_DET_GRILLE, UV_DET_HEADLIGHT, UV_DET_LOG,
     UV_DET_STOWAGE, UV_DET_TAILLIGHT,
     add_box, add_cast_dome, add_cyl, add_decal_quad, add_extrude_xz, add_headlight, add_loft_rings,
-    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path,
+    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path, add_turret_gunner_bm,
     build_offroad_tire_bm, build_road_wheel_bm, build_track_loop_bm, finalize_part_obj,
 )
 
@@ -28,8 +28,9 @@ OPFOR_MATS = [
     "MI_Veh_OpticsGlass",      # 6
     "MI_Veh_DetailsAtlas",     # 7
     "MI_Veh_Decals_OPFOR",     # 8
+    "MI_Veh_Gunner_OPFOR",     # 9
 ]
-M_OS, M_T55, M_WH, M_RD, M_GUN, M_TRK, M_GLS, M_DET, M_DEC = range(9)
+M_OS, M_T55, M_WH, M_RD, M_GUN, M_TRK, M_GLS, M_DET, M_DEC, M_GNR = range(10)
 
 
 # ===========================================================================
@@ -417,9 +418,9 @@ def build_btr80() -> dict:
     add_cyl(bm_g, (gx + 0.88, gy, gz), 0.022, 0.018, 0.64, segs=10, rot=(0, math.pi * 0.5, 0), mat_idx=M_GUN)
     add_cyl(bm_g, (gx + 0.36, gy - 0.14, gz), 0.014, 0.012, 0.50, segs=6, rot=(0, math.pi * 0.5, 0), mat_idx=M_GUN)
 
-    # --- WHEELS (8x8 huge tires, front 2 axles steer) ---
-    bm_wl = build_offroad_tire_bm(wheel_r, 0.34, M_TRK, M_OS, M_GUN, side_sign=1, segs=22, lugs=16)
-    bm_wr = build_offroad_tire_bm(wheel_r, 0.34, M_TRK, M_OS, M_GUN, side_sign=-1, segs=22, lugs=16)
+    # --- WHEELS (8x8 huge black tires w/ deeply recessed steel rims, front 2 axles steer) ---
+    bm_wl = build_offroad_tire_bm(wheel_r, 0.34, M_TRK, M_GUN, M_GUN, side_sign=1, segs=22, lugs=16)
+    bm_wr = build_offroad_tire_bm(wheel_r, 0.34, M_TRK, M_GUN, M_GUN, side_sign=-1, segs=22, lugs=16)
 
     parts = [
         ("Hull", finalize_part_obj("SM_BTR80_Hull", bm_h, OPFOR_MATS, (0, 0, 0)), (0, 0, 0), "hull"),
@@ -565,6 +566,21 @@ def build_hilux_dshk() -> dict:
     # Angled V-shaped curved gun shield protecting gunner from front
     add_box(bm_t, (tx + 0.22, ty - 0.16, tz + 0.30), (0.03, 0.30, 0.42), rot=(0, math.radians(-10), math.radians(-16)), bevel=0.005, mat_idx=M_OS)
     add_box(bm_t, (tx + 0.22, ty + 0.16, tz + 0.30), (0.03, 0.30, 0.42), rot=(0, math.radians(-10), math.radians(16)), bevel=0.005, mat_idx=M_OS)
+    # Standing OPFOR Technical Gunner in the pickup bed behind DShK (wrapped checkered keffiyeh + chest rig!)
+    # Rotates cleanly with DShK turret! (bed floor top is Z=0.77, DShK spade grips at gun_piv + (-0.34, +-0.11, -0.02))
+    add_turret_gunner_bm(
+        bm_t,
+        hip_pos=(tx - 0.46, ty, 1.54),
+        grip_l=(gun_piv[0] - 0.34, gun_piv[1] + 0.11, gun_piv[2] - 0.02),
+        grip_r=(gun_piv[0] - 0.34, gun_piv[1] - 0.11, gun_piv[2] - 0.02),
+        style="opfor",
+        gunner_mat_idx=M_GNR,
+        gear_mat_idx=M_DET,
+        dark_mat_idx=M_GUN,
+        glass_mat_idx=M_GLS,
+        standing_z_floor=0.77,
+        lean_fwd_deg=12.0,
+    )
 
     # --- GUN (DShK 12.7mm HMG w/ finned barrel, boxy muzzle brake & ammo drum!) ---
     bm_g = bmesh.new()
@@ -631,6 +647,21 @@ def build_hilux_zu23() -> dict:
     add_box(bm_t, (tx - 0.60, ty, tz + 0.40), (0.38, 0.40, 0.08), bevel=0.01, mat_idx=M_TRK, uv_box=(0.04, 0.52, 0.22, 0.62))
     add_box(bm_t, (tx - 0.78, ty, tz + 0.60), (0.08, 0.36, 0.34), bevel=0.01, mat_idx=M_TRK, uv_box=(0.04, 0.52, 0.22, 0.62))
     add_tube_path(bm_t, [(tx - 0.12, ty, tz + 0.16), (tx - 0.58, ty, tz + 0.16), (tx - 0.60, ty, tz + 0.38)], 0.032, 6, M_GUN)
+    # Seated OPFOR ZU-23-2 Gunner gripping twin traverse/elevation handwheels!
+    add_turret_gunner_bm(
+        bm_t,
+        hip_pos=(tx - 0.58, ty, tz + 0.48),
+        grip_l=(tx - 0.14, ty + 0.46, tz + 0.58),
+        grip_r=(tx - 0.14, ty - 0.46, tz + 0.58),
+        style="opfor",
+        gunner_mat_idx=M_GNR,
+        gear_mat_idx=M_DET,
+        dark_mat_idx=M_GUN,
+        glass_mat_idx=M_GLS,
+        seated_foot_x=tx - 0.22,
+        seated_foot_z=tz + 0.15,
+        lean_fwd_deg=14.0,
+    )
 
     # --- GUN (Twin 23mm 2A14 barrels w/ conical flash hiders, twin ammo cans & AA ring sight!) ---
     bm_g = bmesh.new()

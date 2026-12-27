@@ -16,7 +16,8 @@ import bpy
 import bmesh
 from mathutils import Euler, Matrix, Vector
 
-OUT_DIR = r"C:\WW3_Build\Tools\coh_vehicles\out"
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.join(THIS_DIR, "out")
 TEX_DIR = os.path.join(OUT_DIR, "textures")
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -34,7 +35,14 @@ VEH_MAT_SPECS: dict[str, tuple[str, bool]] = {
     "MI_Veh_DetailsAtlas": ("T_Veh_DetailsAtlas", False),
     "MI_Veh_Decals_US": ("T_Veh_Decals_US", True),
     "MI_Veh_Decals_OPFOR": ("T_Veh_Decals_OPFOR", True),
+    "MI_Veh_Gunner_US": ("T_Veh_Gunner_US", False),
+    "MI_Veh_Gunner_OPFOR": ("T_Veh_Gunner_OPFOR", False),
 }
+
+# Gunner atlas UV sub-boxes (top half v=0.52..0.98 = helmet/keffiyeh; bottom half v=0.02..0.48 = uniform/vest)
+UV_GUNNER_HEAD = (0.04, 0.54, 0.96, 0.96)
+UV_GUNNER_TORSO = (0.04, 0.04, 0.48, 0.46)
+UV_GUNNER_CLOTH = (0.52, 0.04, 0.96, 0.46)
 
 # UV sub-boxes (u0, v0, u1, v1) in Blender UV space (v=0 bottom, v=1 top!)
 UV_TRACK_BAND = (0.0, 0.0, 1.0, 0.50)     # bottom half of T_Veh_TrackRubber
@@ -510,35 +518,229 @@ def build_road_wheel_bm(radius: float, width: float, rubber_mat_idx: int, armor_
 
 
 def build_offroad_tire_bm(radius: float, width: float, rubber_mat_idx: int, rim_mat_idx: int, metal_mat_idx: int, side_sign: int = 1, segs: int = 24, lugs: int = 18) -> bmesh.types.BMesh:
-    """Build detailed armored-vehicle / pickup off-road wheel centered at (0,0,0), axle along Y.
-    Rim dish, beadlock ring, hubcap & lug nuts sit CLEARLY proud outside the rubber sidewall!"""
+    """Build crisp black off-road military/pickup tire with deeply recessed metallic wheel dish,
+    beadlock flange, dark inner shadow recess, raised center hubcap & bold 8 lug nuts!"""
     bm = bmesh.new()
-    # Main tire carcass with chevron tread UV around circumference
-    add_cyl(bm, (0, 0, 0), radius * 0.96, radius * 0.96, width * 0.92, segs=segs, rot=(math.pi * 0.5, 0, 0),
-            mat_idx=rubber_mat_idx, bevel_caps=0.028, uv_box=UV_TIRE_TREAD, cyl_uv=True)
-    # Sidewall bulge (outer faces end at +-0.46*width so rim sits unmistakably proud!)
-    for s in (-1, 1):
-        add_cyl(bm, (0, s * width * 0.24, 0), radius * 0.89, radius * 0.89, width * 0.42, segs=segs, rot=(math.pi * 0.5, 0, 0),
-                mat_idx=rubber_mat_idx, bevel_caps=0.022, uv_box=UV_TIRE_SIDE, cyl_uv=True)
-    # Raised rubber tread shoulder blocks
-    lug_w = (2.0 * math.pi * radius / lugs) * 0.50
+    segs = max(20, segs)
+    # 1. Sculpted annular rubber tire carcass (hollow center so the wheel rim sits in a REAL deep recess!)
+    # Cross-section profile (r_frac, y_frac) around the tire tube in (radial, lateral) plane:
+    prof = [
+        (0.56, -0.34),  # inner bead lip
+        (0.76, -0.45),  # inner sidewall shoulder
+        (0.92, -0.46),  # inner tread corner
+        (0.96, -0.38),  # inner tread crown
+        (0.97,  0.00),  # center tread crown
+        (0.96,  0.38),  # outer tread crown
+        (0.92,  0.46),  # outer tread corner
+        (0.76,  0.47),  # outer sidewall bulge (proud!)
+        (0.57,  0.37),  # outer bead lip stepping INWARD to create deep rim dish recess!
+        (0.54,  0.22),  # inner wall of recessed rim cavity
+        (0.54, -0.22),  # back to inner side
+    ]
+    rings = []
+    for k in range(segs):
+        a = 2.0 * math.pi * k / segs
+        ca, sa = math.cos(a), math.sin(a)
+        ring = [(ca * radius * rf, yf * width, sa * radius * rf) for rf, yf in prof]
+        rings.append(ring)
+    rings.append(rings[0][:])
+    add_loft_rings(
+        bm, rings, mat_idx=rubber_mat_idx, cap_start=False, cap_end=False, closed_ring=True,
+        uv_box=UV_TIRE_TREAD, scroll_u=True,
+    )
+
+    # 2. Crisp beveled black knobby outer tread blocks + alternating sidewall shoulder cleats
+    lug_w = (2.0 * math.pi * radius / lugs) * 0.48
     for i in range(lugs):
         a = 2.0 * math.pi * i / lugs
-        cx, cz = math.cos(a) * radius * 0.96, math.sin(a) * radius * 0.96
-        add_box(bm, (cx, 0, cz), (radius * 0.068, width * 0.86, lug_w), rot=(0, -a, 0),
-                bevel=0.006, mat_idx=rubber_mat_idx, uv_box=UV_TIRE_SIDE, local_uv=True)
-    # PROUD steel beadlock ring + painted wheel rim dish + central hubcap + 8 lug nuts!
-    add_cyl(bm, (0, side_sign * width * 0.34, 0), radius * 0.58, radius * 0.58, width * 0.28, segs=20,
-            rot=(math.pi * 0.5, 0, 0), mat_idx=metal_mat_idx, bevel_caps=0.010)
-    add_cyl(bm, (0, side_sign * width * 0.44, 0), radius * 0.50, radius * 0.44, width * 0.14, segs=18,
-            rot=(math.pi * 0.5, 0, 0), mat_idx=rim_mat_idx, bevel_caps=0.008, uv_z_min=-radius, uv_z_max=radius)
-    add_cyl(bm, (0, side_sign * width * 0.50, 0), radius * 0.22, radius * 0.18, 0.09, segs=10,
+        ca, sa = math.cos(a), math.sin(a)
+        # Main circumferential knobby tread block
+        add_box(bm, (ca * radius * 0.97, 0.0, sa * radius * 0.97), (radius * 0.072, width * 0.84, lug_w),
+                rot=(0, -a, 0), bevel=0.007, mat_idx=rubber_mat_idx, uv_box=UV_TIRE_SIDE, local_uv=True)
+        # Alternating outer sidewall shoulder lug for unmistakable rugged off-road silhouette
+        if i % 2 == 0:
+            add_box(bm, (ca * radius * 0.89, side_sign * width * 0.43, sa * radius * 0.89),
+                    (radius * 0.10, width * 0.11, lug_w * 0.72), rot=(0, -a, 0),
+                    bevel=0.006, mat_idx=rubber_mat_idx, uv_box=UV_TIRE_SIDE, local_uv=True)
+
+    # 3. Deeply recessed metallic wheel dish & dark inner shadow backing!
+    # Dark inner drum/shadow backing plate deep inside the tire cavity
+    add_cyl(bm, (0, side_sign * width * 0.14, 0), radius * 0.56, radius * 0.56, width * 0.14, segs=20,
+            rot=(math.pi * 0.5, 0, 0), mat_idx=metal_mat_idx, bevel_caps=0.006)
+    # Stepped metallic outer rim barrel / beadlock ring framing the deep dish (sits at y=0.35*w)
+    rim_rings = []
+    rim_prof = [
+        (0.57, side_sign * 0.38),
+        (0.50, side_sign * 0.39),
+        (0.46, side_sign * 0.24),
+        (0.55, side_sign * 0.22),
+    ]
+    for k in range(20):
+        a = 2.0 * math.pi * k / 20
+        ca, sa = math.cos(a), math.sin(a)
+        rim_rings.append([(ca * radius * rf, yf * width, sa * radius * rf) for rf, yf in rim_prof])
+    rim_rings.append(rim_rings[0][:])
+    add_loft_rings(bm, rim_rings, mat_idx=rim_mat_idx, cap_start=False, cap_end=False, closed_ring=True,
+                   uv_z_min=-radius, uv_z_max=radius)
+
+    # Recessed metallic wheel face disc (deep inside at y = 0.25 * width)
+    add_cyl(bm, (0, side_sign * width * 0.25, 0), radius * 0.47, radius * 0.47, width * 0.08, segs=18,
+            rot=(math.pi * 0.5, 0, 0), mat_idx=rim_mat_idx, bevel_caps=0.006, uv_z_min=-radius, uv_z_max=radius)
+
+    # 6 bold radial wheel spokes / stiffening ribs bridging hub to recessed rim lip
+    for si in range(6):
+        a = 2.0 * math.pi * si / 6.0
+        ca, sa = math.cos(a), math.sin(a)
+        add_box(bm, (ca * radius * 0.34, side_sign * width * 0.31, sa * radius * 0.34),
+                (radius * 0.24, width * 0.06, radius * 0.065), rot=(0, -a, 0),
+                bevel=0.005, mat_idx=metal_mat_idx)
+
+    # Raised center metallic axle hubcap protruding cleanly out of the deep dish!
+    add_cyl(bm, (0, side_sign * width * 0.37, 0), radius * 0.21, radius * 0.16, width * 0.18, segs=12,
             rot=(math.pi * 0.5, 0, 0), mat_idx=metal_mat_idx, bevel_caps=0.008)
+    add_cyl(bm, (0, side_sign * width * 0.45, 0), radius * 0.11, radius * 0.09, 0.045, segs=10,
+            rot=(math.pi * 0.5, 0, 0), mat_idx=rim_mat_idx, bevel_caps=0.005)
+
+    # 8 bold metallic lug nuts around bolt circle + 12 perimeter beadlock rivets
     for bi in range(8):
-        a = 2.0 * math.pi * bi / 8.0
-        add_cyl(bm, (math.cos(a) * radius * 0.33, side_sign * width * 0.51, math.sin(a) * radius * 0.33),
-                0.020, 0.020, 0.05, segs=6, rot=(math.pi * 0.5, 0, 0), mat_idx=metal_mat_idx, bevel_caps=0.0)
+        a = 2.0 * math.pi * bi / 8.0 + (math.pi / 8.0)
+        add_cyl(bm, (math.cos(a) * radius * 0.30, side_sign * width * 0.33, math.sin(a) * radius * 0.30),
+                radius * 0.048, radius * 0.042, width * 0.13, segs=6, rot=(math.pi * 0.5, 0, 0),
+                mat_idx=metal_mat_idx, bevel_caps=0.003)
+    for ri in range(12):
+        a = 2.0 * math.pi * ri / 12.0
+        add_cyl(bm, (math.cos(a) * radius * 0.535, side_sign * width * 0.395, math.sin(a) * radius * 0.535),
+                radius * 0.022, radius * 0.022, 0.028, segs=6, rot=(math.pi * 0.5, 0, 0),
+                mat_idx=metal_mat_idx, bevel_caps=0.0)
+
+    # Inner brake drum & backing plate on inboard side (-side_sign)
+    add_cyl(bm, (0, -side_sign * width * 0.24, 0), radius * 0.46, radius * 0.44, width * 0.18, segs=14,
+            rot=(math.pi * 0.5, 0, 0), mat_idx=metal_mat_idx, bevel_caps=0.006)
     return bm
+
+
+def add_turret_gunner_bm(
+    bm: bmesh.types.BMesh,
+    hip_pos: tuple[float, float, float],
+    grip_l: tuple[float, float, float],
+    grip_r: tuple[float, float, float],
+    style: str,
+    gunner_mat_idx: int,
+    gear_mat_idx: int,
+    dark_mat_idx: int,
+    glass_mat_idx: int,
+    standing_z_floor: float | None = None,
+    seated_foot_x: float | None = None,
+    seated_foot_z: float | None = None,
+    lean_fwd_deg: float = 10.0,
+) -> None:
+    """Build a crisp, combat-ready turret gunner (US ACH helmet + goggles + plate carrier,
+    or OPFOR checkered keffiyeh headwrap + draped scarf + rugged vest) gripping weapon controls!
+    Coordinates are in vehicle world space before finalize_part_obj shifts to turret_piv."""
+    hx, hy, hz = hip_pos
+    lean_rad = math.radians(lean_fwd_deg)
+    sin_l, cos_l = math.sin(lean_rad), math.cos(lean_rad)
+
+    def _torso_pt(dz: float, dx: float = 0.0, dy: float = 0.0) -> tuple[float, float, float]:
+        return (hx + dz * sin_l + dx * cos_l, hy + dy, hz + dz * cos_l - dx * sin_l)
+
+    # --- Optional lower body (standing in Hilux bed OR seated on ZU-23 carriage) ---
+    if standing_z_floor is not None:
+        pelvis_z = hz
+        for s in (-1, 1):
+            hip_j = (hx - 0.02, hy + s * 0.12, pelvis_z)
+            knee_j = (hx + 0.06, hy + s * 0.15, (pelvis_z + standing_z_floor) * 0.52)
+            ankle_j = (hx - 0.02, hy + s * 0.17, standing_z_floor + 0.08)
+            add_tube_path(bm, [hip_j, knee_j, ankle_j], 0.082, 8, gunner_mat_idx, uv_box=UV_GUNNER_CLOTH)
+            # Combat boot planted on bed floor
+            add_box(bm, (ankle_j[0] + 0.05, ankle_j[1], standing_z_floor + 0.055), (0.24, 0.11, 0.11),
+                    bevel=0.015, mat_idx=dark_mat_idx)
+    elif seated_foot_x is not None and seated_foot_z is not None:
+        for s in (-1, 1):
+            hip_j = (hx + 0.04, hy + s * 0.13, hz + 0.02)
+            knee_j = (hx + 0.34, hy + s * 0.18, hz - 0.02)
+            ankle_j = (seated_foot_x, hy + s * 0.17, seated_foot_z + 0.07)
+            add_tube_path(bm, [hip_j, knee_j, ankle_j], 0.078, 8, gunner_mat_idx, uv_box=UV_GUNNER_CLOTH)
+            add_box(bm, (ankle_j[0] + 0.05, ankle_j[1], seated_foot_z + 0.05), (0.24, 0.11, 0.10),
+                    bevel=0.014, mat_idx=dark_mat_idx)
+
+    # --- Pelvis / belt ---
+    add_box(bm, (hx, hy, hz + 0.04), (0.22, 0.34, 0.14), rot=(0, lean_rad, 0),
+            bevel=0.025, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_CLOTH, local_uv=True)
+
+    # --- Torso + tactical plate carrier / chest rig ---
+    t_mid = _torso_pt(0.28)
+    add_box(bm, t_mid, (0.25, 0.40, 0.42), rot=(0, lean_rad, 0),
+            bevel=0.036, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_TORSO, local_uv=True)
+    # Broad shoulders / collar yoke
+    sh_c = _torso_pt(0.45)
+    add_box(bm, sh_c, (0.22, 0.48, 0.13), rot=(0, lean_rad, 0),
+            bevel=0.032, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_CLOTH, local_uv=True)
+
+    if style == "us":
+        # US Plate Carrier front & rear SAPI armor panels + 3 front magazine pouches + shoulder straps
+        add_box(bm, _torso_pt(0.30, dx=0.12), (0.06, 0.31, 0.34), rot=(0, lean_rad, 0),
+                bevel=0.012, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_TORSO, local_uv=True)
+        add_box(bm, _torso_pt(0.30, dx=-0.12), (0.07, 0.32, 0.35), rot=(0, lean_rad, 0),
+                bevel=0.012, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_TORSO, local_uv=True)
+        for py in (-0.10, 0.0, 0.10):
+            add_box(bm, _torso_pt(0.22, dx=0.16, dy=py), (0.055, 0.075, 0.13), rot=(0, lean_rad, 0),
+                    bevel=0.008, mat_idx=gear_mat_idx)
+        # Neck + head + ACH desert combat helmet + dark ballistic ESS goggles!
+        head_c = _torso_pt(0.61, dx=0.02)
+        add_cyl(bm, _torso_pt(0.51), 0.065, 0.060, 0.10, segs=10, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_CLOTH, cyl_uv=True)
+        # Face / jaw core
+        add_cyl(bm, head_c, 0.095, 0.092, 0.17, segs=12, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_CLOTH, cyl_uv=True)
+        # Iconic domed ACH / MICH tactical helmet + flared ear guards + NVG shroud
+        add_cast_dome(bm, (head_c[0] - 0.01, head_c[1], head_c[2] + 0.01), 0.132, 0.126, 0.145,
+                      segs=16, stacks=5, rear_stretch=1.08, mat_idx=gunner_mat_idx, uv_z_min=head_c[2] - 0.2, uv_z_max=head_c[2] + 0.2)
+        add_box(bm, (head_c[0] - 0.015, head_c[1], head_c[2] + 0.015), (0.24, 0.25, 0.07),
+                bevel=0.022, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_HEAD, local_uv=True)
+        add_box(bm, (head_c[0] + 0.125, head_c[1], head_c[2] + 0.065), (0.032, 0.055, 0.055),
+                bevel=0.005, mat_idx=dark_mat_idx)  # NVG mount
+        # Dark ballistic goggles across eyes/helmet brow
+        add_box(bm, (head_c[0] + 0.095, head_c[1], head_c[2] + 0.012), (0.045, 0.165, 0.062),
+                bevel=0.010, mat_idx=glass_mat_idx, local_uv=True)
+        add_box(bm, (head_c[0] + 0.00, head_c[1], head_c[2] + 0.015), (0.23, 0.255, 0.034),
+                bevel=0.006, mat_idx=dark_mat_idx)  # goggle retention strap
+    else:
+        # OPFOR Tactical Chest Rig / AK ammo pouches + Keffiyeh Headwrap & Draped Scarf!
+        add_box(bm, _torso_pt(0.24, dx=0.13), (0.06, 0.34, 0.20), rot=(0, lean_rad, 0),
+                bevel=0.010, mat_idx=gear_mat_idx)
+        for py in (-0.11, -0.035, 0.035, 0.11):
+            add_box(bm, _torso_pt(0.22, dx=0.16, dy=py), (0.05, 0.062, 0.14), rot=(0, lean_rad, 0),
+                    bevel=0.006, mat_idx=gear_mat_idx)
+        # Draped checkered keffiyeh neck scarf wrapping shoulders/collar
+        add_cyl(bm, _torso_pt(0.50, dx=0.01), 0.145, 0.125, 0.11, segs=14, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_HEAD, cyl_uv=True, bevel_caps=0.018)
+        # Draped trailing keffiyeh tail over back shoulder
+        add_box(bm, _torso_pt(0.38, dx=-0.12, dy=0.08), (0.07, 0.15, 0.24), rot=(0.1, lean_rad + 0.15, 0.0),
+                bevel=0.025, mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_HEAD, local_uv=True)
+        # Smooth rounded wrapped checkered keffiyeh head + turban dome + black agal headband cord!
+        head_c = _torso_pt(0.61, dx=0.02)
+        # Lower rounded cheek/face wrap
+        add_cyl(bm, (head_c[0], head_c[1], head_c[2] - 0.02), 0.112, 0.118, 0.14, segs=14,
+                mat_idx=gunner_mat_idx, uv_box=UV_GUNNER_HEAD, cyl_uv=True, bevel_caps=0.022)
+        # Rounded wrapped keffiyeh crown dome (organic draped turban, NOT a blocky cube!)
+        add_cast_dome(bm, (head_c[0] - 0.008, head_c[1], head_c[2] + 0.02), 0.132, 0.126, 0.140,
+                      segs=16, stacks=5, rear_stretch=1.10, mat_idx=gunner_mat_idx,
+                      uv_z_min=head_c[2] - 0.20, uv_z_max=head_c[2] + 0.20)
+        # Subtle recessed eye opening + dark agal headband ring
+        add_box(bm, (head_c[0] + 0.098, head_c[1], head_c[2] + 0.006), (0.032, 0.125, 0.034),
+                bevel=0.008, mat_idx=dark_mat_idx)
+        add_cyl(bm, (head_c[0] - 0.005, head_c[1], head_c[2] + 0.068), 0.130, 0.128, 0.022, segs=16,
+                mat_idx=dark_mat_idx, bevel_caps=0.006)
+
+    # --- Bent upper arms & forearms reaching cleanly to grip_l & grip_r ---
+    for s, grip in ((1, grip_l), (-1, grip_r)):
+        sh_p = Vector(_torso_pt(0.43, dx=0.0, dy=s * 0.23))
+        gr_p = Vector(grip)
+        mid = (sh_p + gr_p) * 0.5
+        # Natural elbow drop & slight outward flare
+        elbow_p = Vector((mid.x - 0.04, mid.y + s * 0.09, min(sh_p.z, gr_p.z) - 0.14))
+        add_tube_path(bm, [tuple(sh_p), tuple(elbow_p)], 0.060, 8, gunner_mat_idx, uv_box=UV_GUNNER_CLOTH)
+        add_tube_path(bm, [tuple(elbow_p), tuple(gr_p)], 0.048, 8, gunner_mat_idx, uv_box=UV_GUNNER_CLOTH)
+        # Gloved hand gripping spade grip / handwheel
+        add_box(bm, tuple(gr_p), (0.085, 0.075, 0.075), bevel=0.018, mat_idx=dark_mat_idx)
 
 
 def build_track_loop_bm(

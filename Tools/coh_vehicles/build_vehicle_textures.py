@@ -13,9 +13,10 @@ import zlib
 import numpy as np
 import bpy
 
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 CC0_ROOT = r"C:\WW3_Build\_Staging\CC0\textures"
-OUT_DIR = r"C:\WW3_Build\Tools\coh_vehicles\out\textures"
-PREVIEW_DIR = r"C:\WW3_Build\Tools\coh_vehicles\previews"
+OUT_DIR = os.path.join(THIS_DIR, "out", "textures")
+PREVIEW_DIR = os.path.join(THIS_DIR, "previews")
 RES = 2048
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -472,29 +473,36 @@ def main() -> None:
     rust_col = srgb_to_lin(np.array((0.40, 0.19, 0.10), dtype=np.float32))[None, None, :]
 
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
-    # 1. T_Veh_US_CARC_Tan — Smooth sprayed steel Desert CARC 686A matte tan (ZERO wood-grain fibers!)
+    # 1. T_Veh_US_CARC_Tan — Weathered Desert CARC 686A matte tan with rich weld seams,
+    #    chipped edge wear, exhaust soot streaks & gritty lower mud/dust splatter!
     # ------------------------------------------------------------------
     seam, rivets, edge, p_var, h_pan = make_armor_panel_maps(RES, 3, 3, rivet_rows=True, seed=7)
     n_micro = fbm(RES, (64, 128, 256), seed=131)
     n_mottle = fbm(RES, (4, 8, 16), seed=149)
-    base_tan = srgb_to_lin(np.array((0.70, 0.63, 0.50), dtype=np.float32))[None, None, :]
-    p_var_strong = 0.88 + (p_var - 0.92) / 0.15 * 0.22
-    alb = base_tan * (0.86 + 0.24 * n_mottle[:, :, None]) * (0.94 + 0.12 * n_micro[:, :, None])
-    alb = alb * p_var_strong[:, :, None] * (1.0 - 0.56 * seam[:, :, None])
-    # Stronger chipped-steel wear & dusty mottling along armor panel seams
-    chip = smoothstep(0.60, 0.80, n_fine) * edge * 0.72
+    n_splat = fbm(RES, (16, 32, 64), seed=211)
+    v_top = np.linspace(1.0, 0.0, RES, dtype=np.float32)[:, None]
+    base_tan = srgb_to_lin(np.array((0.68, 0.60, 0.46), dtype=np.float32))[None, None, :]
+    p_var_strong = 0.84 + (p_var - 0.92) / 0.15 * 0.28
+    alb = base_tan * (0.82 + 0.30 * n_mottle[:, :, None]) * (0.92 + 0.16 * n_micro[:, :, None])
+    # Weathered dark weld seams & recessed crevice grime (balanced so armor panels read cleanly!)
+    alb = alb * p_var_strong[:, :, None] * (1.0 - 0.48 * seam[:, :, None])
+    # Chipped bare-steel edge wear along panel seams & corners
+    chip = smoothstep(0.55, 0.76, n_fine) * edge * 0.84
     alb = alb * (1.0 - chip[:, :, None]) + steel_chip_col * chip[:, :, None]
-    grime_m = smoothstep(0.56, 0.84, n_macro) * edge * 0.36
-    alb = alb * (1.0 - grime_m[:, :, None]) + srgb_to_lin(np.array((0.26, 0.22, 0.17), dtype=np.float32))[None, None, :] * grime_m[:, :, None]
-    rain_d = smoothstep(0.66, 0.90, n_streak) * smoothstep(0.42, 0.92, n_mottle) * 0.26
-    alb = alb * (1.0 - rain_d[:, :, None])
-    rough = clamp01(0.84 + 0.10 * n_mottle + 0.06 * n_micro - 0.26 * chip)
-    met = clamp01(0.04 + 0.56 * chip)
-    ao = clamp01(1.0 - 0.52 * seam + 0.08 * rivets - 0.14 * (1.0 - n_mottle))
-    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.40, dust_str=0.68, grime_str=0.48)
-    h_us = h_pan * 1.35 + (n_micro - 0.5) * 0.20 + (n_mottle - 0.5) * 0.16
-    nvec = height_to_normal_dx(h_us, 4.4)
+    # Oil/grime mottling along seams + vertical exhaust/rain soot streaks
+    grime_m = smoothstep(0.50, 0.80, n_macro) * (0.30 + 0.70 * edge) * 0.44
+    alb = alb * (1.0 - grime_m[:, :, None]) + srgb_to_lin(np.array((0.20, 0.16, 0.12), dtype=np.float32))[None, None, :] * grime_m[:, :, None]
+    soot_st = smoothstep(0.60, 0.88, n_streak) * smoothstep(0.32, 0.90, n_mottle) * 0.38
+    alb = alb * (1.0 - soot_st[:, :, None]) + srgb_to_lin(np.array((0.09, 0.08, 0.07), dtype=np.float32))[None, None, :] * soot_st[:, :, None]
+    # Gritty lower-body mud/dust splatter gradient
+    mud_sp = smoothstep(0.36 + 0.14 * (n_macro - 0.5), 0.0, v_top) * smoothstep(0.45, 0.78, n_splat) * 0.56
+    alb = alb * (1.0 - mud_sp[:, :, None]) + srgb_to_lin(np.array((0.34, 0.27, 0.19), dtype=np.float32))[None, None, :] * mud_sp[:, :, None]
+    rough = clamp01(0.84 + 0.10 * n_mottle + 0.08 * mud_sp - 0.28 * chip)
+    met = clamp01(0.04 + 0.62 * chip * (1.0 - mud_sp))
+    ao = clamp01(1.0 - 0.64 * seam + 0.10 * rivets - 0.18 * (1.0 - n_mottle) - 0.22 * soot_st)
+    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.42, dust_str=0.66, grime_str=0.58)
+    h_us = h_pan * 1.55 + (n_micro - 0.5) * 0.22 + (n_mottle - 0.5) * 0.18 + mud_sp * 0.30
+    nvec = height_to_normal_dx(h_us, 4.8)
     save_pbr_set("T_Veh_US_CARC_Tan", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
@@ -554,21 +562,28 @@ def main() -> None:
     save_pbr_set("T_Veh_OPFOR_T55_Worn", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
-    # 5. T_Veh_Hilux_White — Smooth automotive enamel dusty white pickup + rust sills (zero fibers!)
+    # 5. T_Veh_Hilux_White — Battle-worn dusty off-white technical pickup with body panel seams,
+    #    chipped paint, rust sills, exhaust soot streaks & heavy lower mud/dust splatter!
     # ------------------------------------------------------------------
-    s_cab, _, e_cab, pv_cab, h_cab = make_armor_panel_maps(RES, 1, 1, rivet_rows=False, seed=53)
-    alb = srgb_to_lin(np.array((0.81, 0.78, 0.70), dtype=np.float32))[None, None, :] * (0.94 + 0.08 * n_mottle[:, :, None])
-    v_top = np.linspace(1.0, 0.0, RES, dtype=np.float32)[:, None]
-    stripe = ((v_top > 0.47) & (v_top < 0.51)).astype(np.float32) * (0.82 + 0.18 * (1.0 - n_fine))
-    alb = alb * (1.0 - 0.75 * stripe[:, :, None]) + srgb_to_lin(np.array((0.55, 0.20, 0.15)))[None, None, :] * (0.75 * stripe[:, :, None])
-    alb = alb * (0.97 + 0.04 * n_micro[:, :, None]) * (1.0 - 0.14 * s_cab[:, :, None])
-    rust_hw = clamp01(smoothstep(0.60, 0.84, n_macro) * smoothstep(0.38, 0.0, v_top) * 0.75)
-    alb = alb * (1.0 - 0.78 * rust_hw[:, :, None]) + rust_col * (0.78 * rust_hw[:, :, None])
-    rough = clamp01(0.42 + 0.18 * n_mottle + 0.35 * rust_hw)
-    met = clamp01(0.08 * (1.0 - rust_hw))
-    ao = clamp01(1.0 - 0.16 * s_cab)
-    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.38, dust_str=0.72, grime_str=0.42)
-    nvec = height_to_normal_dx(h_cab + rust_hw * 0.22 + (n_micro - 0.5) * 0.05, 1.8)
+    s_cab, _, e_cab, pv_cab, h_cab = make_armor_panel_maps(RES, 2, 2, rivet_rows=False, seed=53)
+    alb = srgb_to_lin(np.array((0.77, 0.73, 0.65), dtype=np.float32))[None, None, :] * (0.88 + 0.18 * n_mottle[:, :, None])
+    stripe = ((v_top > 0.47) & (v_top < 0.51)).astype(np.float32) * (0.76 + 0.24 * (1.0 - n_fine))
+    alb = alb * (1.0 - 0.78 * stripe[:, :, None]) + srgb_to_lin(np.array((0.52, 0.17, 0.13)))[None, None, :] * (0.78 * stripe[:, :, None])
+    alb = alb * (0.94 + 0.08 * n_micro[:, :, None]) * (0.93 + 0.09 * pv_cab[:, :, None]) * (1.0 - 0.36 * s_cab[:, :, None])
+    # Chipped edge primer/steel along door/bed seams + rusted rocker sills + exhaust soot streaks
+    chip_hw = smoothstep(0.60, 0.80, n_fine) * e_cab * 0.66
+    alb = alb * (1.0 - chip_hw[:, :, None]) + steel_chip_col * chip_hw[:, :, None]
+    rust_hw = clamp01(smoothstep(0.52, 0.80, n_macro) * smoothstep(0.44, 0.0, v_top) * 0.85 + smoothstep(0.72, 0.88, n_fine) * e_cab * 0.40)
+    alb = alb * (1.0 - 0.82 * rust_hw[:, :, None]) + rust_col * (0.82 * rust_hw[:, :, None])
+    soot_hw = smoothstep(0.62, 0.88, n_streak) * smoothstep(0.35, 0.88, n_macro) * 0.34
+    alb = alb * (1.0 - soot_hw[:, :, None]) + srgb_to_lin(np.array((0.11, 0.10, 0.09), dtype=np.float32))[None, None, :] * soot_hw[:, :, None]
+    mud_hw = smoothstep(0.38 + 0.14 * (n_macro - 0.5), 0.0, v_top) * smoothstep(0.42, 0.76, n_splat) * 0.68
+    alb = alb * (1.0 - mud_hw[:, :, None]) + srgb_to_lin(np.array((0.36, 0.28, 0.19), dtype=np.float32))[None, None, :] * mud_hw[:, :, None]
+    rough = clamp01(0.50 + 0.22 * n_mottle + 0.34 * rust_hw + 0.24 * mud_hw - 0.18 * chip_hw)
+    met = clamp01(0.06 * (1.0 - rust_hw) + 0.45 * chip_hw)
+    ao = clamp01(1.0 - 0.36 * s_cab - 0.20 * rust_hw - 0.18 * soot_hw)
+    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.44, dust_str=0.76, grime_str=0.58)
+    nvec = height_to_normal_dx(h_cab * 1.25 + rust_hw * 0.28 + mud_hw * 0.26 + (n_micro - 0.5) * 0.08, 2.4)
     save_pbr_set("T_Veh_Hilux_White", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
@@ -618,17 +633,18 @@ def main() -> None:
     tr_met = np.zeros((RES, RES), dtype=np.float32)
     tr_ao = np.ones((RES, RES), dtype=np.float32)
 
-    # Top half (row 0..half, Blender V=0.5..1.0): Knobby chevron tire tread + dusty grooves
+    # Top half (row 0..half, Blender V=0.5..1.0): Deep black-charcoal knobby chevron tire tread + crisp recessed dust
     chev = np.abs(np.sin((tx * 18.0 + np.abs(ty - 0.5) * 3.4) * np.pi))
     side_bar = smoothstep(0.03, 0.08, np.abs(ty - 0.5)) * smoothstep(0.49, 0.43, np.abs(ty - 0.5))
     lug = smoothstep(0.28, 0.46, chev) * side_bar
-    t_base = recolor_lin(dmg_conc["alb"][:half, :], (0.11, 0.105, 0.10), contrast=0.55, keep_chroma=0.08)
-    t_dust = (1.0 - lug) * (0.16 + 0.18 * n_macro[:half, :]) + (1.0 - side_bar) * 0.10
+    # Mid-dark rubber base (sRGB ~0.24 so UE MI_Veh_TrackRubber Tint=(0.14,0.14,0.15) yields crisp charcoal-black rubber, never crushed zero!)
+    t_base = recolor_lin(dmg_conc["alb"][:half, :], (0.24, 0.24, 0.25), contrast=0.48, keep_chroma=0.05)
+    t_dust = (1.0 - lug) * (0.08 + 0.12 * n_macro[:half, :])
     t_dust = clamp01(t_dust)
-    tr_alb[:half, :] = t_base * (1.0 - t_dust[:, :, None]) + srgb_to_lin(np.array((0.52, 0.43, 0.32)))[None, None, :] * t_dust[:, :, None]
-    tr_h[:half, :] = lug * 0.90
-    tr_rough[:half, :] = clamp01(0.84 + 0.11 * t_dust)
-    tr_ao[:half, :] = clamp01(0.48 + 0.52 * lug)
+    tr_alb[:half, :] = t_base * (1.0 - t_dust[:, :, None]) + srgb_to_lin(np.array((0.46, 0.39, 0.30)))[None, None, :] * t_dust[:, :, None]
+    tr_h[:half, :] = lug * 0.95
+    tr_rough[:half, :] = clamp01(0.84 + 0.10 * t_dust)
+    tr_ao[:half, :] = clamp01(0.40 + 0.60 * lug)
 
     # Bottom half (row half..RES, Blender V=0.0..0.5): Tank track steel links + dual rubber pads
     link_phase = (tx * 16.0) % 1.0
@@ -652,20 +668,22 @@ def main() -> None:
     save_pbr_set("T_Veh_TrackRubber", tr_alb, tr_n, tr_ao, tr_rough, tr_met)
 
     # ------------------------------------------------------------------
-    # 9. T_Veh_OpticsGlass — Tinted armored ballistic glass & periscope lenses
+    # 9. T_Veh_OpticsGlass — Crisp dark tinted armored ballistic glass w/ subtle sky glint & thin dusty bezel
     # ------------------------------------------------------------------
     ty_f = np.linspace(0.0, 1.0, RES, endpoint=False, dtype=np.float32)[:, None]
     tx_f = np.linspace(0.0, 1.0, RES, endpoint=False, dtype=np.float32)[None, :]
     border = np.maximum(
-        1.0 - smoothstep(0.03, 0.11, np.minimum(tx_f, 1.0 - tx_f)),
-        1.0 - smoothstep(0.03, 0.11, np.minimum(ty_f, 1.0 - ty_f)),
+        1.0 - smoothstep(0.02, 0.08, np.minimum(tx_f, 1.0 - tx_f)),
+        1.0 - smoothstep(0.02, 0.08, np.minimum(ty_f, 1.0 - ty_f)),
     )
-    glass_alb = recolor_lin(metal["alb"], (0.09, 0.15, 0.16), contrast=0.25, keep_chroma=0.05)
-    dust_b = border * (0.45 + 0.35 * n_fine)
-    glass_alb = glass_alb * (1.0 - dust_b[:, :, None]) + srgb_to_lin(np.array((0.55, 0.46, 0.34)))[None, None, :] * dust_b[:, :, None]
-    glass_rough = clamp01(0.10 + 0.65 * dust_b + 0.05 * n_macro)
-    glass_met = np.full((RES, RES), 0.18, dtype=np.float32) * (1.0 - dust_b)
-    glass_ao = clamp01(1.0 - 0.35 * border)
+    # Subtle armored ballistic green-slate tint with wiper arc contrast
+    wiper = smoothstep(0.45, 0.56, np.hypot((tx_f - 0.5) * 1.1, (ty_f - 0.92) * 1.35))
+    glass_alb = recolor_lin(metal["alb"], (0.24, 0.32, 0.36), contrast=0.18, keep_chroma=0.04)
+    dust_b = clamp01(border * (0.35 + 0.25 * n_fine) + wiper * 0.08)
+    glass_alb = glass_alb * (1.0 - dust_b[:, :, None]) + srgb_to_lin(np.array((0.44, 0.38, 0.30)))[None, None, :] * dust_b[:, :, None]
+    glass_rough = clamp01(0.14 + 0.55 * dust_b + 0.04 * n_macro)
+    glass_met = np.full((RES, RES), 0.12, dtype=np.float32) * (1.0 - dust_b)
+    glass_ao = clamp01(1.0 - 0.30 * border)
     glass_n = np.zeros((RES, RES, 3), dtype=np.float32)
     glass_n[:, :, 2] = 1.0
     save_pbr_set("T_Veh_OpticsGlass", glass_alb, glass_n, glass_ao, glass_rough, glass_met)
@@ -737,6 +755,79 @@ def main() -> None:
     # ------------------------------------------------------------------
     build_decals_sheet("T_Veh_Decals_US", "US", n_fine)
     build_decals_sheet("T_Veh_Decals_OPFOR", "OPFOR", n_fine)
+
+    # ------------------------------------------------------------------
+    # 13. T_Veh_Gunner_US — Desert ACH helmet / tan plate carrier + OCP camo sleeves
+    #     Top half (Blender V=0.5..1.0): desert tan helmet cover w/ subtle ripstop
+    #     Bottom-left (U<0.5, V<0.5): coyote-tan MOLLE vest; Bottom-right: US desert OCP camo
+    # ------------------------------------------------------------------
+    g_res = 1024
+    gh = g_res // 2
+    gn_m = fbm(g_res, (4, 8, 16, 32), seed=301)
+    gn_f = fbm(g_res, (16, 32, 64), seed=317)
+    gy = np.linspace(0.0, 1.0, g_res, endpoint=False, dtype=np.float32)[:, None]
+    gx = np.linspace(0.0, 1.0, g_res, endpoint=False, dtype=np.float32)[None, :]
+    g_weave = 0.5 + 0.5 * np.sin((gx + gy) * 2.0 * math.pi * 140.0)
+
+    us_alb = np.zeros((g_res, g_res, 3), dtype=np.float32)
+    us_h = np.zeros((g_res, g_res), dtype=np.float32)
+    # Top half: Desert tan ACH helmet cover (warm sunlit khaki-tan + camo fabric flecks)
+    helm_base = srgb_to_lin(np.array((0.64, 0.56, 0.42), dtype=np.float32))[None, None, :]
+    helm_pat = smoothstep(0.48, 0.66, gn_m[:gh, :])
+    us_alb[:gh, :] = helm_base * (0.86 + 0.24 * helm_pat[:, :, None]) * (0.94 + 0.10 * g_weave[:gh, :, None])
+    us_h[:gh, :] = 0.35 * gn_m[:gh, :] + 0.20 * g_weave[:gh, :]
+    # Bottom-left: Coyote-tan MOLLE plate carrier bands
+    fy_m = (gy[gh:, :] * 12.0) % 1.0
+    molle_b = smoothstep(0.18, 0.28, fy_m) * (1.0 - smoothstep(0.68, 0.78, fy_m))
+    c_vest = srgb_to_lin(np.array((0.50, 0.42, 0.30), dtype=np.float32))[None, None, :]
+    c_web = srgb_to_lin(np.array((0.58, 0.49, 0.35), dtype=np.float32))[None, None, :]
+    us_alb[gh:, :gh] = (c_vest * (1.0 - molle_b[:, :, None]) + c_web * molle_b[:, :, None]) * (0.90 + 0.16 * gn_f[gh:, :gh, None])
+    us_h[gh:, :gh] = 0.50 * molle_b + 0.20 * g_weave[gh:, :gh]
+    # Bottom-right: US desert OCP camo cloth (arms/collar)
+    ocp_tan = srgb_to_lin(np.array((0.52, 0.46, 0.34), dtype=np.float32))[None, None, :]
+    ocp_ol = srgb_to_lin(np.array((0.28, 0.32, 0.21), dtype=np.float32))[None, None, :]
+    ocp_br = srgb_to_lin(np.array((0.24, 0.18, 0.12), dtype=np.float32))[None, None, :]
+    m_ol = smoothstep(0.45, 0.58, gn_m[gh:, gh:])[:, :, None]
+    m_br = smoothstep(0.62, 0.72, gn_f[gh:, gh:])[:, :, None]
+    us_alb[gh:, gh:] = ((ocp_tan * (1.0 - m_ol) + ocp_ol * m_ol) * (1.0 - m_br) + ocp_br * m_br) * (0.92 + 0.12 * g_weave[gh:, gh:, None])
+    us_h[gh:, gh:] = 0.45 * gn_m[gh:, gh:] + 0.25 * g_weave[gh:, gh:]
+    us_rough = clamp01(0.86 + 0.08 * gn_f)
+    us_ao = clamp01(0.76 + 0.24 * us_h)
+    us_met = np.zeros((g_res, g_res), dtype=np.float32)
+    save_pbr_set("T_Veh_Gunner_US", us_alb, height_to_normal_dx(us_h, 3.0), us_ao, us_rough, us_met)
+
+    # ------------------------------------------------------------------
+    # 14. T_Veh_Gunner_OPFOR — Crisp Red-White Checkered Keffiyeh + Rugged Olive/Charcoal Tunic
+    #     Top half (Blender V=0.5..1.0): High-contrast traditional red/white checkered keffiyeh!
+    #     Bottom-left: Rugged olive-brown tunic/vest; Bottom-right: Charcoal-olive combat trousers/sleeves
+    # ------------------------------------------------------------------
+    op_alb = np.zeros((g_res, g_res, 3), dtype=np.float32)
+    op_h = np.zeros((g_res, g_res), dtype=np.float32)
+    # Crisp bold houndstooth / checkered red-and-white keffiyeh pattern on top half (clearly readable at RTS zoom!)
+    kx = np.linspace(0.0, 10.0, g_res, endpoint=False, dtype=np.float32)[None, :]
+    ky = np.linspace(0.0, 5.0, gh, endpoint=False, dtype=np.float32)[:, None]
+    fx_k = kx % 1.0
+    fy_k = ky % 1.0
+    chk = (((fx_k < 0.5) ^ (fy_k < 0.5)).astype(np.float32))
+    diag1 = (np.abs(np.sin((kx + ky) * math.pi)) > 0.72).astype(np.float32)
+    kef_pat = clamp01(chk * 0.88 + diag1 * 0.25)
+    kef_fold = smoothstep(0.15, 0.85, gn_m[:gh, :])
+    k_white = srgb_to_lin(np.array((0.90, 0.87, 0.80), dtype=np.float32))[None, None, :]
+    k_red = srgb_to_lin(np.array((0.52, 0.045, 0.040), dtype=np.float32))[None, None, :]
+    op_alb[:gh, :] = (k_white * (1.0 - kef_pat[:, :, None]) + k_red * kef_pat[:, :, None]) * (0.76 + 0.30 * kef_fold[:, :, None])
+    op_h[:gh, :] = 0.65 * kef_fold + 0.20 * kef_pat + 0.15 * g_weave[:gh, :]
+    # Bottom-left: Olive-drab irregular tunic
+    op_tun = srgb_to_lin(np.array((0.30, 0.29, 0.21), dtype=np.float32))[None, None, :]
+    op_alb[gh:, :gh] = op_tun * (0.80 + 0.32 * gn_m[gh:, :gh, None]) * (0.92 + 0.12 * g_weave[gh:, :gh, None])
+    op_h[gh:, :gh] = 0.55 * gn_m[gh:, :gh] + 0.25 * g_weave[gh:, :gh]
+    # Bottom-right: Charcoal-olive combat sleeves & pants
+    op_ch = srgb_to_lin(np.array((0.18, 0.19, 0.18), dtype=np.float32))[None, None, :]
+    op_alb[gh:, gh:] = op_ch * (0.82 + 0.30 * gn_m[gh:, gh:, None]) * (0.92 + 0.12 * g_weave[gh:, gh:, None])
+    op_h[gh:, gh:] = 0.55 * gn_m[gh:, gh:] + 0.25 * g_weave[gh:, gh:]
+    op_rough = clamp01(0.90 + 0.06 * gn_f)
+    op_ao = clamp01(0.68 + 0.32 * op_h)
+    op_met = np.zeros((g_res, g_res), dtype=np.float32)
+    save_pbr_set("T_Veh_Gunner_OPFOR", op_alb, height_to_normal_dx(op_h, 3.4), op_ao, op_rough, op_met)
 
     # Contact sheet preview (4x3 grid = 12 textures)
     names = [

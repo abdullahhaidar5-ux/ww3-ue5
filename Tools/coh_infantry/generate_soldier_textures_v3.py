@@ -126,14 +126,14 @@ def gen_us_ocp_v3(res=2048):
     folds   = norm01(tileable_fbm(res, 4, 7, 3808))
     weave   = soft_weave(res, 240)
 
-    # Rich, darker Multicam palette (~22% darker than v2, strong olive/brown/sage contrast!)
-    c_tan   = np.array([0.38, 0.34, 0.24], dtype=np.float32)  # Weathered arid tan base
-    c_khaki = np.array([0.30, 0.28, 0.19], dtype=np.float32)  # Mid khaki-olive
-    c_olive = np.array([0.19, 0.23, 0.15], dtype=np.float32)  # Distinct desaturated olive-drab
-    c_sage  = np.array([0.24, 0.27, 0.19], dtype=np.float32)  # Sage green mid-blotch
-    c_brown = np.array([0.17, 0.125, 0.085], dtype=np.float32)  # Dark khaki-brown organic blobs
-    c_dark  = np.array([0.095, 0.082, 0.062], dtype=np.float32)  # Crisp dark earth twig shapes
-    c_cream = np.array([0.46, 0.42, 0.32], dtype=np.float32)  # Small pale arid highlight flecks
+    # Brightened sun-baked Multicam palette (+20% highlights, crisp olive/brown/sage contrast so US troops read cleanly even in shadows!)
+    c_tan   = np.array([0.46, 0.41, 0.29], dtype=np.float32)  # Sunlit arid tan base
+    c_khaki = np.array([0.37, 0.34, 0.23], dtype=np.float32)  # Mid khaki-olive
+    c_olive = np.array([0.23, 0.28, 0.18], dtype=np.float32)  # Distinct desaturated olive-drab
+    c_sage  = np.array([0.30, 0.34, 0.24], dtype=np.float32)  # Sage green mid-blotch
+    c_brown = np.array([0.20, 0.145, 0.095], dtype=np.float32)  # Dark khaki-brown organic blobs
+    c_dark  = np.array([0.11, 0.095, 0.072], dtype=np.float32)  # Crisp dark earth twig shapes
+    c_cream = np.array([0.56, 0.51, 0.39], dtype=np.float32)  # Crisp arid highlight flecks
 
     # Layer broad gradient base -> medium olive/sage -> bold brown blotches -> dark earth accents -> small cream flecks
     m_bg = smoothstep(0.35, 0.65, n_bg)[..., None]
@@ -177,20 +177,23 @@ def gen_aa_cordura_gear(prefix, base_col, web_col, stitch_col, seed, res=2048):
     fy = y % 1.0
     fx = x % 1.0
 
-    molle = smoothstep(0.14, 0.24, fy) * (1.0 - smoothstep(0.64, 0.74, fy))
+    molle = smoothstep(0.14, 0.22, fy) * (1.0 - smoothstep(0.66, 0.74, fy))
+    # Crisp dark drop-shadow groove directly under each MOLLE strap for bold pouch/strap contrast
+    groove = smoothstep(0.72, 0.80, fy) * (1.0 - smoothstep(0.86, 0.94, fy))
     bartack = molle * (smoothstep(0.04, 0.08, fx) * (1.0 - smoothstep(0.10, 0.14, fx)))
-    bevel_h = molle * (0.5 + 0.5 * np.sin(np.clip((fy - 0.18) / 0.52, 0, 1) * math.pi))
+    bevel_h = molle * (0.5 + 0.5 * np.sin(np.clip((fy - 0.16) / 0.54, 0, 1) * math.pi))
 
     base = base_col * (1.0 - molle[..., None]) + web_col * molle[..., None]
-    base = base * (1.0 - 0.45 * bartack[..., None]) + stitch_col * (0.45 * bartack[..., None])
-    dust = np.clip((dirt - 0.58) * 0.40, 0.0, 0.16)[..., None]
-    base = base * (1.0 - dust) + np.array([0.44, 0.37, 0.27], dtype=np.float32) * dust
-    base *= (0.90 + 0.12 * weave[..., None]) * (0.86 + 0.20 * folds[..., None]) * (0.92 + 0.10 * wear[..., None])
+    base = base * (1.0 - 0.42 * groove[..., None]) + stitch_col * (0.42 * groove[..., None])
+    base = base * (1.0 - 0.52 * bartack[..., None]) + stitch_col * (0.52 * bartack[..., None])
+    dust = np.clip((dirt - 0.60) * 0.36, 0.0, 0.14)[..., None]
+    base = base * (1.0 - dust) + np.array([0.48, 0.41, 0.30], dtype=np.float32) * dust
+    base *= (0.90 + 0.12 * weave[..., None]) * (0.87 + 0.20 * folds[..., None]) * (0.93 + 0.10 * wear[..., None])
 
-    height = 0.42 * bevel_h + 0.30 * folds + 0.20 * weave - 0.12 * bartack
-    ao = np.clip(0.70 + 0.22 * folds + 0.08 * molle - 0.22 * bartack, 0.34, 1.0)
-    rough = np.clip(0.81 + 0.11 * wear + 0.06 * dust[..., 0], 0.70, 0.98)
-    write_set(prefix, base, height, ao, rough, np.zeros_like(rough), norm_strength=2.5)
+    height = 0.48 * bevel_h + 0.26 * folds + 0.18 * weave - 0.18 * groove - 0.14 * bartack
+    ao = np.clip(0.70 + 0.22 * folds + 0.08 * molle - 0.28 * groove - 0.24 * bartack, 0.30, 1.0)
+    rough = np.clip(0.80 + 0.11 * wear + 0.06 * dust[..., 0], 0.68, 0.98)
+    write_set(prefix, base, height, ao, rough, np.zeros_like(rough), norm_strength=2.9)
 
 
 def gen_boots_gloves_v3(res=2048):
@@ -231,30 +234,56 @@ def gen_cloth_uniform(prefix, col_a, col_b, seed, res=2048):
 
 
 def gen_keffiyeh(prefix, col_bg, col_pat, seed, res=2048):
-    weave = soft_weave(res, 260)
-    folds = norm01(tileable_fbm(res, 4, 6, seed))
-    y = np.linspace(0.0, 16.0, res, endpoint=False, dtype=np.float32)[:, None]
-    x = np.linspace(0.0, 16.0, res, endpoint=False, dtype=np.float32)[None, :]
-    d1 = np.abs(np.sin((x + y) * math.pi))
-    d2 = np.abs(np.sin((x - y) * math.pi))
-    net = np.maximum(smoothstep(0.66, 0.80, d1), smoothstep(0.66, 0.80, d2))
-    gx = np.abs(np.sin(x * math.pi))
-    gy = np.abs(np.sin(y * math.pi))
-    check = smoothstep(0.64, 0.78, gx) * smoothstep(0.64, 0.78, gy)
-    pat = np.clip(net * 0.68 + check * 0.52, 0.0, 1.0)
-    border = (smoothstep(0.08, 0.095, y / 16.0) * (1.0 - smoothstep(0.115, 0.13, y / 16.0)))
-    border += (smoothstep(0.87, 0.885, y / 16.0) * (1.0 - smoothstep(0.905, 0.92, y / 16.0)))
-    pat = np.clip(np.maximum(pat, border * 0.92), 0.0, 1.0)
+    """Crisp high-contrast traditional woven houndstooth checkered keffiyeh + deep cloth drape folds."""
+    weave = soft_weave(res, 280)
+    # Multi-scale directional cloth drape creases so headwraps never look like smooth blobs!
+    drape_lg = norm01(tileable_fbm(res, 4, 3, seed, base_freq_y=8))
+    drape_md = norm01(tileable_fbm(res, 4, 8, seed + 19, base_freq_y=16))
+    folds = np.clip(0.58 * drape_lg + 0.42 * drape_md, 0.0, 1.0)
+    # Subtle cloth warp on UV coordinates so the woven checks follow the folded drape!
+    warp_u = (drape_lg - 0.5) * 0.55
+    warp_v = (drape_md - 0.5) * 0.45
 
+    freq = 28.0
+    y = np.linspace(0.0, freq, res, endpoint=False, dtype=np.float32)[:, None] + warp_v
+    x = np.linspace(0.0, freq, res, endpoint=False, dtype=np.float32)[None, :] + warp_u
+    fx = x % 1.0
+    fy = y % 1.0
+
+    # Authentic houndstooth / stepped woven check: alternating filled checks + diagonal tooth bridges!
+    q00 = (1.0 - smoothstep(0.46, 0.52, fx)) * (1.0 - smoothstep(0.46, 0.52, fy))
+    q11 = smoothstep(0.48, 0.54, fx) * smoothstep(0.48, 0.54, fy)
+    # Diagonal twill houndstooth teeth connecting adjacent checks
+    diag_a = ((fx + fy) % 1.0)
+    diag_b = ((fx - fy + 2.0) % 1.0)
+    teeth = (1.0 - smoothstep(0.18, 0.25, np.abs(diag_a - 0.5))) * (smoothstep(0.46, 0.52, fx) * (1.0 - smoothstep(0.46, 0.52, fy)) + (1.0 - smoothstep(0.46, 0.52, fx)) * smoothstep(0.46, 0.52, fy))
+    # Traditional fine fishnet diamond over-lattice
+    net1 = 1.0 - smoothstep(0.08, 0.14, np.abs(diag_a - 0.25))
+    net2 = 1.0 - smoothstep(0.08, 0.14, np.abs(diag_b - 0.25))
+    houndstooth = np.clip(np.maximum(q00, q11) * 0.96 + teeth * 0.82 + np.maximum(net1, net2) * 0.34, 0.0, 1.0)
+
+    # Traditional woven double-stripe border bands near hem
+    vn = np.linspace(0.0, 1.0, res, endpoint=False, dtype=np.float32)[:, None]
+    border = (
+        smoothstep(0.06, 0.07, vn) * (1.0 - smoothstep(0.095, 0.105, vn))
+        + smoothstep(0.12, 0.128, vn) * (1.0 - smoothstep(0.142, 0.15, vn))
+        + smoothstep(0.85, 0.858, vn) * (1.0 - smoothstep(0.872, 0.88, vn))
+        + smoothstep(0.895, 0.905, vn) * (1.0 - smoothstep(0.93, 0.94, vn))
+    )
+    pat = np.clip(np.maximum(houndstooth, border * 0.98), 0.0, 1.0)
+
+    # High-contrast weave & deep fold crease shading (zero flat salmon wash!)
     base = col_bg * (1.0 - pat[..., None]) + col_pat * pat[..., None]
-    dust = np.clip((folds - 0.55) * 0.35, 0.0, 0.16)[..., None]
-    base = base * (1.0 - dust) + np.array([0.50, 0.43, 0.34], dtype=np.float32) * dust
-    base *= (0.90 + 0.12 * weave[..., None]) * (0.85 + 0.20 * folds[..., None])
+    # Keep dust very subtle so red/white & black/white checks stay razor-crisp!
+    dust = np.clip((drape_md - 0.68) * 0.22, 0.0, 0.08)[..., None]
+    base = base * (1.0 - dust) + np.array([0.52, 0.45, 0.35], dtype=np.float32) * dust
+    fold_shade = 0.72 + 0.34 * folds[..., None]
+    base = np.clip(base * (0.91 + 0.11 * weave[..., None]) * fold_shade, 0.0, 1.0)
 
-    height = 0.52 * folds + 0.34 * weave + 0.14 * pat
-    ao = np.clip(0.68 + 0.32 * folds, 0.36, 1.0)
-    rough = np.clip(0.91 + 0.05 * weave, 0.84, 0.99)
-    write_set(prefix, base, height, ao, rough, np.zeros_like(rough), norm_strength=2.6)
+    height = 0.62 * folds + 0.22 * weave + 0.16 * pat
+    ao = np.clip(0.46 + 0.54 * folds - 0.06 * pat, 0.32, 1.0)
+    rough = np.clip(0.92 + 0.05 * weave, 0.86, 0.99)
+    write_set(prefix, base, height, ao, rough, np.zeros_like(rough), norm_strength=3.8)
 
 
 def gen_natural_skin(res=2048):
@@ -291,28 +320,29 @@ def gen_balaclava(res=2048):
 
 if __name__ == "__main__":
     gen_us_ocp_v3(2048)
-    # Darker weathered coyote-tan MOLLE carrier (distinct from OCP shirt!)
+    # Brightened weathered coyote-tan US MOLLE carrier (+20% highlights + crisp strap/pouch contrast!)
     gen_aa_cordura_gear(
         "T_Sol_US_Gear",
-        np.array([0.33, 0.275, 0.195], np.float32),
-        np.array([0.38, 0.315, 0.220], np.float32),
-        np.array([0.19, 0.155, 0.110], np.float32),
+        np.array([0.40, 0.335, 0.235], np.float32),
+        np.array([0.49, 0.415, 0.295], np.float32),
+        np.array([0.16, 0.130, 0.090], np.float32),
         seed=2101,
     )
     gen_aa_cordura_gear(
         "T_Sol_OPFOR_Gear",
-        np.array([0.18, 0.17, 0.135], np.float32),
-        np.array([0.23, 0.21, 0.165], np.float32),
-        np.array([0.10, 0.095, 0.08], np.float32),
+        np.array([0.22, 0.205, 0.160], np.float32),
+        np.array([0.28, 0.255, 0.195], np.float32),
+        np.array([0.10, 0.095, 0.080], np.float32),
         seed=2202,
     )
     gen_boots_gloves_v3(2048)
-    gen_cloth_uniform("T_Sol_OPFOR_Uniform", np.array([0.26, 0.25, 0.18], np.float32), np.array([0.33, 0.30, 0.21], np.float32), 2303)
-    gen_cloth_uniform("T_Sol_OPFOR_Khaki",   np.array([0.41, 0.35, 0.25], np.float32), np.array([0.34, 0.29, 0.21], np.float32), 2404)
-    gen_cloth_uniform("T_Sol_OPFOR_Charcoal",np.array([0.14, 0.15, 0.16], np.float32), np.array([0.21, 0.21, 0.20], np.float32), 2505)
-    gen_keffiyeh("T_Sol_Keffiyeh_Red",   np.array([0.68, 0.64, 0.56], np.float32), np.array([0.39, 0.11, 0.095], np.float32), 2606)
-    gen_keffiyeh("T_Sol_Keffiyeh_Black", np.array([0.66, 0.63, 0.56], np.float32), np.array([0.11, 0.11, 0.105], np.float32), 2707)
-    gen_keffiyeh("T_Sol_Keffiyeh_Tan",   np.array([0.56, 0.49, 0.39], np.float32), np.array([0.28, 0.22, 0.15], np.float32), 2808)
+    gen_cloth_uniform("T_Sol_OPFOR_Uniform", np.array([0.30, 0.285, 0.205], np.float32), np.array([0.38, 0.345, 0.245], np.float32), 2303)
+    gen_cloth_uniform("T_Sol_OPFOR_Khaki",   np.array([0.46, 0.395, 0.285], np.float32), np.array([0.39, 0.335, 0.240], np.float32), 2404)
+    gen_cloth_uniform("T_Sol_OPFOR_Charcoal",np.array([0.18, 0.19, 0.20], np.float32), np.array([0.25, 0.25, 0.24], np.float32), 2505)
+    # High-contrast traditional woven checkered houndstooth keffiyehs (NO flat smooth salmon blob!)
+    gen_keffiyeh("T_Sol_Keffiyeh_Red",   np.array([0.84, 0.80, 0.72], np.float32), np.array([0.46, 0.060, 0.055], np.float32), 2606)
+    gen_keffiyeh("T_Sol_Keffiyeh_Black", np.array([0.82, 0.79, 0.72], np.float32), np.array([0.065, 0.065, 0.070], np.float32), 2707)
+    gen_keffiyeh("T_Sol_Keffiyeh_Tan",   np.array([0.70, 0.62, 0.49], np.float32), np.array([0.20, 0.145, 0.095], np.float32), 2808)
     gen_natural_skin(2048)
     gen_balaclava(2048)
     print("[TEX3] ALL V3 TEXTURES COMPLETE!")

@@ -843,6 +843,220 @@ void FWW3TacticalHUDHelper::DrawTexturePortrait(UCanvas* Canvas, UTexture2D* Tex
     DrawLine2D(Canvas, X, Y + H, X, Y, FrameAccent, 1.6f);
 }
 
+void FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(UCanvas* Canvas, UTexture2D* PortraitTex,
+                                                       float X, float Y, float W, float H,
+                                                       const FLinearColor& FactionAccent,
+                                                       bool bLeaderReady, float Pulse01,
+                                                       bool bShowReadyLabel, float Alpha)
+{
+    if (!Canvas || W <= 4.f || H <= 4.f || Alpha <= 0.01f) return;
+
+    const float P = bLeaderReady ? FMath::Clamp(Pulse01, 0.f, 1.f) : 0.f;
+    const float MinDim = FMath::Min(W, H);
+
+    // 1. Dark recessed gunmetal housing strictly inside [X, X+W] x [Y, Y+H]
+    DrawRectFill(Canvas, X, Y, W, H, FLinearColor(0.018f, 0.024f, 0.034f, 0.96f * Alpha));
+
+    // 2. Inset commander portrait texture (or tinted faction metallic fallback)
+    const float Inset = FMath::Clamp(FMath::RoundToFloat(MinDim * 0.055f), 1.5f, 3.0f);
+    const float ImgX = X + Inset;
+    const float ImgY = Y + Inset;
+    const float ImgW = FMath::Max(2.f, W - Inset * 2.f);
+    const float ImgH = FMath::Max(2.f, H - Inset * 2.f);
+
+    if (IsValid(PortraitTex) && PortraitTex->GetResource())
+    {
+        FCanvasTileItem Tile(FVector2D(ImgX, ImgY), PortraitTex->GetResource(), FVector2D(ImgW, ImgH), FLinearColor(1.f, 1.f, 1.f, Alpha));
+        Tile.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Tile);
+    }
+    else
+    {
+        DrawRectFill(Canvas, ImgX, ImgY, ImgW, ImgH,
+            FLinearColor(FactionAccent.R * 0.34f + 0.04f, FactionAccent.G * 0.34f + 0.05f, FactionAccent.B * 0.34f + 0.06f, 0.92f * Alpha));
+    }
+
+    // Subtle top tactical glass sheen & lower contrast vignette strictly inside portrait
+    DrawRectFill(Canvas, ImgX, ImgY, ImgW, FMath::Max(2.f, ImgH * 0.16f), FLinearColor(1.f, 0.97f, 0.88f, 0.065f * Alpha));
+    DrawRectFill(Canvas, ImgX, ImgY + ImgH * 0.72f, ImgW, ImgH * 0.28f, FLinearColor(0.01f, 0.015f, 0.024f, 0.42f * Alpha));
+
+    // 3. Live Leader-Ability [E] READY warm gold perimeter breathing glow (strictly inside [X, X+W] x [Y, Y+H])
+    if (bLeaderReady)
+    {
+        const float OuterGlowT = FMath::Clamp(MinDim * 0.065f, 1.8f, 3.6f);
+        const float OuterGlowA = (0.24f + 0.34f * P) * Alpha;
+        const FLinearColor OuterGlow(1.00f, 0.84f, 0.26f, OuterGlowA);
+        DrawRectFill(Canvas, X, Y, W, OuterGlowT, OuterGlow);
+        DrawRectFill(Canvas, X, Y + H - OuterGlowT, W, OuterGlowT, OuterGlow);
+        DrawRectFill(Canvas, X, Y + OuterGlowT, OuterGlowT, FMath::Max(0.f, H - OuterGlowT * 2.f), OuterGlow);
+        DrawRectFill(Canvas, X + W - OuterGlowT, Y + OuterGlowT, OuterGlowT, FMath::Max(0.f, H - OuterGlowT * 2.f), OuterGlow);
+
+        const float InnerGlowA = (0.20f + 0.32f * P) * Alpha;
+        const FLinearColor InnerGlow(1.00f, 0.92f, 0.48f, InnerGlowA);
+        DrawLine2D(Canvas, ImgX, ImgY, ImgX + ImgW, ImgY, InnerGlow, 1.0f);
+        DrawLine2D(Canvas, ImgX + ImgW, ImgY, ImgX + ImgW, ImgY + ImgH, InnerGlow, 1.0f);
+        DrawLine2D(Canvas, ImgX + ImgW, ImgY + ImgH, ImgX, ImgY + ImgH, InnerGlow, 1.0f);
+        DrawLine2D(Canvas, ImgX, ImgY + ImgH, ImgX, ImgY, InnerGlow, 1.0f);
+    }
+
+    // 4. Brushed-brass inner metallic bevel rim (lit top-left, burnished bottom-right)
+    const float RimIn = 1.0f;
+    const float RX0 = X + RimIn;
+    const float RY0 = Y + RimIn;
+    const float RX1 = X + W - RimIn;
+    const float RY1 = Y + H - RimIn;
+
+    const FLinearColor BrassHi = bLeaderReady
+        ? FLinearColor(1.00f, 0.87f + 0.08f * P, 0.36f + 0.14f * P, (0.90f + 0.10f * P) * Alpha)
+        : FLinearColor(0.84f, 0.71f, 0.35f, 0.90f * Alpha);
+    const FLinearColor BrassMid = bLeaderReady
+        ? FLinearColor(0.86f, 0.69f, 0.24f, 0.92f * Alpha)
+        : FLinearColor(0.62f, 0.50f, 0.22f, 0.88f * Alpha);
+    const FLinearColor BrassSpec(1.00f, 0.95f, 0.72f, (bLeaderReady ? (0.34f + 0.20f * P) : 0.22f) * Alpha);
+
+    const FLinearColor OuterBevel(0.05f, 0.07f, 0.10f, 0.90f * Alpha);
+    DrawLine2D(Canvas, X + 0.5f, Y + 0.5f, X + W - 0.5f, Y + 0.5f, OuterBevel, 1.0f);
+    DrawLine2D(Canvas, X + W - 0.5f, Y + 0.5f, X + W - 0.5f, Y + H - 0.5f, OuterBevel, 1.0f);
+    DrawLine2D(Canvas, X + W - 0.5f, Y + H - 0.5f, X + 0.5f, Y + H - 0.5f, OuterBevel, 1.0f);
+    DrawLine2D(Canvas, X + 0.5f, Y + H - 0.5f, X + 0.5f, Y + 0.5f, OuterBevel, 1.0f);
+
+    DrawLine2D(Canvas, RX0, RY0, RX1, RY0, BrassHi, 1.35f);
+    DrawLine2D(Canvas, RX0, RY0, RX0, RY1, BrassHi, 1.25f);
+    DrawLine2D(Canvas, RX1, RY0, RX1, RY1, BrassMid, 1.25f);
+    DrawLine2D(Canvas, RX0, RY1, RX1, RY1, BrassMid, 1.35f);
+    DrawRectFill(Canvas, RX0 + 2.f, RY0, FMath::Max(2.f, (RX1 - RX0) - 4.f), 0.9f, BrassSpec);
+
+    // 5. Crisp chamfered corner L-brackets (all 4 corners, strictly inside [X, X+W] x [Y, Y+H])
+    const float BL = FMath::Clamp(FMath::RoundToFloat(MinDim * 0.23f), 5.f, 14.f);
+    const float Cham = FMath::Clamp(FMath::RoundToFloat(MinDim * 0.075f), 2.f, 4.5f);
+    const float BrkThick = FMath::Clamp(MinDim * 0.036f, 1.35f, 2.2f);
+    const FLinearColor BrkCol = bLeaderReady
+        ? FLinearColor(1.00f, 0.90f + 0.06f * P, 0.44f + 0.14f * P, 0.98f * Alpha)
+        : FLinearColor(0.92f, 0.80f, 0.44f, 0.95f * Alpha);
+
+    // Subtle faction crest micro-bar tucked cleanly along top rim between corner brackets
+    const float CrestSpan = (W - BL * 2.f) - 4.f;
+    if (CrestSpan >= 6.f)
+    {
+        const FLinearColor FactionBar(
+            FMath::Clamp(FactionAccent.R * 0.85f + 0.15f, 0.f, 1.f),
+            FMath::Clamp(FactionAccent.G * 0.85f + 0.15f, 0.f, 1.f),
+            FMath::Clamp(FactionAccent.B * 0.85f + 0.15f, 0.f, 1.f),
+            0.92f * Alpha);
+        DrawRectFill(Canvas, X + BL + 2.f, Y + 1.f, CrestSpan, 1.5f, FactionBar);
+    }
+
+    const float BX0 = X + 0.6f;
+    const float BY0 = Y + 0.6f;
+    const float BX1 = X + W - 0.6f;
+    const float BY1 = Y + H - 0.6f;
+
+    // Top-Left chamfered L-bracket
+    DrawLine2D(Canvas, BX0, BY0 + Cham, BX0 + Cham, BY0, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX0 + Cham, BY0, BX0 + BL, BY0, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX0, BY0 + Cham, BX0, BY0 + BL, BrkCol, BrkThick);
+
+    // Top-Right chamfered L-bracket
+    DrawLine2D(Canvas, BX1 - BL, BY0, BX1 - Cham, BY0, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX1 - Cham, BY0, BX1, BY0 + Cham, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX1, BY0 + Cham, BX1, BY0 + BL, BrkCol, BrkThick);
+
+    // Bottom-Left chamfered L-bracket
+    DrawLine2D(Canvas, BX0, BY1 - BL, BX0, BY1 - Cham, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX0, BY1 - Cham, BX0 + Cham, BY1, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX0 + Cham, BY1, BX0 + BL, BY1, BrkCol, BrkThick);
+
+    // Bottom-Right chamfered L-bracket
+    DrawLine2D(Canvas, BX1 - BL, BY1, BX1 - Cham, BY1, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX1 - Cham, BY1, BX1, BY1 - Cham, BrkCol, BrkThick);
+    DrawLine2D(Canvas, BX1, BY1 - Cham, BX1, BY1 - BL, BrkCol, BrkThick);
+
+    // 6. Live bottom-right "LDR RDY" emerald/gold status dot (+ micro-tag when portrait width permits)
+    if (bLeaderReady)
+    {
+        const FLinearColor DotHalo(1.00f, 0.86f, 0.28f, (0.42f + 0.44f * P) * Alpha);
+        const FLinearColor DotCore(
+            FMath::Lerp(0.18f, 0.64f, P),
+            FMath::Lerp(0.94f, 1.00f, P),
+            FMath::Lerp(0.46f, 0.30f, P),
+            Alpha);
+
+        const float Margin = FMath::Clamp(Inset + 1.f, 2.f, 4.f);
+        const float MaxTagW = W - Margin * 2.f;
+        const float DotSz = FMath::Clamp(FMath::RoundToFloat(MinDim * 0.095f), 3.0f, 5.5f);
+        const float TagScale = FMath::Clamp(MinDim / 138.f, 0.34f, 0.50f);
+
+        FString ReadyTag;
+        FVector2D TagTxtSz = FVector2D::ZeroVector;
+        float PillW = 0.f;
+        const float PillPadL = 2.5f;
+        const float DotGap = 2.5f;
+        const float PillPadR = 2.5f;
+
+        if (bShowReadyLabel && MaxTagW >= 24.f)
+        {
+            const FVector2D FullSz = MeasureText(Canvas, TEXT("LDR RDY"), TagScale);
+            const float FullW = FMath::CeilToFloat(PillPadL + DotSz + DotGap + FullSz.X + PillPadR);
+            if (FullW <= MaxTagW)
+            {
+                ReadyTag = TEXT("LDR RDY");
+                TagTxtSz = FullSz;
+                PillW = FullW;
+            }
+            else
+            {
+                const FVector2D ShortSz = MeasureText(Canvas, TEXT("RDY"), TagScale);
+                const float ShortW = FMath::CeilToFloat(PillPadL + DotSz + DotGap + ShortSz.X + PillPadR);
+                if (ShortW <= MaxTagW)
+                {
+                    ReadyTag = TEXT("RDY");
+                    TagTxtSz = ShortSz;
+                    PillW = ShortW;
+                }
+            }
+        }
+
+        if (!ReadyTag.IsEmpty())
+        {
+            const float PillH = FMath::Clamp(FMath::CeilToFloat(FMath::Max(DotSz + 3.f, TagTxtSz.Y + 1.5f)), 8.5f, 14.f);
+            const float PillX = X + W - Margin - PillW;
+            const float PillY = Y + H - Margin - PillH;
+
+            DrawRectFill(Canvas, PillX, PillY, PillW, PillH, FLinearColor(0.022f, 0.064f, 0.048f, 0.94f * Alpha));
+            const FLinearColor PillBorder(
+                FMath::Lerp(0.28f, 0.98f, P * 0.65f),
+                FMath::Lerp(0.88f, 0.84f, P * 0.35f),
+                FMath::Lerp(0.48f, 0.28f, P * 0.65f),
+                0.96f * Alpha);
+            DrawLine2D(Canvas, PillX, PillY, PillX + PillW, PillY, PillBorder, 1.0f);
+            DrawLine2D(Canvas, PillX + PillW, PillY, PillX + PillW, PillY + PillH, PillBorder, 0.9f);
+            DrawLine2D(Canvas, PillX + PillW, PillY + PillH, PillX, PillY + PillH, PillBorder, 0.9f);
+            DrawLine2D(Canvas, PillX, PillY + PillH, PillX, PillY, PillBorder, 0.9f);
+
+            const float DotX = PillX + PillPadL;
+            const float DotY = PillY + (PillH - DotSz) * 0.5f;
+            DrawRectFill(Canvas, DotX - 0.8f, DotY - 0.8f, DotSz + 1.6f, DotSz + 1.6f, DotHalo);
+            DrawRectFill(Canvas, DotX, DotY, DotSz, DotSz, DotCore);
+
+            const FLinearColor TagCol(
+                FMath::Lerp(0.64f, 1.00f, P * 0.55f),
+                FMath::Lerp(0.98f, 0.92f, P * 0.35f),
+                FMath::Lerp(0.72f, 0.44f, P * 0.65f),
+                Alpha);
+            DrawTextStyled(Canvas, ReadyTag, DotX + DotSz + DotGap, PillY + FMath::Max(0.f, (PillH - TagTxtSz.Y) * 0.38f), TagCol, TagScale, false, false);
+        }
+        else
+        {
+            const float DotBox = FMath::Clamp(DotSz + 2.f, 5.f, 8.f);
+            const float DotX = X + W - Margin - DotBox;
+            const float DotY = Y + H - Margin - DotBox;
+            DrawRectFill(Canvas, DotX - 1.f, DotY - 1.f, DotBox + 2.f, DotBox + 2.f, DotHalo);
+            DrawRectFill(Canvas, DotX, DotY, DotBox, DotBox, FLinearColor(0.02f, 0.04f, 0.03f, 0.96f * Alpha));
+            DrawRectFill(Canvas, DotX + 1.f, DotY + 1.f, DotBox - 2.f, DotBox - 2.f, DotCore);
+        }
+    }
+}
+
 void FWW3TacticalHUDHelper::DrawIconCard(UCanvas* Canvas, UTexture2D* IconTex, float X, float Y, float W, float H,
                                         const FLinearColor& FrameAccent, UTexture2D* CornerFlagTex,
                                         const FString& FallbackCode)

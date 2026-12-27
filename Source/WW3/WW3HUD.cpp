@@ -1459,11 +1459,17 @@ void AWW3HUD::DrawTopBar()
     const float SWX = MenuX - SWW - 8.f * S;
     const float RightWingLeftEdge = SWX - 10.f * S;
 
-    // Left Wing: Commander Portrait + Nation + Dynamic Text-Measured Economy Flow (ZERO 6-digit Funds collisions!)
+    const float RealSec = W ? static_cast<float>(W->GetRealTimeSeconds()) : GM->MatchTime;
+    const bool bLeaderReady = !T->bCommanderLost && (T->LeaderAbilityCooldown <= 0.f);
+    const float LeaderPulse01 = bLeaderReady ? (0.5f + 0.5f * FMath::Sin(RealSec * 3.4f)) : 0.f;
+
+    // Left Wing: Beveled Brushed-Brass Commander Portrait + Nation + Dynamic Text-Measured Economy Flow (ZERO 6-digit Funds collisions!)
     const float PortDim = FMath::Clamp(BarH - 12.f * S, 24.f, 72.f);
     const float PortY = Y0 + (BarH - PortDim) * 0.5f;
     UTexture2D* PlyPort = GetRootedPortraitTexture(GM, F->Key, F->PortraitTextureKey);
-    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, IsTextureReadyForCanvas(PlyPort) ? PlyPort : nullptr, X0 + 6.f * S, PortY, PortDim, PortDim, F->Color);
+    FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(
+        Canvas, IsTextureReadyForCanvas(PlyPort) ? PlyPort : nullptr,
+        X0 + 6.f * S, PortY, PortDim, PortDim, F->Color, bLeaderReady, LeaderPulse01, true);
 
     const float LX = X0 + 10.f * S + PortDim;
     const float FontLg = FMath::Clamp(0.70f * S, 0.52f, 1.08f);
@@ -1472,21 +1478,49 @@ void AWW3HUD::DrawTopBar()
     const float FlowGap = FMath::Max(6.f, 9.f * S);
     const float MaxLeftWingX = FMath::Max(LX + 120.f * S, RightWingLeftEdge - 146.f * S);
 
+    // Pre-fetch Tech/Town state so Row 2 economy telemetry color-codes booming town income accurately
+    const UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
+    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    const int32 CurTechTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : (T->bTechTotalWar ? 3 : ((T->bTechHeavyGround || T->bTechAirFire) ? 2 : 1));
+    const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
+    const int32 TownsOwned = TownSys ? TownSys->GetTeamTownCount(PC->PlayerTeam) : 0;
+    const int32 TownsTotal = TownSys ? TownSys->GetTowns().Num() : 0;
+
     // Row 1: Nation Title (truncated gracefully if narrow)
     const FString NationTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, F->Name.ToUpper(), MaxLeftWingX - LX, FontLg);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, NationTitle, LX, Y0 + 3.f * S, FLinearColor(0.96f, 0.94f, 0.86f, 1.f), FontLg);
 
-    // Row 2: Dynamic text-measured flow: $Funds (+inc/s) | PWR Made/Used [Bar] | MOR %
+    // Row 2: Dynamic text-measured flow: $Funds (+$inc/s) | PWR Made/Used [Segmented Pips] | MOR %
     float FlowX = LX;
     const float Row2Y = Y0 + 19.f * S;
     const FLinearColor DivCol(0.32f, 0.40f, 0.46f, 0.65f);
 
-    const FString FundsStr = FString::Printf(TEXT("$%d (+%.0f/s)"), FMath::FloorToInt(T->Funds), T->LastIncomePerSec);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FundsStr, FlowX, Row2Y, FLinearColor(0.98f, 0.86f, 0.34f, 1.f), FontLg);
-    FlowX += FWW3TacticalHUDHelper::MeasureText(Canvas, FundsStr, FontLg).X + FlowGap;
+    const bool bLowPower = T->HasLowPower() || (T->PowerUsed > T->PowerMade);
+    const float PowerLoadRatio = (T->PowerMade > 0)
+        ? (static_cast<float>(T->PowerUsed) / static_cast<float>(T->PowerMade))
+        : ((T->PowerUsed > 0) ? 2.0f : 0.0f);
+    const bool bHighPowerLoad = !bLowPower && (PowerLoadRatio >= 0.85f);
+    const float BrownoutPulse01 = bLowPower ? (0.5f + 0.5f * FMath::Sin(RealSec * 6.8f)) : 0.f;
 
-    const FLinearColor PowCol = T->HasLowPower() ? FLinearColor(0.98f, 0.28f, 0.22f, 1.f) : FLinearColor(0.34f, 0.86f, 0.98f, 1.f);
-    const FString PowStr = FString::Printf(TEXT("PWR %d/%d%s"), T->PowerMade, T->PowerUsed, T->HasLowPower() ? TEXT("!") : TEXT(""));
+    // Funds amount in clean warm gold + color-coded income rate (+$X/s):
+    // Muted amber under low-power penalty, crisp tactical emerald when owning >=2 towns, clean warm gold normally
+    const FString FundsAmtStr = FString::Printf(TEXT("$%d"), FMath::FloorToInt(T->Funds));
+    const FString IncomeRateStr = FString::Printf(TEXT("(+$%.0f/s)"), T->LastIncomePerSec);
+    const FLinearColor FundsGoldCol(0.98f, 0.86f, 0.34f, 1.f);
+    const FLinearColor IncomeCol = bLowPower
+        ? FLinearColor(0.84f, 0.60f, 0.22f, 0.94f)
+        : ((TownsOwned >= 2) ? FLinearColor(0.26f, 0.96f, 0.52f, 1.00f) : FundsGoldCol);
+
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FundsAmtStr, FlowX, Row2Y, FundsGoldCol, FontLg);
+    FlowX += FWW3TacticalHUDHelper::MeasureText(Canvas, FundsAmtStr, FontLg).X + FMath::Max(2.5f, 3.5f * S);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, IncomeRateStr, FlowX, Row2Y, IncomeCol, FontLg);
+    FlowX += FWW3TacticalHUDHelper::MeasureText(Canvas, IncomeRateStr, FontLg).X + FlowGap;
+
+    // Power Telemetry: steel-cyan (surplus) -> warm amber (>=85% load) -> pulsing crimson (low power brownout!)
+    const FLinearColor PowCol = bLowPower
+        ? FLinearColor(1.00f, 0.18f + 0.22f * BrownoutPulse01, 0.16f + 0.10f * BrownoutPulse01, 1.00f)
+        : (bHighPowerLoad ? FLinearColor(0.98f, 0.72f, 0.18f, 1.00f) : FLinearColor(0.32f, 0.86f, 0.98f, 1.00f));
+    const FString PowStr = FString::Printf(TEXT("PWR %d/%d%s"), T->PowerMade, T->PowerUsed, bLowPower ? TEXT("!") : TEXT(""));
     const float PowTxtW = FWW3TacticalHUDHelper::MeasureText(Canvas, PowStr, FontMd).X;
     if (FlowX + PowTxtW <= MaxLeftWingX + 20.f * S)
     {
@@ -1494,15 +1528,78 @@ void AWW3HUD::DrawTopBar()
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PowStr, FlowX, Row2Y, PowCol, FontMd);
         FlowX += PowTxtW + FMath::Max(4.f, 5.f * S);
 
-        // Compact inline Power Balance bar
-        const float PwrBarW = FMath::Clamp(26.f * S, 18.f, 44.f);
-        const float PwrBarH = FMath::Clamp(5.f * S, 3.5f, 8.f);
+        // Crisp 5-segment tactical power pips strictly inside TopWarbarRect (surplus cyan -> >=85% amber -> pulsing crimson brownout!)
+        const float PwrBarW = FMath::Clamp(32.f * S, 22.f, 54.f);
+        const float PwrBarH = FMath::Clamp(6.5f * S, 4.5f, 10.5f);
         if (FlowX + PwrBarW <= MaxLeftWingX + 12.f * S)
         {
-            const float PwrRatio = (T->PowerMade <= 0 && T->PowerUsed <= 0)
-                ? 1.f
-                : FMath::Clamp(static_cast<float>(T->PowerMade) / FMath::Max(1.f, static_cast<float>(FMath::Max(T->PowerMade, T->PowerUsed))), 0.f, 1.f);
-            FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, FlowX, Row2Y + 4.5f * S, PwrBarW, PwrBarH, PwrRatio, PowCol, FLinearColor(0.08f, 0.10f, 0.12f, 0.92f), 4);
+            const float PipY = Row2Y + 3.5f * S;
+            const FLinearColor PipHousingBg = bLowPower
+                ? FLinearColor(0.14f + 0.08f * BrownoutPulse01, 0.025f, 0.025f, 0.96f)
+                : FLinearColor(0.04f, 0.055f, 0.072f, 0.94f);
+            const FLinearColor PipHousingRim = bLowPower
+                ? FLinearColor(0.98f, 0.22f + 0.18f * BrownoutPulse01, 0.18f, 0.92f)
+                : (bHighPowerLoad ? FLinearColor(0.84f, 0.62f, 0.18f, 0.80f) : FLinearColor(0.24f, 0.42f, 0.50f, 0.78f));
+
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, FlowX, PipY, PwrBarW, PwrBarH, PipHousingBg);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, FlowX, PipY, FlowX + PwrBarW, PipY, PipHousingRim, 0.9f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, FlowX, PipY + PwrBarH, FlowX + PwrBarW, PipY + PwrBarH, PipHousingRim, 0.9f);
+
+            constexpr int32 NumPowerPips = 5;
+            const float PipPadX = 1.5f;
+            const float PipPadY = 1.2f;
+            const float PipGap = FMath::Clamp(1.5f * S, 1.2f, 2.8f);
+            const float PipW = FMath::Max(2.f, ((PwrBarW - PipPadX * 2.f) - PipGap * (NumPowerPips - 1)) / static_cast<float>(NumPowerPips));
+            const float PipInnerH = FMath::Max(2.f, PwrBarH - PipPadY * 2.f);
+
+            const float SupplyRatio = (T->PowerUsed > 0)
+                ? FMath::Clamp(static_cast<float>(T->PowerMade) / static_cast<float>(T->PowerUsed), 0.f, 1.f)
+                : 1.f;
+            const int32 BrownoutSupplyPips = bLowPower
+                ? FMath::Clamp(FMath::FloorToInt(SupplyRatio * static_cast<float>(NumPowerPips)), 1, NumPowerPips - 1)
+                : NumPowerPips;
+            const int32 LoadPips = FMath::Clamp(FMath::CeilToInt(FMath::Clamp(PowerLoadRatio, 0.f, 1.f) * static_cast<float>(NumPowerPips)), 0, NumPowerPips);
+
+            for (int32 p = 0; p < NumPowerPips; ++p)
+            {
+                const float PX = FlowX + PipPadX + p * (PipW + PipGap);
+                const float PY = PipY + PipPadY;
+                FLinearColor PipFill;
+                bool bShowSpecular = true;
+
+                if (bLowPower)
+                {
+                    if (p < BrownoutSupplyPips)
+                    {
+                        PipFill = FLinearColor(1.00f, 0.16f + 0.26f * BrownoutPulse01, 0.14f + 0.10f * BrownoutPulse01, 1.00f);
+                    }
+                    else
+                    {
+                        PipFill = FLinearColor(0.32f + 0.34f * BrownoutPulse01, 0.04f, 0.04f, 0.92f);
+                        bShowSpecular = false;
+                    }
+                }
+                else if (bHighPowerLoad)
+                {
+                    // >=85% load: crisp warm amber caution pips
+                    PipFill = (p == NumPowerPips - 1)
+                        ? FLinearColor(1.00f, 0.80f, 0.24f, 1.00f)
+                        : FLinearColor(0.96f, 0.68f, 0.16f, 0.98f);
+                }
+                else
+                {
+                    // Healthy surplus: crisp steel-cyan pips (subtle brightness lift on reserve headroom pips)
+                    PipFill = (p < LoadPips)
+                        ? FLinearColor(0.24f, 0.74f, 0.90f, 0.96f)
+                        : FLinearColor(0.40f, 0.92f, 1.00f, 1.00f);
+                }
+
+                FWW3TacticalHUDHelper::DrawRectFill(Canvas, PX, PY, PipW, PipInnerH, PipFill);
+                if (bShowSpecular)
+                {
+                    FWW3TacticalHUDHelper::DrawRectFill(Canvas, PX, PY, PipW, FMath::Max(1.f, PipInnerH * 0.32f), FLinearColor(1.f, 1.f, 1.f, 0.22f));
+                }
+            }
             FlowX += PwrBarW + FlowGap;
         }
         else
@@ -1521,12 +1618,6 @@ void AWW3HUD::DrawTopBar()
     }
 
     // Row 3: Tech Tier | General Points | Towns
-    const UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
-    const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
-    const int32 CurTechTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : (T->bTechTotalWar ? 3 : ((T->bTechHeavyGround || T->bTechAirFire) ? 2 : 1));
-    const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
-    const int32 TownsOwned = TownSys ? TownSys->GetTeamTownCount(PC->PlayerTeam) : 0;
-    const int32 TownsTotal = TownSys ? TownSys->GetTowns().Num() : 0;
     const FString MetaLine = FString::Printf(TEXT("T%d  |  GP:%d  |  TOWNS:%d/%d"), CurTechTier, CurGP, TownsOwned, TownsTotal);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MetaLine, LX, Y0 + 36.f * S, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
     const float Row3RightEdge = LX + FWW3TacticalHUDHelper::MeasureText(Canvas, MetaLine, FontSm).X + FlowGap;
@@ -1661,7 +1752,6 @@ void AWW3HUD::DrawTopBar()
     int32 HostileMissiles = 0;
     int32 CombinedCasualties = 0;
     const int32 DefconLevel = ComputeLiveDefconLevel(GM, PC, CurTechTier, HostileMissiles, CombinedCasualties);
-    const float RealSec = W ? static_cast<float>(W->GetRealTimeSeconds()) : GM->MatchTime;
     const float DefconPulse01 = 0.5f + 0.5f * FMath::Sin(RealSec * ((DefconLevel == 1) ? 7.5f : 3.2f));
     float DefconPillH = 0.f;
     const float DefconPillY = Y0 + 20.5f * S;
@@ -3213,6 +3303,9 @@ void AWW3HUD::DrawBottomConsole()
     UTexture2D* PortTex = GetRootedPortraitTexture(GM, F->Key, F->PortraitTextureKey);
     UTexture2D* ReadyPortTex = IsTextureReadyForCanvas(PortTex) ? PortTex : nullptr;
     UTexture2D* ReadyFlagTex = GetRootedFlagTexture(GM, F->Key);
+    const bool bLeaderReady = !T->bCommanderLost && (T->LeaderAbilityCooldown <= 0.f);
+    const float ConsoleRealSec = W ? static_cast<float>(W->GetRealTimeSeconds()) : GM->MatchTime;
+    const float LeaderPulse01 = bLeaderReady ? (0.5f + 0.5f * FMath::Sin(ConsoleRealSec * 3.4f)) : 0.f;
 
     const float IPad = FMath::RoundToFloat(8.f * CS);
     const float CardDim = FMath::Clamp(FMath::RoundToFloat(52.f * CS), 38.f, 78.f);
@@ -3232,7 +3325,9 @@ void AWW3HUD::DrawBottomConsole()
         const bool bIsHeroOrCommander = Primary->Def.bLeader || Primary->Def.IsForceCommanderUnit() || Primary->Def.Key == F->HeroUnitKey;
         if (bIsHeroOrCommander)
         {
-            FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, ReadyPortTex, CardX, CardY, CardDim, CardDim, FLinearColor(0.98f, 0.84f, 0.30f, 1.f));
+            FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(
+                Canvas, ReadyPortTex, CardX, CardY, CardDim, CardDim,
+                FLinearColor(0.98f, 0.84f, 0.30f, 1.f), bLeaderReady, LeaderPulse01, true);
         }
         else
         {
@@ -3727,8 +3822,10 @@ void AWW3HUD::DrawBottomConsole()
     }
     else
     {
-        // Commander Overview Dossier when no unit is selected — Commander Portrait + fully CS-scaled typography!
-        FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, ReadyPortTex, CardX, CardY, CardDim, CardDim, F->Color);
+        // Commander Overview Dossier when no unit is selected — Beveled Brushed-Brass Commander Portrait + fully CS-scaled typography!
+        FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(
+            Canvas, ReadyPortTex, CardX, CardY, CardDim, CardDim,
+            F->Color, bLeaderReady, LeaderPulse01, true);
         const FString HeroUpper = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, F->HeroName.ToUpper(), RightW, FontTitle);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HeroUpper, TX, CardY - 1.f, FLinearColor(0.98f, 0.88f, 0.52f, 1.f), FontTitle);
 
@@ -3993,7 +4090,6 @@ void AWW3HUD::DrawBottomConsole()
                 0, 0.f, 0, bHasSel ? FString() : TEXT("SELECT UNIT(S) TO HOLD GROUND"), false);
 
     const float PwW = (PowerGroupW - Gap * 3.f) / 4.f;
-    const bool bLeaderReady = !T->bCommanderLost && (T->LeaderAbilityCooldown <= 0.f);
     const float LeaderCdFrac = (T->LeaderAbilityCooldown > 0.f) ? FMath::Clamp(T->LeaderAbilityCooldown / 75.f, 0.f, 1.f) : 0.f;
     const FString LeaderWarn = T->bCommanderLost
         ? TEXT("FORCE COMMANDER KIA  —  LAST STAND PERMANENTLY LOST")

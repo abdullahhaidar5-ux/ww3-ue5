@@ -86,6 +86,13 @@ public:
     static float DrawDefconPill(UCanvas* Canvas, float RightX, float TopY, int32 DefconLevel,
                                 float Pulse01, float Scale = 1.f, float* OutHeight = nullptr);
 
+    /** Zero Hour / CoH3 rotated 45-degree color-coded Strategic Town ownership diamond pips
+     *  (bright emerald player -> muted steel-grey neutral -> crimson enemy, each with crisp 1px dark rim)
+     *  rendered strictly inside [StartX, MaxRightX] along CenterY. Returns horizontal width consumed. */
+    static float DrawTownControlDiamonds(UCanvas* Canvas, float StartX, float CenterY, float MaxRightX,
+                                         int32 PlayerTowns, int32 EnemyTowns, int32 NeutralTowns,
+                                         float Scale = 1.f);
+
     /** Compact Zero Hour / CoH3 color-coded Mixed-Squad Battlegroup Role Composition Chips
      *  ([INF xN] [ARM xN] [ARTY xN] [AIR xN] [NAV xN] [SUP xN]) rendered strictly inside [X, X+MaxW] x [Y, Y+H].
      *  RoleCounts must point to 6 ints: [0]=INF, [1]=ARM, [2]=ARTY, [3]=AIR, [4]=NAV, [5]=SUP. */

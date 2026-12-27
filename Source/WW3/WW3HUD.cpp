@@ -1489,13 +1489,15 @@ void AWW3HUD::DrawTopBar()
     const float FlowGap = FMath::Max(6.f, 9.f * S);
     const float MaxLeftWingX = FMath::Max(LX + 120.f * S, RightWingLeftEdge - 146.f * S);
 
-    // Pre-fetch Tech/Town state so Row 2 economy telemetry color-codes booming town income accurately
+    // Pre-fetch Tech/Town state so Row 2 economy telemetry & Row 3 town diamonds stay in sync
     const UWW3TechAndPerkSubsystem* TechSys = W ? W->GetSubsystem<UWW3TechAndPerkSubsystem>() : nullptr;
     const UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
     const int32 CurTechTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : (T->bTechTotalWar ? 3 : ((T->bTechHeavyGround || T->bTechAirFire) ? 2 : 1));
     const int32 CurGP = TechSys ? TechSys->GetGeneralPoints(PC->PlayerTeam) : T->GeneralPoints;
     const int32 TownsOwned = TownSys ? TownSys->GetTeamTownCount(PC->PlayerTeam) : 0;
+    const int32 EnemyTowns = TownSys ? TownSys->GetTeamTownCount(1 - PC->PlayerTeam) : 0;
     const int32 TownsTotal = TownSys ? TownSys->GetTowns().Num() : 0;
+    const int32 NeutralTowns = FMath::Max(0, TownsTotal - TownsOwned - EnemyTowns);
 
     // Row 1: Nation Title (truncated gracefully if narrow)
     const FString NationTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, F->Name.ToUpper(), MaxLeftWingX - LX, FontLg);
@@ -1628,10 +1630,26 @@ void AWW3HUD::DrawTopBar()
         FlowX += MorTxtW + FlowGap;
     }
 
-    // Row 3: Tech Tier | General Points | Towns
-    const FString MetaLine = FString::Printf(TEXT("T%d  |  GP:%d  |  TOWNS:%d/%d"), CurTechTier, CurGP, TownsOwned, TownsTotal);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MetaLine, LX, Y0 + 36.f * S, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
-    const float Row3RightEdge = LX + FWW3TacticalHUDHelper::MeasureText(Canvas, MetaLine, FontSm).X + FlowGap;
+    // Row 3: Tech Tier | General Points | Towns + Color-Coded Strategic Town Ownership Diamonds
+    const float Row3Y = Y0 + 36.f * S;
+    const FString MetaPrefix = FString::Printf(TEXT("T%d  |  GP:%d  |  "), CurTechTier, CurGP);
+    const FString MetaLine = FString::Printf(TEXT("%sTOWNS:%d/%d"), *MetaPrefix, TownsOwned, TownsTotal);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MetaLine, LX, Row3Y, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
+    const FVector2D MetaSz = FWW3TacticalHUDHelper::MeasureText(Canvas, MetaLine, FontSm);
+    const float MetaEndX = LX + MetaSz.X;
+
+    const float DiamondsStartX = MetaEndX + FMath::Max(4.f, 5.5f * S);
+    const float DiamondsMaxRightX = FMath::Max(DiamondsStartX, RightWingLeftEdge - 146.f * S - FlowGap);
+    const float DiamondCenterY = FMath::Clamp(Row3Y + MetaSz.Y * 0.48f, Y0 + 35.f * S, Y0 + BarH - 5.5f * S);
+    const float DiamondsW = FWW3TacticalHUDHelper::DrawTownControlDiamonds(
+        Canvas, DiamondsStartX, DiamondCenterY, DiamondsMaxRightX,
+        TownsOwned, EnemyTowns, NeutralTowns, S);
+    const float TownStripX0 = LX + FWW3TacticalHUDHelper::MeasureText(Canvas, MetaPrefix, FontSm).X - 2.f;
+    const float TownStripX1 = ((DiamondsW > 0.f) ? (DiamondsStartX + DiamondsW) : MetaEndX) + 2.f;
+    const float TownStripY0 = Row3Y - 1.5f;
+    const float TownStripY1 = FMath::Min(Y0 + BarH - 1.f, Row3Y + FMath::Max(MetaSz.Y, 11.f * S) + 1.5f);
+
+    const float Row3RightEdge = ((DiamondsW > 0.f) ? (DiamondsStartX + DiamondsW) : MetaEndX) + FlowGap;
     const float LeftWingRightEdge = FMath::Max(FlowX, Row3RightEdge);
 
     // Center Plaque: Dynamically fitted into [LeftWingRightEdge .. RightWingLeftEdge] so ZERO overlap ever occurs!
@@ -1645,7 +1663,44 @@ void AWW3HUD::DrawTopBar()
     const int32 Secs = FMath::FloorToInt(GM->MatchTime) % 60;
     const FString MapName = GM->GetCurrentMap() ? GM->GetCurrentMap()->Name : TEXT("Skirmish");
     const FString ModeStr = (GM->MatchMode == EWW3MatchMode::TestRange) ? TEXT("SANDBOX") : FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
-    const FString WeatherBadge = FString::Printf(TEXT("%s  %s"), *ModeStr, *GM->CurrentWeather.Name.ToUpper());
+
+    // Color-coded tactical weather / visibility status micro-tag (ice-cyan snow, warm ochre sandstorm, cool slate-blue rain/night, crisp neutral silver clear)
+    const FString WxKeyL = GM->CurrentWeather.Key.ToString().ToLower();
+    const FString WxNameL = GM->CurrentWeather.Name.ToLower();
+    const bool bWxSnow = WxKeyL.Contains(TEXT("snow")) || WxKeyL.Contains(TEXT("blizzard")) || WxNameL.Contains(TEXT("snow")) || WxNameL.Contains(TEXT("blizzard"));
+    const bool bWxSand = WxKeyL.Contains(TEXT("sand")) || WxKeyL.Contains(TEXT("dust")) || WxKeyL.Contains(TEXT("haboob")) || WxNameL.Contains(TEXT("sand")) || WxNameL.Contains(TEXT("dust"));
+    const bool bWxRain = WxKeyL.Contains(TEXT("rain")) || WxKeyL.Contains(TEXT("storm")) || WxKeyL.Contains(TEXT("monsoon")) || WxNameL.Contains(TEXT("rain")) || WxNameL.Contains(TEXT("storm"));
+    const bool bWxNight = (GM->TimeOfDayHours < 5.75f || GM->TimeOfDayHours >= 20.5f);
+    const FString WeatherTagText = (!bWxSnow && !bWxSand && !bWxRain && bWxNight)
+        ? FString(TEXT("NIGHT"))
+        : GM->CurrentWeather.Name.ToUpper();
+    const FString WeatherBadge = FString::Printf(TEXT("%s  %s"), *ModeStr, *WeatherTagText);
+
+    FLinearColor WxPillFill(0.058f, 0.068f, 0.080f, 0.94f);
+    FLinearColor WxPillTopRim(0.74f, 0.78f, 0.82f, 0.88f);
+    FLinearColor WxPillBotRim(0.36f, 0.40f, 0.44f, 0.80f);
+    FLinearColor WxPillTextCol(0.90f, 0.93f, 0.96f, 0.98f);
+    if (bWxSnow)
+    {
+        WxPillFill    = FLinearColor(0.036f, 0.088f, 0.125f, 0.95f);
+        WxPillTopRim  = FLinearColor(0.46f, 0.88f, 1.00f, 0.94f);
+        WxPillBotRim  = FLinearColor(0.24f, 0.56f, 0.68f, 0.84f);
+        WxPillTextCol = FLinearColor(0.76f, 0.96f, 1.00f, 1.00f);
+    }
+    else if (bWxSand)
+    {
+        WxPillFill    = FLinearColor(0.115f, 0.082f, 0.032f, 0.95f);
+        WxPillTopRim  = FLinearColor(0.92f, 0.68f, 0.28f, 0.94f);
+        WxPillBotRim  = FLinearColor(0.56f, 0.40f, 0.16f, 0.84f);
+        WxPillTextCol = FLinearColor(0.98f, 0.86f, 0.56f, 1.00f);
+    }
+    else if (bWxRain || bWxNight)
+    {
+        WxPillFill    = FLinearColor(0.042f, 0.064f, 0.112f, 0.95f);
+        WxPillTopRim  = FLinearColor(0.42f, 0.64f, 0.94f, 0.92f);
+        WxPillBotRim  = FLinearColor(0.24f, 0.36f, 0.56f, 0.82f);
+        WxPillTextCol = FLinearColor(0.74f, 0.86f, 0.98f, 1.00f);
+    }
 
     // Top Center Row: Theater Name + Live Time/Weather Badge (strictly clamped inside CenterSpan)
     const float BadgeFont = FMath::Clamp(0.54f * S, 0.44f, 0.88f);
@@ -1654,6 +1709,9 @@ void AWW3HUD::DrawTopBar()
     const float WeatherPillH = FMath::Clamp(13.f * S, 10.f, 22.f);
     const float TitleMaxW = FMath::Max(44.f, CenterSpan - WeatherPillW - 14.f * S);
 
+    bool bWeatherPillDrawn = false;
+    float WeatherPillDrawX = 0.f;
+    float WeatherPillDrawY = Y0 + 4.f * S;
     if (CenterSpan >= WeatherPillW + 58.f * S)
     {
         const FString MapTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, MapName.ToUpper(), TitleMaxW, FontSm);
@@ -1664,17 +1722,23 @@ void AWW3HUD::DrawTopBar()
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MapTitle, RowLeftX, RowTopY + 1.f * S, FLinearColor(0.90f, 0.92f, 0.88f, 0.96f), FontSm, false, false);
 
         const float PillX = RowLeftX + MapTitleW + 6.f * S;
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, RowTopY, WeatherPillW, WeatherPillH, FLinearColor(0.06f, 0.09f, 0.13f, 0.94f));
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY, PillX + WeatherPillW, RowTopY, FLinearColor(0.42f, 0.78f, 0.96f, 0.88f), 1.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY + WeatherPillH, PillX + WeatherPillW, RowTopY + WeatherPillH, FLinearColor(0.24f, 0.34f, 0.42f, 0.80f), 0.8f);
+        bWeatherPillDrawn = true;
+        WeatherPillDrawX = PillX;
+        WeatherPillDrawY = RowTopY;
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, RowTopY, WeatherPillW, WeatherPillH, WxPillFill);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, RowTopY, 1.5f, WeatherPillH, WxPillTopRim);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX + 1.5f, RowTopY + 1.f, FMath::Max(1.f, WeatherPillW - 2.5f), FMath::Max(1.f, WeatherPillH * 0.30f),
+            FLinearColor(WxPillTopRim.R, WxPillTopRim.G, WxPillTopRim.B, 0.08f));
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY, PillX + WeatherPillW, RowTopY, WxPillTopRim, 1.f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, RowTopY + WeatherPillH, PillX + WeatherPillW, RowTopY + WeatherPillH, WxPillBotRim, 0.8f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, WeatherBadge, PillX + WeatherPillW * 0.5f, RowTopY + FMath::Max(0.f, (WeatherPillH - WeatherSz.Y) * 0.38f),
-            FLinearColor(0.72f, 0.92f, 0.98f, 0.98f), BadgeFont, false, true);
+            WxPillTextCol, BadgeFont, false, true);
     }
     else
     {
         const FString CenterTitleRaw = FString::Printf(TEXT("%s | %s"), *MapName.ToUpper(), *WeatherBadge);
         const FString CenterTitle = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, CenterTitleRaw, FMath::Max(48.f, CenterSpan - 8.f), FontSm);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CenterTitle, CX, Y0 + 5.f * S, FLinearColor(0.88f, 0.90f, 0.86f, 0.95f), FontSm, false, true);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, CenterTitle, CX, Y0 + 5.f * S, WxPillTextCol, FontSm, false, true);
     }
 
     // Dual Faction Flag Crests + Numeric VP Scores + Segmented VP / Town Control Tug-of-War Bar
@@ -1833,6 +1897,38 @@ void AWW3HUD::DrawTopBar()
         HoverTooltipAccent = bSWReady
             ? FLinearColor(1.00f, 0.36f, 0.16f, 1.f)
             : ((SWPct >= 0.50f) ? FLinearColor(0.98f, 0.76f, 0.20f, 1.f) : FLinearColor(0.34f, 0.88f, 0.98f, 1.f));
+    }
+    else if (TownsTotal > 0 &&
+             MousePos.X >= TownStripX0 && MousePos.X <= TownStripX1 &&
+             MousePos.Y >= TownStripY0 && MousePos.Y <= TownStripY1)
+    {
+        const float TownIncomeRaw = TownSys ? TownSys->GetTeamTownIncomePerSec(PC->PlayerTeam) : 0.f;
+        const float TownIncomeBonus = TownIncomeRaw * FMath::Max(0.25f, T->ActiveMods.TownIncomeMult);
+        const EWW3TownTier HighTier = TownSys ? TownSys->GetTeamHighestTownTier(PC->PlayerTeam) : EWW3TownTier::None;
+        const TCHAR* HighTierStr = (HighTier == EWW3TownTier::RegionalHub) ? TEXT("Regional Hub (T3)")
+            : ((HighTier == EWW3TownTier::LogisticsTown) ? TEXT("Logistics Town (T2)")
+                : ((HighTier == EWW3TownTier::Outpost) ? TEXT("Outpost (T1)") : TEXT("None")));
+
+        HoverTooltipTitle = FString::Printf(TEXT("STRATEGIC TOWN CONTROL — %d/%d OWNED"), TownsOwned, TownsTotal);
+        HoverTooltipLine1 = FString::Printf(TEXT("Allied: %d  |  Neutral: %d  |  Hostile: %d  |  Town Income: +$%.0f/s"),
+            TownsOwned, NeutralTowns, EnemyTowns, TownIncomeBonus);
+        HoverTooltipLine2 = (TownsOwned >= 2)
+            ? FString::Printf(TEXT("Economy Boom Active (+$%.0f/s)  |  Highest Hub: %s  |  Click towns to upgrade"), TownIncomeBonus, HighTierStr)
+            : FString::Printf(TEXT("Capture >=2 towns for emerald income surge  |  Highest Hub: %s"), HighTierStr);
+        HoverTooltipAccent = (TownsOwned > EnemyTowns)
+            ? FLinearColor(0.24f, 0.94f, 0.50f, 1.f)
+            : ((EnemyTowns > TownsOwned) ? FLinearColor(0.96f, 0.30f, 0.24f, 1.f) : FLinearColor(0.54f, 0.88f, 0.98f, 1.f));
+    }
+    else if (bWeatherPillDrawn &&
+             MousePos.X >= WeatherPillDrawX && MousePos.X <= WeatherPillDrawX + WeatherPillW &&
+             MousePos.Y >= WeatherPillDrawY && MousePos.Y <= WeatherPillDrawY + WeatherPillH)
+    {
+        HoverTooltipTitle = FString::Printf(TEXT("THEATER WEATHER — %s (%s HRS)"), *WeatherTagText, *GM->GetTimeOfDayString());
+        HoverTooltipLine1 = FString::Printf(TEXT("Visibility: %.0f%%  |  Accuracy: %.0f%%  |  Ground Speed: %.0f%%  |  Air Ops: %.0f%%"),
+            GM->CurrentWeather.Vis * 100.f, GM->CurrentWeather.Acc * 100.f,
+            GM->CurrentWeather.Spd * 100.f, GM->CurrentWeather.Air * 100.f);
+        HoverTooltipLine2 = FString::Printf(TEXT("Theater: %s  |  Match Clock: %s"), *MapName, *ModeStr);
+        HoverTooltipAccent = WxPillTopRim;
     }
 }
 

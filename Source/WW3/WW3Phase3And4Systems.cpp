@@ -114,7 +114,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("toronto_lakefront"),    TEXT("Toronto - Lakefront & CN Tower"),       TEXT("urban"),     2, 4, true  },
         { TEXT("rotterdam_europoort"),  TEXT("Rotterdam - Europoort Harbor"),         TEXT("coastal"),   2, 4, true  },
         { TEXT("taiwan_penghu"),        TEXT("Taiwan - Penghu Archipelago"),          TEXT("coastal"),   2, 4, true  },
-        { TEXT("sinai_suez_south"),     TEXT("Sinai - Suez South Canal Gate"),        TEXT("desert"),    2, 4, true  }
+        { TEXT("sinai_suez_south"),     TEXT("Sinai - Suez South Canal Gate"),        TEXT("desert"),    2, 4, true  },
+        // Cycle-11 New Iconic Global Conflict Maps (6 new maps -> 144 total)
+        { TEXT("moscow_river"),         TEXT("Moscow - Moskva River & St. Basil's"),  TEXT("snow"),      2, 4, true  },
+        { TEXT("delhi_yamuna"),         TEXT("Delhi - Yamuna River & Taj Mahal"),     TEXT("urban"),     2, 4, true  },
+        { TEXT("kyoto_osaka_bay"),      TEXT("Kyoto-Osaka - Kansai Bay & Pavilion"),  TEXT("coastal"),   2, 4, true  },
+        { TEXT("marseille_med"),        TEXT("Marseille - Mediterranean Port & Arc"), TEXT("coastal"),   2, 4, true  },
+        { TEXT("finland_karelia"),      TEXT("Finland - Karelia Boreal Front"),       TEXT("snow"),      2, 4, false },
+        { TEXT("yemen_aden_port"),      TEXT("Yemen - Aden Harbor & Red Sea Gate"),   TEXT("desert"),    2, 4, true  }
     };
 
     TSet<FName> Existing;

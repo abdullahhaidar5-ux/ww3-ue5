@@ -197,6 +197,69 @@ namespace
         return Low.Contains(TEXT("sol_w")) || Low.Contains(TEXT("sol_e")) || Low.Contains(TEXT("sol_m"));
     }
 
+    /** Cycle 11: Resolve & weakly cache bloc-authentic 2K infantry uniform camo materials (zero overhead in headless soak). */
+    UMaterialInterface* ResolveBlocInfantryUniformCamo(EWW3VisualBloc Bloc)
+    {
+        if (!FApp::CanEverRender() || Bloc == EWW3VisualBloc::WesternNATO)
+        {
+            return nullptr; // WesternNATO keeps default MI_C10_Inf_Modern_Multicam
+        }
+
+        int32 CacheIdx = INDEX_NONE;
+        const TCHAR* MatPkgPath = nullptr;
+        switch (Bloc)
+        {
+        case EWW3VisualBloc::EasternEurasian:
+            CacheIdx = 0;
+            MatPkgPath = TEXT("/Game/Materials/Cycle9_2K/MI_C9_Leader_East_EMR_Digiflora");
+            break;
+        case EWW3VisualBloc::AxisResistance:
+            CacheIdx = 1;
+            MatPkgPath = TEXT("/Game/Materials/Cycle9_2K/MI_C9_Leader_Axis_Desert_Officer");
+            break;
+        case EWW3VisualBloc::IndoPacific:
+            CacheIdx = 2;
+            MatPkgPath = TEXT("/Game/Materials/Cycle9_2K/MI_C9_Leader_Pac_Type21_Camo");
+            break;
+        default:
+            return nullptr;
+        }
+
+        static TWeakObjectPtr<UMaterialInterface> GCachedBlocCamoMats[3];
+        static bool bMissingBlocCamoMat[3] = { false, false, false };
+
+        if (UMaterialInterface* Cached = GCachedBlocCamoMats[CacheIdx].Get())
+        {
+            return Cached;
+        }
+        if (bMissingBlocCamoMat[CacheIdx])
+        {
+            return nullptr;
+        }
+
+        const FString PkgStr(MatPkgPath);
+        if (!FPackageName::IsValidLongPackageName(PkgStr) || !FPackageName::DoesPackageExist(PkgStr))
+        {
+            bMissingBlocCamoMat[CacheIdx] = true;
+            return nullptr;
+        }
+
+        const FString ShortName = FPackageName::GetShortName(PkgStr);
+        UMaterialInterface* Loaded = LoadObject<UMaterialInterface>(
+            nullptr, *(PkgStr + TEXT(".") + ShortName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!Loaded)
+        {
+            Loaded = LoadObject<UMaterialInterface>(nullptr, *PkgStr, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        if (Loaded)
+        {
+            GCachedBlocCamoMats[CacheIdx] = Loaded;
+            return Loaded;
+        }
+        bMissingBlocCamoMat[CacheIdx] = true;
+        return nullptr;
+    }
+
     UMaterialInterface* GetCachedJetAfterburnerMaterial(AWW3GameMode* GM)
     {
         static TWeakObjectPtr<UMaterialInterface> GCachedAfterburnerMat;
@@ -1633,7 +1696,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     // Apply M_WW3_CoH3_MilContainer ONLY when a building mesh has no materials or is a primitive fallback cube/cylinder;
     // preserve real multi-material Blender bloc building PBR materials with subtle bloc/faction accent tint.
     UMaterialInterface* MilContainerMat = (Def.Category == EWW3Category::Building && GM) ? GM->GetMilContainerMaterial() : nullptr;
-    const FLinearColor BlocAccentCol = FWW3FactionVisualRegistry::GetBlocAccentColor(FWW3FactionVisualRegistry::ResolveBloc(FactionKey));
+    const EWW3VisualBloc UnitBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+    const FLinearColor BlocAccentCol = FWW3FactionVisualRegistry::GetBlocAccentColor(UnitBloc);
 
     auto AttachSubMeshes = [&](USceneComponent* ParentComp, bool bUseBodyForFirst) -> UStaticMeshComponent*
     {
@@ -1662,6 +1726,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             const bool bIsPrimitiveFallback = GM && (LoadedMeshes[i] == GM->CubeMesh || LoadedMeshes[i] == GM->CylinderMesh);
             const bool bIsRealHumanSoldier = (Def.Category == EWW3Category::Infantry)
                 && IsRealHumanOrLeaderMesh(LoadedMeshes[i], SoldierArchetypeKey);
+            // Cycle 11: Bloc-authentic 2K uniform camo swap on Rifle/ATGM/Medic HD meshes ONLY
+            // (keep Sniper_HD Ghillie, SpecOps_HD NightBlack, and Force Commanders' hero uniforms untouched!).
+            const FString MeshName = LoadedMeshes[i] ? LoadedMeshes[i]->GetName() : FString();
+            const bool bWantsBlocUniformCamo = bIsRealHumanSoldier
+                && !Def.IsForceCommanderUnit()
+                && (MeshName.Contains(TEXT("SM_WW3_Inf_Rifle_HD"), ESearchCase::IgnoreCase)
+                    || MeshName.Contains(TEXT("SM_WW3_Inf_ATGM_HD"), ESearchCase::IgnoreCase)
+                    || MeshName.Contains(TEXT("SM_WW3_Inf_Medic_HD"), ESearchCase::IgnoreCase));
+            UMaterialInterface* BlocUniformCamoMat = bWantsBlocUniformCamo
+                ? ResolveBlocInfantryUniformCamo(UnitBloc)
+                : nullptr;
             auto IsDefaultOrMissingSlotMat = [](const UMaterialInterface* M) -> bool
             {
                 if (!M) return true;
@@ -1688,9 +1763,23 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 UMaterialInterface* BaseM = (mi < NumM) ? Comp->GetMaterial(mi) : nullptr;
                 if (bIsRealHumanSoldier)
                 {
+                    // Cycle 11: Swap ONLY the Mat_Inf_Uniform slot to bloc-authentic 2K camo (East EMR Digiflora,
+                    // Axis Desert Officer, Pacific Type21; West keeps default MI_C10_Inf_Modern_Multicam).
+                    // NEVER touch Mat_HumanSkin, Mat_TacGear, or Mat_Metal_Gunmetal!
+                    bool bAppliedBlocCamo = false;
+                    if (BlocUniformCamoMat && LoadedMeshes[i])
+                    {
+                        const TArray<FStaticMaterial>& StaticMats = LoadedMeshes[i]->GetStaticMaterials();
+                        if (StaticMats.IsValidIndex(mi)
+                            && StaticMats[mi].MaterialSlotName.ToString().Contains(TEXT("Inf_Uniform"), ESearchCase::IgnoreCase))
+                        {
+                            Comp->SetMaterial(mi, BlocUniformCamoMat);
+                            bAppliedBlocCamo = true;
+                        }
+                    }
                     // Preserve authentic human skin, officer uniform, and camo PBR materials untouched;
                     // replace ONLY missing/WorldGridMaterial flat grey fallback slots with warm tactical camo olive!
-                    if (IsDefaultOrMissingSlotMat(BaseM) && GM && GM->BaseMaterial)
+                    if (!bAppliedBlocCamo && IsDefaultOrMissingSlotMat(BaseM) && GM && GM->BaseMaterial)
                     {
                         if (UMaterialInstanceDynamic* SafeClothMID = UMaterialInstanceDynamic::Create(GM->BaseMaterial, this))
                         {

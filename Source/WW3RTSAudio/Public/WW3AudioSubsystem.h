@@ -115,7 +115,7 @@ struct WW3RTSAUDIO_API FWW3SoundtrackUIState
     FString TrackAuthor;
     FString MoodTag = TEXT("Menu");
     FString StatusText;
-    bool bYouTubeEnabled = false;
+    bool bYouTubeEnabled = true;
     bool bActionMatching = true;
     bool bYouTubePlaying = false;
     bool bYouTubeStandby = false;
@@ -186,6 +186,12 @@ public:
     void SetActionMatchingEnabled(bool bEnabled);
     void ToggleYouTubeVideoOverlay();
     void SetYouTubeVideoOverlayVisible(bool bVisible);
+
+    // ---- Per-slot Custom YouTube URL overrides (09e-shia-yt.js ytParseUrl parity) ----
+    bool SetCustomYouTubeUrl(const FString& SlotKey, const FString& RawUrlOrId);
+    FString GetCustomYouTubeUrl(const FString& SlotKey) const;
+    void ClearCustomYouTubeUrl(const FString& SlotKey);
+    static bool ParseYouTubeUrl(const FString& RawUrlOrId, FString& OutVideoId, FString& OutPlaylistId);
 
     FWW3SoundtrackUIState GetSoundtrackUIState() const;
     FString GetModeDisplayLabel() const;
@@ -367,6 +373,9 @@ private:
     void ApplyAmbienceVolumes(bool bInMainMenu);
     const FFactionSoundtrackConfig* GetFactionConfig(FName FacKey) const;
     static FString MoodToDisplayTag(EWW3SoundtrackMood M);
+    static FString NormalizeCustomSlotKey(const FString& SlotKey);
+    bool TryResolveCustomYouTubeSlot(const FString& SlotKey, FString& OutVideoId, FString& OutPlaylistId) const;
+    void ReloadActiveSlotIfMatching(const FString& NormalizedSlotKey);
 
     // ---- Layered Combat Audio internals (WW3CombatAudio.cpp) ----
     void InitCombatAudioPipeline();
@@ -434,7 +443,7 @@ private:
     EWW3SoundtrackMode SoundtrackMode = EWW3SoundtrackMode::Mix;
     FName ActiveFaction = TEXT("IR");
 
-    bool bYouTubeEnabled = false;
+    bool bYouTubeEnabled = true;
     bool bActionMatching = true;
     bool bYouTubeApiReady = false;
     bool bYouTubePlayerReady = false;
@@ -457,6 +466,7 @@ private:
     FString YouTubeStatusStr = TEXT("idle");
     TArray<FString> RecentVideoIds;
     TMap<FString, double> FailedSlotAtSec;
+    TMap<FString, FString> CustomYouTubeUrls;
     double YouTubeApiFailedAtSec = 0.0;
     double YouTubeLoadStartedAtSec = 0.0;
 

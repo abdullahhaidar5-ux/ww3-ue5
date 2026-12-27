@@ -1,0 +1,1675 @@
+#include "WW3VfxDirector.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SceneComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
+#include "Misc/PackageName.h"
+#include "Stats/Stats.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "WW3MassBattleSubsystem.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogWW3Vfx, Log, All);
+
+namespace
+{
+    TAutoConsoleVariable<int32> CVarVfxUseNiagara(
+        TEXT("ww3.VfxUseNiagara"),
+        0,
+        TEXT("When 1, prefer /Game/VFX/Coh/NS_Coh_* Niagara systems if present. Default 0 uses the tuned pooled ISM flipbook renderer."),
+        ECVF_Default);
+
+    FAutoConsoleCommandWithWorld CmdVfxTest(
+        TEXT("ww3.VfxTest"),
+        TEXT("Spawns one of every CoH VFX effect arrayed in front of the active camera for visual inspection."),
+        FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+        {
+            if (!World)
+            {
+                return;
+            }
+            if (UWW3VfxDirector* Director = World->GetSubsystem<UWW3VfxDirector>())
+            {
+                Director->SpawnVfxTestShowcase();
+            }
+        }));
+
+    UMaterialInterface* LoadMatSafe(const TCHAR* PackagePath)
+    {
+        const FString Pkg(PackagePath);
+        if (!FPackageName::IsValidLongPackageName(Pkg) || !FPackageName::DoesPackageExist(Pkg))
+        {
+            return nullptr;
+        }
+        const FString ObjPath = Pkg + TEXT(".") + FPackageName::GetShortName(Pkg);
+        if (UMaterialInterface* Existing = FindObject<UMaterialInterface>(nullptr, *ObjPath))
+        {
+            return Existing;
+        }
+        return LoadObject<UMaterialInterface>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+
+    UNiagaraSystem* LoadNiagaraSafe(const TCHAR* PackagePath)
+    {
+        const FString Pkg(PackagePath);
+        if (!FPackageName::IsValidLongPackageName(Pkg) || !FPackageName::DoesPackageExist(Pkg))
+        {
+            return nullptr;
+        }
+        const FString ObjPath = Pkg + TEXT(".") + FPackageName::GetShortName(Pkg);
+        if (UNiagaraSystem* Existing = FindObject<UNiagaraSystem>(nullptr, *ObjPath))
+        {
+            return Existing;
+        }
+        return LoadObject<UNiagaraSystem>(nullptr, *ObjPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+
+    void ResolveCameraView(UWorld* World, FVector& OutCamLoc, FVector& OutCamForward, FVector& OutCamRight, FVector& OutCamUp)
+    {
+        OutCamLoc = FVector(-2000.f, 0.f, 1400.f);
+        FRotator CamRot(-32.f, 0.f, 0.f);
+        if (World)
+        {
+            if (APlayerController* PC = World->GetFirstPlayerController())
+            {
+                if (PC->PlayerCameraManager)
+                {
+                    OutCamLoc = PC->PlayerCameraManager->GetCameraLocation();
+                    CamRot = PC->PlayerCameraManager->GetCameraRotation();
+                }
+                else
+                {
+                    PC->GetPlayerViewPoint(OutCamLoc, CamRot);
+                }
+            }
+        }
+        const FRotationMatrix RM(CamRot);
+        OutCamForward = RM.GetUnitAxis(EAxis::X);
+        OutCamRight   = RM.GetUnitAxis(EAxis::Y);
+        OutCamUp      = RM.GetUnitAxis(EAxis::Z);
+    }
+
+    FQuat MakeBillboardQuat(const FVector& Pos, const FVector& CamLoc, const FVector& CamUpHint, float RollDeg)
+    {
+        const FVector ZAxis = (CamLoc - Pos).GetSafeNormal();
+        if (ZAxis.IsNearlyZero())
+        {
+            return FQuat::Identity;
+        }
+        // Build orthonormal basis where +Z faces camera, +Y aligns close to camera up
+        FVector XAxis = FVector::CrossProduct(CamUpHint, ZAxis).GetSafeNormal();
+        if (XAxis.IsNearlyZero())
+        {
+            XAxis = FVector::CrossProduct(FVector::ForwardVector, ZAxis).GetSafeNormal();
+        }
+        const FVector YAxis = FVector::CrossProduct(ZAxis, XAxis).GetSafeNormal();
+        const FQuat BaseQ = FMatrix(XAxis, YAxis, ZAxis, FVector::ZeroVector).ToQuat();
+        if (FMath::Abs(RollDeg) > 0.01f)
+        {
+            return FQuat(ZAxis, FMath::DegreesToRadians(RollDeg)) * BaseQ;
+        }
+        return BaseQ;
+    }
+
+    FQuat MakeTracerQuat(const FVector& Pos, const FVector& ForwardDir, const FVector& CamLoc)
+    {
+        const FVector XAxis = ForwardDir.GetSafeNormal();
+        if (XAxis.IsNearlyZero())
+        {
+            return FQuat::Identity;
+        }
+        const FVector ToCam = (CamLoc - Pos).GetSafeNormal();
+        FVector ZAxis = (ToCam - XAxis * FVector::DotProduct(ToCam, XAxis)).GetSafeNormal();
+        if (ZAxis.IsNearlyZero())
+        {
+            ZAxis = FVector::UpVector;
+            ZAxis = (ZAxis - XAxis * FVector::DotProduct(ZAxis, XAxis)).GetSafeNormal();
+        }
+        const FVector YAxis = FVector::CrossProduct(ZAxis, XAxis).GetSafeNormal();
+        return FMatrix(XAxis, YAxis, ZAxis, FVector::ZeroVector).ToQuat();
+    }
+}
+
+void UWW3VfxDirector::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    BucketISMs.SetNum(BucketCount);
+    BucketMaterials.SetNum(BucketCount);
+    NiagaraSystems.SetNum(BucketCount);
+    FlashLights.Reset();
+    Emitters.Reset();
+    TotalLiveParticles = 0;
+    LoadedNiagaraCount = 0;
+    bAssetsLoaded = false;
+    bPoolInitialized = false;
+    NextEmitterHandle = 1;
+    ActiveShowcaseDemoTimer = 0.f;
+}
+
+void UWW3VfxDirector::Deinitialize()
+{
+    ClearAll();
+    if (IsValid(PoolActor))
+    {
+        PoolActor->Destroy();
+    }
+    PoolActor = nullptr;
+    BucketISMs.Empty();
+    BucketMaterials.Empty();
+    NiagaraSystems.Empty();
+    FlashLights.Empty();
+    QuadMesh = nullptr;
+    bAssetsLoaded = false;
+    bPoolInitialized = false;
+    Super::Deinitialize();
+}
+
+bool UWW3VfxDirector::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+    return WorldType == EWorldType::Game || WorldType == EWorldType::PIE || WorldType == EWorldType::EditorPreview;
+}
+
+bool UWW3VfxDirector::IsTickable() const
+{
+    const UWorld* W = GetWorld();
+    return W && !W->bIsTearingDown && !IsRunningDedicatedServer() && FApp::CanEverRender()
+        && (TotalLiveParticles > 0 || Emitters.Num() > 0 || ActiveShowcaseDemoTimer > 0.f || FlashLights.Num() > 0);
+}
+
+TStatId UWW3VfxDirector::GetStatId() const
+{
+    RETURN_QUICK_DECLARE_CYCLE_STAT(UWW3VfxDirector, STATGROUP_Tickables);
+}
+
+void UWW3VfxDirector::LoadAssetsOnce()
+{
+    if (bAssetsLoaded)
+    {
+        return;
+    }
+    bAssetsLoaded = true;
+
+    QuadMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+
+    // Primary CoH flipbook material instances (generated by Tools/coh_vfx/import_vfx.py)
+    const TCHAR* CohMatPaths[BucketCount] = {
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Explosion_Fireball"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Smoke_Column_Dark"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Smoke_Puff_Grey"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Dust_Burst_Tan"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Dust_Trail_Tan"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Muzzle_Smoke_White"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Fire_Loop"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Smoke_Screen_White"),
+        TEXT("/Game/VFX/Coh/Materials/MI_Coh_Debris_Chunks"),
+        TEXT("/Game/VFX/Coh/Materials/M_Coh_Tracer_ISM"),
+    };
+
+    // Graceful fallbacks if Content/ hasn't run import_vfx.py yet
+    const TCHAR* FallbackMatPaths[BucketCount] = {
+        TEXT("/Game/Materials/M_WW3_NiagaraFireball"),
+        TEXT("/Game/Materials/M_WW3_NiagaraSmoke"),
+        TEXT("/Game/Materials/M_WW3_NiagaraSmoke"),
+        TEXT("/Game/Materials/M_WW3_NiagaraDust"),
+        TEXT("/Game/Materials/M_WW3_NiagaraDust"),
+        TEXT("/Game/Materials/M_WW3_NiagaraSmoke"),
+        TEXT("/Game/Materials/M_WW3_NiagaraFireball"),
+        TEXT("/Game/Materials/M_WW3_NiagaraSmoke"),
+        TEXT("/Game/Materials/M_WW3_NiagaraDust"),
+        TEXT("/Game/Materials/M_WW3_NiagaraTracer"),
+    };
+
+    int32 LoadedCoh = 0;
+    for (int32 i = 0; i < BucketCount; ++i)
+    {
+        UMaterialInterface* Mat = LoadMatSafe(CohMatPaths[i]);
+        if (Mat)
+        {
+            ++LoadedCoh;
+        }
+        else
+        {
+            Mat = LoadMatSafe(FallbackMatPaths[i]);
+        }
+        BucketMaterials[i] = Mat;
+    }
+
+    // Optional Niagara systems under /Game/VFX/Coh/ (only used if CVar ww3.VfxUseNiagara == 1)
+    const TCHAR* NiagaraPaths[BucketCount] = {
+        TEXT("/Game/VFX/Coh/NS_Coh_Explosion"),
+        TEXT("/Game/VFX/Coh/NS_Coh_SmokeColumn"),
+        TEXT("/Game/VFX/Coh/NS_Coh_SmokeColumn"),
+        nullptr,
+        TEXT("/Game/VFX/Coh/NS_Coh_DustTrail"),
+        TEXT("/Game/VFX/Coh/NS_Coh_MuzzleSmoke"),
+        nullptr,
+        nullptr,
+        nullptr,
+        TEXT("/Game/VFX/Coh/NS_Coh_Tracer"),
+    };
+    LoadedNiagaraCount = 0;
+    for (int32 i = 0; i < BucketCount; ++i)
+    {
+        if (NiagaraPaths[i])
+        {
+            NiagaraSystems[i] = LoadNiagaraSafe(NiagaraPaths[i]);
+            if (NiagaraSystems[i])
+            {
+                ++LoadedNiagaraCount;
+            }
+        }
+    }
+
+    UE_LOG(LogWW3Vfx, Display, TEXT("WW3VfxDirector initialized: %d/%d CoH flipbook materials loaded, %d optional Niagara assets found (UseNiagara=%d)."),
+           LoadedCoh, BucketCount, LoadedNiagaraCount, CVarVfxUseNiagara.GetValueOnGameThread());
+}
+
+bool UWW3VfxDirector::EnsurePoolActor()
+{
+    UWorld* World = GetWorld();
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender())
+    {
+        return false;
+    }
+    LoadAssetsOnce();
+    if (bPoolInitialized && IsValid(PoolActor))
+    {
+        return true;
+    }
+
+    FActorSpawnParameters Params;
+    Params.ObjectFlags |= RF_Transient;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    PoolActor = World->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+    if (!PoolActor)
+    {
+        return false;
+    }
+
+    USceneComponent* Root = NewObject<USceneComponent>(PoolActor, TEXT("VfxPoolRoot"));
+    PoolActor->SetRootComponent(Root);
+    Root->RegisterComponent();
+    PoolActor->SetActorEnableCollision(false);
+    PoolActor->SetActorTickEnabled(false);
+
+    for (int32 i = 0; i < BucketCount; ++i)
+    {
+        UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(
+            PoolActor, *FString::Printf(TEXT("VfxBucketISM_%d"), i));
+        ISM->SetupAttachment(Root);
+        ISM->SetStaticMesh(QuadMesh);
+        ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        ISM->SetGenerateOverlapEvents(false);
+        ISM->SetCastShadow(false);
+        ISM->bReceivesDecals = false;
+        ISM->bAffectDynamicIndirectLighting = false;
+        ISM->bAffectDistanceFieldLighting = false;
+        ISM->SetMobility(EComponentMobility::Movable);
+        ISM->SetNumCustomDataFloats(NumCustomDataFloats);
+        // Disable distance culling quirks on large smoke plumes; frustum culling uses dynamic bounds
+        ISM->SetCullDistances(0, 0);
+        if (BucketMaterials[i])
+        {
+            UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BucketMaterials[i], PoolActor);
+            ISM->SetMaterial(0, MID ? static_cast<UMaterialInterface*>(MID) : BucketMaterials[i].Get());
+        }
+        ISM->RegisterComponent();
+        BucketISMs[i] = ISM;
+    }
+
+    // Pool of 4 reusable flash point lights (no shadows, brief detonation pop only)
+    FlashLights.SetNum(MaxFlashLights);
+    for (int32 i = 0; i < MaxFlashLights; ++i)
+    {
+        UPointLightComponent* PL = NewObject<UPointLightComponent>(
+            PoolActor, *FString::Printf(TEXT("VfxFlashLight_%d"), i));
+        PL->SetupAttachment(Root);
+        PL->SetCastShadows(false);
+        PL->SetIntensity(0.f);
+        PL->SetAttenuationRadius(600.f);
+        PL->SetVisibility(false);
+        PL->SetMobility(EComponentMobility::Movable);
+        PL->RegisterComponent();
+        FlashLights[i].Light = PL;
+        FlashLights[i].bActive = false;
+    }
+
+    bPoolInitialized = true;
+    RefreshSunDirection();
+    return true;
+}
+
+void UWW3VfxDirector::RefreshSunDirection()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    FLinearColor SunCol(1.28f, 1.15f, 0.96f, 1.f);
+    for (TActorIterator<ADirectionalLight> It(World); It; ++It)
+    {
+        if (ADirectionalLight* Sun = *It)
+        {
+            // Light shines along forward axis, so direction *toward* the sun is -Forward
+            CachedSunDir = -Sun->GetActorForwardVector().GetSafeNormal();
+            SunCol = Sun->GetLightColor();
+            break;
+        }
+    }
+
+    for (UInstancedStaticMeshComponent* ISM : BucketISMs)
+    {
+        if (!ISM)
+        {
+            continue;
+        }
+        if (UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(ISM->GetMaterial(0)))
+        {
+            MID->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(CachedSunDir.X, CachedSunDir.Y, CachedSunDir.Z, 0.f));
+            MID->SetVectorParameterValue(TEXT("SunColor"), SunCol * 1.18f);
+        }
+    }
+}
+
+void UWW3VfxDirector::ClearAll()
+{
+    for (int32 i = 0; i < BucketCount; ++i)
+    {
+        Buckets[i].Reset();
+        if (i < BucketISMs.Num() && BucketISMs[i])
+        {
+            BucketISMs[i]->ClearInstances();
+        }
+    }
+    for (FWW3VfxEmitter& Em : Emitters)
+    {
+        if (Em.NiagaraComp.IsValid())
+        {
+            Em.NiagaraComp->Deactivate();
+        }
+    }
+    Emitters.Reset();
+    for (FWW3VfxFlashLight& FL : FlashLights)
+    {
+        FL.bActive = false;
+        FL.Age = 0.f;
+        if (FL.Light)
+        {
+            FL.Light->SetIntensity(0.f);
+            FL.Light->SetVisibility(false);
+        }
+    }
+    TotalLiveParticles = 0;
+    ActiveShowcaseDemoTimer = 0.f;
+}
+
+int32 UWW3VfxDirector::GetActiveSmokeColumnCount() const
+{
+    int32 Count = 0;
+    for (const FWW3VfxEmitter& Em : Emitters)
+    {
+        if (Em.bActive && (Em.Kind == FWW3VfxEmitter::EKind::SmokeColumn || Em.Kind == FWW3VfxEmitter::EKind::WreckFire))
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+void UWW3VfxDirector::EnforceSmokeColumnCap()
+{
+    while (GetActiveSmokeColumnCount() >= MaxSmokeColumns)
+    {
+        int32 OldestIdx = INDEX_NONE;
+        float OldestRemaining = FLT_MAX;
+        for (int32 i = 0; i < Emitters.Num(); ++i)
+        {
+            const FWW3VfxEmitter& Em = Emitters[i];
+            if (Em.bActive && (Em.Kind == FWW3VfxEmitter::EKind::SmokeColumn || Em.Kind == FWW3VfxEmitter::EKind::WreckFire))
+            {
+                const float Rem = Em.Duration - Em.Age;
+                if (Rem < OldestRemaining)
+                {
+                    OldestRemaining = Rem;
+                    OldestIdx = i;
+                }
+            }
+        }
+        if (OldestIdx == INDEX_NONE)
+        {
+            break;
+        }
+        if (Emitters[OldestIdx].NiagaraComp.IsValid())
+        {
+            Emitters[OldestIdx].NiagaraComp->Deactivate();
+        }
+        Emitters.RemoveAtSwap(OldestIdx);
+    }
+}
+
+void UWW3VfxDirector::PushParticle(EWW3VfxBucket Bucket, const FWW3VfxParticle& Particle, bool bEvictOldestIfFull)
+{
+    const int32 Idx = static_cast<int32>(Bucket);
+    if (TotalLiveParticles >= MaxLiveParticles)
+    {
+        if (!bEvictOldestIfFull)
+        {
+            return;
+        }
+        // Evict from the same bucket first, else from DustTrailTan / SmokePuffGrey
+        int32 EvictBucket = (Buckets[Idx].Num() > 0) ? Idx
+            : (Buckets[static_cast<int32>(EWW3VfxBucket::DustTrailTan)].Num() > 0 ? static_cast<int32>(EWW3VfxBucket::DustTrailTan)
+            : (Buckets[static_cast<int32>(EWW3VfxBucket::SmokePuffGrey)].Num() > 0 ? static_cast<int32>(EWW3VfxBucket::SmokePuffGrey) : INDEX_NONE));
+        if (EvictBucket == INDEX_NONE)
+        {
+            return;
+        }
+        Buckets[EvictBucket].RemoveAtSwap(0, 1, EAllowShrinking::No);
+        TotalLiveParticles = FMath::Max(0, TotalLiveParticles - 1);
+    }
+
+    Buckets[Idx].Add(Particle);
+    ++TotalLiveParticles;
+}
+
+void UWW3VfxDirector::SpawnFlashLight(const FVector& WorldLoc, const FLinearColor& Color, float Intensity, float RadiusCm, float DurationSec)
+{
+    if (!EnsurePoolActor() || FlashLights.Num() == 0)
+    {
+        return;
+    }
+
+    // Reuse inactive slot, else steal oldest/most-decayed active light
+    int32 BestIdx = 0;
+    float BestScore = -1.f;
+    for (int32 i = 0; i < FlashLights.Num(); ++i)
+    {
+        if (!FlashLights[i].bActive)
+        {
+            BestIdx = i;
+            break;
+        }
+        const float Progress = FlashLights[i].Age / FMath::Max(FlashLights[i].Duration, 0.01f);
+        if (Progress > BestScore)
+        {
+            BestScore = Progress;
+            BestIdx = i;
+        }
+    }
+
+    FWW3VfxFlashLight& FL = FlashLights[BestIdx];
+    FL.Age = 0.f;
+    FL.Duration = FMath::Max(DurationSec, 0.06f);
+    FL.PeakIntensity = Intensity;
+    FL.bActive = true;
+    if (FL.Light)
+    {
+        FL.Light->SetWorldLocation(WorldLoc);
+        FL.Light->SetLightColor(Color);
+        FL.Light->SetAttenuationRadius(RadiusCm);
+        FL.Light->SetIntensity(Intensity);
+        FL.Light->SetVisibility(true);
+    }
+}
+
+int32 UWW3VfxDirector::RegisterEmitter(const FWW3VfxEmitter& Emitter)
+{
+    if (Emitter.Kind == FWW3VfxEmitter::EKind::SmokeColumn || Emitter.Kind == FWW3VfxEmitter::EKind::WreckFire)
+    {
+        EnforceSmokeColumnCap();
+    }
+    FWW3VfxEmitter Copy = Emitter;
+    Copy.Handle = NextEmitterHandle++;
+    Copy.bActive = true;
+    Emitters.Add(Copy);
+    return Copy.Handle;
+}
+
+void UWW3VfxDirector::StopEmitter(int32 Handle)
+{
+    if (Handle <= 0)
+    {
+        return;
+    }
+    for (int32 i = Emitters.Num() - 1; i >= 0; --i)
+    {
+        if (Emitters[i].Handle == Handle)
+        {
+            if (Emitters[i].NiagaraComp.IsValid())
+            {
+                Emitters[i].NiagaraComp->Deactivate();
+            }
+            Emitters.RemoveAtSwap(i);
+            return;
+        }
+    }
+}
+
+UNiagaraComponent* UWW3VfxDirector::TrySpawnNiagaraAt(EWW3VfxBucket Bucket, const FVector& Loc, const FRotator& Rot, const FVector& Scale)
+{
+    if (CVarVfxUseNiagara.GetValueOnGameThread() == 0)
+    {
+        return nullptr;
+    }
+    UWorld* World = GetWorld();
+    const int32 Idx = static_cast<int32>(Bucket);
+    if (!World || !NiagaraSystems.IsValidIndex(Idx) || !NiagaraSystems[Idx])
+    {
+        return nullptr;
+    }
+    return UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+        World, NiagaraSystems[Idx].Get(), Loc, Rot, Scale, true, true, ENCPoolMethod::AutoRelease, true);
+}
+
+UNiagaraComponent* UWW3VfxDirector::TryAttachNiagara(EWW3VfxBucket Bucket, USceneComponent* Parent, const FVector& Scale)
+{
+    if (CVarVfxUseNiagara.GetValueOnGameThread() == 0 || !Parent)
+    {
+        return nullptr;
+    }
+    const int32 Idx = static_cast<int32>(Bucket);
+    if (!NiagaraSystems.IsValidIndex(Idx) || !NiagaraSystems[Idx])
+    {
+        return nullptr;
+    }
+    UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAttached(
+        NiagaraSystems[Idx].Get(), Parent, NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true);
+    if (Comp)
+    {
+        Comp->SetRelativeScale3D(Scale);
+    }
+    return Comp;
+}
+
+FLinearColor UWW3VfxDirector::GetSurfaceDustColor(EWW3VfxSurface Surface) const
+{
+    switch (Surface)
+    {
+    case EWW3VfxSurface::Sand:     return FLinearColor(0.95f, 0.85f, 0.68f, 1.f);
+    case EWW3VfxSurface::Dirt:     return FLinearColor(0.68f, 0.56f, 0.42f, 1.f);
+    case EWW3VfxSurface::Concrete: return FLinearColor(0.78f, 0.77f, 0.74f, 1.f);
+    case EWW3VfxSurface::Metal:    return FLinearColor(0.55f, 0.55f, 0.54f, 1.f);
+    case EWW3VfxSurface::Water:    return FLinearColor(0.88f, 0.92f, 0.96f, 1.f);
+    case EWW3VfxSurface::Snow:     return FLinearColor(0.94f, 0.96f, 1.00f, 1.f);
+    default:                       return FLinearColor::White;
+    }
+}
+
+FLinearColor UWW3VfxDirector::GetSurfaceDebrisTint(EWW3VfxSurface Surface) const
+{
+    switch (Surface)
+    {
+    case EWW3VfxSurface::Sand:     return FLinearColor(0.88f, 0.76f, 0.58f, 1.f);
+    case EWW3VfxSurface::Dirt:     return FLinearColor(0.62f, 0.48f, 0.35f, 1.f);
+    case EWW3VfxSurface::Concrete: return FLinearColor(0.72f, 0.71f, 0.68f, 1.f);
+    case EWW3VfxSurface::Metal:    return FLinearColor(0.45f, 0.44f, 0.42f, 1.f);
+    case EWW3VfxSurface::Water:    return FLinearColor(0.82f, 0.88f, 0.94f, 1.f);
+    case EWW3VfxSurface::Snow:     return FLinearColor(0.92f, 0.95f, 1.00f, 1.f);
+    default:                       return FLinearColor::White;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Public Combat VFX Triggers
+// ---------------------------------------------------------------------------
+
+void UWW3VfxDirector::PlayExplosionScaled(float Scale, const FVector& WorldLoc, EWW3VfxSurface Surface)
+{
+    EWW3VfxExplosionSize Size = EWW3VfxExplosionSize::Medium;
+    if (Scale < 0.75f)
+    {
+        Size = EWW3VfxExplosionSize::Small;
+    }
+    else if (Scale < 1.35f)
+    {
+        Size = EWW3VfxExplosionSize::Medium;
+    }
+    else if (Scale < 2.0f)
+    {
+        Size = EWW3VfxExplosionSize::Large;
+    }
+    else
+    {
+        Size = EWW3VfxExplosionSize::Massive;
+    }
+    PlayExplosion(Size, WorldLoc, Surface);
+}
+
+void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& WorldLoc, EWW3VfxSurface Surface)
+{
+    if (!EnsurePoolActor())
+    {
+        return;
+    }
+
+    float CoreScale = 1.f;
+    int32 FirePuffs = 2;
+    int32 DebrisCount = 10;
+    int32 SmokePuffs = 4;
+    float SmokeColDur = 35.f;
+    float FlashIntensity = 3800.f;
+    float FlashRadius = 900.f;
+    float FlashDur = 0.16f;
+    bool bSpawnColumn = true;
+
+    switch (Size)
+    {
+    case EWW3VfxExplosionSize::Small:
+        CoreScale = 0.65f; FirePuffs = 1; DebrisCount = 6;  SmokePuffs = 2;
+        SmokeColDur = 0.f; FlashIntensity = 1800.f; FlashRadius = 520.f; FlashDur = 0.10f; bSpawnColumn = false;
+        break;
+    case EWW3VfxExplosionSize::Medium:
+        CoreScale = 1.05f; FirePuffs = 2; DebrisCount = 12; SmokePuffs = 4;
+        SmokeColDur = 34.f; FlashIntensity = 4200.f; FlashRadius = 980.f; FlashDur = 0.15f;
+        break;
+    case EWW3VfxExplosionSize::Large:
+        CoreScale = 1.65f; FirePuffs = 3; DebrisCount = 20; SmokePuffs = 6;
+        SmokeColDur = 58.f; FlashIntensity = 6800.f; FlashRadius = 1550.f; FlashDur = 0.22f;
+        break;
+    case EWW3VfxExplosionSize::Massive:
+        CoreScale = 2.45f; FirePuffs = 4; DebrisCount = 28; SmokePuffs = 8;
+        SmokeColDur = 85.f; FlashIntensity = 9500.f; FlashRadius = 2200.f; FlashDur = 0.28f;
+        break;
+    }
+
+    if (TrySpawnNiagaraAt(EWW3VfxBucket::ExplosionFireball, WorldLoc, FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), FVector(CoreScale)))
+    {
+        SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 80.f * CoreScale), FLinearColor(1.0f, 0.72f, 0.34f), FlashIntensity, FlashRadius, FlashDur);
+        if (bSpawnColumn)
+        {
+            SpawnSmokeColumn(WorldLoc, SmokeColDur, CoreScale * 0.9f);
+        }
+        return;
+    }
+
+    // 1) Brief grounded detonation flash light (pooled, max 4, zero shadows)
+    SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 75.f * CoreScale), FLinearColor(1.0f, 0.72f, 0.34f), FlashIntensity, FlashRadius, FlashDur);
+
+    // 2) Core fireball flipbooks (0.6s primary burst + offset roiling lobes)
+    for (int32 i = 0; i < FirePuffs; ++i)
+    {
+        const FVector Jitter = (i == 0)
+            ? FVector::ZeroVector
+            : FVector(FMath::FRandRange(-95.f, 95.f) * CoreScale, FMath::FRandRange(-95.f, 95.f) * CoreScale, FMath::FRandRange(30.f, 130.f) * CoreScale);
+        FWW3VfxParticle P;
+        P.Position = WorldLoc + Jitter + FVector(0.f, 0.f, 95.f * CoreScale);
+        P.Velocity = FVector(FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(-45.f, 45.f), FMath::FRandRange(80.f, 185.f) * CoreScale);
+        P.Tint = (Surface == EWW3VfxSurface::Water) ? FLinearColor(0.88f, 0.92f, 0.95f) : FLinearColor::White;
+        P.Lifetime = 0.60f * FMath::FRandRange(0.92f, 1.35f) * (i == 0 ? 1.0f : 1.18f);
+        P.StartSizeCm = 210.f * CoreScale * FMath::FRandRange(0.85f, 1.10f);
+        P.EndSizeCm = 460.f * CoreScale * FMath::FRandRange(0.95f, 1.25f);
+        P.Drag = 2.4f;
+        P.BuoyancyZ = 110.f;
+        P.WindScale = 0.35f;
+        P.RollDeg = FMath::FRandRange(-18.f, 18.f);
+        P.RollSpeedDeg = FMath::FRandRange(-20.f, 20.f);
+        P.PeakAlpha = 0.98f;
+        P.FadeInFrac = 0.02f;
+        P.FadeOutStart = 0.68f;
+        // Restrained combustion glow (avoids neon blowout!)
+        P.EmissiveBoost = (Surface == EWW3VfxSurface::Water) ? 0.0f : (i == 0 ? 1.25f : 0.85f);
+        P.NumFrames = 64;
+        P.FrameRate = 64.f / P.Lifetime;
+        P.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::ExplosionFireball, P, /*bEvictOldestIfFull=*/true);
+    }
+
+    // 3) Ground-hugging dust shockwave ring (tan/brown on desert, concrete grey in urban, etc.)
+    const FLinearColor DustCol = GetSurfaceDustColor(Surface);
+    {
+        FWW3VfxParticle Ring;
+        Ring.Position = WorldLoc + FVector(0.f, 0.f, 14.f);
+        Ring.Tint = DustCol;
+        Ring.Lifetime = FMath::Clamp(1.1f + 0.55f * CoreScale, 1.1f, 2.8f);
+        Ring.StartSizeCm = 180.f * CoreScale;
+        Ring.EndSizeCm = 880.f * CoreScale;
+        Ring.RollDeg = FMath::FRandRange(0.f, 360.f);
+        Ring.RollSpeedDeg = FMath::FRandRange(-8.f, 8.f);
+        Ring.PeakAlpha = 0.78f;
+        Ring.FadeInFrac = 0.04f;
+        Ring.FadeOutStart = 0.45f;
+        Ring.NumFrames = 64;
+        Ring.FrameRate = 64.f / Ring.Lifetime;
+        Ring.WindScale = 0.15f;
+        Ring.bGroundAligned = true;
+        Ring.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::DustBurstTan, Ring, true);
+    }
+
+    // 4) Low billowing earth/dust kickup around the blast crater
+    for (int32 i = 0; i < SmokePuffs; ++i)
+    {
+        const float Ang = (2.f * PI * i) / FMath::Max(SmokePuffs, 1) + FMath::FRandRange(-0.35f, 0.35f);
+        const float Rad = FMath::FRandRange(45.f, 155.f) * CoreScale;
+        const FVector Dir(FMath::Cos(Ang), FMath::Sin(Ang), 0.f);
+        FWW3VfxParticle Dust;
+        Dust.Position = WorldLoc + Dir * Rad + FVector(0.f, 0.f, 55.f * CoreScale);
+        Dust.Velocity = Dir * FMath::FRandRange(180.f, 420.f) * CoreScale + FVector(0.f, 0.f, FMath::FRandRange(90.f, 220.f) * CoreScale);
+        Dust.Tint = DustCol * FMath::FRandRange(0.75f, 1.0f);
+        Dust.Lifetime = FMath::FRandRange(3.2f, 5.8f) * FMath::Clamp(CoreScale * 0.85f, 0.75f, 1.6f);
+        Dust.StartSizeCm = 165.f * CoreScale;
+        Dust.EndSizeCm = 520.f * CoreScale * FMath::FRandRange(0.85f, 1.25f);
+        Dust.Drag = 1.9f;
+        Dust.BuoyancyZ = 34.f;
+        Dust.WindScale = 0.75f;
+        Dust.RollDeg = FMath::FRandRange(-35.f, 35.f);
+        Dust.RollSpeedDeg = FMath::FRandRange(-14.f, 14.f);
+        Dust.PeakAlpha = 0.62f;
+        Dust.FadeInFrac = 0.06f;
+        Dust.FadeOutStart = 0.42f;
+        Dust.NumFrames = 64;
+        Dust.FrameRate = 64.f / Dust.Lifetime;
+        Dust.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::SmokePuffGrey, Dust, false);
+    }
+
+    // 5) Ballistic rock / concrete / charred metal debris chunks with gravity & bounce
+    const FLinearColor DebrisTint = GetSurfaceDebrisTint(Surface);
+    for (int32 i = 0; i < DebrisCount; ++i)
+    {
+        const float Ang = FMath::FRandRange(0.f, 2.f * PI);
+        const float HorizSpd = FMath::FRandRange(220.f, 780.f) * CoreScale;
+        FWW3VfxParticle Chunk;
+        Chunk.Position = WorldLoc + FVector(FMath::Cos(Ang) * 28.f * CoreScale, FMath::Sin(Ang) * 28.f * CoreScale, 25.f * CoreScale);
+        Chunk.Velocity = FVector(FMath::Cos(Ang) * HorizSpd, FMath::Sin(Ang) * HorizSpd, FMath::FRandRange(380.f, 1100.f) * FMath::Sqrt(CoreScale));
+        // Frames 14-15 of Debris_Chunks are hot ember shards; use occasionally on metal/explosions
+        const bool bHotShard = (Surface != EWW3VfxSurface::Water && i < DebrisCount / 5);
+        Chunk.FrameOffset = bHotShard ? float(FMath::RandRange(14, 15)) : float(FMath::RandRange(0, 13));
+        Chunk.FrameRate = 0.f;
+        Chunk.NumFrames = 16;
+        Chunk.Tint = bHotShard ? FLinearColor::White : DebrisTint * FMath::FRandRange(0.75f, 1.1f);
+        Chunk.EmissiveBoost = bHotShard ? 1.6f : 0.f;
+        Chunk.Lifetime = FMath::FRandRange(1.2f, 2.6f);
+        Chunk.StartSizeCm = FMath::FRandRange(16.f, 44.f) * FMath::Clamp(CoreScale * 0.85f, 0.7f, 1.4f);
+        Chunk.EndSizeCm = Chunk.StartSizeCm;
+        Chunk.Drag = 0.35f;
+        Chunk.GravityZ = -1150.f;
+        Chunk.WindScale = 0.05f;
+        Chunk.RollDeg = FMath::FRandRange(0.f, 360.f);
+        Chunk.RollSpeedDeg = FMath::FRandRange(-420.f, 420.f);
+        Chunk.PeakAlpha = 0.96f;
+        Chunk.FadeInFrac = 0.01f;
+        Chunk.FadeOutStart = 0.75f;
+        Chunk.bUseGravityBounce = true;
+        Chunk.GroundZ = WorldLoc.Z + 6.f;
+        Chunk.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::Debris, Chunk, false);
+    }
+
+    // 6) Lingering drifting dark smoke column (30-90s, capped at MaxSmokeColumns = 24)
+    if (bSpawnColumn && Surface != EWW3VfxSurface::Water)
+    {
+        SpawnSmokeColumn(WorldLoc, SmokeColDur, CoreScale * 0.85f);
+    }
+}
+
+int32 UWW3VfxDirector::SpawnSmokeColumn(const FVector& WorldLoc, float DurationSec, float Scale)
+{
+    if (!EnsurePoolActor())
+    {
+        return 0;
+    }
+    FWW3VfxEmitter Em;
+    Em.Kind = FWW3VfxEmitter::EKind::SmokeColumn;
+    Em.WorldLoc = WorldLoc;
+    Em.Duration = FMath::Clamp(DurationSec, 5.f, 180.f);
+    Em.Scale = FMath::Clamp(Scale, 0.35f, 3.0f);
+    Em.NiagaraComp = TrySpawnNiagaraAt(EWW3VfxBucket::SmokeColumnDark, WorldLoc, FRotator::ZeroRotator, FVector(Em.Scale));
+    // Seed an immediate first puff so frame 0 reads richly
+    Em.SpawnAccum = 0.55f;
+    return RegisterEmitter(Em);
+}
+
+int32 UWW3VfxDirector::SpawnWreckFire(const FVector& WorldLoc, float DurationSec, float Scale)
+{
+    if (!EnsurePoolActor())
+    {
+        return 0;
+    }
+    FWW3VfxEmitter Em;
+    Em.Kind = FWW3VfxEmitter::EKind::WreckFire;
+    Em.WorldLoc = WorldLoc;
+    Em.Duration = FMath::Clamp(DurationSec, 5.f, 240.f);
+    Em.Scale = FMath::Clamp(Scale, 0.4f, 2.8f);
+    Em.SpawnAccum = 0.45f;
+    return RegisterEmitter(Em);
+}
+
+int32 UWW3VfxDirector::AttachDustTrail(USceneComponent* TargetComp, float SpeedCmPerSec, float Scale)
+{
+    if (!TargetComp || !EnsurePoolActor())
+    {
+        return 0;
+    }
+    FWW3VfxEmitter Em;
+    Em.Kind = FWW3VfxEmitter::EKind::DustTrail;
+    Em.AttachComp = TargetComp;
+    Em.WorldLoc = TargetComp->GetComponentLocation();
+    Em.LastAttachLoc = Em.WorldLoc;
+    Em.bHasLastAttachLoc = true;
+    Em.TrackedSpeedCmPerSec = SpeedCmPerSec;
+    Em.Duration = 600.f; // Lives until detached or component destroyed
+    Em.Scale = FMath::Clamp(Scale, 0.3f, 2.5f);
+    Em.NiagaraComp = TryAttachNiagara(EWW3VfxBucket::DustTrailTan, TargetComp, FVector(Em.Scale));
+    return RegisterEmitter(Em);
+}
+
+void UWW3VfxDirector::UpdateDustTrailSpeed(int32 Handle, float SpeedCmPerSec)
+{
+    for (FWW3VfxEmitter& Em : Emitters)
+    {
+        if (Em.Handle == Handle && Em.Kind == FWW3VfxEmitter::EKind::DustTrail)
+        {
+            Em.TrackedSpeedCmPerSec = FMath::Max(0.f, SpeedCmPerSec);
+            return;
+        }
+    }
+}
+
+int32 UWW3VfxDirector::AttachMissilePlume(USceneComponent* TargetComp, float Scale)
+{
+    if (!TargetComp || !EnsurePoolActor())
+    {
+        return 0;
+    }
+    FWW3VfxEmitter Em;
+    Em.Kind = FWW3VfxEmitter::EKind::MissilePlume;
+    Em.AttachComp = TargetComp;
+    Em.WorldLoc = TargetComp->GetComponentLocation();
+    Em.LastAttachLoc = Em.WorldLoc;
+    Em.bHasLastAttachLoc = true;
+    Em.Duration = 25.f;
+    Em.Scale = FMath::Clamp(Scale, 0.35f, 2.8f);
+    Em.SpawnAccum = 0.04f;
+    Em.NiagaraComp = TryAttachNiagara(EWW3VfxBucket::SmokeScreenWhite, TargetComp, FVector(Em.Scale));
+    return RegisterEmitter(Em);
+}
+
+int32 UWW3VfxDirector::SpawnSmokeScreen(const FVector& WorldLoc, float RadiusCm, float DurationSec)
+{
+    if (!EnsurePoolActor())
+    {
+        return 0;
+    }
+    FWW3VfxEmitter Em;
+    Em.Kind = FWW3VfxEmitter::EKind::SmokeScreen;
+    Em.WorldLoc = WorldLoc;
+    Em.RadiusCm = FMath::Clamp(RadiusCm, 250.f, 2400.f);
+    Em.Duration = FMath::Clamp(DurationSec, 6.f, 90.f);
+    Em.Scale = FMath::Clamp(RadiusCm / 900.f, 0.5f, 2.2f);
+    Em.SpawnAccum = 0.4f;
+    return RegisterEmitter(Em);
+}
+
+void UWW3VfxDirector::PlayMuzzle(const FVector& WorldLoc, const FVector& ForwardDir, EWW3VfxWeaponClass WeaponClass)
+{
+    if (!EnsurePoolActor())
+    {
+        return;
+    }
+    const FVector Dir = ForwardDir.IsNearlyZero() ? FVector::ForwardVector : ForwardDir.GetSafeNormal();
+
+    float SizeScale = 0.35f;
+    float FlashIntensity = 900.f;
+    float SmokeSize = 85.f;
+    bool bKickGroundDust = false;
+    switch (WeaponClass)
+    {
+    case EWW3VfxWeaponClass::SmallArms:  SizeScale = 0.25f; FlashIntensity = 420.f;  SmokeSize = 48.f;  break;
+    case EWW3VfxWeaponClass::MG:         SizeScale = 0.36f; FlashIntensity = 680.f;  SmokeSize = 72.f;  break;
+    case EWW3VfxWeaponClass::Autocannon: SizeScale = 0.58f; FlashIntensity = 1250.f; SmokeSize = 125.f; break;
+    case EWW3VfxWeaponClass::TankCannon: SizeScale = 1.15f; FlashIntensity = 3600.f; SmokeSize = 270.f; bKickGroundDust = true; break;
+    case EWW3VfxWeaponClass::ATGM:       SizeScale = 0.90f; FlashIntensity = 2100.f; SmokeSize = 240.f; bKickGroundDust = true; break;
+    case EWW3VfxWeaponClass::Artillery:  SizeScale = 1.45f; FlashIntensity = 4600.f; SmokeSize = 360.f; bKickGroundDust = true; break;
+    case EWW3VfxWeaponClass::Rocket:     SizeScale = 0.85f; FlashIntensity = 1900.f; SmokeSize = 210.f; bKickGroundDust = true; break;
+    }
+
+    if (TrySpawnNiagaraAt(EWW3VfxBucket::MuzzleSmokeWhite, WorldLoc, Dir.Rotation(), FVector(SizeScale)))
+    {
+        return;
+    }
+
+    if (WeaponClass >= EWW3VfxWeaponClass::Autocannon)
+    {
+        SpawnFlashLight(WorldLoc + Dir * 30.f, FLinearColor(1.0f, 0.78f, 0.42f), FlashIntensity, 380.f * SizeScale, 0.08f);
+    }
+
+    // Crisp brief muzzle combustion flash
+    {
+        FWW3VfxParticle Flash;
+        Flash.Position = WorldLoc + Dir * (22.f * SizeScale);
+        Flash.Velocity = Dir * (140.f * SizeScale);
+        Flash.Tint = FLinearColor(1.0f, 0.90f, 0.72f);
+        Flash.Lifetime = (WeaponClass >= EWW3VfxWeaponClass::TankCannon) ? 0.14f : 0.08f;
+        Flash.StartSizeCm = 48.f * SizeScale;
+        Flash.EndSizeCm = 92.f * SizeScale;
+        Flash.Drag = 4.0f;
+        Flash.RollDeg = FMath::FRandRange(-25.f, 25.f);
+        Flash.PeakAlpha = 0.92f;
+        Flash.FadeInFrac = 0.0f;
+        Flash.FadeOutStart = 0.35f;
+        Flash.EmissiveBoost = 1.65f;
+        Flash.FrameOffset = 0.f;
+        Flash.FrameRate = 12.f / Flash.Lifetime;
+        Flash.NumFrames = 64;
+        Flash.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::ExplosionFireball, Flash, true);
+    }
+
+    // White cordite muzzle smoke shooting out then curling slowly
+    const int32 PuffCount = bKickGroundDust ? 2 : 1;
+    for (int32 i = 0; i < PuffCount; ++i)
+    {
+        FWW3VfxParticle Smoke;
+        Smoke.Position = WorldLoc + Dir * (20.f + i * 55.f * SizeScale);
+        Smoke.Velocity = Dir * FMath::FRandRange(220.f, 440.f) * SizeScale
+            + FVector(FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(25.f, 65.f));
+        Smoke.Tint = FLinearColor(0.92f, 0.90f, 0.86f);
+        Smoke.Lifetime = bKickGroundDust ? FMath::FRandRange(1.4f, 2.3f) : FMath::FRandRange(0.55f, 0.95f);
+        Smoke.StartSizeCm = SmokeSize * 0.42f;
+        Smoke.EndSizeCm = SmokeSize * 1.45f;
+        Smoke.Drag = 3.1f;
+        Smoke.BuoyancyZ = 48.f;
+        Smoke.WindScale = 0.85f;
+        Smoke.RollDeg = FMath::FRandRange(-30.f, 30.f);
+        Smoke.RollSpeedDeg = FMath::FRandRange(-20.f, 20.f);
+        Smoke.PeakAlpha = bKickGroundDust ? 0.72f : 0.48f;
+        Smoke.FadeInFrac = 0.05f;
+        Smoke.FadeOutStart = 0.38f;
+        Smoke.NumFrames = 64;
+        Smoke.FrameRate = 64.f / Smoke.Lifetime;
+        Smoke.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+        PushParticle(EWW3VfxBucket::MuzzleSmokeWhite, Smoke, false);
+    }
+
+    // Main-gun overpressure ground dust blast directly beneath muzzle
+    if (bKickGroundDust)
+    {
+        FWW3VfxParticle Ring;
+        Ring.Position = FVector(WorldLoc.X, WorldLoc.Y, FMath::Max(WorldLoc.Z - 140.f, 12.f)) + Dir * 130.f;
+        Ring.Tint = GetSurfaceDustColor(EWW3VfxSurface::Sand);
+        Ring.Lifetime = 1.65f;
+        Ring.StartSizeCm = 110.f * SizeScale;
+        Ring.EndSizeCm = 460.f * SizeScale;
+        Ring.RollDeg = FMath::FRandRange(0.f, 360.f);
+        Ring.PeakAlpha = 0.52f;
+        Ring.FadeInFrac = 0.05f;
+        Ring.FadeOutStart = 0.40f;
+        Ring.NumFrames = 64;
+        Ring.FrameRate = 64.f / Ring.Lifetime;
+        Ring.bGroundAligned = true;
+        PushParticle(EWW3VfxBucket::DustBurstTan, Ring, false);
+    }
+}
+
+void UWW3VfxDirector::SpawnTracer(const FVector& FromWorld, const FVector& ToWorld, float SpeedCmPerSec, float WidthCm, const FLinearColor& Color)
+{
+    if (!EnsurePoolActor())
+    {
+        return;
+    }
+    const FVector Delta = ToWorld - FromWorld;
+    const float Dist = Delta.Size();
+    if (Dist < 40.f)
+    {
+        return;
+    }
+    const FVector Dir = Delta / Dist;
+    // Default ~900 m/s = 90,000 cm/s visual speed; guarantee minimum flight time so tracers remain readable
+    const float Speed = FMath::Max(SpeedCmPerSec, 15000.f);
+    const float Life = FMath::Max(Dist / Speed, 0.085f);
+
+    FWW3VfxParticle Tr;
+    Tr.Position = FromWorld;
+    Tr.ForwardDir = Dir;
+    Tr.Velocity = Dir * (Dist / Life);
+    Tr.Tint = Color;
+    Tr.Lifetime = Life;
+    Tr.StretchLengthCm = FMath::Clamp(Speed * 0.0085f, 180.f, FMath::Min(Dist * 0.85f, 950.f));
+    Tr.StartSizeCm = FMath::Clamp(WidthCm, 3.f, 24.f);
+    Tr.EndSizeCm = Tr.StartSizeCm;
+    Tr.PeakAlpha = 0.92f;
+    Tr.FadeInFrac = 0.02f;
+    Tr.FadeOutStart = 0.85f;
+    Tr.EmissiveBoost = 2.15f; // Crisp warm amber streak without screen-bloom wash
+    Tr.WindScale = 0.f;
+    PushParticle(EWW3VfxBucket::Tracer, Tr, true);
+}
+
+void UWW3VfxDirector::ConsumeMassCombatEvents(const TArray<FWW3MassCombatEvent>& Events)
+{
+    if (Events.IsEmpty())
+    {
+        return;
+    }
+    int32 ExplosionsThisBatch = 0;
+    int32 TracersThisBatch = 0;
+    for (const FWW3MassCombatEvent& Ev : Events)
+    {
+        switch (Ev.Kind)
+        {
+        case FWW3MassCombatEvent::EKind::Explosion:
+            if (ExplosionsThisBatch < 8)
+            {
+                PlayExplosionScaled(Ev.Scale, Ev.EndWorld, EWW3VfxSurface::Sand);
+                ++ExplosionsThisBatch;
+            }
+            break;
+        case FWW3MassCombatEvent::EKind::ArtilleryCrater:
+            if (ExplosionsThisBatch < 8)
+            {
+                PlayExplosion(EWW3VfxExplosionSize::Large, Ev.EndWorld, EWW3VfxSurface::Sand);
+                ++ExplosionsThisBatch;
+            }
+            break;
+        case FWW3MassCombatEvent::EKind::UnitDestroyed:
+            PlayExplosionScaled(FMath::Max(Ev.Scale, 1.0f), Ev.EndWorld, EWW3VfxSurface::Metal);
+            if (Ev.WeaponClass >= 1 || Ev.Scale >= 0.95f)
+            {
+                SpawnWreckFire(Ev.EndWorld, 65.f, FMath::Clamp(Ev.Scale, 0.7f, 1.6f));
+            }
+            break;
+        case FWW3MassCombatEvent::EKind::MuzzleFlash:
+            PlayMuzzle(Ev.StartWorld, Ev.EndWorld - Ev.StartWorld,
+                       Ev.WeaponClass >= 3 ? EWW3VfxWeaponClass::Artillery
+                       : (Ev.WeaponClass == 2 ? EWW3VfxWeaponClass::TankCannon
+                       : (Ev.WeaponClass == 1 ? EWW3VfxWeaponClass::Autocannon : EWW3VfxWeaponClass::SmallArms)));
+            break;
+        case FWW3MassCombatEvent::EKind::Tracer:
+            if (TracersThisBatch < 32)
+            {
+                SpawnTracer(Ev.StartWorld, Ev.EndWorld, 90000.f, Ev.WeaponClass >= 1 ? 8.f : 5.f);
+                ++TracersThisBatch;
+            }
+            break;
+        }
+    }
+}
+
+void UWW3VfxDirector::SpawnVfxTestShowcase()
+{
+    if (!EnsurePoolActor())
+    {
+        return;
+    }
+    ClearAll();
+
+    UWorld* World = GetWorld();
+    FVector CamLoc, CamFwd, CamRight, CamUp;
+    ResolveCameraView(World, CamLoc, CamFwd, CamRight, CamUp);
+    const FVector FlatFwd = FVector(CamFwd.X, CamFwd.Y, 0.f).GetSafeNormal();
+    const FVector FlatRight = FVector(CamRight.X, CamRight.Y, 0.f).GetSafeNormal();
+
+    FVector Anchor = CamLoc + CamFwd * 2400.f;
+    // Project down to ground level near view center if terrain exists
+    if (World)
+    {
+        FHitResult Hit;
+        if (World->LineTraceSingleByObjectType(
+                Hit,
+                Anchor + FVector(0.f, 0.f, 2000.f),
+                Anchor - FVector(0.f, 0.f, 4000.f),
+                FCollisionObjectQueryParams(ECC_WorldStatic)))
+        {
+            Anchor = Hit.ImpactPoint;
+        }
+        else
+        {
+            Anchor.Z = FMath::Max(0.f, CamLoc.Z - 950.f);
+        }
+    }
+
+    ShowcaseBaseLoc = Anchor;
+    ShowcaseRight = FlatRight.IsNearlyZero() ? FVector::RightVector : FlatRight;
+    ActiveShowcaseDemoTimer = 14.0f;
+
+    // Row of all distinct effects across ~34 m wide frame for single screenshot capture:
+    // [-3] Smoke Screen  [-2] Wreck Fire  [-1] Dark Smoke Column  [0] Explosion  [+1] Muzzle+Dust  [+2] Missile Plume  [+3] Tracers
+    SpawnSmokeScreen(Anchor - ShowcaseRight * 1200.f, 520.f, 40.f);
+    SpawnWreckFire(Anchor - ShowcaseRight * 700.f, 75.f, 1.0f);
+    SpawnSmokeColumn(Anchor - ShowcaseRight * 280.f, 70.f, 1.15f);
+    PlayExplosion(EWW3VfxExplosionSize::Large, Anchor + ShowcaseRight * 140.f, EWW3VfxSurface::Sand);
+    PlayMuzzle(Anchor + ShowcaseRight * 580.f + FVector(0.f, 0.f, 140.f), FlatFwd.IsNearlyZero() ? FVector::ForwardVector : -ShowcaseRight, EWW3VfxWeaponClass::TankCannon);
+
+    // Seed visible soft dust trail puffs at [+980]
+    for (int32 i = 0; i < 6; ++i)
+    {
+        FWW3VfxParticle Dust;
+        Dust.Position = Anchor + ShowcaseRight * (860.f + i * 75.f) + FVector(0.f, 0.f, 35.f);
+        Dust.Velocity = FVector(FMath::FRandRange(-20.f, 20.f), FMath::FRandRange(-20.f, 20.f), 28.f);
+        Dust.Tint = GetSurfaceDustColor(EWW3VfxSurface::Sand);
+        Dust.Lifetime = 6.0f;
+        Dust.StartSizeCm = 110.f + i * 28.f;
+        Dust.EndSizeCm = 240.f + i * 42.f;
+        Dust.BuoyancyZ = 18.f;
+        Dust.WindScale = 0.6f;
+        Dust.PeakAlpha = 0.42f;
+        Dust.FadeInFrac = 0.08f;
+        Dust.FadeOutStart = 0.45f;
+        Dust.NumFrames = 64;
+        Dust.FrameRate = 20.f;
+        Dust.bLoop = true;
+        PushParticle(EWW3VfxBucket::DustTrailTan, Dust, false);
+    }
+
+    // Seed a missile white smoke trail arcing overhead
+    const FVector PlumeStart = Anchor + ShowcaseRight * 1100.f + FVector(0.f, 0.f, 220.f);
+    for (int32 i = 0; i < 18; ++i)
+    {
+        FWW3VfxParticle P;
+        P.Position = PlumeStart - ShowcaseRight * (i * 85.f) + FVector(0.f, 0.f, i * 28.f);
+        P.Velocity = FVector(0.f, 0.f, 18.f);
+        P.Tint = FLinearColor(0.95f, 0.96f, 0.97f);
+        P.Lifetime = 6.5f;
+        P.StartSizeCm = 55.f + i * 8.f;
+        P.EndSizeCm = 160.f + i * 16.f;
+        P.WindScale = 0.4f;
+        P.PeakAlpha = 0.72f * (1.f - i * 0.025f);
+        P.FadeInFrac = 0.04f;
+        P.FadeOutStart = 0.55f;
+        P.NumFrames = 64;
+        P.FrameRate = 16.f;
+        P.bLoop = true;
+        PushParticle(EWW3VfxBucket::SmokeScreenWhite, P, false);
+    }
+    // Fire glowing missile motor head
+    SpawnTracer(Anchor - ShowcaseRight * 900.f + FVector(0.f, 0.f, 180.f), Anchor + ShowcaseRight * 1000.f + FVector(0.f, 0.f, 180.f), 55000.f, 9.f);
+
+    UE_LOG(LogWW3Vfx, Display, TEXT("ww3.VfxTest spawned showcase at %s (LiveParticles=%d Emitters=%d)"),
+           *Anchor.ToString(), TotalLiveParticles, Emitters.Num());
+}
+
+// ---------------------------------------------------------------------------
+// Per-frame Simulation & Instanced Upload
+// ---------------------------------------------------------------------------
+
+void UWW3VfxDirector::Tick(float DeltaTime)
+{
+    UWorld* World = GetWorld();
+    if (!World || World->bIsTearingDown || IsRunningDedicatedServer() || !FApp::CanEverRender())
+    {
+        return;
+    }
+
+    const float Dt = FMath::Clamp(DeltaTime, 0.001f, 0.05f);
+
+    SunRefreshAccum += Dt;
+    if (SunRefreshAccum >= 2.0f)
+    {
+        SunRefreshAccum = 0.f;
+        RefreshSunDirection();
+    }
+
+    // Optional repeating bursts during ww3.VfxTest so live screenshots always catch tracers/explosion/muzzle
+    if (ActiveShowcaseDemoTimer > 0.f)
+    {
+        const float Prev = ActiveShowcaseDemoTimer;
+        ActiveShowcaseDemoTimer -= Dt;
+        if (FMath::FloorToInt(Prev * 2.5f) != FMath::FloorToInt(ActiveShowcaseDemoTimer * 2.5f))
+        {
+            SpawnTracer(ShowcaseBaseLoc - ShowcaseRight * 900.f + FVector(0.f, 0.f, 175.f + FMath::FRandRange(-20.f, 20.f)),
+                        ShowcaseBaseLoc + ShowcaseRight * 1050.f + FVector(0.f, 0.f, 175.f + FMath::FRandRange(-20.f, 20.f)),
+                        75000.f, 8.f);
+        }
+        if (FMath::FloorToInt(Prev * 0.45f) != FMath::FloorToInt(ActiveShowcaseDemoTimer * 0.45f))
+        {
+            PlayExplosion(EWW3VfxExplosionSize::Large, ShowcaseBaseLoc + ShowcaseRight * 140.f, EWW3VfxSurface::Sand);
+            PlayMuzzle(ShowcaseBaseLoc + ShowcaseRight * 580.f + FVector(0.f, 0.f, 140.f), -ShowcaseRight, EWW3VfxWeaponClass::TankCannon);
+        }
+    }
+
+    TickFlashLights(Dt);
+    TickEmitters(Dt);
+    TickParticlesAndUpload(Dt);
+}
+
+void UWW3VfxDirector::TickFlashLights(float Dt)
+{
+    for (FWW3VfxFlashLight& FL : FlashLights)
+    {
+        if (!FL.bActive)
+        {
+            continue;
+        }
+        FL.Age += Dt;
+        if (FL.Age >= FL.Duration)
+        {
+            FL.bActive = false;
+            if (FL.Light)
+            {
+                FL.Light->SetIntensity(0.f);
+                FL.Light->SetVisibility(false);
+            }
+            continue;
+        }
+        const float T = FL.Age / FL.Duration;
+        // Fast exponential falloff so flash pops cleanly without lingering glow
+        const float Decay = FMath::Pow(1.f - T, 2.4f);
+        if (FL.Light)
+        {
+            FL.Light->SetIntensity(FL.PeakIntensity * Decay);
+        }
+    }
+}
+
+void UWW3VfxDirector::TickEmitters(float Dt)
+{
+    for (int32 i = Emitters.Num() - 1; i >= 0; --i)
+    {
+        FWW3VfxEmitter& Em = Emitters[i];
+        Em.Age += Dt;
+        const bool bAttachedKind = (Em.Kind == FWW3VfxEmitter::EKind::DustTrail || Em.Kind == FWW3VfxEmitter::EKind::MissilePlume);
+        if (!Em.bActive || Em.Age >= Em.Duration || (bAttachedKind && !Em.AttachComp.IsValid()))
+        {
+            if (Em.NiagaraComp.IsValid())
+            {
+                Em.NiagaraComp->Deactivate();
+            }
+            Emitters.RemoveAtSwap(i);
+            continue;
+        }
+
+        const float AgeRatio = Em.Age / FMath::Max(Em.Duration, 0.01f);
+        const float GlobalFade = (Em.Duration > 6.f && AgeRatio > 0.78f)
+            ? FMath::Clamp((1.f - AgeRatio) / 0.22f, 0.f, 1.f)
+            : 1.f;
+
+        if (bAttachedKind && Em.AttachComp.IsValid())
+        {
+            const FVector CurLoc = Em.AttachComp->GetComponentLocation();
+            if (Em.bHasLastAttachLoc && Dt > KINDA_SMALL_NUMBER)
+            {
+                const float FiniteVel = FVector::Dist(CurLoc, Em.LastAttachLoc) / Dt;
+                Em.TrackedSpeedCmPerSec = FMath::Lerp(Em.TrackedSpeedCmPerSec, FiniteVel, 0.35f);
+            }
+            Em.LastAttachLoc = CurLoc;
+            Em.bHasLastAttachLoc = true;
+            Em.WorldLoc = CurLoc;
+        }
+
+        if (Em.NiagaraComp.IsValid())
+        {
+            continue; // Niagara handles particle emission directly
+        }
+
+        Em.SpawnAccum += Dt;
+
+        switch (Em.Kind)
+        {
+        case FWW3VfxEmitter::EKind::SmokeColumn:
+        {
+            const float Interval = 0.42f;
+            while (Em.SpawnAccum >= Interval)
+            {
+                Em.SpawnAccum -= Interval;
+                FWW3VfxParticle P;
+                P.Position = Em.WorldLoc + FVector(FMath::FRandRange(-32.f, 32.f) * Em.Scale, FMath::FRandRange(-32.f, 32.f) * Em.Scale, 55.f * Em.Scale);
+                P.Velocity = FVector(FMath::FRandRange(-25.f, 25.f), FMath::FRandRange(-25.f, 25.f), FMath::FRandRange(105.f, 155.f) * Em.Scale);
+                P.Tint = FLinearColor(0.88f, 0.86f, 0.84f) * FMath::FRandRange(0.75f, 1.0f);
+                P.Lifetime = FMath::FRandRange(7.5f, 11.5f);
+                P.StartSizeCm = 175.f * Em.Scale;
+                P.EndSizeCm = 520.f * Em.Scale * FMath::FRandRange(0.9f, 1.25f);
+                P.Drag = 0.45f;
+                P.BuoyancyZ = 42.f;
+                P.WindScale = 1.0f;
+                P.RollDeg = FMath::FRandRange(-15.f, 15.f);
+                P.RollSpeedDeg = FMath::FRandRange(-7.f, 7.f);
+                P.PeakAlpha = 0.78f * GlobalFade;
+                P.FadeInFrac = 0.10f;
+                P.FadeOutStart = 0.55f;
+                P.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                P.FrameRate = 18.f;
+                P.NumFrames = 64;
+                P.bLoop = true;
+                P.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+                PushParticle(EWW3VfxBucket::SmokeColumnDark, P, false);
+            }
+            break;
+        }
+        case FWW3VfxEmitter::EKind::WreckFire:
+        {
+            const float FireInterval = 0.36f;
+            while (Em.SpawnAccum >= FireInterval)
+            {
+                Em.SpawnAccum -= FireInterval;
+                // Flickering low fire tongue
+                FWW3VfxParticle F;
+                F.Position = Em.WorldLoc + FVector(FMath::FRandRange(-42.f, 42.f) * Em.Scale, FMath::FRandRange(-42.f, 42.f) * Em.Scale, 68.f * Em.Scale);
+                F.Velocity = FVector(0.f, 0.f, 32.f * Em.Scale);
+                F.Tint = FLinearColor::White;
+                F.Lifetime = FMath::FRandRange(1.2f, 1.9f);
+                F.StartSizeCm = 145.f * Em.Scale;
+                F.EndSizeCm = 185.f * Em.Scale;
+                F.WindScale = 0.2f;
+                F.RollDeg = FMath::FRandRange(-8.f, 8.f);
+                F.PeakAlpha = 0.90f * GlobalFade;
+                F.FadeInFrac = 0.15f;
+                F.FadeOutStart = 0.68f;
+                F.EmissiveBoost = 1.05f;
+                F.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                F.FrameRate = 24.f;
+                F.NumFrames = 64;
+                F.bLoop = true;
+                F.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+                PushParticle(EWW3VfxBucket::FireLoop, F, false);
+
+                // Paired oily black wreck smoke rising right above flame
+                FWW3VfxParticle S;
+                S.Position = Em.WorldLoc + FVector(FMath::FRandRange(-28.f, 28.f) * Em.Scale, FMath::FRandRange(-28.f, 28.f) * Em.Scale, 125.f * Em.Scale);
+                S.Velocity = FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(115.f, 165.f) * Em.Scale);
+                S.Tint = FLinearColor(0.72f, 0.70f, 0.68f);
+                S.Lifetime = FMath::FRandRange(7.0f, 10.5f);
+                S.StartSizeCm = 165.f * Em.Scale;
+                S.EndSizeCm = 520.f * Em.Scale;
+                S.Drag = 0.42f;
+                S.BuoyancyZ = 48.f;
+                S.WindScale = 1.05f;
+                S.RollDeg = FMath::FRandRange(-14.f, 14.f);
+                S.RollSpeedDeg = FMath::FRandRange(-7.f, 7.f);
+                S.PeakAlpha = 0.84f * GlobalFade;
+                S.FadeInFrac = 0.12f;
+                S.FadeOutStart = 0.52f;
+                S.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                S.FrameRate = 20.f;
+                S.NumFrames = 64;
+                S.bLoop = true;
+                S.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+                PushParticle(EWW3VfxBucket::SmokeColumnDark, S, false);
+            }
+            break;
+        }
+        case FWW3VfxEmitter::EKind::DustTrail:
+        {
+            const float Speed = Em.TrackedSpeedCmPerSec;
+            if (Speed < 45.f)
+            {
+                Em.SpawnAccum = FMath::Min(Em.SpawnAccum, 0.12f);
+                break;
+            }
+            const float Interval = FMath::Clamp(180.f / FMath::Max(Speed, 100.f), 0.10f, 0.36f);
+            while (Em.SpawnAccum >= Interval)
+            {
+                Em.SpawnAccum -= Interval;
+                FWW3VfxParticle D;
+                D.Position = Em.WorldLoc + FVector(FMath::FRandRange(-35.f, 35.f), FMath::FRandRange(-35.f, 35.f), 22.f);
+                D.Velocity = FVector(FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(-30.f, 30.f), FMath::FRandRange(22.f, 52.f));
+                D.Tint = GetSurfaceDustColor(EWW3VfxSurface::Sand);
+                D.Lifetime = FMath::FRandRange(2.4f, 4.2f);
+                D.StartSizeCm = 95.f * Em.Scale;
+                D.EndSizeCm = 290.f * Em.Scale;
+                D.Drag = 1.6f;
+                D.BuoyancyZ = 16.f;
+                D.WindScale = 0.85f;
+                D.RollDeg = FMath::FRandRange(-25.f, 25.f);
+                D.RollSpeedDeg = FMath::FRandRange(-10.f, 10.f);
+                D.PeakAlpha = FMath::Clamp(Speed / 900.f, 0.18f, 0.42f);
+                D.FadeInFrac = 0.12f;
+                D.FadeOutStart = 0.38f;
+                D.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                D.FrameRate = 18.f;
+                D.NumFrames = 64;
+                D.bLoop = true;
+                D.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+                PushParticle(EWW3VfxBucket::DustTrailTan, D, false);
+            }
+            break;
+        }
+        case FWW3VfxEmitter::EKind::MissilePlume:
+        {
+            const float Interval = 0.032f;
+            while (Em.SpawnAccum >= Interval)
+            {
+                Em.SpawnAccum -= Interval;
+                // Long thick white smoke trail
+                FWW3VfxParticle S;
+                S.Position = Em.WorldLoc;
+                S.Velocity = FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(10.f, 34.f));
+                S.Tint = FLinearColor(0.95f, 0.96f, 0.98f);
+                S.Lifetime = FMath::FRandRange(2.8f, 4.6f);
+                S.StartSizeCm = 48.f * Em.Scale;
+                S.EndSizeCm = 220.f * Em.Scale;
+                S.Drag = 1.2f;
+                S.BuoyancyZ = 12.f;
+                S.WindScale = 0.65f;
+                S.RollDeg = FMath::FRandRange(0.f, 360.f);
+                S.RollSpeedDeg = FMath::FRandRange(-12.f, 12.f);
+                S.PeakAlpha = 0.72f;
+                S.FadeInFrac = 0.03f;
+                S.FadeOutStart = 0.45f;
+                S.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                S.FrameRate = 16.f;
+                S.NumFrames = 64;
+                S.bLoop = true;
+                PushParticle(EWW3VfxBucket::SmokeScreenWhite, S, true);
+
+                // Compact glowing motor exhaust core
+                FWW3VfxParticle M;
+                M.Position = Em.WorldLoc;
+                M.Tint = FLinearColor(1.0f, 0.80f, 0.42f);
+                M.Lifetime = 0.09f;
+                M.StartSizeCm = 44.f * Em.Scale;
+                M.EndSizeCm = 24.f * Em.Scale;
+                M.PeakAlpha = 0.92f;
+                M.FadeInFrac = 0.0f;
+                M.FadeOutStart = 0.25f;
+                M.EmissiveBoost = 1.85f;
+                M.NumFrames = 64;
+                M.FrameRate = 24.f;
+                PushParticle(EWW3VfxBucket::ExplosionFireball, M, true);
+            }
+            break;
+        }
+        case FWW3VfxEmitter::EKind::SmokeScreen:
+        {
+            const float Interval = 0.34f;
+            const float ExpandT = FMath::Clamp(Em.Age / 3.0f, 0.25f, 1.0f);
+            while (Em.SpawnAccum >= Interval)
+            {
+                Em.SpawnAccum -= Interval;
+                const float Ang = FMath::FRandRange(0.f, 2.f * PI);
+                const float Dist = FMath::Sqrt(FMath::FRand()) * Em.RadiusCm * ExpandT;
+                FWW3VfxParticle S;
+                S.Position = Em.WorldLoc + FVector(FMath::Cos(Ang) * Dist, FMath::Sin(Ang) * Dist, 75.f * Em.Scale);
+                S.Velocity = FVector(FMath::Cos(Ang) * 55.f, FMath::Sin(Ang) * 55.f, FMath::FRandRange(35.f, 75.f));
+                S.Tint = FLinearColor(0.92f, 0.91f, 0.88f) * FMath::FRandRange(0.90f, 1.0f);
+                S.Lifetime = FMath::FRandRange(5.5f, 8.5f);
+                S.StartSizeCm = 240.f * Em.Scale;
+                S.EndSizeCm = 540.f * Em.Scale;
+                S.Drag = 0.85f;
+                S.BuoyancyZ = 18.f;
+                S.WindScale = 0.55f;
+                S.RollDeg = FMath::FRandRange(-20.f, 20.f);
+                S.RollSpeedDeg = FMath::FRandRange(-6.f, 6.f);
+                S.PeakAlpha = 0.84f * GlobalFade;
+                S.FadeInFrac = 0.14f;
+                S.FadeOutStart = 0.58f;
+                S.FrameOffset = FMath::FRandRange(0.f, 63.f);
+                S.FrameRate = 16.f;
+                S.NumFrames = 64;
+                S.bLoop = true;
+                S.FlipX = (FMath::RandBool() ? 1.f : -1.f);
+                PushParticle(EWW3VfxBucket::SmokeScreenWhite, S, false);
+            }
+            break;
+        }
+        }
+    }
+}
+
+void UWW3VfxDirector::TickParticlesAndUpload(float Dt)
+{
+    if (!EnsurePoolActor())
+    {
+        return;
+    }
+
+    FVector CamLoc, CamFwd, CamRight, CamUp;
+    ResolveCameraView(GetWorld(), CamLoc, CamFwd, CamRight, CamUp);
+
+    int32 NewTotal = 0;
+
+    for (int32 b = 0; b < BucketCount; ++b)
+    {
+        TArray<FWW3VfxParticle>& List = Buckets[b];
+        UInstancedStaticMeshComponent* ISM = BucketISMs.IsValidIndex(b) ? BucketISMs[b].Get() : nullptr;
+        const bool bIsTracer = (b == static_cast<int32>(EWW3VfxBucket::Tracer));
+
+        ScratchTransforms.Reset(List.Num());
+        ScratchCustomData.Reset(List.Num() * NumCustomDataFloats);
+
+        for (int32 i = List.Num() - 1; i >= 0; --i)
+        {
+            FWW3VfxParticle& P = List[i];
+            P.Age += Dt;
+            if (P.Age >= P.Lifetime)
+            {
+                List.RemoveAtSwap(i, 1, EAllowShrinking::No);
+                continue;
+            }
+
+            // Simple semi-implicit Euler physics: drag, gravity, buoyancy, wind drift
+            if (P.Drag > 0.f)
+            {
+                P.Velocity *= FMath::Exp(-P.Drag * Dt);
+            }
+            P.Velocity.Z += (P.GravityZ + P.BuoyancyZ) * Dt;
+            P.Position += (P.Velocity + WindVelocity * P.WindScale) * Dt;
+            P.RollDeg += P.RollSpeedDeg * Dt;
+
+            if (P.bUseGravityBounce && P.Position.Z < P.GroundZ)
+            {
+                P.Position.Z = P.GroundZ;
+                if (P.Velocity.Z < -60.f)
+                {
+                    P.Velocity.Z = -P.Velocity.Z * 0.28f;
+                    P.Velocity.X *= 0.55f;
+                    P.Velocity.Y *= 0.55f;
+                    P.RollSpeedDeg *= 0.5f;
+                }
+                else
+                {
+                    P.Velocity = FVector::ZeroVector;
+                    P.RollSpeedDeg = 0.f;
+                }
+            }
+
+            const float Age01 = FMath::Clamp(P.Age / FMath::Max(P.Lifetime, 0.001f), 0.f, 1.f);
+            const float SizeCm = FMath::Lerp(P.StartSizeCm, P.EndSizeCm, FMath::Sqrt(Age01));
+            float Alpha = P.PeakAlpha;
+            if (P.FadeInFrac > 0.001f && Age01 < P.FadeInFrac)
+            {
+                Alpha *= Age01 / P.FadeInFrac;
+            }
+            if (Age01 > P.FadeOutStart)
+            {
+                const float FadeT = (Age01 - P.FadeOutStart) / FMath::Max(1.f - P.FadeOutStart, 0.001f);
+                Alpha *= FMath::Square(1.f - FMath::Clamp(FadeT, 0.f, 1.f));
+            }
+
+            float FrameIdx = P.FrameOffset + P.Age * P.FrameRate;
+            if (P.bLoop && P.NumFrames > 0)
+            {
+                FrameIdx = FMath::Fmod(FrameIdx, float(P.NumFrames));
+                if (FrameIdx < 0.f)
+                {
+                    FrameIdx += float(P.NumFrames);
+                }
+            }
+            else if (P.NumFrames > 0)
+            {
+                FrameIdx = FMath::Clamp(FrameIdx, 0.f, float(P.NumFrames - 1));
+            }
+
+            FQuat Rot;
+            FVector ScaleVec;
+            if (bIsTracer)
+            {
+                Rot = MakeTracerQuat(P.Position, P.ForwardDir, CamLoc);
+                ScaleVec = FVector(P.StretchLengthCm / 100.f, SizeCm / 100.f, 1.f);
+            }
+            else if (P.bGroundAligned)
+            {
+                Rot = FQuat(FVector::UpVector, FMath::DegreesToRadians(P.RollDeg));
+                ScaleVec = FVector(SizeCm / 100.f, SizeCm / 100.f, 1.f);
+            }
+            else
+            {
+                Rot = MakeBillboardQuat(P.Position, CamLoc, CamUp, P.RollDeg);
+                ScaleVec = FVector(SizeCm / 100.f, SizeCm / 100.f, 1.f);
+            }
+
+            ScratchTransforms.Add(FTransform(Rot, P.Position, ScaleVec));
+            ScratchCustomData.Add(FrameIdx);
+            ScratchCustomData.Add(FMath::Clamp(Alpha, 0.f, 1.f));
+            ScratchCustomData.Add(P.Tint.R);
+            ScratchCustomData.Add(P.Tint.G);
+            ScratchCustomData.Add(P.Tint.B);
+            ScratchCustomData.Add(P.EmissiveBoost);
+            ScratchCustomData.Add(Age01);
+            ScratchCustomData.Add(P.FlipX);
+        }
+
+        NewTotal += List.Num();
+
+        if (!ISM)
+        {
+            continue;
+        }
+        const int32 NewCount = ScratchTransforms.Num();
+        const int32 CurCount = ISM->GetInstanceCount();
+        if (NewCount == 0)
+        {
+            if (CurCount > 0)
+            {
+                ISM->ClearInstances();
+            }
+            continue;
+        }
+
+        if (NewCount == CurCount)
+        {
+            ISM->BatchUpdateInstancesTransforms(0, ScratchTransforms, true, false, true);
+        }
+        else if (NewCount > CurCount)
+        {
+            if (CurCount > 0)
+            {
+                ISM->BatchUpdateInstancesTransforms(0, TArrayView<const FTransform>(ScratchTransforms.GetData(), CurCount), true, false, true);
+            }
+            ScratchExtraTransforms.Reset();
+            ScratchExtraTransforms.Append(ScratchTransforms.GetData() + CurCount, NewCount - CurCount);
+            ISM->AddInstances(ScratchExtraTransforms, false, true);
+        }
+        else
+        {
+            ISM->BatchUpdateInstancesTransforms(0, ScratchTransforms, true, false, true);
+            for (int32 r = CurCount - 1; r >= NewCount; --r)
+            {
+                ISM->RemoveInstance(r);
+            }
+        }
+
+        const float* DataPtr = ScratchCustomData.GetData();
+        for (int32 k = 0; k < NewCount; ++k)
+        {
+            ISM->SetCustomData(k, TArrayView<const float>(DataPtr + k * NumCustomDataFloats, NumCustomDataFloats), false);
+        }
+        ISM->MarkRenderStateDirty();
+    }
+
+    TotalLiveParticles = NewTotal;
+}

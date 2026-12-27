@@ -1,5 +1,6 @@
 #include "WW3TownEconomySubsystem.h"
 #include "WW3RTSCoreModule.h"
+#include "WW3SpecDatabase.h"
 
 void UWW3TownEconomySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -18,12 +19,26 @@ void UWW3TownEconomySubsystem::ResetTowns()
     Towns.Reset();
 }
 
-void UWW3TownEconomySubsystem::GetTierStats(EWW3TownTier Tier, float& OutIncome, float& OutSupplyRadius, float& OutMaxHP, int32& OutGarrisonSlots, int32& OutDefenseLevel)
+void UWW3TownEconomySubsystem::GetTierStats(EWW3TownTier Tier, float& OutIncome, float& OutSupplyRadius, float& OutMaxHP,
+                                            int32& OutGarrisonSlots, int32& OutDefenseLevel,
+                                            EWW3TownFork Fork, bool bIsOutpost)
 {
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault()->Economy;
+
+    if (bIsOutpost)
+    {
+        OutIncome        = Econ.OutpostIncomePerSec; // $6/s
+        OutSupplyRadius  = 1800.f;
+        OutMaxHP         = 900.f;
+        OutGarrisonSlots = 1;
+        OutDefenseLevel  = 0;
+        return;
+    }
+
     switch (Tier)
     {
         case EWW3TownTier::Outpost:
-            OutIncome        = 16.f;
+            OutIncome        = Econ.TownT1IncomePerSec; // $15/s
             OutSupplyRadius  = 2200.f;
             OutMaxHP         = 1200.f;
             OutGarrisonSlots = 1;
@@ -31,19 +46,19 @@ void UWW3TownEconomySubsystem::GetTierStats(EWW3TownTier Tier, float& OutIncome,
             break;
 
         case EWW3TownTier::LogisticsTown:
-            OutIncome        = 30.f;
-            OutSupplyRadius  = 3400.f;
-            OutMaxHP         = 2200.f;
+            OutIncome        = (Fork == EWW3TownFork::Firebase) ? Econ.TownT2FirebaseIncomePerSec : Econ.TownT2LogisticsIncomePerSec; // $20/s or $26/s
+            OutSupplyRadius  = (Fork == EWW3TownFork::Firebase) ? 3000.f : 3400.f;
+            OutMaxHP         = (Fork == EWW3TownFork::Firebase) ? 2600.f : 2200.f;
             OutGarrisonSlots = 2;
-            OutDefenseLevel  = 1;
+            OutDefenseLevel  = (Fork == EWW3TownFork::Firebase) ? 2 : 1;
             break;
 
         case EWW3TownTier::RegionalHub:
-            OutIncome        = 48.f;
+            OutIncome        = Econ.TownT3IncomePerSec; // $36/s
             OutSupplyRadius  = 4800.f;
             OutMaxHP         = 3600.f;
             OutGarrisonSlots = 3;
-            OutDefenseLevel  = 2;
+            OutDefenseLevel  = (Fork == EWW3TownFork::Firebase) ? 3 : 2;
             break;
 
         default:
@@ -76,10 +91,57 @@ float UWW3TownEconomySubsystem::GetNextUpgradeTime(EWW3TownTier CurrentTier)
     }
 }
 
+int32 UWW3TownEconomySubsystem::ResolveNextUpgradeCost(EWW3TownTier CurrentTier) const
+{
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault(this)->Economy;
+    switch (CurrentTier)
+    {
+        case EWW3TownTier::Outpost:       return FMath::RoundToInt(Econ.TownT1ToT2Cost);
+        case EWW3TownTier::LogisticsTown: return FMath::RoundToInt(Econ.TownT2ToT3Cost);
+        default:                          return 0;
+    }
+}
+
+float UWW3TownEconomySubsystem::ResolveNextUpgradeTime(EWW3TownTier CurrentTier) const
+{
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault(this)->Economy;
+    switch (CurrentTier)
+    {
+        case EWW3TownTier::Outpost:       return Econ.TownT1ToT2Sec;
+        case EWW3TownTier::LogisticsTown: return Econ.TownT2ToT3Sec;
+        default:                          return 0.f;
+    }
+}
+
+float UWW3TownEconomySubsystem::ResolveTownBaseIncomePerSec(const FWW3TownRecord& Town) const
+{
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault(this)->Economy;
+    if (Town.bIsOutpost)
+    {
+        return Econ.OutpostIncomePerSec;
+    }
+    switch (Town.Tier)
+    {
+        case EWW3TownTier::Outpost:
+            return Econ.TownT1IncomePerSec;
+        case EWW3TownTier::LogisticsTown:
+            return (Town.Fork == EWW3TownFork::Firebase)
+                ? Econ.TownT2FirebaseIncomePerSec
+                : Econ.TownT2LogisticsIncomePerSec;
+        case EWW3TownTier::RegionalHub:
+            return Econ.TownT3IncomePerSec;
+        default:
+            return 0.f;
+    }
+}
+
 void UWW3TownEconomySubsystem::ApplyTierStats(FWW3TownRecord& Town, bool bResetHealth)
 {
     const float OldMaxHP = Town.MaxHealth;
-    GetTierStats(Town.Tier, Town.IncomePerSec, Town.SupplyRadiusUU, Town.MaxHealth, Town.GarrisonSlots, Town.DefenseLevel);
+    GetTierStats(Town.Tier, Town.IncomePerSec, Town.SupplyRadiusUU, Town.MaxHealth,
+                 Town.GarrisonSlots, Town.DefenseLevel, Town.Fork, Town.bIsOutpost);
+    // Override IncomePerSec with live world spec database if loaded from disk
+    Town.IncomePerSec = ResolveTownBaseIncomePerSec(Town);
 
     if (bResetHealth)
     {
@@ -96,7 +158,7 @@ void UWW3TownEconomySubsystem::ApplyTierStats(FWW3TownRecord& Town, bool bResetH
 }
 
 int32 UWW3TownEconomySubsystem::RegisterTown(const FString& DisplayName, const FVector& WorldLoc, int32 InitialOwnerTeam,
-                                             EWW3TownTier InitialTier, AActor* TownActor)
+                                             EWW3TownTier InitialTier, AActor* TownActor, bool bIsOutpost)
 {
     FWW3TownRecord Town;
     Town.TownId = Towns.Num();
@@ -107,18 +169,28 @@ int32 UWW3TownEconomySubsystem::RegisterTown(const FString& DisplayName, const F
     Town.OwnerTeam = InitialOwnerTeam;
     Town.CapturingTeam = -1;
     Town.CaptureProgress = 0.f;
-    Town.Tier = (InitialTier == EWW3TownTier::None) ? EWW3TownTier::Outpost : InitialTier;
+    Town.bIsOutpost = bIsOutpost;
+    Town.Tier = bIsOutpost
+        ? EWW3TownTier::Outpost
+        : ((InitialTier == EWW3TownTier::None) ? EWW3TownTier::Outpost : InitialTier);
+    Town.Fork = (!bIsOutpost && static_cast<uint8>(Town.Tier) >= static_cast<uint8>(EWW3TownTier::LogisticsTown))
+        ? EWW3TownFork::Logistics
+        : EWW3TownFork::None;
+    Town.PendingFork = EWW3TownFork::None;
     Town.bUpgrading = false;
     Town.UpgradeRemainingSec = 0.f;
-    Town.UpgradeTotalSec = GetNextUpgradeTime(Town.Tier);
+    Town.UpgradeTotalSec = bIsOutpost ? 0.f : ResolveNextUpgradeTime(Town.Tier);
     Town.bRazed = false;
+    Town.bCutFromSupply = false;
+    Town.bContested = false;
     Town.TownActor = TownActor;
 
     ApplyTierStats(Town, true);
 
     const int32 AddedId = Towns.Add(Town);
-    UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Registered Town #%d '%s' at (%.0f, %.0f) Owner=%d Tier=%d"),
-           AddedId, *Town.DisplayName, WorldLoc.X, WorldLoc.Y, Town.OwnerTeam, static_cast<int32>(Town.Tier));
+    UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Registered %s #%d '%s' at (%.0f, %.0f) Owner=%d Tier=%d Inc=$%.1f/s"),
+           bIsOutpost ? TEXT("Outpost") : TEXT("Town"), AddedId, *Town.DisplayName,
+           WorldLoc.X, WorldLoc.Y, Town.OwnerTeam, static_cast<int32>(Town.Tier), Town.IncomePerSec);
     return AddedId;
 }
 
@@ -155,6 +227,9 @@ void UWW3TownEconomySubsystem::TickTowns(float FixedDt, const TArray<TPair<int32
             }
         }
 
+        // Contested whenever 2+ teams occupy the sector OR an enemy is actively capturing an owned sector
+        Town.bContested = (PresentTeams >= 2) || (PresentTeams == 1 && Town.OwnerTeam >= 0 && DominantTeam != Town.OwnerTeam);
+
         // Capture progression: only advances when exactly 1 non-owning team occupies the town zone
         if (PresentTeams == 1 && DominantTeam != Town.OwnerTeam)
         {
@@ -173,11 +248,15 @@ void UWW3TownEconomySubsystem::TickTowns(float FixedDt, const TArray<TPair<int32
                 Town.CapturingTeam = -1;
                 Town.CaptureProgress = 0.f;
                 Town.bUpgrading = false;
+                Town.PendingFork = EWW3TownFork::None;
                 Town.UpgradeRemainingSec = 0.f;
                 Town.bRazed = false;
+                Town.bContested = false;
+                Town.bCutFromSupply = false;
                 if (Town.Tier == EWW3TownTier::None)
                 {
                     Town.Tier = EWW3TownTier::Outpost;
+                    Town.Fork = EWW3TownFork::None;
                 }
                 if (Town.Health <= 0.f)
                 {
@@ -220,24 +299,32 @@ void UWW3TownEconomySubsystem::TickTowns(float FixedDt, const TArray<TPair<int32
                 if (Town.Tier == EWW3TownTier::Outpost)
                 {
                     Town.Tier = EWW3TownTier::LogisticsTown;
+                    Town.Fork = (Town.PendingFork == EWW3TownFork::None) ? EWW3TownFork::Logistics : Town.PendingFork;
                 }
                 else if (Town.Tier == EWW3TownTier::LogisticsTown)
                 {
                     Town.Tier = EWW3TownTier::RegionalHub;
+                    if (Town.Fork == EWW3TownFork::None)
+                    {
+                        Town.Fork = EWW3TownFork::Logistics;
+                    }
                 }
+                Town.PendingFork = EWW3TownFork::None;
 
-                Town.UpgradeTotalSec = GetNextUpgradeTime(Town.Tier);
+                Town.UpgradeTotalSec = ResolveNextUpgradeTime(Town.Tier);
                 ApplyTierStats(Town, false);
 
-                UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' upgraded to Tier %d (Owner=%d)"),
-                       Town.TownId, *Town.DisplayName, static_cast<int32>(Town.Tier), Town.OwnerTeam);
+                UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' upgraded to Tier %d Fork=%d (Owner=%d, Inc=$%.1f/s)"),
+                       Town.TownId, *Town.DisplayName, static_cast<int32>(Town.Tier), static_cast<int32>(Town.Fork),
+                       Town.OwnerTeam, Town.IncomePerSec);
                 OnTownTierUpgraded.Broadcast(Town.TownId, Town.OwnerTeam, Town.Tier);
             }
         }
     }
 }
 
-bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, float& InOutFunds, FString& OutReason)
+bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, float& InOutFunds, FString& OutReason,
+                                                   EWW3TownFork ChosenFork)
 {
     if (!Towns.IsValidIndex(TownId))
     {
@@ -249,6 +336,11 @@ bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, f
     if (Town.OwnerTeam != TeamId)
     {
         OutReason = TEXT("Town sector is not controlled by your faction.");
+        return false;
+    }
+    if (Town.bIsOutpost)
+    {
+        OutReason = TEXT("Crossroads Outposts cannot be upgraded to higher town tiers.");
         return false;
     }
     if (Town.bRazed)
@@ -267,8 +359,8 @@ bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, f
         return false;
     }
 
-    const int32 Cost = GetNextUpgradeCost(Town.Tier);
-    const float TimeSec = GetNextUpgradeTime(Town.Tier);
+    const int32 Cost = ResolveNextUpgradeCost(Town.Tier);
+    const float TimeSec = ResolveNextUpgradeTime(Town.Tier);
     if (Cost <= 0 || TimeSec <= 0.f)
     {
         OutReason = TEXT("Town cannot be upgraded further.");
@@ -282,13 +374,22 @@ bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, f
 
     InOutFunds -= static_cast<float>(Cost);
     Town.bUpgrading = true;
+    Town.PendingFork = (Town.Tier == EWW3TownTier::Outpost)
+        ? ((ChosenFork == EWW3TownFork::None) ? EWW3TownFork::Logistics : ChosenFork)
+        : Town.Fork;
     Town.UpgradeTotalSec = TimeSec;
     Town.UpgradeRemainingSec = TimeSec;
     OutReason.Reset();
 
-    UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Team %d started upgrading Town #%d '%s' (-$%d, %.0fs)"),
-           TeamId, Town.TownId, *Town.DisplayName, Cost, TimeSec);
+    UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Team %d started upgrading Town #%d '%s' Fork=%d (-$%d, %.0fs)"),
+           TeamId, Town.TownId, *Town.DisplayName, static_cast<int32>(Town.PendingFork), Cost, TimeSec);
     return true;
+}
+
+bool UWW3TownEconomySubsystem::TryStartTownUpgrade(int32 TeamId, int32 TownId, float& InOutFunds, EWW3TownFork ChosenFork)
+{
+    FString IgnoredReason;
+    return TryStartTownUpgrade(TeamId, TownId, InOutFunds, IgnoredReason, ChosenFork);
 }
 
 void UWW3TownEconomySubsystem::DamageTown(int32 TownId, float Damage, int32 AttackerTeam)
@@ -308,13 +409,14 @@ void UWW3TownEconomySubsystem::DamageTown(int32 TownId, float Damage, int32 Atta
     if (Town.Health <= 0.f)
     {
         Town.bUpgrading = false;
+        Town.PendingFork = EWW3TownFork::None;
         Town.UpgradeRemainingSec = 0.f;
 
         if (Town.Tier == EWW3TownTier::RegionalHub)
         {
             Town.Tier = EWW3TownTier::LogisticsTown;
             ApplyTierStats(Town, true);
-            Town.UpgradeTotalSec = GetNextUpgradeTime(Town.Tier);
+            Town.UpgradeTotalSec = ResolveNextUpgradeTime(Town.Tier);
             UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' demoted to Logistics Town by Team %d"),
                    Town.TownId, *Town.DisplayName, AttackerTeam);
             OnTownOwnershipChanged.Broadcast(Town.TownId, Town.OwnerTeam, Town.Tier);
@@ -322,9 +424,10 @@ void UWW3TownEconomySubsystem::DamageTown(int32 TownId, float Damage, int32 Atta
         else if (Town.Tier == EWW3TownTier::LogisticsTown)
         {
             Town.Tier = EWW3TownTier::Outpost;
+            Town.Fork = EWW3TownFork::None;
             ApplyTierStats(Town, true);
-            Town.UpgradeTotalSec = GetNextUpgradeTime(Town.Tier);
-            UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' demoted to Outpost by Team %d"),
+            Town.UpgradeTotalSec = ResolveNextUpgradeTime(Town.Tier);
+            UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' demoted to Tier 1 Town by Team %d"),
                    Town.TownId, *Town.DisplayName, AttackerTeam);
             OnTownOwnershipChanged.Broadcast(Town.TownId, Town.OwnerTeam, Town.Tier);
         }
@@ -334,10 +437,13 @@ void UWW3TownEconomySubsystem::DamageTown(int32 TownId, float Damage, int32 Atta
             Town.CapturingTeam = -1;
             Town.CaptureProgress = 0.f;
             Town.Tier = EWW3TownTier::Outpost;
+            Town.Fork = EWW3TownFork::None;
             Town.bRazed = true;
+            Town.bCutFromSupply = false;
+            Town.bContested = false;
             ApplyTierStats(Town, false);
             Town.Health = 0.f;
-            Town.UpgradeTotalSec = GetNextUpgradeTime(Town.Tier);
+            Town.UpgradeTotalSec = Town.bIsOutpost ? 0.f : ResolveNextUpgradeTime(Town.Tier);
             UE_LOG(LogWW3Core, Log, TEXT("TownEcon: Town #%d '%s' razed and neutralized by Team %d"),
                    Town.TownId, *Town.DisplayName, AttackerTeam);
             OnTownOwnershipChanged.Broadcast(Town.TownId, Town.OwnerTeam, Town.Tier);
@@ -345,17 +451,68 @@ void UWW3TownEconomySubsystem::DamageTown(int32 TownId, float Damage, int32 Atta
     }
 }
 
-float UWW3TownEconomySubsystem::GetTeamTownIncomePerSec(int32 TeamId) const
+void UWW3TownEconomySubsystem::SetTownCutFromSupply(int32 TownId, bool bCut)
 {
-    float TotalIncome = 0.f;
-    for (const FWW3TownRecord& Town : Towns)
+    if (Towns.IsValidIndex(TownId))
     {
-        if (Town.OwnerTeam == TeamId && !Town.bRazed)
+        Towns[TownId].bCutFromSupply = bCut;
+    }
+}
+
+void UWW3TownEconomySubsystem::SetTownContested(int32 TownId, bool bContested)
+{
+    if (Towns.IsValidIndex(TownId))
+    {
+        Towns[TownId].bContested = bContested;
+    }
+}
+
+int32 UWW3TownEconomySubsystem::ComputeUpkeepRateBps(int32 PopUsed, const UObject* WorldContext)
+{
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault(WorldContext)->Economy;
+    int32 RateBps = 0;
+    const int32 Count = FMath::Min(Econ.UpkeepPopThresholds.Num(), Econ.UpkeepRatesBps.Num());
+    for (int32 i = 0; i < Count; ++i)
+    {
+        if (PopUsed >= Econ.UpkeepPopThresholds[i])
         {
-            TotalIncome += Town.IncomePerSec;
+            RateBps = Econ.UpkeepRatesBps[i];
         }
     }
+    return RateBps;
+}
+
+float UWW3TownEconomySubsystem::ComputeTeamTownIncomePerSec(int32 TeamId, int32 PopUsed) const
+{
+    const FWW3EconomySpec& Econ = UWW3SpecDatabase::GetOrDefault(this)->Economy;
+    float TotalIncome = 0.f;
+
+    for (const FWW3TownRecord& Town : Towns)
+    {
+        if (Town.OwnerTeam != TeamId || Town.bRazed || Town.bContested)
+        {
+            continue;
+        }
+        float Inc = ResolveTownBaseIncomePerSec(Town);
+        if (Town.bCutFromSupply)
+        {
+            Inc *= Econ.CapturableCutMult; // 0.6x when cut from HQ supply
+        }
+        TotalIncome += Inc;
+    }
+
+    if (PopUsed > 0 && TotalIncome > 0.f)
+    {
+        const int32 UpkeepBps = ComputeUpkeepRateBps(PopUsed, this);
+        TotalIncome *= FMath::Clamp(1.f - static_cast<float>(UpkeepBps) / 10000.f, 0.f, 1.f);
+    }
+
     return TotalIncome;
+}
+
+float UWW3TownEconomySubsystem::GetTeamTownIncomePerSec(int32 TeamId) const
+{
+    return ComputeTeamTownIncomePerSec(TeamId, 0);
 }
 
 int32 UWW3TownEconomySubsystem::GetTeamTownCount(int32 TeamId) const
@@ -377,7 +534,7 @@ int32 UWW3TownEconomySubsystem::GetTeamTownCountAtOrAboveTier(int32 TeamId, EWW3
     const uint8 MinTierVal = static_cast<uint8>(MinTier);
     for (const FWW3TownRecord& Town : Towns)
     {
-        if (Town.OwnerTeam == TeamId && !Town.bRazed && static_cast<uint8>(Town.Tier) >= MinTierVal)
+        if (Town.OwnerTeam == TeamId && !Town.bRazed && !Town.bIsOutpost && static_cast<uint8>(Town.Tier) >= MinTierVal)
         {
             ++Count;
         }
@@ -434,8 +591,13 @@ uint64 UWW3TownEconomySubsystem::ComputeChecksum(uint64 RunningHash) const
         Mix(static_cast<uint64>(Town.TownId));
         Mix(static_cast<uint64>(static_cast<int64>(Town.OwnerTeam)));
         Mix(static_cast<uint64>(static_cast<uint8>(Town.Tier)));
+        Mix(static_cast<uint64>(static_cast<uint8>(Town.Fork)));
+        Mix(static_cast<uint64>(static_cast<uint8>(Town.PendingFork)));
         Mix(Town.bUpgrading ? 1ULL : 0ULL);
         Mix(Town.bRazed ? 1ULL : 0ULL);
+        Mix(Town.bCutFromSupply ? 1ULL : 0ULL);
+        Mix(Town.bContested ? 1ULL : 0ULL);
+        Mix(Town.bIsOutpost ? 1ULL : 0ULL);
         Mix(static_cast<uint64>(static_cast<int64>(FMath::RoundToInt(Town.CaptureProgress * 1000.f))));
         Mix(static_cast<uint64>(static_cast<int64>(FMath::RoundToInt(Town.Health))));
     }

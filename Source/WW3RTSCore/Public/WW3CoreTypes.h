@@ -43,16 +43,72 @@ enum class EWW3MoraleDoctrine : uint8
     FirepowerReliant  // rout<25%, stronger fire support (SA, AE, IL)
 };
 
-/** Neutral capturable structures on Battle maps (TB table in ww3sim.js). */
+/** Neutral capturable structures on Battle maps (TB table in ww3sim.js / economy.json). */
 UENUM(BlueprintType)
 enum class EWW3CapturableKind : uint8
 {
-    OilDerrick,    // +14/s funds
-    Quarry,        // +14/s funds
-    Mine,          // +18/s funds
-    PowerPlant,    // +25 power
-    FieldHospital  // heals friendly infantry within 2600 UU (1.5% HP/sec)
+    OilDerrick,    // +$7/s funds, 1500 HP (0.6x when cut)
+    Quarry,        // +$7/s funds, 1200 HP (0.6x when cut)
+    Mine,          // +$9/s funds, 1200 HP (0.6x when cut)
+    PowerPlant,    // +20 power, 1200 HP
+    FieldHospital  // heals friendly infantry within 2600 UU (1.5% HP/sec), 1200 HP
 };
+
+/** 5 canonical Asymmetric Geopolitical Blocs (indices 0..4 match nations.json asymBlocs). */
+UENUM(BlueprintType)
+enum class EWW3AsymBloc : uint8
+{
+    RES = 0, // Axis of Resistance (IR, RS, DW, RV, OB)
+    WST = 1, // Western & European (US, GB, FR, DE, IL, UA)
+    EUR = 2, // Eurasian (RU, CN, KP)
+    IND = 3, // Indo-Pacific (IN, JP, KR, PK)
+    MEC = 4  // Middle East Regional (SA, AE, TR, EG)
+};
+
+/** Bitmask & index conversion helpers for the 5 canonical WW3 asymmetric blocs. */
+namespace WW3BlocMask
+{
+    static constexpr uint8 MaxBlocIndex = 4u;
+    static constexpr uint8 NumBlocs     = 5u;
+    static constexpr uint8 RES          = static_cast<uint8>(1u << 0);
+    static constexpr uint8 WST          = static_cast<uint8>(1u << 1);
+    static constexpr uint8 EUR          = static_cast<uint8>(1u << 2);
+    static constexpr uint8 IND          = static_cast<uint8>(1u << 3);
+    static constexpr uint8 MEC          = static_cast<uint8>(1u << 4);
+    static constexpr uint8 All          = 0xFFu;
+
+    FORCEINLINE uint8 ClampBlocIndex(uint8 BlocIndex)
+    {
+        return FMath::Min<uint8>(BlocIndex, MaxBlocIndex);
+    }
+
+    FORCEINLINE uint8 ToBit(uint8 BlocIndex)
+    {
+        return static_cast<uint8>(1u << ClampBlocIndex(BlocIndex));
+    }
+
+    FORCEINLINE FName IndexToKey(uint8 BlocIndex)
+    {
+        switch (ClampBlocIndex(BlocIndex))
+        {
+            case 0: return FName(TEXT("RES"));
+            case 1: return FName(TEXT("WST"));
+            case 2: return FName(TEXT("EUR"));
+            case 3: return FName(TEXT("IND"));
+            case 4: return FName(TEXT("MEC"));
+            default: return FName(TEXT("RES"));
+        }
+    }
+
+    FORCEINLINE uint8 KeyToIndex(FName BlocKey)
+    {
+        if (BlocKey == FName(TEXT("WST"))) return 1u;
+        if (BlocKey == FName(TEXT("EUR"))) return 2u;
+        if (BlocKey == FName(TEXT("IND"))) return 3u;
+        if (BlocKey == FName(TEXT("MEC"))) return 4u;
+        return 0u;
+    }
+}
 
 /** Fog of war cell visibility state. */
 UENUM(BlueprintType)
@@ -101,10 +157,17 @@ struct WW3RTSCORE_API FWW3CapturableRecord
     UPROPERTY(BlueprintReadOnly) int32 OwnerTeam = -1; // -1 = neutral
     UPROPERTY(BlueprintReadOnly) int32 CapturingTeam = -1;
     UPROPERTY(BlueprintReadOnly) float CaptureProgress = 0.f; // 0..1
-    UPROPERTY(BlueprintReadOnly) float Health = 900.f;
-    UPROPERTY(BlueprintReadOnly) float MaxHealth = 900.f;
+    UPROPERTY(BlueprintReadOnly) float Health = 1200.f;
+    UPROPERTY(BlueprintReadOnly) float MaxHealth = 1200.f;
+    UPROPERTY(BlueprintReadOnly) bool bCutFromSupply = false;
     UPROPERTY(BlueprintReadOnly) bool bDestroyed = false;
     UPROPERTY() TWeakObjectPtr<AActor> SiteActor;
+
+    /** Canonical max HP by capturable kind (OilDerrick=1500, Quarry/Mine/PowerPlant/FieldHospital=1200). */
+    static FORCEINLINE float GetDefaultMaxHealthForKind(EWW3CapturableKind InKind)
+    {
+        return (InKind == EWW3CapturableKind::OilDerrick) ? 1500.f : 1200.f;
+    }
 };
 
 /** Leader ability definition (Ayatollah / Dear Leader / Sub-leaders). */
@@ -199,9 +262,18 @@ UENUM(BlueprintType)
 enum class EWW3TownTier : uint8
 {
     None          = 0,
-    Outpost       = 1, // Tier 1: +$16/s, 2200 UU supply radius, 1 garrison slot
-    LogisticsTown = 2, // Tier 2: +$30/s, 3400 UU supply radius, 2 garrison slots, enables Tech Tier 2
-    RegionalHub   = 3  // Tier 3: +$48/s, 4800 UU supply radius, 3 garrison slots, enables Tech Tier 3
+    Outpost       = 1, // Tier 1 Town: +$15/s (Crossroads Outpost if bIsOutpost: +$6/s), 2200 UU supply radius, 1 garrison slot
+    LogisticsTown = 2, // Tier 2 Town: Logistics +$26/s or Firebase +$20/s, 3400/3000 UU supply radius, 2 garrison slots
+    RegionalHub   = 3  // Tier 3 Town: +$36/s, 4800 UU supply radius, 3 garrison slots
+};
+
+/** Tier-2 town specialization fork (Logistics Hub vs Forward Firebase). */
+UENUM(BlueprintType)
+enum class EWW3TownFork : uint8
+{
+    None      = 0,
+    Logistics = 1, // +$26/s, vehicle repair & ammo resupply aura
+    Firebase  = 2  // +$20/s, infantry heal aura, defensive nest & rally spawn
 };
 
 /** Runtime state of a single territorial town sector managed by UWW3TownEconomySubsystem. */
@@ -217,17 +289,37 @@ struct WW3RTSCORE_API FWW3TownRecord
     UPROPERTY(BlueprintReadOnly) int32 CapturingTeam = -1;
     UPROPERTY(BlueprintReadOnly) float CaptureProgress = 0.f; // 0..1
     UPROPERTY(BlueprintReadOnly) EWW3TownTier Tier = EWW3TownTier::Outpost;
+    UPROPERTY(BlueprintReadOnly) EWW3TownFork Fork = EWW3TownFork::None;
+    UPROPERTY(BlueprintReadOnly) EWW3TownFork PendingFork = EWW3TownFork::None;
     UPROPERTY(BlueprintReadOnly) bool bUpgrading = false;
     UPROPERTY(BlueprintReadOnly) float UpgradeRemainingSec = 0.f;
-    UPROPERTY(BlueprintReadOnly) float UpgradeTotalSec = 18.f;
+    UPROPERTY(BlueprintReadOnly) float UpgradeTotalSec = 15.f;
     UPROPERTY(BlueprintReadOnly) float Health = 1200.f;
     UPROPERTY(BlueprintReadOnly) float MaxHealth = 1200.f;
     UPROPERTY(BlueprintReadOnly) bool bRazed = false;
-    UPROPERTY(BlueprintReadOnly) float IncomePerSec = 16.f;
+    UPROPERTY(BlueprintReadOnly) bool bCutFromSupply = false;
+    UPROPERTY(BlueprintReadOnly) bool bContested = false;
+    UPROPERTY(BlueprintReadOnly) bool bIsOutpost = false;
+    UPROPERTY(BlueprintReadOnly) float IncomePerSec = 15.f;
     UPROPERTY(BlueprintReadOnly) float SupplyRadiusUU = 2200.f;
     UPROPERTY(BlueprintReadOnly) int32 GarrisonSlots = 1;
     UPROPERTY(BlueprintReadOnly) int32 DefenseLevel = 0;
     UPROPERTY() TWeakObjectPtr<AActor> TownActor;
+};
+
+/** Descriptor for one of the 20 asymmetric bloc upgrades (4 per bloc x 5 blocs; T2=$900, T3=$1400). */
+USTRUCT(BlueprintType)
+struct WW3RTSCORE_API FWW3BlocUpgradeSpec
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") FName Id = NAME_None;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") uint8 BlocIndex = 0; // 0=RES, 1=WST, 2=EUR, 3=IND, 4=MEC
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") FName BlocKey = NAME_None;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") int32 RequiredTechTier = 2; // 2 or 3
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") int32 Cost = 900;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") FString DisplayName;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "WW3|Tech") FString Description;
 };
 
 /** 12 genuinely asymmetric commander perks & bloc doctrine abilities (spending GeneralPoints). */
@@ -295,6 +387,32 @@ struct WW3RTSCORE_API FWW3TeamModifiers
     UPROPERTY(BlueprintReadOnly) float SalvageRefundRate = 0.f; // 0.25 = 25% friendly wreck refund
     UPROPERTY(BlueprintReadOnly) int32 BonusPower = 0;
     UPROPERTY(BlueprintReadOnly) float SuppressionResistMult = 1.f;
+
+    // --- P2 Tech Fork, Bloc Upgrades, Total War & War Momentum modifiers ---
+    UPROPERTY(BlueprintReadOnly) float TankApcHPMult = 1.f;                // Heavy Ground fork (+10%), convoyplate (+35%)
+    UPROPERTY(BlueprintReadOnly) float AirArtyDroneRangeMult = 1.f;        // Air/Fire fork (+10%)
+    UPROPERTY(BlueprintReadOnly) float AntiTankDamageMult = 1.f;           // tandem (+22%)
+    UPROPERTY(BlueprintReadOnly) float TankDamageTakenMult = 1.f;          // compkit (0.86), erabricks (0.78), convoyplate (0.82)
+    UPROPERTY(BlueprintReadOnly) float MissileDamageTakenMult = 1.f;       // erabricks (0.78), jampods (0.90), laserpods (0.84)
+    UPROPERTY(BlueprintReadOnly) float BlastBuildingDamageTakenMult = 1.f; // tunliners (0.70)
+    UPROPERTY(BlueprintReadOnly) float VehicleRegenPerSec = 0.f;           // nanocoat (+4 HP/s)
+    UPROPERTY(BlueprintReadOnly) float AirRearmSpeedMult = 1.f;            // rapidturn (1.40)
+    UPROPERTY(BlueprintReadOnly) float MomentumDmgMult = 1.f;              // War Momentum surge (1.12)
+    UPROPERTY(BlueprintReadOnly) float MomentumRofCooldownMult = 1.f;      // War Momentum surge (0.89)
+    UPROPERTY(BlueprintReadOnly) float InfantryTotalWarDmgInMult = 1.f;    // Tech T3 Total War body armor (0.85)
+
+    // --- Additional differentiated bloc upgrade modifiers ---
+    UPROPERTY(BlueprintReadOnly) float ArtilleryDamageMult = 1.f;          // guidedmun (+20%)
+    UPROPERTY(BlueprintReadOnly) float SplashDamageMult = 1.f;             // hvyboost (+15%)
+    UPROPERTY(BlueprintReadOnly) float VehicleReloadMult = 1.f;            // autooptics (0.88), rapidturn (0.90)
+    UPROPERTY(BlueprintReadOnly) float MarkedTargetDamageMult = 1.f;       // killchain (+15%), dronesens (+18%)
+    UPROPERTY(BlueprintReadOnly) float SightRangeMult = 1.f;               // killchain (+12%)
+    UPROPERTY(BlueprintReadOnly) float DroneSightRangeMult = 1.f;          // dronesens (+30%)
+    UPROPERTY(BlueprintReadOnly) float StealthDetectRadiusMult = 1.f;      // actradar (+25%)
+    UPROPERTY(BlueprintReadOnly) float EnemyDetectionRadiusMult = 1.f;     // stealthcoat (0.75)
+    UPROPERTY(BlueprintReadOnly) float EWRangeMult = 1.f;                  // jampods (+20%)
+    UPROPERTY(BlueprintReadOnly) float SmokeDamageTakenMult = 1.f;         // imprsmoke (0.85)
+    UPROPERTY(BlueprintReadOnly) float AirDefenseBypassRate = 0.f;         // decoywh (+0.25)
 
     void Reset() { *this = FWW3TeamModifiers(); }
 };

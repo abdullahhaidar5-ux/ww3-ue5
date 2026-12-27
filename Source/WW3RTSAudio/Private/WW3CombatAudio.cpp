@@ -40,6 +40,50 @@ namespace WW3CombatAudioConst
 
     static constexpr float CombatDuckAttackPerSec  = 5.5f;
     static constexpr float CombatDuckReleasePerSec = 0.55f;
+
+    // RTS listener distance projection: screen-centre ground focus + weighted camera height
+    static constexpr float ListenerHeightWeight    = 0.35f;
+    static constexpr float MaxFocusRayDistUU       = 40000.0f;
+
+    static float ComputeListenerDistanceM(const UWorld* World, const FVector& WorldLoc, const FVector& FallbackCamLoc)
+    {
+        FVector FocusLoc = FallbackCamLoc;
+        float CamHeightUU = FMath::Max(0.0f, static_cast<float>(FMath::Abs(FallbackCamLoc.Z - WorldLoc.Z)));
+
+        if (World)
+        {
+            if (const APlayerController* PC = World->GetFirstPlayerController())
+            {
+                FVector ViewLoc = FallbackCamLoc;
+                FRotator ViewRot = FRotator::ZeroRotator;
+                if (PC->PlayerCameraManager)
+                {
+                    ViewLoc = PC->PlayerCameraManager->GetCameraLocation();
+                    ViewRot = PC->PlayerCameraManager->GetCameraRotation();
+                }
+                else
+                {
+                    PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+                }
+
+                CamHeightUU = FMath::Max(0.0f, static_cast<float>(FMath::Abs(ViewLoc.Z - WorldLoc.Z)));
+                const FVector Fwd = ViewRot.Vector();
+                if (Fwd.Z < -0.05 && ViewLoc.Z > WorldLoc.Z)
+                {
+                    const float RayT = FMath::Clamp(static_cast<float>((WorldLoc.Z - ViewLoc.Z) / Fwd.Z), 0.0f, MaxFocusRayDistUU);
+                    FocusLoc = ViewLoc + Fwd * RayT;
+                }
+                else
+                {
+                    FocusLoc = FVector(ViewLoc.X, ViewLoc.Y, WorldLoc.Z);
+                }
+            }
+        }
+
+        const float HorizDistUU = static_cast<float>(FVector::Dist2D(WorldLoc, FocusLoc));
+        const float HeightTermUU = ListenerHeightWeight * CamHeightUU;
+        return FMath::Sqrt(HorizDistUU * HorizDistUU + HeightTermUU * HeightTermUU) * 0.01f;
+    }
 }
 
 // ============================================================================
@@ -849,7 +893,7 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
         (WeaponClass == EWW3WeaponAudioClass::Sniper)           ? 62.f :
         (WeaponClass == EWW3WeaponAudioClass::MG)               ? 52.f : 44.f;
 
-    const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
     const float Priority = ComputeDistancePriority(BasePriority, DistM);
     USoundAttenuation* Atten = bIsCannonTier ? HeavyCannonAttenuation.Get() : SmallArmsAttenuation.Get();
     USoundConcurrency* Conc  = bIsCannonTier ? CannonConcurrency.Get()      : SmallArmsConcurrency.Get();
@@ -921,7 +965,7 @@ void UWW3AudioSubsystem::PlayImpact(EWW3WeaponAudioClass WeaponClass, EWW3Impact
     if (!ImpactSound) return;
 
     const float HeavyMult = (WeaponClass == EWW3WeaponAudioClass::Autocannon || WeaponClass == EWW3WeaponAudioClass::Sniper || WeaponClass == EWW3WeaponAudioClass::MG) ? 1.15f : 0.90f;
-    const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
     const float Priority = ComputeDistancePriority(30.f * HeavyMult, DistM);
     SpawnCombatSoundAtLocation(ImpactSound, WorldLoc, BusGain * HeavyMult * SampleRandomVolumeDb(2.0f), SampleRandomPitch(0.04f), Priority, ImpactAttenuation.Get(), ImpactConcurrency.Get(), nullptr);
 }
@@ -932,7 +976,7 @@ void UWW3AudioSubsystem::PlayExplosion(EWW3ExplosionSize Size, const FVector& Wo
     const float BusGain = FMath::Clamp(VolumeScale * MasterVolume * SFXVolume, 0.f, 1.6f);
     if (BusGain <= 0.005f) return;
 
-    const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
     const float BasePriority =
         (Size == EWW3ExplosionSize::Large)  ? 100.f :
         (Size == EWW3ExplosionSize::Medium) ? 86.f  : 68.f;
@@ -1120,7 +1164,7 @@ void UWW3AudioSubsystem::PlayBark(EWW3BarkFaction Faction, EWW3BarkCategory Cate
         if (SubsystemTimeSec - *LastKeyTime < MinGlobal) return;
     }
 
-    const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
     // Prefer radio filter for order acknowledgements or distant callouts; dry shout when close
     const bool bUseRadio = (DistM > 32.f)
         || Category == EWW3BarkCategory::Select

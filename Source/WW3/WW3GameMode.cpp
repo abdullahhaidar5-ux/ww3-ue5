@@ -8,6 +8,7 @@
 #include "WW3CommonMenuWidget.h"
 #include "WW3TerritorySubsystem.h"
 #include "WW3CombatSubsystem.h"
+#include "WW3CombatMechanics.h"
 #include "WW3MoraleSubsystem.h"
 #include "WW3AISubsystem.h"
 #include "WW3FogOfWarSubsystem.h"
@@ -1130,6 +1131,7 @@ void AWW3GameMode::ClearMatchActors()
     TownActors.Reset();
     AuthoredSectors.Reset();
     NoBuildVolumes.Reset();
+    GarrisonRegistry.Reset();
     for (AWW3CoverPropActor* P : CoverProps) { if (IsValid(P)) P->Destroy(); }
     CoverProps.Reset();
     for (AActor* A : BattlefieldProps) { if (IsValid(A)) A->Destroy(); }
@@ -2224,7 +2226,7 @@ void AWW3GameMode::NotifyPlayerUnderAttack(AWW3Entity* Victim)
 
     if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        Aud->PlayFactionVO(Victim->FactionKey, bIsBase ? TEXT("base_attack") : TEXT("underfire"), 0.85f);
+        Aud->PlayBarkByName(Victim->FactionKey, bIsBase ? TEXT("base_attack") : TEXT("underfire"), Victim->GetActorLocation(), static_cast<int32>(Victim->GetUniqueID() & 0x7FFFFFFFu), 0.95f);
         if (bIsBase) Aud->PlayUISFX(TEXT("alert"), 0.65f);
         Aud->NotifySoundtrackEvent(bIsBase ? EWW3SoundtrackEvent::BaseUnderAttack : EWW3SoundtrackEvent::TroopsUnderFire);
     }
@@ -4532,7 +4534,7 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
                         {
                             Aud->PlayUISFX(TEXT("capture"), 0.78f);
-                            Aud->PlayFactionVO(PlayerFaction, TEXT("town_taken"), 0.88f);
+                            Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), R.Location, -1, 0.90f);
                         }
                     }
                     else if (PrevOwner == 0)
@@ -4541,7 +4543,7 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
                         {
                             Aud->PlayUISFX(TEXT("alert"), 0.72f);
-                            Aud->PlayFactionVO(PlayerFaction, TEXT("town_lost"), 0.88f);
+                            Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), R.Location, -1, 0.90f);
                         }
                     }
                 }
@@ -4716,20 +4718,26 @@ void AWW3GameMode::TickEconomy(float Dt)
             if (!E->IsBuilding())
             {
                 ++NUnits; MoraleSum += E->Morale;
-                // Legacy fake ping-pong harv trickle retired: harv now acts as mobile ammo resupply & field repair support truck!
-                if (E->Def.Cls == TEXT("harv"))
+                // Field repair & ammo resupply support: harv (mobile support truck), dozer, and engineer infantry!
+                const bool bIsHarv = (E->Def.Cls == TEXT("harv"));
+                const bool bIsDozer = (E->Def.Cls == TEXT("dozer"));
+                const bool bIsEngineer = (E->Def.Category == EWW3Category::Infantry &&
+                    (E->Def.Cls == TEXT("eng") || E->Def.Key == TEXT("eng") || E->Def.Name.Contains(TEXT("Engineer"), ESearchCase::IgnoreCase)));
+                if (bIsHarv || bIsDozer || bIsEngineer)
                 {
+                    const float SupportRadiusUU = bIsHarv ? 1600.f : 750.f;
+                    const float RepairPerSec = bIsDozer ? 24.f : (bIsEngineer ? 20.f : 10.f);
                     TArray<AWW3Entity*> NearbySupport;
-                    QueryEntitiesInRadius(E->GetActorLocation(), 1600.f, NearbySupport);
+                    QueryEntitiesInRadius(E->GetActorLocation(), SupportRadiusUU, NearbySupport);
                     for (AWW3Entity* Ally : NearbySupport)
                     {
                         if (IsValid(Ally) && Ally != E && Ally->IsAlive() && Ally->Team == T.TeamId && !Ally->IsBuilding())
                         {
-                            if (Ally->Health < Ally->MaxHealth)
+                            if (Ally->Health < Ally->MaxHealth || Ally->HasAnyVehicleCrit())
                             {
-                                Ally->Health = FMath::Min(Ally->MaxHealth, Ally->Health + 10.f * Step);
+                                Ally->ApplyFieldRepair(RepairPerSec * Step, Step);
                             }
-                            if (Ally->MaxAmmo > 0.f && Ally->Ammo < Ally->MaxAmmo)
+                            if (bIsHarv && Ally->MaxAmmo > 0.f && Ally->Ammo < Ally->MaxAmmo)
                             {
                                 Ally->Ammo = FMath::Min(Ally->MaxAmmo, Ally->Ammo + 2.5f * Step);
                             }
@@ -5571,7 +5579,7 @@ void AWW3GameMode::OnProductionComplete(AWW3Entity* Building, FName UnitKey)
         PushTacticalAlert(TEXT("UNIT DEPLOYED"), U->Def.Name, U->GetActorLocation(), FLinearColor(0.32f, 0.82f, 0.98f, 1.f), 6.f);
         if (UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
         {
-            Aud->PlayFactionVO(U->FactionKey, TEXT("ready"), 0.82f);
+            Aud->PlayBarkByName(U->FactionKey, TEXT("ready"), U->GetActorLocation(), static_cast<int32>(U->GetUniqueID() & 0x7FFFFFFFu), 0.90f);
         }
     }
 }
@@ -5643,7 +5651,7 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
         PushTacticalAlert(TEXT("LAST STAND ACTIVATED"), FString::Printf(TEXT("%s: %s"), *F->Commander.Name, *F->Commander.LastStandName), Anchor->GetActorLocation(), FLinearColor(1.f, 0.82f, 0.24f, 1.f), 9.f);
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
-            Aud->PlayFactionVO(T->Faction, TEXT("hab"), 0.92f);
+            Aud->PlayBarkByName(T->Faction, TEXT("hab"), Anchor->GetActorLocation(), static_cast<int32>(Anchor->GetUniqueID() & 0x7FFFFFFFu), 0.95f);
             Aud->PlayUISFX(TEXT("capture"), 0.70f);
             if (TeamId == 0) Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorVictoryMoment);
         }
@@ -5686,7 +5694,7 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
     RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        Aud->PlayFactionVO(T->Faction, TEXT("msl"), 0.85f);
+        Aud->PlayBarkByName(T->Faction, TEXT("msl"), Target, -1, 0.92f);
         Aud->ReportCombatEvent(0.35f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
@@ -5748,7 +5756,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        Aud->PlayFactionVO(F->Key, TEXT("msl"), 0.95f);
+        Aud->PlayBarkByName(F->Key, TEXT("msl"), Target, -1, 1.0f);
         Aud->PlayUISFX(TEXT("alert"), 0.85f);
         Aud->ReportCombatEvent(0.50f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
@@ -6677,7 +6685,9 @@ void AWW3GameMode::ApplyDeferredBallisticExplosion(
     {
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
-            Aud->PlayExplosionSFX(ImpactPos, RadiusUU >= 500.f, FMath::Clamp(0.65f + ShakeIntensity * 0.25f, 0.5f, 1.0f));
+            const EWW3ExplosionSize ExpSize = (RadiusUU >= 700.f) ? EWW3ExplosionSize::Large
+                : ((RadiusUU >= 420.f) ? EWW3ExplosionSize::Medium : EWW3ExplosionSize::Small);
+            Aud->PlayExplosion(ExpSize, ImpactPos, FMath::Clamp(0.75f + ShakeIntensity * 0.25f, 0.6f, 1.0f));
         }
         if (UWW3AISubsystem* AI = W->GetSubsystem<UWW3AISubsystem>())
         {
@@ -6815,9 +6825,122 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
     return nullptr;
 }
 
+bool AWW3GameMode::RegisterGarrisonOccupant(AActor* Building, AWW3Entity* Squad, FString* OutMsg)
+{
+    if (!IsValid(Building) || !IsValid(Squad) || !Squad->IsAlive() || Squad->Def.Category != EWW3Category::Infantry)
+    {
+        return false;
+    }
+
+    int32 Cap = 0;
+    if (!FWW3CombatMechanics::IsGarrisonableActor(Building, &Cap) || Cap <= 0)
+    {
+        if (OutMsg) *OutMsg = TEXT("Building cannot be garrisoned");
+        return false;
+    }
+
+    const FObjectKey Key(Building);
+    TArray<TWeakObjectPtr<AWW3Entity>>& Occupants = GarrisonRegistry.FindOrAdd(Key);
+    Occupants.RemoveAll([](const TWeakObjectPtr<AWW3Entity>& W)
+    {
+        return !W.IsValid() || !W->IsAlive();
+    });
+
+    if (Occupants.Contains(Squad))
+    {
+        return true;
+    }
+
+    // Prevent opposing teams from co-garrisoning the same structure
+    for (const TWeakObjectPtr<AWW3Entity>& Existing : Occupants)
+    {
+        if (Existing.IsValid() && Existing->IsAlive() && AreEnemies(Existing->Team, Squad->Team))
+        {
+            if (OutMsg) *OutMsg = TEXT("Building occupied by enemy");
+            return false;
+        }
+    }
+
+    if (Occupants.Num() >= Cap)
+    {
+        if (OutMsg) *OutMsg = FString::Printf(TEXT("Garrison full (%d/%d)"), Occupants.Num(), Cap);
+        return false;
+    }
+
+    Occupants.Add(Squad);
+    return true;
+}
+
+void AWW3GameMode::UnregisterGarrisonOccupant(AActor* Building, AWW3Entity* Squad)
+{
+    if (!Building) return;
+    const FObjectKey Key(Building);
+    if (TArray<TWeakObjectPtr<AWW3Entity>>* Occupants = GarrisonRegistry.Find(Key))
+    {
+        Occupants->RemoveAll([Squad](const TWeakObjectPtr<AWW3Entity>& W)
+        {
+            return !W.IsValid() || W.Get() == Squad || !W->IsAlive();
+        });
+        if (Occupants->IsEmpty())
+        {
+            GarrisonRegistry.Remove(Key);
+        }
+    }
+}
+
+int32 AWW3GameMode::GetGarrisonOccupantCount(const AActor* Building) const
+{
+    if (!Building) return 0;
+    const FObjectKey Key(Building);
+    if (const TArray<TWeakObjectPtr<AWW3Entity>>* Occupants = GarrisonRegistry.Find(Key))
+    {
+        int32 Count = 0;
+        for (const TWeakObjectPtr<AWW3Entity>& W : *Occupants)
+        {
+            if (W.IsValid() && W->IsAlive()) ++Count;
+        }
+        return Count;
+    }
+    return 0;
+}
+
+int32 AWW3GameMode::EvictAllGarrisonedFrom(AActor* Building, bool bBuildingDestroyed)
+{
+    if (!Building) return 0;
+    const FObjectKey Key(Building);
+    TArray<TWeakObjectPtr<AWW3Entity>> Occupants;
+    if (!GarrisonRegistry.RemoveAndCopyValue(Key, Occupants))
+    {
+        return 0;
+    }
+
+    const FVector BldLoc = Building->GetActorLocation();
+    const float ExitR = FWW3CombatMechanics::GetActorFootprintRadiusUU(Building) + 170.f;
+    int32 Evicted = 0;
+    for (int32 i = 0; i < Occupants.Num(); ++i)
+    {
+        AWW3Entity* Squad = Occupants[i].Get();
+        if (!Squad || !Squad->IsAlive()) continue;
+        const float Angle = (2.f * PI * static_cast<float>(i)) / FMath::Max(1.f, static_cast<float>(Occupants.Num()));
+        const FVector ExitPos = BldLoc + FVector(FMath::Cos(Angle) * ExitR, FMath::Sin(Angle) * ExitR, 0.f);
+        Squad->ExitGarrison(ExitPos);
+        if (bBuildingDestroyed)
+        {
+            Squad->Suppression = FMath::Min(1.f, Squad->Suppression + WW3CombatConst::GarrisonEvictSuppression);
+            Squad->ApplyHit(Squad->MaxHealth * WW3CombatConst::GarrisonEvictDamageFrac, nullptr, TEXT("he"), (ExitPos - BldLoc).GetSafeNormal());
+        }
+        ++Evicted;
+    }
+    return Evicted;
+}
+
 void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
 {
     if (!E) return;
+    if (E->IsBuilding())
+    {
+        EvictAllGarrisonedFrom(E, true);
+    }
     if (E->UniqueEntityId != 0)
     {
         EntityByUniqueId.Remove(E->UniqueEntityId);
@@ -7299,6 +7422,7 @@ void AWW3GameMode::RegisterAuthoredMapActors()
 
     AuthoredSectors.Reset();
     NoBuildVolumes.Reset();
+    GarrisonRegistry.Reset();
 
     UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
     UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>();
@@ -7522,7 +7646,7 @@ void AWW3GameMode::HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, 
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
             Aud->PlayUISFX(TEXT("capture"), 0.80f);
-            Aud->PlayFactionVO(PlayerFaction, TEXT("town_taken"), 0.88f);
+            Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), Rec->Location, -1, 0.90f);
         }
     }
     else if (NewOwnerTeam > 0)
@@ -7531,7 +7655,7 @@ void AWW3GameMode::HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, 
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
             Aud->PlayUISFX(TEXT("alert"), 0.72f);
-            Aud->PlayFactionVO(PlayerFaction, TEXT("town_lost"), 0.88f);
+            Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), Rec->Location, -1, 0.90f);
         }
     }
     else

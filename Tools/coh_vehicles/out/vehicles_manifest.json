@@ -118,7 +118,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -4.05,
@@ -156,7 +157,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.524,
@@ -194,7 +196,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.31,
@@ -232,7 +235,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.669,
@@ -270,7 +274,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.669,
@@ -308,7 +313,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.32,
@@ -346,7 +352,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.32,
@@ -480,7 +487,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.34,
@@ -518,7 +526,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -1.6,
@@ -556,7 +565,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.19,
@@ -594,7 +604,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.006,
@@ -632,7 +643,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.006,
@@ -670,7 +682,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.3,
@@ -708,7 +721,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.3,
@@ -753,7 +767,7 @@
         "width": 250.0,
         "height_turret": 269.0
       },
-      "assembled_tris": 17620,
+      "assembled_tris": 30164,
       "turret_offset_cm": [
         35.0,
         0.0,
@@ -825,7 +839,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -3.29,
@@ -863,7 +878,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -1.53,
@@ -901,7 +917,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.21,
@@ -931,7 +948,7 @@
         {
           "name": "SM_LAV25_Wheel_L",
           "fbx": "SM_LAV25_Wheel_L.fbx",
-          "tris": 1752,
+          "tris": 3320,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -939,17 +956,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
-            -0.477,
+            -0.483,
             -0.138,
-            -0.477
+            -0.483
           ],
           "local_bounds_max_m": [
-            0.477,
-            0.195,
-            0.477
+            0.483,
+            0.158,
+            0.483
           ],
           "role": "wheel_l",
           "part_label": "Wheel_L",
@@ -969,7 +987,7 @@
         {
           "name": "SM_LAV25_Wheel_R",
           "fbx": "SM_LAV25_Wheel_R.fbx",
-          "tris": 1752,
+          "tris": 3320,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -977,17 +995,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
-            -0.477,
-            -0.195,
-            -0.477
+            -0.483,
+            -0.158,
+            -0.483
           ],
           "local_bounds_max_m": [
-            0.477,
-            0.138,
-            0.477
+            0.483,
+            0.141,
+            0.483
           ],
           "role": "wheel_r",
           "part_label": "Wheel_R",
@@ -1022,7 +1041,7 @@
         "width": 231.0,
         "height_turret": 258.0
       },
-      "assembled_tris": 11888,
+      "assembled_tris": 19220,
       "turret_offset_cm": [
         -28.0,
         0.0,
@@ -1065,7 +1084,7 @@
         {
           "name": "SM_M1151_Humvee_Hull",
           "fbx": "SM_M1151_Humvee_Hull.fbx",
-          "tris": 2576,
+          "tris": 2760,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -1073,10 +1092,11 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
-            -2.61,
+            -2.655,
             -1.32,
             0.36
           ],
@@ -1103,7 +1123,7 @@
         {
           "name": "SM_M1151_Humvee_Turret",
           "fbx": "SM_M1151_Humvee_Turret.fbx",
-          "tris": 580,
+          "tris": 1664,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -1111,17 +1131,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.551,
             -0.593,
-            0.0
+            -0.025
           ],
           "local_bounds_max_m": [
             0.551,
             0.593,
-            0.66
+            0.773
           ],
           "role": "turret",
           "part_label": "Turret",
@@ -1149,7 +1170,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
             -0.37,
@@ -1179,7 +1201,7 @@
         {
           "name": "SM_M1151_Humvee_Wheel_L",
           "fbx": "SM_M1151_Humvee_Wheel_L.fbx",
-          "tris": 2112,
+          "tris": 3628,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -1187,17 +1209,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
-            -0.447,
+            -0.453,
             -0.143,
-            -0.446
+            -0.453
           ],
           "local_bounds_max_m": [
-            0.447,
-            0.2,
-            0.446
+            0.453,
+            0.162,
+            0.453
           ],
           "role": "wheel_l",
           "part_label": "Wheel_L",
@@ -1217,7 +1240,7 @@
         {
           "name": "SM_M1151_Humvee_Wheel_R",
           "fbx": "SM_M1151_Humvee_Wheel_R.fbx",
-          "tris": 2112,
+          "tris": 3628,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -1225,17 +1248,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_US"
+            "MI_Veh_Decals_US",
+            "MI_Veh_Gunner_US"
           ],
           "local_bounds_min_m": [
-            -0.447,
-            -0.2,
-            -0.446
+            -0.453,
+            -0.162,
+            -0.453
           ],
           "local_bounds_max_m": [
-            0.447,
-            0.143,
-            0.446
+            0.453,
+            0.146,
+            0.453
           ],
           "role": "wheel_r",
           "part_label": "Wheel_R",
@@ -1361,7 +1385,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.83,
@@ -1401,7 +1426,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -1.674,
@@ -1441,7 +1467,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.25,
@@ -1481,7 +1508,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.175,
@@ -1521,7 +1549,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.175,
@@ -1561,7 +1590,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.375,
@@ -1601,7 +1631,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.375,
@@ -1727,7 +1758,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.57,
@@ -1767,7 +1799,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -1.656,
@@ -1807,7 +1840,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.24,
@@ -1847,7 +1881,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.039,
@@ -1887,7 +1922,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.039,
@@ -1927,7 +1963,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.415,
@@ -1967,7 +2004,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.415,
@@ -2103,7 +2141,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.38,
@@ -2143,7 +2182,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.999,
@@ -2183,7 +2223,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.18,
@@ -2223,7 +2264,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.095,
@@ -2263,7 +2305,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.095,
@@ -2303,7 +2346,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.271,
@@ -2343,7 +2387,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.271,
@@ -2388,7 +2433,7 @@
         "width": 290.0,
         "height_turret": 235.0
       },
-      "assembled_tris": 16780,
+      "assembled_tris": 29324,
       "turret_offset_cm": [
         118.0,
         0.0,
@@ -2462,7 +2507,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -3.76,
@@ -2502,7 +2548,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.709,
@@ -2542,7 +2589,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.25,
@@ -2572,7 +2620,7 @@
         {
           "name": "SM_BTR80_Wheel_L",
           "fbx": "SM_BTR80_Wheel_L.fbx",
-          "tris": 1752,
+          "tris": 3320,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2582,17 +2630,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.517,
+            -0.523,
             -0.156,
-            -0.517
+            -0.523
           ],
           "local_bounds_max_m": [
-            0.517,
-            0.215,
-            0.517
+            0.523,
+            0.176,
+            0.523
           ],
           "role": "wheel_l",
           "part_label": "Wheel_L",
@@ -2612,7 +2661,7 @@
         {
           "name": "SM_BTR80_Wheel_R",
           "fbx": "SM_BTR80_Wheel_R.fbx",
-          "tris": 1752,
+          "tris": 3320,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2622,17 +2671,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.517,
-            -0.215,
-            -0.517
+            -0.523,
+            -0.176,
+            -0.523
           ],
           "local_bounds_max_m": [
-            0.517,
-            0.156,
-            0.517
+            0.523,
+            0.16,
+            0.523
           ],
           "role": "wheel_r",
           "part_label": "Wheel_R",
@@ -2667,7 +2717,7 @@
         "width": 192.0,
         "height_turret": 248.0
       },
-      "assembled_tris": 12232,
+      "assembled_tris": 20344,
       "turret_offset_cm": [
         -156.0,
         0.0,
@@ -2720,7 +2770,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -2.59,
@@ -2750,7 +2801,7 @@
         {
           "name": "SM_Hilux_DShK_Turret",
           "fbx": "SM_Hilux_DShK_Turret.fbx",
-          "tris": 208,
+          "tris": 1552,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2760,17 +2811,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.076,
-            -0.317,
-            -0.03
+            -0.577,
+            -0.319,
+            -0.95
           ],
           "local_bounds_max_m": [
             0.308,
-            0.317,
-            0.509
+            0.319,
+            0.575
           ],
           "role": "turret",
           "part_label": "Turret",
@@ -2800,7 +2852,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.38,
@@ -2830,7 +2883,7 @@
         {
           "name": "SM_Hilux_DShK_Wheel_L",
           "fbx": "SM_Hilux_DShK_Wheel_L.fbx",
-          "tris": 2112,
+          "tris": 3804,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2840,17 +2893,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.388,
+            -0.392,
             -0.12,
-            -0.387
+            -0.391
           ],
           "local_bounds_max_m": [
-            0.388,
-            0.175,
-            0.387
+            0.392,
+            0.14,
+            0.391
           ],
           "role": "wheel_l",
           "part_label": "Wheel_L",
@@ -2870,7 +2924,7 @@
         {
           "name": "SM_Hilux_DShK_Wheel_R",
           "fbx": "SM_Hilux_DShK_Wheel_R.fbx",
-          "tris": 2112,
+          "tris": 3804,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2880,17 +2934,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.388,
-            -0.175,
-            -0.387
+            -0.392,
+            -0.14,
+            -0.391
           ],
           "local_bounds_max_m": [
-            0.388,
-            0.12,
-            0.387
+            0.392,
+            0.122,
+            0.391
           ],
           "role": "wheel_r",
           "part_label": "Wheel_R",
@@ -2925,7 +2980,7 @@
         "width": 192.0,
         "height_turret": 278.0
       },
-      "assembled_tris": 12156,
+      "assembled_tris": 20268,
       "turret_offset_cm": [
         -128.0,
         0.0,
@@ -2978,7 +3033,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -2.59,
@@ -3008,7 +3064,7 @@
         {
           "name": "SM_Hilux_ZU23_Turret",
           "fbx": "SM_Hilux_ZU23_Turret.fbx",
-          "tris": 516,
+          "tris": 1860,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -3018,7 +3074,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.82,
@@ -3028,7 +3085,7 @@
           "local_bounds_max_m": [
             0.617,
             0.617,
-            0.918
+            1.23
           ],
           "role": "turret",
           "part_label": "Turret",
@@ -3058,7 +3115,8 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
             -0.3,
@@ -3088,7 +3146,7 @@
         {
           "name": "SM_Hilux_ZU23_Wheel_L",
           "fbx": "SM_Hilux_ZU23_Wheel_L.fbx",
-          "tris": 2112,
+          "tris": 3804,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -3098,17 +3156,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.388,
+            -0.392,
             -0.12,
-            -0.387
+            -0.391
           ],
           "local_bounds_max_m": [
-            0.388,
-            0.175,
-            0.387
+            0.392,
+            0.14,
+            0.391
           ],
           "role": "wheel_l",
           "part_label": "Wheel_L",
@@ -3128,7 +3187,7 @@
         {
           "name": "SM_Hilux_ZU23_Wheel_R",
           "fbx": "SM_Hilux_ZU23_Wheel_R.fbx",
-          "tris": 2112,
+          "tris": 3804,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -3138,17 +3197,18 @@
             "MI_Veh_TrackRubber",
             "MI_Veh_OpticsGlass",
             "MI_Veh_DetailsAtlas",
-            "MI_Veh_Decals_OPFOR"
+            "MI_Veh_Decals_OPFOR",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "local_bounds_min_m": [
-            -0.388,
-            -0.175,
-            -0.387
+            -0.392,
+            -0.14,
+            -0.391
           ],
           "local_bounds_max_m": [
-            0.388,
-            0.12,
-            0.387
+            0.392,
+            0.122,
+            0.391
           ],
           "role": "wheel_r",
           "part_label": "Wheel_R",

@@ -18,7 +18,8 @@ import json
 import os
 import unreal
 
-VEH_OUT_DIR = r"C:\WW3_Build\Tools\coh_vehicles\out"
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+VEH_OUT_DIR = os.path.join(THIS_DIR, "out")
 VEH_TEX_DIR = os.path.join(VEH_OUT_DIR, "textures")
 MANIFEST_PATH = os.path.join(VEH_OUT_DIR, "vehicles_manifest.json")
 
@@ -27,18 +28,20 @@ DEST_TEX = f"{DEST_ROOT}/Textures"
 DEST_MAT = f"{DEST_ROOT}/Materials"
 
 MI_DEFS: dict[str, tuple[str, bool, dict]] = {
-    "MI_Veh_US_CARC_Tan": ("T_Veh_US_CARC_Tan", False, {"DustStrength": 0.42, "DustHeightCm": 62.0, "RoughnessScale": 1.15, "Tint": (0.86, 0.83, 0.76)}),
-    "MI_Veh_US_CARC_Trim": ("T_Veh_US_CARC_Trim", False, {"DustStrength": 0.44, "DustHeightCm": 62.0, "RoughnessScale": 1.10, "Tint": (0.88, 0.85, 0.79)}),
-    "MI_Veh_OPFOR_OliveSand": ("T_Veh_OPFOR_OliveSand", False, {"DustStrength": 0.48, "DustHeightCm": 64.0, "RoughnessScale": 1.14, "Tint": (0.86, 0.84, 0.78)}),
-    "MI_Veh_OPFOR_T55_Worn": ("T_Veh_OPFOR_T55_Worn", False, {"DustStrength": 0.48, "DustHeightCm": 64.0, "RoughnessScale": 1.10}),
-    "MI_Veh_Hilux_White": ("T_Veh_Hilux_White", False, {"DustStrength": 0.40, "DustHeightCm": 60.0, "RoughnessScale": 1.04}),
-    "MI_Veh_Hilux_RustRed": ("T_Veh_Hilux_RustRed", False, {"DustStrength": 0.40, "DustHeightCm": 60.0, "RoughnessScale": 1.04}),
-    "MI_Veh_Gunmetal": ("T_Veh_Gunmetal", False, {"DustStrength": 0.28, "DustHeightCm": 55.0, "RoughnessScale": 1.08}),
-    "MI_Veh_TrackRubber": ("T_Veh_TrackRubber", False, {"DustStrength": 0.42, "DustHeightCm": 52.0, "RoughnessScale": 1.08}),
-    "MI_Veh_OpticsGlass": ("T_Veh_OpticsGlass", False, {"DustStrength": 0.10, "DustHeightCm": 38.0, "RoughnessScale": 0.88}),
-    "MI_Veh_DetailsAtlas": ("T_Veh_DetailsAtlas", False, {"DustStrength": 0.30, "DustHeightCm": 55.0, "RoughnessScale": 1.12, "Tint": (0.60, 0.56, 0.52)}),
-    "MI_Veh_Decals_US": ("T_Veh_Decals_US", True, {"DustStrength": 0.30, "DustHeightCm": 60.0}),
-    "MI_Veh_Decals_OPFOR": ("T_Veh_Decals_OPFOR", True, {"DustStrength": 0.34, "DustHeightCm": 60.0}),
+    "MI_Veh_US_CARC_Tan": ("T_Veh_US_CARC_Tan", False, {"DustStrength": 0.34, "DustHeightCm": 54.0, "RoughnessScale": 1.12, "Tint": (0.88, 0.85, 0.78)}),
+    "MI_Veh_US_CARC_Trim": ("T_Veh_US_CARC_Trim", False, {"DustStrength": 0.32, "DustHeightCm": 50.0, "RoughnessScale": 1.06, "Tint": (0.88, 0.85, 0.79)}),
+    "MI_Veh_OPFOR_OliveSand": ("T_Veh_OPFOR_OliveSand", False, {"DustStrength": 0.42, "DustHeightCm": 58.0, "RoughnessScale": 1.12, "Tint": (0.86, 0.84, 0.78)}),
+    "MI_Veh_OPFOR_T55_Worn": ("T_Veh_OPFOR_T55_Worn", False, {"DustStrength": 0.44, "DustHeightCm": 58.0, "RoughnessScale": 1.10}),
+    "MI_Veh_Hilux_White": ("T_Veh_Hilux_White", False, {"DustStrength": 0.32, "DustHeightCm": 52.0, "RoughnessScale": 1.04}),
+    "MI_Veh_Hilux_RustRed": ("T_Veh_Hilux_RustRed", False, {"DustStrength": 0.34, "DustHeightCm": 54.0, "RoughnessScale": 1.04}),
+    "MI_Veh_Gunmetal": ("T_Veh_Gunmetal", False, {"DustStrength": 0.20, "DustHeightCm": 36.0, "RoughnessScale": 1.02}),
+    "MI_Veh_TrackRubber": ("T_Veh_TrackRubber", False, {"DustStrength": 0.12, "DustHeightCm": 14.0, "RoughnessScale": 1.05, "Tint": (0.14, 0.14, 0.15)}),
+    "MI_Veh_OpticsGlass": ("T_Veh_OpticsGlass", False, {"DustStrength": 0.06, "DustHeightCm": 24.0, "RoughnessScale": 0.22, "Tint": (0.06, 0.09, 0.11)}),
+    "MI_Veh_DetailsAtlas": ("T_Veh_DetailsAtlas", False, {"DustStrength": 0.26, "DustHeightCm": 50.0, "RoughnessScale": 1.10, "Tint": (0.62, 0.58, 0.54)}),
+    "MI_Veh_Decals_US": ("T_Veh_Decals_US", True, {"DustStrength": 0.28, "DustHeightCm": 56.0}),
+    "MI_Veh_Decals_OPFOR": ("T_Veh_Decals_OPFOR", True, {"DustStrength": 0.32, "DustHeightCm": 56.0}),
+    "MI_Veh_Gunner_US": ("T_Veh_Gunner_US", False, {"DustStrength": 0.05, "DustHeightCm": 20.0, "RoughnessScale": 1.06}),
+    "MI_Veh_Gunner_OPFOR": ("T_Veh_Gunner_OPFOR", False, {"DustStrength": 0.05, "DustHeightCm": 20.0, "RoughnessScale": 1.12}),
 }
 
 

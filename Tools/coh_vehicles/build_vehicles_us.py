@@ -15,7 +15,7 @@ import bmesh
 from veh_geometry import (
     UV_DET_AMBER, UV_DET_HEADLIGHT, UV_DET_GRILLE, UV_DET_LOG, UV_DET_STOWAGE, UV_DET_TAILLIGHT,
     add_box, add_cyl, add_decal_quad, add_extrude_xz, add_headlight, add_loft_rings,
-    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path,
+    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path, add_turret_gunner_bm,
     build_offroad_tire_bm, build_road_wheel_bm, build_track_loop_bm, finalize_part_obj,
 )
 
@@ -28,8 +28,9 @@ US_MATS = [
     "MI_Veh_OpticsGlass",    # 4
     "MI_Veh_DetailsAtlas",   # 5
     "MI_Veh_Decals_US",      # 6
+    "MI_Veh_Gunner_US",      # 7
 ]
-M_TAN, M_TRIM, M_GUN, M_TRK, M_GLS, M_DET, M_DEC = 0, 1, 2, 3, 4, 5, 6
+M_TAN, M_TRIM, M_GUN, M_TRK, M_GLS, M_DET, M_DEC, M_GNR = 0, 1, 2, 3, 4, 5, 6, 7
 
 
 # ===========================================================================
@@ -454,9 +455,9 @@ def build_lav25() -> dict:
     add_cyl(bm_g, (gx + 1.26, gy, gz), 0.032, 0.025, 1.42, segs=12, rot=(0, math.pi * 0.5, 0), mat_idx=M_GUN)
     add_cyl(bm_g, (gx + 1.98, gy, gz), 0.036, 0.042, 0.16, segs=10, rot=(0, math.pi * 0.5, 0), mat_idx=M_GUN)
 
-    # --- WHEELS (8x8 off-road tires, front 2 axles steer) ---
-    bm_wl = build_offroad_tire_bm(wheel_r, 0.30, M_TRK, M_TAN, M_GUN, side_sign=1, segs=22, lugs=16)
-    bm_wr = build_offroad_tire_bm(wheel_r, 0.30, M_TRK, M_TAN, M_GUN, side_sign=-1, segs=22, lugs=16)
+    # --- WHEELS (8x8 off-road tires, front 2 axles steer; deeply recessed metallic rim!) ---
+    bm_wl = build_offroad_tire_bm(wheel_r, 0.30, M_TRK, M_TRIM, M_GUN, side_sign=1, segs=22, lugs=16)
+    bm_wr = build_offroad_tire_bm(wheel_r, 0.30, M_TRK, M_TRIM, M_GUN, side_sign=-1, segs=22, lugs=16)
 
     parts = [
         ("Hull", finalize_part_obj("SM_LAV25_Hull", bm_h, US_MATS, (0, 0, 0)), (0, 0, 0), "hull"),
@@ -537,9 +538,11 @@ def build_m1151_humvee() -> dict:
     add_tube_path(bm_h, bg_pts, 0.028, 8, M_GUN)
     for by in (-0.50, 0.0, 0.50):
         add_tube_path(bm_h, [(2.44, by, 0.84), (2.48, by, 1.30)], 0.024, 6, M_GUN)
-    # Rear bumper + swing-arm spare tire + whip antenna
+    # Rear bumper + swing-arm spare tire (with recessed steel hub) + whip antenna
     add_box(bm_h, (-2.34, 0.0, 0.82), (0.18, 2.14, 0.22), bevel=0.014, mat_idx=M_GUN)
     add_cyl(bm_h, (-2.48, 0.28, 1.24), 0.41, 0.41, 0.26, segs=18, rot=(0, math.pi * 0.5, 0), mat_idx=M_TRK, uv_box=(0.0, 0.50, 0.25, 0.62), cyl_uv=True)
+    add_cyl(bm_h, (-2.60, 0.28, 1.24), 0.22, 0.20, 0.06, segs=14, rot=(0, math.pi * 0.5, 0), mat_idx=M_TRIM, bevel_caps=0.006)
+    add_cyl(bm_h, (-2.63, 0.28, 1.24), 0.09, 0.07, 0.05, segs=10, rot=(0, math.pi * 0.5, 0), mat_idx=M_GUN, bevel_caps=0.004)
     add_cyl(bm_h, (-2.38, -0.82, 2.15), 0.015, 0.006, 1.65, segs=6, mat_idx=M_GUN)
     # Roof AC box + stowage jerry can + pioneer shovel + rolled tarp + side grab rail
     add_box(bm_h, (-1.18, -0.58, 1.98), (0.58, 0.42, 0.16), bevel=0.012, mat_idx=M_TRIM)
@@ -563,6 +566,20 @@ def build_m1151_humvee() -> dict:
             add_box(bm_t, (tx + math.cos(a) * 0.515, ty + math.sin(a) * 0.515, tz + 0.48), (0.025, 0.24, 0.11), rot=(0, 0, a), bevel=0.003, mat_idx=M_GLS, local_uv=True)
     # Pintle fork mount
     add_box(bm_t, (tx + 0.30, ty, tz + 0.36), (0.10, 0.14, 0.24), bevel=0.006, mat_idx=M_GUN)
+    # Crouched US Turret Gunner inside OGPK armored cupola gripping M2HB .50 cal spade grips!
+    # Rotates smoothly with turret! (gun spade grips sit at gun_piv + (-0.34, +-0.09, -0.02))
+    add_turret_gunner_bm(
+        bm_t,
+        hip_pos=(tx - 0.16, ty, tz + 0.02),
+        grip_l=(gun_piv[0] - 0.34, gun_piv[1] + 0.09, gun_piv[2] - 0.02),
+        grip_r=(gun_piv[0] - 0.34, gun_piv[1] - 0.09, gun_piv[2] - 0.02),
+        style="us",
+        gunner_mat_idx=M_GNR,
+        gear_mat_idx=M_TRIM,
+        dark_mat_idx=M_GUN,
+        glass_mat_idx=M_GLS,
+        lean_fwd_deg=11.0,
+    )
 
     # --- GUN (M2HB .50 cal HMG + ammo can) ---
     bm_g = bmesh.new()
@@ -573,9 +590,9 @@ def build_m1151_humvee() -> dict:
     add_box(bm_g, (gx - 0.04, gy + 0.18, gz - 0.02), (0.30, 0.16, 0.20), bevel=0.006, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
     add_box(bm_g, (gx - 0.34, gy, gz - 0.02), (0.06, 0.18, 0.12), bevel=0.005, mat_idx=M_GUN)  # butterfly spade grips
 
-    # --- WHEELS (4x4 wide off-road tires, front axle steers; richer lugs bring total into 13-15k target!) ---
-    bm_wl = build_offroad_tire_bm(wheel_r, 0.31, M_TRK, M_TAN, M_GUN, side_sign=1, segs=26, lugs=22)
-    bm_wr = build_offroad_tire_bm(wheel_r, 0.31, M_TRK, M_TAN, M_GUN, side_sign=-1, segs=26, lugs=22)
+    # --- WHEELS (4x4 wide black off-road tires w/ deeply recessed metallic rims!) ---
+    bm_wl = build_offroad_tire_bm(wheel_r, 0.31, M_TRK, M_TRIM, M_GUN, side_sign=1, segs=24, lugs=20)
+    bm_wr = build_offroad_tire_bm(wheel_r, 0.31, M_TRK, M_TRIM, M_GUN, side_sign=-1, segs=24, lugs=20)
 
     parts = [
         ("Hull", finalize_part_obj("SM_M1151_Humvee_Hull", bm_h, US_MATS, (0, 0, 0)), (0, 0, 0), "hull"),

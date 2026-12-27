@@ -17,7 +17,7 @@ import sys
 import bpy
 from mathutils import Vector
 
-THIS_DIR = r"C:\WW3_Build\Tools\coh_vehicles"
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
@@ -242,6 +242,7 @@ def _cm_list(pts):
 
 def main() -> None:
     only_preview_skip = os.environ.get("COH_VEH_NO_RENDER", "0") == "1"
+    render_filter = {s.strip() for s in os.environ.get("COH_VEH_RENDER_ONLY", "").split(",") if s.strip()}
     _clear_scene()
     scene = bpy.context.scene
     ground = _setup_lighting_and_sand(scene, plane_size=120.0)
@@ -307,6 +308,8 @@ def main() -> None:
 
         for spec, root in roots:
             vn = spec["name"]
+            if render_filter and vn not in render_filter:
+                continue
             # Unhide just this vehicle (keep wheel prototypes hidden!)
             root.hide_render = False
             for ch in root.children_recursive:

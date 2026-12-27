@@ -29,10 +29,44 @@ namespace
         TEXT("Debug toggle: force all skeletal infantry into crouch/kneel cover stance (0/1)."),
         ECVF_Default);
 
+    static TAutoConsoleVariable<int32> CVarWW3InfantryForceProne(
+        TEXT("ww3.Infantry.ForceProne"),
+        0,
+        TEXT("Debug toggle: force all skeletal infantry into flat-on-belly prone stance (0/1)."),
+        ECVF_Default);
+
     template <typename T>
     T* LoadOpt(const TCHAR* Path)
     {
         return LoadObject<T>(nullptr, Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+    }
+
+    /** Deterministic 0..1 hash helper for reproducible per-soldier phase, tempo, and yaw spread. */
+    float HashUnitFloat(uint32 Seed)
+    {
+        uint32 X = Seed * 747796405u + 2891336453u;
+        X = ((X >> ((X >> 28u) + 4u)) ^ X) * 277803737u;
+        X = (X >> 22u) ^ X;
+        return static_cast<float>(X & 0x00FFFFFFu) / static_cast<float>(0x01000000u);
+    }
+
+    /** Assigns a deterministic squad stance mix guaranteeing 1-2 kneeling watch soldiers per 4-man squad. */
+    EWW3InfantryStanceArchetype PickSquadStanceArchetype(int32 SquadSeed, int32 MemberIndex)
+    {
+        static const EWW3InfantryStanceArchetype kPatternTwoKneel[4] = {
+            EWW3InfantryStanceArchetype::StandingReady,
+            EWW3InfantryStanceArchetype::LowCrouchWatch,
+            EWW3InfantryStanceArchetype::StandingAlertAim,
+            EWW3InfantryStanceArchetype::LowCrouchWatch,
+        };
+        static const EWW3InfantryStanceArchetype kPatternOneKneel[4] = {
+            EWW3InfantryStanceArchetype::StandingAlertAim,
+            EWW3InfantryStanceArchetype::LowCrouchWatch,
+            EWW3InfantryStanceArchetype::StandingReady,
+            EWW3InfantryStanceArchetype::StandingAlertAim,
+        };
+        const int32 Slot = (FMath::Abs(MemberIndex) + ((SquadSeed >> 1) & 3)) & 3;
+        return ((SquadSeed & 1) == 0) ? kPatternTwoKneel[Slot] : kPatternOneKneel[Slot];
     }
 
     static const TCHAR* kWalkPaths[8] = {
@@ -173,6 +207,7 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
 
     AnimSet.IdleADS = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
     AnimSet.KneelIdle = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_Rifle_Kneel_Idle.AS_Rifle_Kneel_Idle"));
+    AnimSet.PronePinned = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_Rifle_Prone_Pinned.AS_Rifle_Prone_Pinned"));
     AnimSet.CrouchIdle = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_Crouch_Idle.AS_UAL_Crouch_Idle"));
     AnimSet.CrouchFwd = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_Crouch_Fwd.AS_UAL_Crouch_Fwd"));
     AnimSet.OverhandThrow = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_OverhandThrow.AS_UAL_OverhandThrow"));
@@ -188,7 +223,7 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
     for (int32 i = 0; i < 4; ++i) AnimSet.HitReacts[i] = LoadOpt<UAnimSequence>(kHitReactPaths[i]);
 
     bAssetsReady = (MeshUS != nullptr && AnimSet.IsValid());
-    UE_LOG(LogTemp, Display, TEXT("[WW3Infantry] v2 AssetsLoaded=%d US=%s OP0=%s OP1=%s OP2=%s OP3=%s M4=%d AK=%d CrouchIdle=%d CrouchFwd=%d Throw=%d"),
+    UE_LOG(LogTemp, Display, TEXT("[WW3Infantry] v3 AssetsLoaded=%d US=%s OP0=%s OP1=%s OP2=%s OP3=%s M4=%d AK=%d Kneel=%d Prone=%d CrouchIdle=%d CrouchFwd=%d Throw=%d"),
         bAssetsReady ? 1 : 0,
         MeshUS ? *MeshUS->GetName() : TEXT("NULL"),
         MeshOPFOR[0] ? *MeshOPFOR[0]->GetName() : TEXT("NULL"),
@@ -196,6 +231,7 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
         MeshOPFOR[2] ? *MeshOPFOR[2]->GetName() : TEXT("NULL"),
         MeshOPFOR[3] ? *MeshOPFOR[3]->GetName() : TEXT("NULL"),
         WeaponM4 ? 1 : 0, WeaponAK ? 1 : 0,
+        AnimSet.KneelIdle ? 1 : 0, AnimSet.PronePinned ? 1 : 0,
         AnimSet.CrouchIdle ? 1 : 0, AnimSet.CrouchFwd ? 1 : 0, AnimSet.OverhandThrow ? 1 : 0);
     return bAssetsReady;
 }
@@ -271,12 +307,24 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
     E.FireCooldownAnim = 0.f;
     E.ShotsSinceReload = 0.f;
 
+    if (MemberIndex == 0) ++VariantCycleCounter;
+    const int32 SquadSeed = VariantCycleCounter;
     const EWW3VisualBloc Bloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
     const bool bUseOPFOR = (Bloc == EWW3VisualBloc::AxisResistance || Bloc == EWW3VisualBloc::EasternEurasian);
-    const int32 VarIdx = (VariantCycleCounter + MemberIndex) & 3;
-    if (MemberIndex == 0) ++VariantCycleCounter;
+    const int32 VarIdx = (SquadSeed + MemberIndex) & 3;
     USkeletalMesh* DesiredSkel = bUseOPFOR ? MeshOPFOR[VarIdx].Get() : MeshUS.Get();
     UStaticMesh* DesiredWeapon = bUseOPFOR ? WeaponAK.Get() : WeaponM4.Get();
+
+    // Deterministic per-soldier variation (eliminates frozen clone army inside every 4-man squad!)
+    const uint32 SoldierSeed = static_cast<uint32>(SquadSeed * 97 + MemberIndex * 31 + Idx * 7 + 13);
+    const float PhaseOffset01  = HashUnitFloat(SoldierSeed ^ 0x1A2B3C4Du);
+    const float PlayRateJitter = 0.90f + 0.20f * HashUnitFloat(SoldierSeed ^ 0x5E6F7A8Bu);
+    const float IdleYawBiasDeg = -14.f + 28.f * HashUnitFloat(SoldierSeed ^ 0x9C0D1E2Fu);
+    const EWW3InfantryStanceArchetype Archetype = PickSquadStanceArchetype(SquadSeed, MemberIndex);
+
+    E.IdleYawBiasDeg = IdleYawBiasDeg;
+    E.CurrentYawBiasDeg = IdleYawBiasDeg;
+    E.StanceArchetype = Archetype;
 
     if (E.SkelComp)
     {
@@ -289,13 +337,14 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         if (E.AnimInst)
         {
             E.AnimInst->SetAnimSet(AnimSet);
-            E.AnimInst->ResetRuntimeState(FMath::FRandRange(0.f, 7.5f) + MemberIndex * 0.71f);
+            E.AnimInst->ResetRuntimeState(PhaseOffset01 * 7.5f);
+            E.AnimInst->ConfigureSoldierVariation(PhaseOffset01, PlayRateJitter, IdleYawBiasDeg, Archetype);
         }
 
-        // Manny faces +Y in UE -> rotate -90 deg Yaw so nose/rifle barrel points straight down SquadPivot +X forward!
+        // Manny faces +Y in UE -> rotate -90 deg Yaw + subtle per-soldier IdleYawBiasDeg for varied watch sectors!
         E.SkelComp->AttachToComponent(ParentPivot, FAttachmentTransformRules::KeepRelativeTransform);
         E.SkelComp->SetRelativeLocation(FVector::ZeroVector);
-        E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+        E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f + IdleYawBiasDeg, 0.f));
         E.SkelComp->SetRelativeScale3D(FVector(Scale));
         E.SkelComp->SetVisibility(true, true);
         E.SkelComp->SetHiddenInGame(false, true);
@@ -369,7 +418,22 @@ void UWW3InfantryVisualSubsystem::UpdateSoldierState(int32 Handle, float SpeedCm
     }
 
     const bool bForceKneel = (CVarWW3InfantryForceKneel.GetValueOnGameThread() != 0);
-    E.AnimInst->SetLocomotionState(SpeedCmPerSec, MoveAngleDeg, bInCoverOrCrouch || bForceKneel, bPinned);
+    const bool bForceProne = (CVarWW3InfantryForceProne.GetValueOnGameThread() != 0);
+    const bool bPinnedFinal = bPinned || bForceProne;
+
+    // Smoothly apply per-soldier IdleYawBiasDeg when stationary (straightens cleanly when running!)
+    if (IsValid(E.SkelComp))
+    {
+        const float TargetBias = (SpeedCmPerSec > 16.f) ? 0.f : (bPinnedFinal ? E.IdleYawBiasDeg * 0.5f : E.IdleYawBiasDeg);
+        if (!FMath::IsNearlyEqual(E.CurrentYawBiasDeg, TargetBias, 0.15f))
+        {
+            const float WorldDt = GetWorld() ? FMath::Clamp(GetWorld()->GetDeltaSeconds(), 0.004f, 0.05f) : 0.016f;
+            E.CurrentYawBiasDeg = FMath::FInterpTo(E.CurrentYawBiasDeg, TargetBias, WorldDt, 5.5f);
+            E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f + E.CurrentYawBiasDeg, 0.f));
+        }
+    }
+
+    E.AnimInst->SetLocomotionState(SpeedCmPerSec, MoveAngleDeg, bInCoverOrCrouch || bForceKneel, bPinnedFinal);
 }
 
 void UWW3InfantryVisualSubsystem::NotifySoldierFired(int32 Handle)

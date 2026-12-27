@@ -7,7 +7,16 @@
 
 class UAnimSequence;
 
-/** Loaded UE 5.8 Mannequin + CC0 Quaternius UAL + custom kneel animation set shared across all infantry. */
+/** Per-soldier stationary watch stance archetype so squads never look like frozen standing clones. */
+UENUM()
+enum class EWW3InfantryStanceArchetype : uint8
+{
+    StandingReady    = 0,
+    LowCrouchWatch   = 1,
+    StandingAlertAim = 2
+};
+
+/** Loaded UE 5.8 Mannequin + CC0 Quaternius UAL + custom kneel/prone animation set shared across all infantry. */
 USTRUCT()
 struct WW3RTSUNITS_API FWW3InfantryAnimSet
 {
@@ -15,6 +24,7 @@ struct WW3RTSUNITS_API FWW3InfantryAnimSet
 
     UPROPERTY() TObjectPtr<UAnimSequence> IdleADS = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> KneelIdle = nullptr;
+    UPROPERTY() TObjectPtr<UAnimSequence> PronePinned = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> CrouchIdle = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> CrouchFwd = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> OverhandThrow = nullptr;
@@ -34,6 +44,7 @@ struct FWW3InfantryAnimInput
 {
     const UAnimSequence* IdleADS = nullptr;
     const UAnimSequence* KneelIdle = nullptr;
+    const UAnimSequence* PronePinned = nullptr;
     const UAnimSequence* CrouchIdle = nullptr;
     const UAnimSequence* CrouchFwd = nullptr;
     const UAnimSequence* OverhandThrow = nullptr;
@@ -46,7 +57,11 @@ struct FWW3InfantryAnimInput
 
     float SpeedCmPerSec = 0.f;
     float MoveAngleDeg = 0.f;
-    float PhaseOffset = 0.f;
+    float PhaseOffset = 0.f;          // Normalized 0..1 per-soldier phase seed
+    float PlayRateJitter = 1.f;       // 0.90..1.10 per-soldier tempo jitter
+    float IdleYawBiasDeg = 0.f;       // -14..+14 deg subtle sector-watch yaw bias
+    EWW3InfantryStanceArchetype StanceArchetype = EWW3InfantryStanceArchetype::StandingReady;
+
     bool bKneeling = false;
     bool bProne = false;
     bool bDead = false;
@@ -62,9 +77,10 @@ struct FWW3InfantryAnimInput
 
 /**
  * Pure C++ FAnimInstanceProxy: evaluates Idle -> 8-way Walk -> 8-way Jog locomotion,
- * CC0 Quaternius Crouch_Idle / Crouch_Fwd in cover or suppression with upper-body
- * rifle ADS / Fire / Reload / HitReact / OverhandThrow layered blend per bone (spine_01+),
- * two-bone left-hand IK onto the weapon handguard, and clamped 6-variant Death playback.
+ * per-soldier stance variation (StandingReady / LowCrouchWatch / StandingAlertAim) with
+ * procedural spine_02/head look-around micro-sway, asymmetric one-knee tactical kneel in cover
+ * or crouch-walk when moving, rapid full-body flat-on-belly Prone when Pinned!, upper-body
+ * rifle Fire/Reload/HitReact/OverhandThrow layers, two-bone left-hand weapon IK, and clamped Death.
  */
 struct FWW3InfantryAnimInstanceProxy : public FAnimInstanceProxy
 {
@@ -83,9 +99,14 @@ struct FWW3InfantryAnimInstanceProxy : public FAnimInstanceProxy
     double LocoPhase = 0.0;
     double IdleTime = 0.0;
     float CrouchAlpha = 0.f;
+    float ProneAlpha = 0.f;
+    float IdleSwayBlend = 1.f;
 
     TArray<float> UpperBodyWeights;
     uint16 CachedBoneSerial = 0xFFFF;
+    FCompactPoseBoneIndex PelvisIdx    = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex Spine02Idx   = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex HeadIdx      = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
@@ -100,6 +121,8 @@ private:
     const UAnimSequence* PickDirectional(const UAnimSequence* const Arr[8], float AngleDeg) const;
     void SampleLooping(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
     void SampleClamped(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
+    void ApplyIdleVariationAndSway(FPoseContext& Output) const;
+    void ApplyProceduralProneFallback(FPoseContext& Output, float Alpha) const;
     void ApplyLeftHandWeaponIK(FPoseContext& Output, float Weight) const;
 };
 
@@ -114,6 +137,11 @@ public:
 
     void SetAnimSet(const FWW3InfantryAnimSet& InSet);
     void ResetRuntimeState(float RandomPhaseOffset);
+    void ConfigureSoldierVariation(
+        float InNormalizedPhaseOffset,
+        float InPlayRateJitter,
+        float InIdleYawBiasDeg,
+        EWW3InfantryStanceArchetype InStanceArchetype);
     void SetLocomotionState(float InSpeedCmPerSec, float InMoveAngleDeg, bool bInKneeling, bool bInProne);
     void TriggerFire();
     void TriggerReload();
@@ -139,6 +167,10 @@ private:
     float SpeedCmPerSec = 0.f;
     float MoveAngleDeg = 0.f;
     float PhaseOffset = 0.f;
+    float PlayRateJitter = 1.f;
+    float IdleYawBiasDeg = 0.f;
+    EWW3InfantryStanceArchetype StanceArchetype = EWW3InfantryStanceArchetype::StandingReady;
+
     bool bKneeling = false;
     bool bProne = false;
     bool bDead = false;

@@ -2272,6 +2272,13 @@ void AWW3GameMode::SetupMatch()
     {
         SpawnCoH3EnvironmentDressing(Base0, Base1);
     }
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>())
+        {
+            PathSys->StampWorldStaticObstaclesPass();
+        }
+    }
     if (MatchMode == EWW3MatchMode::Mission)
     {
         ApplyScriptedMissionSetup(Base0, Base1);
@@ -10694,10 +10701,103 @@ void AWW3GameMode::RunRealismSelfTest()
         if (UnitB) UnitB->Destroy();
     }
 
-    const bool bPass = bArtyOk && bMortarOk && bCruiseOk && bBallisticOk && bNiagaraDefaultOk && bSmokeColsOk && bTutorialCleanOk && bGeneralsOrdersOk;
+    // 6) Super-Intelligent Pathfinding: NavGrid, Clearance/Island Clamp, Dynamic OBB Obstacle & Detour Routing
+    bool bPathingOk = false;
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
+        {
+            // Locate a clean open traversable corridor with lateral clearance to place a temporary OBB test obstacle
+            const FVector ProbeAnchors[7] = {
+                FVector(-6000.f, 0.f, 0.f),
+                FVector(-8200.f, 1600.f, 0.f),
+                FVector( 6000.f, 0.f, 0.f),
+                FVector(    0.f, 4200.f, 0.f),
+                FVector(    0.f,-4200.f, 0.f),
+                FVector(-4200.f,-2400.f, 0.f),
+                FVector(    0.f, 0.f, 0.f)
+            };
+            const FVector ProbeDirs[4] = {
+                FVector(1800.f, 0.f, 0.f),
+                FVector(-1800.f, 0.f, 0.f),
+                FVector(0.f, 1800.f, 0.f),
+                FVector(0.f, -1800.f, 0.f)
+            };
+
+            FVector StartPt = FVector::ZeroVector;
+            FVector GoalPt = FVector::ZeroVector;
+            FVector MidPt = FVector::ZeroVector;
+            bool bFoundCorridor = false;
+
+            for (int32 a = 0; a < 7 && !bFoundCorridor; ++a)
+            {
+                const FVector CandStart = PathSys->ClampToNearestTraversable(ProbeAnchors[a], EWW3NavDomain::GroundVehicle, 24);
+                if (!PathSys->IsTraversable(CandStart, EWW3NavDomain::GroundVehicle)) continue;
+                for (int32 d = 0; d < 4; ++d)
+                {
+                    const FVector CandGoal = CandStart + ProbeDirs[d];
+                    const FVector CandMid = (CandStart + CandGoal) * 0.5f;
+                    const FVector Perp = FVector(-ProbeDirs[d].Y, ProbeDirs[d].X, 0.f).GetSafeNormal2D();
+                    if (PathSys->IsTraversable(CandMid, EWW3NavDomain::GroundVehicle) &&
+                        PathSys->IsTraversable(CandGoal, EWW3NavDomain::GroundVehicle) &&
+                        PathSys->IsSegmentTraversable(CandStart, CandGoal, EWW3NavDomain::GroundVehicle, 140.f) &&
+                        (PathSys->IsTraversable(CandMid + Perp * 780.f, EWW3NavDomain::GroundVehicle) ||
+                         PathSys->IsTraversable(CandMid - Perp * 780.f, EWW3NavDomain::GroundVehicle)))
+                    {
+                        StartPt = CandStart;
+                        GoalPt = CandGoal;
+                        MidPt = CandMid;
+                        bFoundCorridor = true;
+                        break;
+                    }
+                }
+            }
+
+            if (bFoundCorridor)
+            {
+                const FVector TravelDir = (GoalPt - StartPt).GetSafeNormal2D();
+                const float ObbYawDeg = FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(TravelDir.Y), static_cast<float>(TravelDir.X)));
+                const FVector ObbHalfExtents(240.f, 440.f, 200.f);
+
+                const uint32 GenBefore = PathSys->GetNavGeneration();
+                PathSys->SetBuildingObstacleOBB(MidPt, ObbHalfExtents, ObbYawDeg, true);
+                const uint32 GenAfterBlock = PathSys->GetNavGeneration();
+                const bool bObbBlockedOk = (GenAfterBlock > GenBefore)
+                    && !PathSys->IsTraversable(MidPt, EWW3NavDomain::GroundVehicle)
+                    && !PathSys->IsSegmentTraversable(StartPt, GoalPt, EWW3NavDomain::GroundVehicle, 140.f);
+
+                const FVector ClampedFromObb = PathSys->ClampToNearestTraversableForStart(StartPt, MidPt, EWW3NavDomain::GroundVehicle, 140.f);
+                const bool bIslandClampOk = PathSys->IsTraversable(ClampedFromObb, EWW3NavDomain::GroundVehicle);
+
+                TArray<FVector> DetourPath;
+                const bool bFoundDetour = PathSys->FindPath(StartPt, GoalPt, EWW3NavDomain::GroundVehicle, DetourPath, -1, false, 140.f);
+                bool bDetourOk = bFoundDetour && (DetourPath.Num() >= 2);
+                if (bDetourOk)
+                {
+                    for (const FVector& WP : DetourPath)
+                    {
+                        if (!PathSys->IsTraversable(WP, EWW3NavDomain::GroundVehicle))
+                        {
+                            bDetourOk = false;
+                            break;
+                        }
+                    }
+                }
+
+                PathSys->SetBuildingObstacleOBB(MidPt, ObbHalfExtents, ObbYawDeg, false);
+                const uint32 GenAfterUnblock = PathSys->GetNavGeneration();
+                const bool bObbUnblockedOk = (GenAfterUnblock > GenAfterBlock)
+                    && PathSys->IsTraversable(MidPt, EWW3NavDomain::GroundVehicle);
+
+                bPathingOk = bObbBlockedOk && bIslandClampOk && bDetourOk && bObbUnblockedOk;
+            }
+        }
+    }
+
+    const bool bPass = bArtyOk && bMortarOk && bCruiseOk && bBallisticOk && bNiagaraDefaultOk && bSmokeColsOk && bTutorialCleanOk && bGeneralsOrdersOk && bPathingOk;
 
     UE_LOG(LogTemp, Display,
-        TEXT("WW3_REALISM_VERIFY=%s Arty=%d Mortar=%d Cruise=%d Ballistic=%d NiagaraDefault=%d(%d) MaxSmokeCols=%d(%d) TutAlertClean=%d GeneralsOrders=%d"),
+        TEXT("WW3_REALISM_VERIFY=%s Arty=%d Mortar=%d Cruise=%d Ballistic=%d NiagaraDefault=%d(%d) MaxSmokeCols=%d(%d) TutAlertClean=%d GeneralsOrders=%d Pathing=%d"),
         bPass ? TEXT("PASS") : TEXT("FAIL"),
         bArtyOk ? 1 : 0,
         bMortarOk ? 1 : 0,
@@ -10706,10 +10806,11 @@ void AWW3GameMode::RunRealismSelfTest()
         bNiagaraDefaultOk ? 1 : 0, NiagaraCVarVal,
         bSmokeColsOk ? 1 : 0, SmokeColCap,
         bTutorialCleanOk ? 1 : 0,
-        bGeneralsOrdersOk ? 1 : 0);
+        bGeneralsOrdersOk ? 1 : 0,
+        bPathingOk ? 1 : 0);
 
     const FString JsonOut = FString::Printf(
-        TEXT("{\n  \"result\": \"%s\",\n  \"arty_ok\": %s,\n  \"mortar_ok\": %s,\n  \"cruise_ok\": %s,\n  \"ballistic_ok\": %s,\n  \"niagara_default_val\": %d,\n  \"max_smoke_columns\": %d,\n  \"tutorial_alert_clean\": %s,\n  \"generals_orders_ok\": %s\n}\n"),
+        TEXT("{\n  \"result\": \"%s\",\n  \"arty_ok\": %s,\n  \"mortar_ok\": %s,\n  \"cruise_ok\": %s,\n  \"ballistic_ok\": %s,\n  \"niagara_default_val\": %d,\n  \"max_smoke_columns\": %d,\n  \"tutorial_alert_clean\": %s,\n  \"generals_orders_ok\": %s,\n  \"pathing_ok\": %s\n}\n"),
         bPass ? TEXT("PASS") : TEXT("FAIL"),
         bArtyOk ? TEXT("true") : TEXT("false"),
         bMortarOk ? TEXT("true") : TEXT("false"),
@@ -10718,7 +10819,8 @@ void AWW3GameMode::RunRealismSelfTest()
         NiagaraCVarVal,
         SmokeColCap,
         bTutorialCleanOk ? TEXT("true") : TEXT("false"),
-        bGeneralsOrdersOk ? TEXT("true") : TEXT("false"));
+        bGeneralsOrdersOk ? TEXT("true") : TEXT("false"),
+        bPathingOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_RealismVerify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

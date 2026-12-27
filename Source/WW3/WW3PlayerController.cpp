@@ -1277,28 +1277,147 @@ void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* Hi
         bLastOrderAttack = bAttackMove && bHasCombatUnit;
     }
 
-    // Compute Tactix formation slots (or right-drag CoH3 infantry line!)
+    // Compute terrain-validated, radius-spaced formation slots (or right-drag CoH3 infantry line!)
+    UWW3PathfindingSubsystem* PathSys = W ? W->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr;
+    const bool bGridReady = (PathSys && PathSys->IsGridBuilt());
+
+    FVector Centroid = FVector::ZeroVector;
+    float MaxSelRadius = 80.f;
+    for (AWW3Entity* E : MobileUnits)
+    {
+        Centroid += E->GetActorLocation();
+        MaxSelRadius = FMath::Max(MaxSelRadius, E->GetSelectRadius());
+    }
+    Centroid /= static_cast<float>(FMath::Max(1, MobileUnits.Num()));
+    const FVector Facing = (Pt - Centroid).GetSafeNormal2D();
+    const float DynamicSpacingUU = FMath::Clamp(MaxSelRadius * 2.45f, 240.f, 720.f);
+
     TArray<FVector> Positions;
     if (bLineFormation && MobileUnits.Num() > 1)
     {
+        const EWW3NavDomain RefDom = MobileUnits[0]->GetNavDomain();
         for (int32 i = 0; i < MobileUnits.Num(); ++i)
         {
             const float Alpha = static_cast<float>(i) / static_cast<float>(MobileUnits.Num() - 1);
-            Positions.Add(FMath::Lerp(LineStart, LineEnd, Alpha));
+            FVector SlotPos = FMath::Lerp(LineStart, LineEnd, Alpha);
+            if (bGridReady && RefDom != EWW3NavDomain::Aircraft)
+            {
+                SlotPos = PathSys->ClampToNearestTraversableForStart(Centroid, SlotPos, RefDom, MaxSelRadius);
+            }
+            Positions.Add(SlotPos);
         }
     }
     else if (UWW3AISubsystem* AI = W ? W->GetSubsystem<UWW3AISubsystem>() : nullptr)
     {
-        FVector Centroid = FVector::ZeroVector;
-        for (AWW3Entity* E : MobileUnits) Centroid += E->GetActorLocation();
-        Centroid /= MobileUnits.Num();
-        const FVector Facing = (Pt - Centroid).GetSafeNormal2D();
-        AI->ComputeFormationPositions(Pt, Facing, MobileUnits.Num(), 380.f, false, Positions);
+        AI->ComputeFormationPositions(Pt, Facing, MobileUnits.Num(), DynamicSpacingUU, false, Positions);
     }
 
-    for (int32 i = 0; i < MobileUnits.Num(); ++i)
+    // Crossing-free slot assignment: sort units along lateral axis, greedy nearest slot, then 2-opt uncrossing
+    TArray<int32> AssignedSlot;
+    const int32 NumUnits = MobileUnits.Num();
+    AssignedSlot.Init(INDEX_NONE, NumUnits);
+    if (Positions.Num() == NumUnits && NumUnits > 1)
     {
-        const FVector Dest = Positions.IsValidIndex(i) ? Positions[i] : Pt;
+        FVector LateralAxis = bLineFormation
+            ? (LineEnd - LineStart).GetSafeNormal2D()
+            : FVector(-Facing.Y, Facing.X, 0.f);
+        if (LateralAxis.IsNearlyZero())
+        {
+            LateralAxis = FVector::RightVector;
+        }
+
+        TArray<int32> UnitOrder;
+        UnitOrder.Reserve(NumUnits);
+        for (int32 i = 0; i < NumUnits; ++i) UnitOrder.Add(i);
+        UnitOrder.Sort([&](int32 A, int32 B)
+        {
+            const float ProjA = static_cast<float>(FVector::DotProduct(MobileUnits[A]->GetActorLocation() - Centroid, LateralAxis));
+            const float ProjB = static_cast<float>(FVector::DotProduct(MobileUnits[B]->GetActorLocation() - Centroid, LateralAxis));
+            return ProjA < ProjB;
+        });
+
+        TArray<uint8> SlotUsed;
+        SlotUsed.SetNumZeroed(NumUnits);
+        for (int32 u : UnitOrder)
+        {
+            const FVector UnitLoc = MobileUnits[u]->GetActorLocation();
+            int32 BestSlot = INDEX_NONE;
+            float BestD2 = TNumericLimits<float>::Max();
+            for (int32 s = 0; s < NumUnits; ++s)
+            {
+                if (SlotUsed[s]) continue;
+                const float D2 = static_cast<float>(FVector::DistSquared2D(UnitLoc, Positions[s]));
+                if (D2 < BestD2)
+                {
+                    BestD2 = D2;
+                    BestSlot = s;
+                }
+            }
+            if (BestSlot != INDEX_NONE)
+            {
+                AssignedSlot[u] = BestSlot;
+                SlotUsed[BestSlot] = 1;
+            }
+        }
+
+        // 2-opt Euclidean distance minimization mathematically eliminates remaining 2D path crossings
+        if (NumUnits <= 64)
+        {
+            for (int32 Pass = 0; Pass < 4; ++Pass)
+            {
+                bool bSwapped = false;
+                for (int32 a = 0; a < NumUnits; ++a)
+                {
+                    const int32 SA = AssignedSlot[a];
+                    if (SA == INDEX_NONE) continue;
+                    const FVector LocA = MobileUnits[a]->GetActorLocation();
+                    for (int32 b = a + 1; b < NumUnits; ++b)
+                    {
+                        const int32 SB = AssignedSlot[b];
+                        if (SB == INDEX_NONE) continue;
+                        const FVector LocB = MobileUnits[b]->GetActorLocation();
+                        const float CurDist = static_cast<float>(FVector::Dist2D(LocA, Positions[SA]))
+                                            + static_cast<float>(FVector::Dist2D(LocB, Positions[SB]));
+                        const float SwapDist = static_cast<float>(FVector::Dist2D(LocA, Positions[SB]))
+                                             + static_cast<float>(FVector::Dist2D(LocB, Positions[SA]));
+                        if (SwapDist + 2.f < CurDist)
+                        {
+                            AssignedSlot[a] = SB;
+                            AssignedSlot[b] = SA;
+                            bSwapped = true;
+                        }
+                    }
+                }
+                if (!bSwapped) break;
+            }
+        }
+    }
+    else
+    {
+        for (int32 i = 0; i < NumUnits; ++i)
+        {
+            AssignedSlot[i] = Positions.IsValidIndex(i) ? i : INDEX_NONE;
+        }
+    }
+
+    static uint32 NextMoveGroupId = 1;
+    const uint32 GroupId = NextMoveGroupId++;
+    if (NextMoveGroupId == 0) NextMoveGroupId = 1;
+
+    for (int32 i = 0; i < NumUnits; ++i)
+    {
+        const int32 SlotIdx = AssignedSlot[i];
+        FVector Dest = Positions.IsValidIndex(SlotIdx) ? Positions[SlotIdx] : Pt;
+        if (bGridReady)
+        {
+            const EWW3NavDomain UnitDom = MobileUnits[i]->GetNavDomain();
+            if (UnitDom != EWW3NavDomain::Aircraft)
+            {
+                Dest = PathSys->ClampToNearestTraversableForStart(
+                    MobileUnits[i]->GetActorLocation(), Dest, UnitDom, MobileUnits[i]->GetSelectRadius());
+            }
+        }
+        MobileUnits[i]->MoveOrderGroupId = GroupId;
         const bool bUnitAtkMove = bAttackMove && MobileUnits[i]->IsCombatUnit();
         const EWW3MassOrderType GroundOrd = bUnitAtkMove ? EWW3MassOrderType::AttackMove : EWW3MassOrderType::Move;
         if (bQueueWaypoint) MobileUnits[i]->QueueWaypointOrder(GroundOrd, Dest, nullptr);

@@ -74,6 +74,15 @@ public:
     /** Dynamically stamps or removes a solid building obstacle on the navgrid (invalidates cached flow fields). */
     void SetBuildingObstacle(const FVector& WorldLoc, float RadiusUU, bool bBlocked);
 
+    /** Dynamically stamps or removes an oriented box (OBB) building obstacle on the navgrid. */
+    void SetBuildingObstacleOBB(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked);
+
+    /** Scans world static/movable town, capturable, cover, and large prop actors and stamps their obstacles onto the navgrid. */
+    void StampWorldStaticObstaclesPass();
+
+    /** Returns the monotonic navigation grid generation counter (bumped on obstacle/crater/grid mutations). */
+    uint32 GetNavGeneration() const { return NavGeneration; }
+
     /** Dynamically stamps rough-terrain artillery crater penalty. */
     void StampCraterPenalty(const FVector& WorldLoc, float RadiusUU);
 
@@ -95,9 +104,22 @@ public:
     /** Clears only the flow-field cache and telemetry counters (preserves baked/built NavGrid). */
     void ResetFlowFieldCache();
 
-    /** Computes a smooth, string-pulled, bridge-aware path from Start to Goal. Returns true if reachable. */
+    /** Computes a smooth, clearance-aware, string-pulled, bridge-aware path from Start to Goal. Returns true if reachable. */
     bool FindPath(const FVector& StartWorld, const FVector& GoalWorld, EWW3NavDomain Domain,
-                  TArray<FVector>& OutWaypoints, int32 FriendlyTeamForThreat = -1, bool bAvoidThreat = false) const;
+                  TArray<FVector>& OutWaypoints, int32 FriendlyTeamForThreat = -1, bool bAvoidThreat = false,
+                  float AgentRadiusUU = 0.f) const;
+
+    /** Finds the nearest traversable point to TargetWorld on StartWorld's connected reachability island with adequate clearance. */
+    FVector ClampToNearestTraversableForStart(const FVector& StartWorld, const FVector& TargetWorld, EWW3NavDomain Domain, float AgentRadiusUU = 0.f) const;
+
+    /** Samples radial perimeter points around a building and picks the closest reachable point on FromWorld's island. */
+    FVector FindNearestBuildingPerimeterPoint(const FVector& FromWorld, const FVector& BuildingCenter, float BuildingRadiusUU, EWW3NavDomain Domain, float AgentRadiusUU = 140.f) const;
+
+    /** Clearance-aware supercover segment traversability test (prevents diagonal corner clipping). */
+    bool IsSegmentTraversable(const FVector& StartWorld, const FVector& EndWorld, EWW3NavDomain Domain, float AgentRadiusUU = 0.f) const;
+
+    /** Samples smooth static obstacle repulsion vector pointing away from adjacent blocked or tight-clearance cells. */
+    FVector2D SampleObstacleRepulsion(const FVector2D& PosXY, EWW3NavDomain Domain, float AgentRadiusUU = 140.f) const;
 
     /** Resets per-tick flow-field rebuild budget for CurrentSimTick. */
     void AdvanceFlowFieldBudget(uint32 CurrentSimTick, int32 MaxRebuildsThisTick = MaxFlowFieldRebuildsPerTick);
@@ -174,11 +196,13 @@ private:
 
     struct FCachedFlowField
     {
-        int32 GoalMacroKey = INDEX_NONE; // (GoalMacroY << 5) | GoalMacroX (8x8 coarse macro-sector)
+        int32 GoalMacroKey = INDEX_NONE; // (GoalIsland << 16) | (QuantGY << 8) | QuantGX (2-cell / ~350 UU resolution)
+        int32 SeedGX = -1;
+        int32 SeedGY = -1;
         EWW3NavDomain Domain = EWW3NavDomain::GroundVehicle;
         uint32 Generation = 0;
         uint32 LastUsedSimTick = 0;
-        TArray<FVector2f> DirGrid; // GridW * GridH unit flow vectors
+        TArray<FVector2f> DirGrid; // GridW * GridH smooth gradient flow vectors
     };
 
     struct FAStarHeapNode
@@ -191,6 +215,13 @@ private:
     TArray<FNavCell> Cells;
     TArray<float> CongestionPenalty; // Parallel to Cells (preserves FNavCell binary size for baked .ww3nav files)
     TArray<int32> ActiveCongestionCells;
+    TArray<uint8> GroundClearance;   // Parallel 2-pass Chebyshev clearance field (cell units)
+    TArray<uint8> InfantryClearance;
+    TArray<uint8> NavalClearance;
+    TArray<uint16> GroundIslandId;   // Parallel connected-component reachability island IDs (0 = impassable)
+    TArray<uint16> InfantryIslandId;
+    TArray<uint16> NavalIslandId;
+    TSet<TWeakObjectPtr<AActor>> StampedStaticObstacleActors;
     TArray<FWW3BridgeCorridor> Bridges;
     TArray<FCachedFlowField> FlowCache;
     bool bGridBuilt = false;
@@ -224,6 +255,7 @@ private:
     mutable uint32 AStarSearchStamp = 1;
     mutable TArray<FAStarHeapNode> ScratchOpenHeap;
     mutable TArray<float> ScratchFlowDist;
+    mutable TArray<int32> ScratchIslandQueue;
 
     FORCEINLINE int32 CellIdx(int32 GX, int32 GY) const { return GY * GridW + GX; }
     FORCEINLINE bool InBounds(int32 GX, int32 GY) const { return GX >= 0 && GX < GridW && GY >= 0 && GY < GridH; }
@@ -231,9 +263,17 @@ private:
     FVector CellToWorld(int32 GX, int32 GY) const;
     bool FindBridgeCorridorAt(const FVector2D& Pos, FVector2D& OutAxisDir, float& OutHalfWidth) const;
 
+    void RebuildClearanceAndIslands();
+    void BuildDomainClearanceAndIslands(EWW3NavDomain Domain, TArray<uint8>& OutClearance, TArray<uint16>& OutIslands);
+    uint8 GetCellClearance(int32 GX, int32 GY, EWW3NavDomain Domain) const;
+    uint16 GetCellIslandId(int32 GX, int32 GY, EWW3NavDomain Domain) const;
+    bool FindNearestPassableCell(int32 CenterGX, int32 CenterGY, EWW3NavDomain Domain, int32 MaxRadiusCells, int32& OutGX, int32& OutGY) const;
+    void SetBuildingObstacleOBBInternal(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked, bool bSkipBridgeCells, bool bRefreshDerived);
+
     bool IsCellPassable(int32 GX, int32 GY, EWW3NavDomain Domain) const;
-    float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat, const UWW3AISubsystem* CachedAI = nullptr) const;
-    bool HasClearGridLineOfSight(int32 X0, int32 Y0, int32 X1, int32 Y1, EWW3NavDomain Domain) const;
+    float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat, const UWW3AISubsystem* CachedAI = nullptr, float AgentRadiusUU = 0.f) const;
+    bool HasClearGridLineOfSight(int32 X0, int32 Y0, int32 X1, int32 Y1, EWW3NavDomain Domain, float AgentRadiusUU = 0.f, bool bRejectCostlyTerrain = false) const;
+    bool CanTakeDirectCostFreeShortcut(int32 SX, int32 SY, int32 GX, int32 GY, EWW3NavDomain Domain, float AgentRadiusUU) const;
     void BuildFlowField(int32 GoalGX, int32 GoalGY, int32 GoalMacroKey, EWW3NavDomain Domain, uint32 CurrentSimTick, FCachedFlowField& OutField) const;
     FVector2D ComputeSteeringInternal(
         const FWW3NavAgentState& Self,

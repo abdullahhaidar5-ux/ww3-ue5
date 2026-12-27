@@ -22,6 +22,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SOverlay.h"
+#include "Layout/Clipping.h"
 #include "Rendering/SlateRenderTransform.h"
 #include "Styling/CoreStyle.h"
 
@@ -659,16 +660,22 @@ bool FWW3YouTubeHost::Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBrid
         .VAlign(VAlign_Top)
         .Padding(FMargin(0.f, 74.f, 14.f, 0.f))
         [
-            SAssignNew(FrameBox, SBox)
+            SAssignNew(ClipBox, SBox)
+            .Clipping(EWidgetClipping::ClipToBoundsAlways)
             .WidthOverride(1.f)
             .HeightOverride(1.f)
             [
-                SAssignNew(FrameBorder, SBorder)
-                .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.92f, 0.76f, 0.30f, 0.85f))
-                .Padding(FMargin(1.5f))
+                SAssignNew(FrameBox, SBox)
+                .WidthOverride(200.f)
+                .HeightOverride(112.f)
                 [
-                    BrowserWidget.ToSharedRef()
+                    SAssignNew(FrameBorder, SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(FLinearColor(0.92f, 0.76f, 0.30f, 0.85f))
+                    .Padding(FMargin(1.5f))
+                    [
+                        BrowserWidget.ToSharedRef()
+                    ]
                 ]
             ]
         ];
@@ -698,6 +705,7 @@ void FWW3YouTubeHost::Shutdown()
     ViewportOverlay.Reset();
     FrameBorder.Reset();
     FrameBox.Reset();
+    ClipBox.Reset();
     BrowserWidget.Reset();
     BrowserWindow.Reset();
     PendingLoadScript.Reset();
@@ -711,10 +719,15 @@ void FWW3YouTubeHost::Shutdown()
 
 void FWW3YouTubeHost::UpdateContainerLayout()
 {
-    if (!FrameBox.IsValid() || !ViewportOverlay.IsValid()) return;
+    if (!ClipBox.IsValid() || !FrameBox.IsValid() || !ViewportOverlay.IsValid()) return;
 
     if (bVideoExpanded && bViewportVisible)
     {
+        ClipBox->SetClipping(EWidgetClipping::ClipToBoundsAlways);
+        ClipBox->SetWidthOverride(256.f);
+        ClipBox->SetHeightOverride(144.f);
+        ClipBox->SetVisibility(EVisibility::SelfHitTestInvisible);
+
         FrameBox->SetWidthOverride(256.f);
         FrameBox->SetHeightOverride(144.f);
         FrameBox->SetRenderTransform(TOptional<FSlateRenderTransform>());
@@ -728,13 +741,17 @@ void FWW3YouTubeHost::UpdateContainerLayout()
     }
     else
     {
-        // Keep active & >= 200x112 with HitTestInvisible + tiny non-zero opacity (0.005f) so UE5 Slate does NOT
-        // early-out Paint (0.0f skips Paint and blocks CEF browser creation!) and YouTube IFrame API allows autoplay,
-        // while remaining visually invisible (1/255 alpha) and 100% click-through.
+        // Keep inner FrameBox at 200x112 with HitTestInvisible + tiny opacity so CEF3 gets full layout, OnPaint ticks,
+        // and YouTube autoplay works, while ClipBox clips via GPU scissor rect to 1x1px so zero ghost thumbnail is visible.
+        ClipBox->SetClipping(EWidgetClipping::ClipToBoundsAlways);
+        ClipBox->SetWidthOverride(1.f);
+        ClipBox->SetHeightOverride(1.f);
+        ClipBox->SetVisibility(EVisibility::HitTestInvisible);
+
         FrameBox->SetWidthOverride(200.f);
         FrameBox->SetHeightOverride(112.f);
         FrameBox->SetRenderTransform(TOptional<FSlateRenderTransform>());
-        FrameBox->SetRenderOpacity(0.005f);
+        FrameBox->SetRenderOpacity(0.01f);
         if (FrameBorder.IsValid())
         {
             FrameBorder->SetBorderBackgroundColor(FLinearColor::Transparent);
@@ -851,16 +868,16 @@ void FWW3YouTubeHost::TriggerAutoplayGesture()
 {
     if (!bInitialized || !BrowserWindow.IsValid() || !BrowserWidget.IsValid()) return;
 
-    // Deliver a trusted Chromium mouse click at the center of the 200x112 YouTube iframe
-    // so CEF3 grants media autoplay user-activation without requiring a manual click on the hidden player.
-    const FGeometry Geo = BrowserWidget->GetCachedGeometry();
-    const FVector2D LocalSize = Geo.GetLocalSize().IsNearlyZero() ? FVector2D(200.0, 112.0) : FVector2D(Geo.GetLocalSize());
-    const FVector2D AbsPos = Geo.LocalToAbsolute(LocalSize * 0.5);
+    // Deliver a trusted Chromium mouse click at the center of the 200x112 FrameBox (100, 56)
+    // so CEF3 grants media autoplay user-activation even while ClipBox clips visual output to 1x1.
+    const FGeometry FrameGeo = FrameBox.IsValid() ? FrameBox->GetCachedGeometry() : BrowserWidget->GetCachedGeometry();
+    const FVector2D LocalSize = FrameGeo.GetLocalSize().IsNearlyZero() ? FVector2D(200.0, 112.0) : FVector2D(FrameGeo.GetLocalSize());
+    const FVector2D AbsPos = FrameGeo.LocalToAbsolute(LocalSize * 0.5);
     TSet<FKey> Pressed;
     Pressed.Add(EKeys::LeftMouseButton);
     const FPointerEvent DownEvt(0, AbsPos, AbsPos, Pressed, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
     const FPointerEvent UpEvt(0, AbsPos, AbsPos, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState());
-    BrowserWindow->OnMouseButtonDown(Geo, DownEvt, false);
-    BrowserWindow->OnMouseButtonUp(Geo, UpEvt, false);
+    BrowserWindow->OnMouseButtonDown(FrameGeo, DownEvt, false);
+    BrowserWindow->OnMouseButtonUp(FrameGeo, UpEvt, false);
     UE_LOG(LogTemp, Display, TEXT("WW3_YT_HOST: Sent Chromium autoplay activation gesture (%.0fx%.0f)"), LocalSize.X, LocalSize.Y);
 }

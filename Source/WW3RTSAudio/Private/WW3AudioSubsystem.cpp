@@ -139,6 +139,8 @@ void UWW3AudioSubsystem::PreloadCoreAudioAssets()
     LoadSoundCached(TEXT("/Game/Audio/Music/heli"));
     LoadSoundCached(TEXT("/Game/Audio/Music/menu-02"));
     LoadSoundCached(TEXT("/Game/Audio/Music/menu-04"));
+
+    PreloadRealismAudioAssets();
 }
 
 void UWW3AudioSubsystem::Deinitialize()
@@ -3000,7 +3002,8 @@ void UWW3AudioSubsystem::PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc
     int32 MaxVar = 6;
     bool bIsHeavy = false;
 
-    if (WeaponType == TEXT("shell") || WeaponType == TEXT("cannon") || WeaponType == TEXT("tank") || WeaponType == TEXT("gun"))
+    if (WeaponType == TEXT("shell") || WeaponType == TEXT("cannon") || WeaponType == TEXT("tank")
+        || WeaponType == TEXT("ap") || WeaponType == TEXT("apfsds") || WeaponType == TEXT("120mm") || WeaponType == TEXT("125mm"))
     {
         Prefix = TEXT("sfx_cannon_"); MaxVar = 3; bIsHeavy = true;
     }
@@ -3083,6 +3086,12 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
 
     const FString KindLower = VehicleKind.ToString().ToLower();
 
+    if (KindLower == TEXT("drone") || KindLower == TEXT("shahed") || KindLower == TEXT("fpv") || KindLower == TEXT("uav") || KindLower == TEXT("quadrotor"))
+    {
+        // Drones use dedicated SpawnDroneBuzzLoop / PlayDroneDiveSound — never overwrite with pitched-down jet audio.
+        return;
+    }
+
     // Route through new combat engine loops (short one-shot pulse fallback when caller hasn't switched to AttachEngineLoop yet).
     EWW3EngineAudioType EngType = EWW3EngineAudioType::Heavy;
     bool bSupportsNewEngine = true;
@@ -3094,7 +3103,7 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
     {
         EngType = EWW3EngineAudioType::Light;
     }
-    else if (KindLower == TEXT("jet") || KindLower == TEXT("aircraft") || KindLower == TEXT("fighter") || KindLower == TEXT("bomber") || KindLower == TEXT("air") || KindLower == TEXT("drone"))
+    else if (KindLower == TEXT("jet") || KindLower == TEXT("aircraft") || KindLower == TEXT("fighter") || KindLower == TEXT("bomber") || KindLower == TEXT("air"))
     {
         bSupportsNewEngine = false;
     }
@@ -3116,7 +3125,7 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
     float Gain = BaseGain;
     float Pitch = FMath::FRandRange(0.94f, 1.06f);
 
-    if (KindLower == TEXT("jet") || KindLower == TEXT("aircraft") || KindLower == TEXT("fighter") || KindLower == TEXT("bomber") || KindLower == TEXT("air") || KindLower == TEXT("drone"))
+    if (KindLower == TEXT("jet") || KindLower == TEXT("aircraft") || KindLower == TEXT("fighter") || KindLower == TEXT("bomber") || KindLower == TEXT("air"))
     {
         Key = TEXT("jet");
         // Lower pitch & moderated gain tuned for RTS camera altitude so jet turbines sound crisp, never shrill

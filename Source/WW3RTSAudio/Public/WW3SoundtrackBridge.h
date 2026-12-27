@@ -95,6 +95,7 @@ private:
 
     TSharedPtr<IWebBrowserWindow> BrowserWindow;
     TSharedPtr<SWebBrowser> BrowserWidget;
+    TSharedPtr<SBox> ClipBox;
     TSharedPtr<SBox> FrameBox;
     TSharedPtr<SBorder> FrameBorder;
     TSharedPtr<SWidget> ViewportOverlay;

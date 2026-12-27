@@ -383,19 +383,8 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
         AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), UtilBtnW, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
         AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), UtilBtnW, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
     }
-    else if (bDevUI)
-    {
-        const float PauseW = FMath::Max(54.f, UtilBtnW);
-        const float PauseX = StripX0 + UtilW - PauseW;
-        RegisterPanelBlocker(PauseX, BarY, PauseW, BH);
-        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), TEXT(""), PauseX, BarY, PauseW, BH, MousePos, PC->bMatchPaused, true, FLinearColor(0.98f, 0.62f, 0.20f)))
-        {
-            HoverTooltipTitle = TEXT("PAUSE [P]"); HoverTooltipLine1 = TEXT("Pause or resume the battle."); HoverTooltipAccent = FLinearColor(0.98f, 0.62f, 0.20f);
-        }
-        RegisterClickRect(PauseX, BarY, PauseW, BH, TEXT("MatchPause"));
-    }
 
-    // Native Soundtrack Bar directly below Utility Strip inside lower half of ActiveLayout.TopUtilityRect
+    // Native Soundtrack Bar directly below Utility Strip in DevUI, or full clean height of TopUtilityRect in Release
     if (UWW3FeatureGate::IsVisible(TEXT("YouTubeSoundtrack")))
     {
         DrawSoundtrackBar();
@@ -475,21 +464,33 @@ void AWW3HUD::DrawSoundtrackBar()
             break;
     }
 
+    const bool bDevUI = IsDevUIEnabled();
     const float RowGap = 3.f;
-    const float TopRowH = FMath::Max(14.f, FMath::FloorToFloat((ActiveLayout.TopUtilityRect.W - RowGap) * 0.5f));
     const float BarW = ActiveLayout.TopUtilityRect.Z;
-    const float BarH = FMath::Max(14.f, ActiveLayout.TopUtilityRect.W - TopRowH - RowGap);
     const float BarX = ActiveLayout.TopUtilityRect.X;
-    const float BarY = ActiveLayout.TopUtilityRect.Y + TopRowH + RowGap;
+    float BarH = 0.f;
+    float BarY = ActiveLayout.TopUtilityRect.Y;
+    if (bDevUI)
+    {
+        const float TopRowH = FMath::Max(14.f, FMath::FloorToFloat((ActiveLayout.TopUtilityRect.W - RowGap) * 0.5f));
+        BarH = FMath::Max(14.f, ActiveLayout.TopUtilityRect.W - TopRowH - RowGap);
+        BarY = ActiveLayout.TopUtilityRect.Y + TopRowH + RowGap;
+    }
+    else
+    {
+        BarH = FMath::Min(ActiveLayout.TopUtilityRect.W, FMath::Clamp(FMath::RoundToFloat(32.f * FMath::Max(0.92f, ActiveLayout.HudScale)), 28.f, 44.f));
+    }
 
     RegisterPanelBlocker(BarX, BarY, BarW, BarH);
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, BarX, BarY, BarW, BarH,
         FLinearColor(0.05f, 0.07f, 0.085f, 0.93f), Accent, Accent, true);
 
     float X = BarX + 3.f;
-    const float BY = BarY + 2.f;
-    const float BH = FMath::Max(10.f, BarH - 4.f);
-    const float CtrlW = FMath::Clamp(FMath::RoundToFloat(24.f * ActiveLayout.HudScale), 18.f, 36.f);
+    const float PadY = bDevUI ? 2.f : 3.f;
+    const float BY = BarY + PadY;
+    const float BH = FMath::Max(10.f, BarH - PadY * 2.f);
+    const float BtnScale = bDevUI ? ActiveLayout.HudScale : FMath::Max(0.90f, ActiveLayout.HudScale);
+    const float CtrlW = FMath::Clamp(FMath::RoundToFloat(24.f * BtnScale), 18.f, 38.f);
 
     auto Btn = [&](const FString& Lbl, float BW, bool bOn, FName Act, const FString& TipT, const FString& Tip1)
     {
@@ -512,8 +513,8 @@ void AWW3HUD::DrawSoundtrackBar()
 
     // Right-side clean native Mode pill (Mix / Orchestral / Cultural) + compact YT overlay toggle
     const FString ModeLbl = Aud->GetModeDisplayLabel();
-    const float YtW = FMath::Clamp(FMath::RoundToFloat(28.f * ActiveLayout.HudScale), 22.f, 40.f);
-    const float ModeW = FMath::Clamp((ModeLbl.Len() * 6.5f + 14.f) * FMath::Clamp(ActiveLayout.HudScale, 0.80f, 1.35f), 40.f, 96.f);
+    const float YtW = FMath::Clamp(FMath::RoundToFloat(28.f * BtnScale), 22.f, 42.f);
+    const float ModeW = FMath::Clamp((ModeLbl.Len() * 6.5f + 14.f) * FMath::Clamp(BtnScale, 0.80f, 1.35f), 40.f, 96.f);
     const float RightEdge = BarX + BarW - 3.f;
     const float YtX = RightEdge - YtW;
     const float ModeX = YtX - 3.f - ModeW;
@@ -534,16 +535,15 @@ void AWW3HUD::DrawSoundtrackBar()
     }
     RegisterClickRect(YtX, BY, YtW, BH, TEXT("SoundtrackYT"));
 
-    // Center Mood + Track Title readout
+    // Center Mood + Track Title readout (pixel-accurate ellipsis via TruncateToWidth)
     const float TextAreaW = FMath::Max(48.f, ModeX - X - 6.f);
-    const float FontS = FMath::Clamp(0.64f * ActiveLayout.HudScale, 0.52f, 0.92f);
-    FString Display = FString::Printf(TEXT("[%s] %s"), *St.MoodTag.ToUpper(), *St.TrackTitle);
-    const int32 MaxChars = FMath::Max(10, FMath::FloorToInt(TextAreaW / FMath::Max(4.5f, 6.2f * ActiveLayout.HudScale)));
-    if (Display.Len() > MaxChars)
-    {
-        Display = Display.Left(MaxChars - 2) + TEXT("..");
-    }
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Display, X + 3.f, BarY + FMath::Max(2.f, (BarH - 12.f * FontS) * 0.4f), TextCol, FontS);
+    const float FontS = bDevUI
+        ? FMath::Clamp(0.64f * ActiveLayout.HudScale, 0.52f, 0.92f)
+        : FMath::Clamp(0.68f * FMath::Max(0.85f, ActiveLayout.HudScale), 0.58f, 0.95f);
+    const FString RawDisplay = FString::Printf(TEXT("[%s] %s"), *St.MoodTag.ToUpper(), *St.TrackTitle);
+    const FString Display = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, RawDisplay, TextAreaW, FontS);
+    const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, Display, FontS);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Display, X + 3.f, BarY + FMath::Max(1.f, (BarH - TxtSz.Y) * 0.46f), TextCol, FontS);
 
     // Rich hover tooltip over the title strip
     if (MousePos.X >= X && MousePos.X <= ModeX && MousePos.Y >= BarY && MousePos.Y <= BarY + BarH)

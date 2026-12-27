@@ -712,33 +712,33 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
     {
     case EWW3VfxExplosionSize::Small:
         CoreScale = 0.72f; FirePuffs = 1; ClodCount = 8; SparkCount = 9;
-        FireStartCm = 240.f; FireEndCm = 460.f;
+        FireStartCm = 175.f; FireEndCm = 330.f;
         DustRingStartCm = 105.f; DustRingEndCm = 250.f;
-        SmokeColDur = 0.f; FlashIntensity = 14000.f; FlashRadius = 1500.f; FlashDur = 0.22f; bSpawnColumn = false;
+        SmokeColDur = 0.f; FlashIntensity = 9500.f; FlashRadius = 1500.f; FlashDur = 0.22f; bSpawnColumn = false;
         break;
     case EWW3VfxExplosionSize::Medium:
         CoreScale = 1.00f; FirePuffs = 1; ClodCount = 12; SparkCount = 14;
-        FireStartCm = 275.f; FireEndCm = 500.f;
+        FireStartCm = 205.f; FireEndCm = 370.f;
         DustRingStartCm = 160.f; DustRingEndCm = 410.f;
-        SmokeColDur = 40.f; FlashIntensity = 16500.f; FlashRadius = 1750.f; FlashDur = 0.28f;
+        SmokeColDur = 40.f; FlashIntensity = 12000.f; FlashRadius = 1750.f; FlashDur = 0.28f;
         break;
     case EWW3VfxExplosionSize::Large:
         CoreScale = 1.28f; FirePuffs = 2; ClodCount = 12; SparkCount = 14;
-        FireStartCm = 325.f; FireEndCm = 575.f;
+        FireStartCm = 235.f; FireEndCm = 405.f;
         DustRingStartCm = 210.f; DustRingEndCm = 530.f;
-        SmokeColDur = 60.f; FlashIntensity = 21500.f; FlashRadius = 2100.f; FlashDur = 0.28f;
+        SmokeColDur = 60.f; FlashIntensity = 14500.f; FlashRadius = 2100.f; FlashDur = 0.28f;
         break;
     case EWW3VfxExplosionSize::Massive:
         CoreScale = 1.55f; FirePuffs = 2; ClodCount = 14; SparkCount = 16;
-        FireStartCm = 360.f; FireEndCm = 620.f;
+        FireStartCm = 265.f; FireEndCm = 440.f;
         DustRingStartCm = 250.f; DustRingEndCm = 620.f;
-        SmokeColDur = 85.f; FlashIntensity = 26000.f; FlashRadius = 2400.f; FlashDur = 0.30f;
+        SmokeColDur = 85.f; FlashIntensity = 16500.f; FlashRadius = 2400.f; FlashDur = 0.30f;
         break;
     }
 
     if (TrySpawnNiagaraAt(EWW3VfxBucket::ExplosionFireball, WorldLoc, FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), FVector(CoreScale)))
     {
-        SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 95.f * CoreScale), FLinearColor(1.0f, 0.72f, 0.30f), FlashIntensity, FlashRadius, FlashDur);
+        SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 95.f * CoreScale), FLinearColor(1.0f, 0.62f, 0.22f), FlashIntensity, FlashRadius, FlashDur);
         if (bSpawnColumn)
         {
             SpawnSmokeColumn(WorldLoc, SmokeColDur, CoreScale * 0.85f);
@@ -746,8 +746,8 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         return;
     }
 
-    // Layer 1) Strong warm detonation flash light illuminating surrounding desert sand & armor
-    SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 95.f * CoreScale), FLinearColor(1.0f, 0.72f, 0.30f), FlashIntensity, FlashRadius, FlashDur);
+    // Layer 1) Warm amber detonation flash light illuminating surrounding desert sand without ACES white-out
+    SpawnFlashLight(WorldLoc + FVector(0.f, 0.f, 95.f * CoreScale), FLinearColor(1.0f, 0.62f, 0.22f), FlashIntensity, FlashRadius, FlashDur);
 
     // Single cohesive grounded roaring primary fireball (NEVER stack 3-4 circles vertically!)
     // Large/Massive adds 1 tightly overlapping ground flash offset < 18 cm for richer volume
@@ -760,10 +760,10 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         P.Position = WorldLoc + Jitter + FVector(0.f, 0.f, 58.f * CoreScale);
         P.OriginZ = WorldLoc.Z;
         P.Velocity = FVector(FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(52.f, 92.f) * CoreScale);
-        // Warm-white tint preserves v3 flipbook's incandescent white-gold core + dark charcoal soot contrast!
+        // Rich incandescent orange-gold tint preserves sharp golden flame tongues & dark soot edges under ACES!
         P.Tint = (Surface == EWW3VfxSurface::Water)
             ? FLinearColor(0.88f, 0.92f, 0.95f)
-            : FLinearColor(1.0f, 0.95f, 0.86f);
+            : FLinearColor(1.0f, 0.44f, 0.06f);
         P.Lifetime = (i == 0) ? FMath::FRandRange(1.05f, 1.30f) : FMath::FRandRange(0.45f, 0.62f);
         P.StartSizeCm = (i == 0) ? FireStartCm : (FireStartCm * 0.78f);
         P.EndSizeCm = (i == 0) ? FireEndCm : (FireEndCm * 0.68f);
@@ -775,7 +775,7 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         P.PeakAlpha = (i == 0) ? 0.98f : 0.88f;
         P.FadeInFrac = 0.01f;
         P.FadeOutStart = 0.62f;
-        P.EmissiveBoost = (Surface == EWW3VfxSurface::Water) ? 0.0f : 5.5f;
+        P.EmissiveBoost = (Surface == EWW3VfxSurface::Water) ? 0.0f : 2.15f;
         P.NumFrames = 64;
         P.FrameOffset = (i == 0) ? 0.f : FMath::FRandRange(0.f, 2.f);
         P.FrameRate = (i == 0) ? (64.f / P.Lifetime) : (26.f / P.Lifetime);
@@ -783,7 +783,7 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         PushParticle(EWW3VfxBucket::ExplosionFireball, P, /*bEvictOldestIfFull=*/true);
     }
 
-    // Layer 2) Sharp flat ground-aligned dust shockwave skirt radiating cleanly along the sand
+    // Layer 2) Sharp flat ground-aligned dust shockwave skirt + 2 warm-sand khaki blast base puffs radiating across the sand
     const FLinearColor DustCol = GetSurfaceDustColor(Surface);
     {
         FWW3VfxParticle Ring;
@@ -806,6 +806,37 @@ void UWW3VfxDirector::PlayExplosion(EWW3VfxExplosionSize Size, const FVector& Wo
         Ring.bGroundAligned = true;
         Ring.FlipX = (FMath::RandBool() ? 1.f : -1.f);
         PushParticle(EWW3VfxBucket::DustBurstTan, Ring, true);
+    }
+    if (Surface != EWW3VfxSurface::Water)
+    {
+        const float BaseAng = FMath::FRandRange(0.f, 2.f * PI);
+        for (int32 k = 0; k < 2; ++k)
+        {
+            const float Ang = BaseAng + static_cast<float>(k) * PI + FMath::FRandRange(-0.45f, 0.45f);
+            FWW3VfxParticle SandBlast;
+            SandBlast.Position = WorldLoc + FVector(FMath::Cos(Ang) * 32.f, FMath::Sin(Ang) * 32.f, 16.f);
+            SandBlast.OriginZ = WorldLoc.Z;
+            SandBlast.Velocity = FVector(FMath::Cos(Ang) * 95.f, FMath::Sin(Ang) * 95.f, 0.f);
+            SandBlast.Tint = FLinearColor(0.94f, 0.84f, 0.66f);
+            SandBlast.Lifetime = FMath::FRandRange(0.95f, 1.25f);
+            SandBlast.StartSizeCm = 165.f;
+            SandBlast.EndSizeCm = 440.f;
+            SandBlast.AspectX = FMath::FRandRange(0.96f, 1.12f);
+            SandBlast.AspectY = FMath::FRandRange(0.96f, 1.12f);
+            SandBlast.Drag = 2.4f;
+            SandBlast.WindScale = 0.12f;
+            SandBlast.RollDeg = FMath::FRandRange(0.f, 360.f);
+            SandBlast.RollSpeedDeg = FMath::FRandRange(-14.f, 14.f);
+            SandBlast.PeakAlpha = 0.40f;
+            SandBlast.FadeInFrac = 0.04f;
+            SandBlast.FadeOutStart = 0.38f;
+            SandBlast.NumFrames = 64;
+            SandBlast.FrameOffset = FMath::FRandRange(0.f, 6.f);
+            SandBlast.FrameRate = 58.f / SandBlast.Lifetime;
+            SandBlast.bGroundAligned = true;
+            SandBlast.FlipX = (k == 0) ? 1.f : -1.f;
+            PushParticle(EWW3VfxBucket::DustBurstTan, SandBlast, true);
+        }
     }
 
     // Layer 3a) 12 dark jagged dirt/charcoal clods & splinters (Frames 0..9, 11..24 cm, darker earth tint 0.24..0.38)
@@ -905,11 +936,16 @@ void UWW3VfxDirector::SpawnSmokePuff(const FVector& WorldLoc, float SizeCm, floa
     {
         return;
     }
+    FLinearColor SafeTint = Tint;
+    if (SafeTint.GetLuminance() > 0.68f)
+    {
+        SafeTint = FLinearColor(0.68f, 0.63f, 0.56f, SafeTint.A);
+    }
     FWW3VfxParticle P;
     P.Position = WorldLoc;
     P.OriginZ = WorldLoc.Z;
     P.Velocity = FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(34.f, 68.f));
-    P.Tint = Tint;
+    P.Tint = SafeTint;
     P.Lifetime = FMath::Clamp(DurationSec, 0.35f, 5.5f);
     P.StartSizeCm = FMath::Clamp(SizeCm * 0.55f, 30.f, 220.f);
     P.EndSizeCm = FMath::Clamp(SizeCm * 1.25f, 60.f, 360.f);
@@ -921,17 +957,17 @@ void UWW3VfxDirector::SpawnSmokePuff(const FVector& WorldLoc, float SizeCm, floa
     P.WindShearPer1000Cm = 0.35f;
     P.RollDeg = FMath::FRandRange(-180.f, 180.f);
     P.RollSpeedDeg = FMath::FRandRange(-14.f, 14.f);
-    P.PeakAlpha = FMath::Clamp(Tint.A * 0.55f, 0.20f, 0.56f);
+    P.PeakAlpha = FMath::Clamp(Tint.A * 0.42f, 0.14f, 0.34f);
     P.FadeInFrac = 0.08f;
     P.FadeOutStart = 0.42f;
     P.NumFrames = 64;
     P.FrameOffset = FMath::FRandRange(0.f, 12.f);
     P.FrameRate = 52.f / P.Lifetime;
     P.FlipX = (FMath::RandBool() ? 1.f : -1.f);
-    const float Lum = Tint.GetLuminance();
-    const EWW3VfxBucket Bucket = (Lum > 0.72f)
-        ? EWW3VfxBucket::SmokeScreenWhite
-        : ((Lum < 0.38f) ? EWW3VfxBucket::SmokeColumnDark : EWW3VfxBucket::SmokePuffGrey);
+    const float Lum = SafeTint.GetLuminance();
+    const EWW3VfxBucket Bucket = (Lum < 0.38f)
+        ? EWW3VfxBucket::SmokeColumnDark
+        : EWW3VfxBucket::SmokePuffGrey;
     PushParticle(Bucket, P, false);
 }
 
@@ -1300,14 +1336,14 @@ void UWW3VfxDirector::PlayMuzzle(const FVector& WorldLoc, const FVector& Forward
         PushParticle(EWW3VfxBucket::MuzzleFlashStar, Flash, true);
     }
 
-    // Single subtle translucent cordite puff right at barrel tip (PeakAlpha=0.28, Life=0.55s; ZERO lingering grey blobs!)
+    // Single subtle translucent cordite puff right at barrel tip (PeakAlpha=0.15, warm dusty tan-grey, Life=0.35s; ZERO milky white blobs!)
     {
         FWW3VfxParticle Smoke;
         Smoke.Position = WorldLoc + Dir * (bIsCannonClass ? 26.f : 12.f);
         Smoke.Velocity = Dir * (bIsCannonClass ? 185.f : 95.f)
             + FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(12.f, 28.f));
-        Smoke.Tint = FLinearColor(0.94f, 0.92f, 0.88f);
-        Smoke.Lifetime = 0.55f;
+        Smoke.Tint = FLinearColor(0.76f, 0.72f, 0.66f);
+        Smoke.Lifetime = 0.35f;
         Smoke.StartSizeCm = FMath::Clamp(SmokeSize * 0.26f, 20.f, 68.f);
         Smoke.EndSizeCm = FMath::Clamp(SmokeSize * 0.58f, 44.f, 145.f);
         Smoke.Drag = 3.8f;
@@ -1315,7 +1351,7 @@ void UWW3VfxDirector::PlayMuzzle(const FVector& WorldLoc, const FVector& Forward
         Smoke.WindScale = 0.45f;
         Smoke.RollDeg = FMath::FRandRange(-30.f, 30.f);
         Smoke.RollSpeedDeg = FMath::FRandRange(-16.f, 16.f);
-        Smoke.PeakAlpha = 0.28f;
+        Smoke.PeakAlpha = 0.15f;
         Smoke.FadeInFrac = 0.06f;
         Smoke.FadeOutStart = 0.36f;
         Smoke.NumFrames = 64;
@@ -1361,11 +1397,11 @@ void UWW3VfxDirector::SpawnTracer(const FVector& FromWorld, const FVector& ToWor
     const float Speed = FMath::Max(SpeedCmPerSec, 15000.f);
     const float Life = FMath::Max(Dist / Speed, 0.16f);
 
-    // Warm near-white default tints toward rich golden-amber so tracers never look like dull thin white hairlines!
+    // Saturate pale/high-G/high-B caller tints toward deep golden-amber so ACES never desaturates tracers to white sticks!
     FLinearColor EffectiveColor = Color;
-    if (EffectiveColor.R > 0.80f && EffectiveColor.G > 0.80f && EffectiveColor.B > 0.60f)
+    if (EffectiveColor.B > 0.15f || EffectiveColor.G > 0.65f)
     {
-        EffectiveColor = FLinearColor(1.0f, 0.72f, 0.22f, 1.0f);
+        EffectiveColor = FLinearColor(1.0f, 0.38f, 0.03f, 1.0f);
     }
 
     FWW3VfxParticle Tr;
@@ -1374,13 +1410,13 @@ void UWW3VfxDirector::SpawnTracer(const FVector& FromWorld, const FVector& ToWor
     Tr.Velocity = Dir * (Dist / Life);
     Tr.Tint = EffectiveColor;
     Tr.Lifetime = Life;
-    Tr.StretchLengthCm = FMath::Clamp(Speed * 0.006f, 340.f, FMath::Min(Dist * 0.90f, 620.f));
-    Tr.StartSizeCm = FMath::Clamp(WidthCm, 10.f, 20.f);
+    Tr.StretchLengthCm = FMath::Min(FMath::Clamp(Speed * 0.0052f, 240.f, 440.f), Dist * 0.90f);
+    Tr.StartSizeCm = FMath::Clamp(WidthCm, 4.5f, 8.0f);
     Tr.EndSizeCm = Tr.StartSizeCm;
     Tr.PeakAlpha = 1.0f;
     Tr.FadeInFrac = 0.02f;
     Tr.FadeOutStart = 0.85f;
-    Tr.EmissiveBoost = 5.8f; // Rich glowing golden-amber gunfire streak readable on RTS camera
+    Tr.EmissiveBoost = 2.55f; // Crisp saturated golden-amber gunfire streak under ACES filmic tonemapper
     Tr.WindScale = 0.f;
     PushParticle(EWW3VfxBucket::Tracer, Tr, true);
 }
@@ -1675,10 +1711,10 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                     FMath::Cos(CurlAng) * 32.f + FMath::FRandRange(-18.f, 18.f),
                     FMath::Sin(CurlAng) * 32.f + FMath::FRandRange(-18.f, 18.f),
                     FMath::FRandRange(120.f, 175.f) * Em.Scale);
-                P.Tint = FLinearColor(0.16f, 0.15f, 0.145f) * FMath::FRandRange(0.86f, 1.12f);
+                P.Tint = FLinearColor(0.66f, 0.61f, 0.55f) * FMath::FRandRange(0.90f, 1.08f);
                 P.Lifetime = FMath::FRandRange(6.8f, 9.8f);
-                P.StartSizeCm = FMath::FRandRange(105.f, 125.f) * Em.Scale;
-                P.EndSizeCm = FMath::FRandRange(430.f, 485.f) * Em.Scale;
+                P.StartSizeCm = FMath::FRandRange(115.f, 145.f) * Em.Scale;
+                P.EndSizeCm = FMath::FRandRange(340.f, 420.f) * Em.Scale;
                 P.AspectX = FMath::FRandRange(0.94f, 1.24f);
                 P.AspectY = FMath::FRandRange(0.92f, 1.18f);
                 P.Drag = FMath::FRandRange(0.42f, 0.58f);
@@ -1687,7 +1723,7 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 P.WindShearPer1000Cm = 0.65f;
                 P.RollDeg = FMath::FRandRange(-35.f, 35.f);
                 P.RollSpeedDeg = FMath::FRandRange(-16.f, 16.f);
-                P.PeakAlpha = 0.78f * GlobalFade;
+                P.PeakAlpha = 0.56f * GlobalFade;
                 P.FadeInFrac = 0.08f;
                 P.FadeOutStart = 0.50f;
                 P.FrameOffset = FMath::FRandRange(0.f, 63.f);
@@ -1715,10 +1751,10 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                     F.Position = Em.WorldLoc + FVector(FMath::FRandRange(-16.f, 16.f) * Em.Scale, FMath::FRandRange(-16.f, 16.f) * Em.Scale, 45.f * Em.Scale);
                     F.OriginZ = Em.WorldLoc.Z;
                     F.Velocity = FVector(0.f, 0.f, 14.f * Em.Scale);
-                    F.Tint = FLinearColor(1.0f, 0.94f, 0.82f);
+                    F.Tint = FLinearColor(1.0f, 0.48f, 0.08f);
                     F.Lifetime = FMath::FRandRange(0.75f, 1.05f);
-                    F.StartSizeCm = 130.f * Em.Scale;
-                    F.EndSizeCm = 190.f * Em.Scale;
+                    F.StartSizeCm = 115.f * Em.Scale;
+                    F.EndSizeCm = 165.f * Em.Scale;
                     F.AspectX = FMath::FRandRange(0.92f, 1.08f);
                     F.AspectY = FMath::FRandRange(1.04f, 1.22f);
                     F.Drag = 2.4f;
@@ -1729,7 +1765,7 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                     F.PeakAlpha = 0.98f * GlobalFade;
                     F.FadeInFrac = 0.08f;
                     F.FadeOutStart = 0.65f;
-                    F.EmissiveBoost = 4.8f;
+                    F.EmissiveBoost = 2.4f;
                     F.FrameOffset = FMath::FRandRange(0.f, 63.f);
                     F.FrameRate = 26.f;
                     F.NumFrames = 64;
@@ -1738,7 +1774,7 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                     PushParticle(EWW3VfxBucket::FireLoop, F, false);
                 }
 
-                // Organic wind-sheared dark charcoal soot billowing & expanding above the burning wreck
+                // Organic wind-sheared sunlit charcoal-grey smoke billowing above the burning wreck (base puff under-lit warm fiery amber!)
                 FWW3VfxParticle S;
                 const float CurlAng = Em.Age * 2.0f + SeedIdx * 1.9f;
                 S.Position = Em.WorldLoc + FVector(
@@ -1750,10 +1786,12 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                     FMath::Cos(CurlAng) * 34.f + FMath::FRandRange(-20.f, 20.f),
                     FMath::Sin(CurlAng) * 34.f + FMath::FRandRange(-20.f, 20.f),
                     FMath::FRandRange(125.f, 175.f) * Em.Scale);
-                S.Tint = FLinearColor(0.16f, 0.15f, 0.145f) * FMath::FRandRange(0.86f, 1.12f);
+                S.Tint = (SeedIdx == 0)
+                    ? (FLinearColor(0.82f, 0.56f, 0.36f) * FMath::FRandRange(0.94f, 1.06f))
+                    : (FLinearColor(0.66f, 0.61f, 0.55f) * FMath::FRandRange(0.90f, 1.08f));
                 S.Lifetime = FMath::FRandRange(6.8f, 9.8f);
-                S.StartSizeCm = FMath::FRandRange(108.f, 128.f) * Em.Scale;
-                S.EndSizeCm = FMath::FRandRange(435.f, 490.f) * Em.Scale;
+                S.StartSizeCm = FMath::FRandRange(115.f, 145.f) * Em.Scale;
+                S.EndSizeCm = FMath::FRandRange(340.f, 420.f) * Em.Scale;
                 S.AspectX = FMath::FRandRange(0.94f, 1.24f);
                 S.AspectY = FMath::FRandRange(0.92f, 1.18f);
                 S.Drag = 0.46f;
@@ -1762,7 +1800,7 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 S.WindShearPer1000Cm = 0.65f;
                 S.RollDeg = FMath::FRandRange(-35.f, 35.f);
                 S.RollSpeedDeg = FMath::FRandRange(-16.f, 16.f);
-                S.PeakAlpha = 0.78f * GlobalFade;
+                S.PeakAlpha = 0.56f * GlobalFade;
                 S.FadeInFrac = 0.10f;
                 S.FadeOutStart = 0.48f;
                 S.FrameOffset = FMath::FRandRange(0.f, 63.f);
@@ -1784,19 +1822,19 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 Em.SpawnAccum = FMath::Min(Em.SpawnAccum, 0.12f);
                 break;
             }
-            // Small low ground-hugging translucent desert dust wisps (Start 45 -> End 130 cm, PeakAlpha <= 0.24, rapid 0.8s fade!)
+            // Warm khaki low ground-hugging desert dust kick-up behind moving armor (Start 55 -> End 145 cm, PeakAlpha <= 0.28)
             const float Interval = FMath::Clamp(220.f / FMath::Max(Speed, 100.f), 0.14f, 0.40f);
             while (Em.SpawnAccum >= Interval)
             {
                 Em.SpawnAccum -= Interval;
                 FWW3VfxParticle D;
-                D.Position = Em.WorldLoc + FVector(FMath::FRandRange(-26.f, 26.f), FMath::FRandRange(-26.f, 26.f), 26.f);
+                D.Position = Em.WorldLoc + FVector(FMath::FRandRange(-26.f, 26.f), FMath::FRandRange(-26.f, 26.f), 20.f);
                 D.OriginZ = Em.WorldLoc.Z;
-                D.Velocity = FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(8.f, 18.f));
-                D.Tint = GetSurfaceDustColor(EWW3VfxSurface::Sand);
-                D.Lifetime = FMath::FRandRange(0.65f, 0.85f);
-                D.StartSizeCm = FMath::Clamp(45.f * Em.Scale, 35.f, 55.f);
-                D.EndSizeCm = FMath::Clamp(120.f * Em.Scale, 85.f, 130.f);
+                D.Velocity = FVector(FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(-18.f, 18.f), FMath::FRandRange(6.f, 16.f));
+                D.Tint = FLinearColor(0.94f, 0.84f, 0.66f);
+                D.Lifetime = FMath::FRandRange(0.70f, 0.92f);
+                D.StartSizeCm = FMath::Clamp(55.f * Em.Scale, 45.f, 70.f);
+                D.EndSizeCm = FMath::Clamp(145.f * Em.Scale, 115.f, 175.f);
                 D.AspectX = FMath::FRandRange(1.16f, 1.38f);
                 D.AspectY = FMath::FRandRange(0.70f, 0.86f);
                 D.Drag = 2.2f;
@@ -1805,7 +1843,7 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 D.WindShearPer1000Cm = 0.15f;
                 D.RollDeg = FMath::FRandRange(-180.f, 180.f);
                 D.RollSpeedDeg = FMath::FRandRange(-14.f, 14.f);
-                D.PeakAlpha = FMath::Clamp(Speed / 1800.f, 0.12f, 0.24f);
+                D.PeakAlpha = FMath::Clamp(Speed / 1500.f, 0.16f, 0.28f);
                 D.FadeInFrac = 0.10f;
                 D.FadeOutStart = 0.35f;
                 D.FrameOffset = FMath::FRandRange(0.f, 63.f);
@@ -1904,19 +1942,19 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 const FVector SamplePos = EvalArc(FMath::Lerp(PrevT, CurT, Frac));
 
                 FWW3VfxParticle S;
-                S.Position = SamplePos + FVector(FMath::FRandRange(-8.f, 8.f), FMath::FRandRange(-8.f, 8.f), FMath::FRandRange(-8.f, 8.f));
+                S.Position = SamplePos + FVector(FMath::FRandRange(-3.f, 3.f), FMath::FRandRange(-3.f, 3.f), FMath::FRandRange(-3.f, 3.f));
                 S.OriginZ = SamplePos.Z;
-                S.Velocity = FVector(FMath::FRandRange(-10.f, 10.f), FMath::FRandRange(-10.f, 10.f), FMath::FRandRange(6.f, 18.f));
-                S.Tint = FLinearColor(0.94f, 0.95f, 0.97f);
-                S.Lifetime = 2.6f;
-                S.StartSizeCm = 32.f * Em.Scale;
-                S.EndSizeCm = 115.f * Em.Scale;
-                S.Drag = 1.8f;
-                S.BuoyancyZ = 8.f;
-                S.WindScale = 0.22f;
+                S.Velocity = FVector(FMath::FRandRange(-6.f, 6.f), FMath::FRandRange(-6.f, 6.f), FMath::FRandRange(4.f, 12.f));
+                S.Tint = FLinearColor(0.92f, 0.93f, 0.95f);
+                S.Lifetime = 1.6f;
+                S.StartSizeCm = 18.f * Em.Scale;
+                S.EndSizeCm = 58.f * Em.Scale;
+                S.Drag = 2.0f;
+                S.BuoyancyZ = 6.f;
+                S.WindScale = 0.18f;
                 S.RollDeg = FMath::FRandRange(0.f, 360.f);
-                S.RollSpeedDeg = FMath::FRandRange(-12.f, 12.f);
-                S.PeakAlpha = 0.72f;
+                S.RollSpeedDeg = FMath::FRandRange(-10.f, 10.f);
+                S.PeakAlpha = 0.52f;
                 S.FadeInFrac = 0.02f;
                 S.FadeOutStart = 0.45f;
                 S.FrameOffset = FMath::FRandRange(0.f, 63.f);
@@ -1927,38 +1965,38 @@ void UWW3VfxDirector::TickEmitters(float Dt)
                 PushParticle(EWW3VfxBucket::SmokeScreenWhite, S, true);
             }
 
-            // Blazing white-gold rocket motor exhaust flare right behind warhead
+            // Sleek glowing golden-orange rocket motor exhaust flame right behind warhead
             FWW3VfxParticle Flare;
-            Flare.Position = CurPos - TravelDir * (24.f * Em.Scale);
-            Flare.Tint = FLinearColor(1.0f, 0.92f, 0.56f);
-            Flare.Lifetime = 0.07f;
-            Flare.StartSizeCm = 82.f * Em.Scale;
-            Flare.EndSizeCm = 38.f * Em.Scale;
+            Flare.Position = CurPos - TravelDir * (18.f * Em.Scale);
+            Flare.Tint = FLinearColor(1.0f, 0.52f, 0.08f);
+            Flare.Lifetime = 0.06f;
+            Flare.StartSizeCm = 48.f * Em.Scale;
+            Flare.EndSizeCm = 24.f * Em.Scale;
             Flare.PeakAlpha = 1.0f;
             Flare.FadeInFrac = 0.0f;
             Flare.FadeOutStart = 0.30f;
-            Flare.EmissiveBoost = 7.0f;
+            Flare.EmissiveBoost = 2.8f;
             Flare.NumFrames = 16;
             Flare.FrameOffset = float(FMath::RandRange(0, 15));
             Flare.FrameRate = 0.f;
             PushParticle(EWW3VfxBucket::MuzzleFlashStar, Flare, true);
 
-            // Crisp glowing golden warhead nose streak along flight vector
+            // Short bright tapered golden-amber warhead streak along flight vector
             if (!TravelDir.IsNearlyZero())
             {
                 FWW3VfxParticle Head;
-                Head.Position = CurPos + TravelDir * (18.f * Em.Scale);
+                Head.Position = CurPos + TravelDir * (14.f * Em.Scale);
                 Head.ForwardDir = TravelDir;
                 Head.Velocity = FVector::ZeroVector;
-                Head.Tint = FLinearColor(1.0f, 0.84f, 0.36f);
+                Head.Tint = FLinearColor(1.0f, 0.42f, 0.04f);
                 Head.Lifetime = 0.05f;
-                Head.StretchLengthCm = 140.f * Em.Scale;
-                Head.StartSizeCm = 14.f * Em.Scale;
-                Head.EndSizeCm = 14.f * Em.Scale;
+                Head.StretchLengthCm = 95.f * Em.Scale;
+                Head.StartSizeCm = 6.5f * Em.Scale;
+                Head.EndSizeCm = 6.5f * Em.Scale;
                 Head.PeakAlpha = 1.0f;
                 Head.FadeInFrac = 0.0f;
                 Head.FadeOutStart = 0.5f;
-                Head.EmissiveBoost = 6.5f;
+                Head.EmissiveBoost = 3.2f;
                 PushParticle(EWW3VfxBucket::Tracer, Head, true);
             }
             break;

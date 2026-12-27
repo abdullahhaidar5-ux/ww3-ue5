@@ -2990,26 +2990,26 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             // Wide low-angle cinematic desert vista framing the fortified West Compound walls, watchtower, dunes & distant oasis palms
             SetPlaytestCamera(GroundLoc(-14800.f, 1400.f) + FVector(0.f, 0.f, 160.f), 4100.f, -42.f, -26.f);
 
-            // Living Main Menu atmosphere: 2 patrolling infantry squads + parked Humvee/Technical & Abrams/T-72 inside courtyard + faint distant smoke beyond the wall
+            // Living Main Menu atmosphere: 2 patrolling infantry squads + parked Humvee/Technical & Abrams/T-72 inside courtyard (>5m clear of adobe walls!) + faint distant smoke beyond the wall
             GMenuBackdropUnits.Reset();
-            if (AWW3Entity* Patrol0 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-15050.f, 1020.f), true, 18.f))
+            if (AWW3Entity* Patrol0 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-15100.f, 960.f), true, 5.f))
             {
-                Patrol0->OrderMove(GroundLoc(-14250.f, 1320.f), false);
+                Patrol0->OrderMove(GroundLoc(-14400.f, 1020.f), false);
                 GMenuBackdropUnits.Add(Patrol0);
             }
-            if (AWW3Entity* Patrol1 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-14350.f, 1880.f), true, -145.f))
+            if (AWW3Entity* Patrol1 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-14820.f, 1820.f), true, -20.f))
             {
-                Patrol1->OrderMove(GroundLoc(-14950.f, 1520.f), false);
+                Patrol1->OrderMove(GroundLoc(-14420.f, 1680.f), false);
                 GMenuBackdropUnits.Add(Patrol1);
             }
             const FWW3FactionDef* MenuFac = GM->GetTeamFaction(PlayerTeam);
             const FName MenuJeepKey = (MenuFac && MenuFac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("tank");
-            if (AWW3Entity* ParkedJeep = GM->SpawnEntity(PlayerTeam, MenuJeepKey, false, GroundLoc(-14620.f, 1580.f), true, -18.f))
+            if (AWW3Entity* ParkedJeep = GM->SpawnEntity(PlayerTeam, MenuJeepKey, false, GroundLoc(-14680.f, 1520.f), true, -22.f))
             {
                 ParkedJeep->OrderStop();
                 GMenuBackdropUnits.Add(ParkedJeep);
             }
-            if (AWW3Entity* ParkedTank = GM->SpawnEntity(PlayerTeam, TEXT("tank"), false, GroundLoc(-15220.f, 1360.f), true, 12.f))
+            if (AWW3Entity* ParkedTank = GM->SpawnEntity(PlayerTeam, TEXT("tank"), false, GroundLoc(-15420.f, 1180.f), true, -24.f))
             {
                 ParkedTank->OrderStop();
                 GMenuBackdropUnits.Add(ParkedTank);
@@ -3292,11 +3292,12 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             }
             if (AWW3Entity* OpTank1 = GM->SpawnEntity(EnemyTeam, TEXT("tank"), false, GroundLoc(-10600.f, 860.f), true, 180.f))
             {
-                OpTank1->OrderMove(GroundLoc(-11250.f, 920.f), true);
+                // Advance cleanly onto firing lane (non-attack-move during 07 approach so stray tank shells never drop smoke/blast onto the pinned squad at (-12350, 1360)!)
+                OpTank1->OrderMove(GroundLoc(-11250.f, 920.f), false);
             }
             if (AWW3Entity* OpTank2 = GM->SpawnEntity(EnemyTeam, TEXT("tank"), false, GroundLoc(-10550.f, 1740.f), true, 180.f))
             {
-                OpTank2->OrderMove(GroundLoc(-11150.f, 1680.f), true);
+                OpTank2->OrderMove(GroundLoc(-11150.f, 1680.f), false);
             }
             const FWW3FactionDef* OpFac = GM->GetTeamFaction(EnemyTeam);
             if (OpFac && OpFac->Units.Contains(TEXT("jeep")))
@@ -3411,14 +3412,14 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             PlaytestStage = 8;
         }
     }
-    // Stage 20 (Authored Map): 0.80s BEFORE 08 snaps -> launch descending barrage rocket/ATGM right across upper-center/right sky (ref5!)
-    else if (PlaytestStage == 20 && PlaytestTimer >= 15.20f)
+    // Stage 20 (Authored Map): 0.65s BEFORE 08 snaps -> launch descending barrage rocket across unobstructed sunlit left-to-center sky (ref5!)
+    else if (PlaytestStage == 20 && PlaytestTimer >= 15.35f)
     {
         if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
         {
-            const FVector RocketStart  = GroundLoc(-10400.f, 1950.f) + FVector(0.f, 0.f, 1180.f);
-            const FVector RocketTarget = GroundLoc(-11420.f, 1120.f);
-            VfxDir->SpawnIncomingRocketDemo(RocketStart, RocketTarget, 1.15f, 1.35f);
+            const FVector RocketStart  = GroundLoc(-13250.f, 2050.f) + FVector(0.f, 0.f, 760.f);
+            const FVector RocketTarget = GroundLoc(-11820.f, 1240.f);
+            VfxDir->SpawnIncomingRocketDemo(RocketStart, RocketTarget, 0.95f, 1.20f);
         }
         PlaytestStage = 21;
     }
@@ -3432,7 +3433,7 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         }
         PlaytestStage = 18;
     }
-    // Stage 18 (Authored Map): 0.14s BEFORE 08 snaps -> detonate Blast1 (Large) right at peak incandescent fireball + radial sparks + flash light!
+    // Stage 18 (Authored Map): 0.14s BEFORE 08 snaps -> detonate Blast1 (Large) right at peak incandescent fireball + radial sparks + combat callouts!
     else if (PlaytestStage == 18 && PlaytestTimer >= 15.86f)
     {
         const FVector Blast1 = GroundLoc(-11750.f, 1340.f);
@@ -3447,20 +3448,45 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             FLinearColor(0.36f, 0.96f, 0.28f, 1.f),
             2.2f);
         const int32 EnemyTeam = (PlayerTeam == 0) ? 1 : 0;
+        AWW3Entity* CalloutOpVeh = nullptr;
+        AWW3Entity* CalloutUSVeh = nullptr;
         for (AWW3Entity* E : GM->Entities)
         {
-            if (E && E->IsAlive() && E->Team == EnemyTeam && E->Def.Category == EWW3Category::Vehicle
-                && E->HasVehicleCrit(EWW3VehicleCritType::EngineDamaged))
+            if (!E || !E->IsAlive() || E->Def.Category != EWW3Category::Vehicle) continue;
+            const FVector Loc = E->GetActorLocation();
+            if (E->Team == EnemyTeam && FVector::Dist2D(Loc, FVector(-11200.f, 1100.f, 0.f)) < 2600.f)
             {
-                FWW3CombatMechanics::PushCombatWorldText(
-                    W,
-                    E->GetActorLocation() + FVector(0.f, 0.f, E->GetTopZ() - E->GetActorLocation().Z + 76.f),
-                    FWW3CombatMechanics::GetVehicleCritLabel(EWW3VehicleCritType::EngineDamaged),
-                    FLinearColor(0.98f, 0.34f, 0.16f, 1.f),
-                    2.0f);
-                break;
+                if (!CalloutOpVeh || E->HasVehicleCrit(EWW3VehicleCritType::EngineDamaged))
+                {
+                    CalloutOpVeh = E;
+                }
+            }
+            else if (E->Team == PlayerTeam && FVector::Dist2D(Loc, FVector(-12500.f, 1200.f, 0.f)) < 2200.f)
+            {
+                if (!CalloutUSVeh || FVector::Dist2D(Loc, FVector(-12500.f, 880.f, 0.f)) < 1400.f)
+                {
+                    CalloutUSVeh = E;
+                }
             }
         }
+        const FVector EngDmgPos = CalloutOpVeh
+            ? (CalloutOpVeh->GetActorLocation() + FVector(0.f, 0.f, CalloutOpVeh->GetTopZ() - CalloutOpVeh->GetActorLocation().Z + 82.f))
+            : (GroundLoc(-11250.f, 920.f) + FVector(0.f, 0.f, 225.f));
+        FWW3CombatMechanics::PushCombatWorldText(
+            W,
+            EngDmgPos,
+            FWW3CombatMechanics::GetVehicleCritLabel(EWW3VehicleCritType::EngineDamaged),
+            FLinearColor(1.0f, 0.27f, 0.23f, 1.f), // Crimson #FF453A
+            2.1f);
+        const FVector DeflectPos = CalloutUSVeh
+            ? (CalloutUSVeh->GetActorLocation() + FVector(0.f, 0.f, CalloutUSVeh->GetTopZ() - CalloutUSVeh->GetActorLocation().Z + 76.f))
+            : (GroundLoc(-12500.f, 880.f) + FVector(0.f, 0.f, 220.f));
+        FWW3CombatMechanics::PushCombatWorldText(
+            W,
+            DeflectPos,
+            TEXT("Deflected"),
+            FLinearColor(1.0f, 0.88f, 0.40f, 1.f), // Warm gold #FFE066
+            2.0f);
         PlaytestStage = 19;
     }
     // Stage 19 (Authored Map): 0.08s BEFORE 08 snaps -> fire crisp star-burst muzzle flashes & rich golden-amber tracers right from actual vehicle barrels!
@@ -3513,13 +3539,13 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             VfxDir->PlayMuzzle(OpMuzzle2,  (USGateAim - OpMuzzle2).GetSafeNormal(),  EWW3VfxWeaponClass::TankCannon);
             VfxDir->PlayMuzzle(MGNestLoc,  (OpInfAim - MGNestLoc).GetSafeNormal(),   EWW3VfxWeaponClass::MG);
 
-            // Rich glowing golden-amber tank & MG tracers (WidthCm 14..18, warm amber-gold tint!)
-            VfxDir->SpawnTracer(TankMuzzle, OpTankAim, 24000.f, 18.f, FLinearColor(1.0f, 0.76f, 0.22f, 1.f));
-            VfxDir->SpawnTracer(OpMuzzle2,  USGateAim, 24000.f, 17.f, FLinearColor(1.0f, 0.64f, 0.18f, 1.f));
-            VfxDir->SpawnTracer(MGNestLoc,  OpInfAim,  28000.f, 14.f, FLinearColor(1.0f, 0.74f, 0.22f, 1.f));
+            // Crisp narrow golden-amber tank & MG tracers (WidthCm 5.5..7.5, saturated amber-gold!)
+            VfxDir->SpawnTracer(TankMuzzle, OpTankAim, 24000.f, 7.5f, FLinearColor(1.0f, 0.36f, 0.03f, 1.f));
+            VfxDir->SpawnTracer(OpMuzzle2,  USGateAim, 24000.f, 7.0f, FLinearColor(1.0f, 0.36f, 0.03f, 1.f));
+            VfxDir->SpawnTracer(MGNestLoc,  OpInfAim,  28000.f, 5.5f, FLinearColor(1.0f, 0.36f, 0.03f, 1.f));
             VfxDir->SpawnTracer(GroundLoc(-12040.f, 360.f) + FVector(0.f, 0.f, 115.f),
                                 GroundLoc(-13550.f, 700.f) + FVector(0.f, 0.f, 115.f),
-                                26000.f, 14.f, FLinearColor(1.0f, 0.62f, 0.16f, 1.f));
+                                26000.f, 5.5f, FLinearColor(1.0f, 0.36f, 0.03f, 1.f));
         }
         PlaytestStage = 8;
     }

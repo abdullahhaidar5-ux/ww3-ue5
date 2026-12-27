@@ -70,6 +70,8 @@ def import_texture(src_path: Path, asset_name: str, is_srgb: bool) -> Optional[s
         tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
         tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
         tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        tex.set_editor_property("never_stream", True)
         try:
             tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_EFFECTS)
         except Exception:
@@ -153,8 +155,8 @@ float c1 = f1 - r1 * Cols;
 float2 cell = float2(1.0 / Cols, 1.0 / Rows);
 float2 uv0 = (float2(c0, r0) + uv) * cell;
 float2 uv1 = (float2(c1, r1) + uv) * cell;
-float4 s0 = Texture2DSample(Tex, TexSampler, uv0);
-float4 s1 = Texture2DSample(Tex, TexSampler, uv1);
+float4 s0 = Texture2DSampleLevel(Tex, TexSampler, uv0, 0.0);
+float4 s1 = Texture2DSampleLevel(Tex, TexSampler, uv1, 0.0);
 return lerp(s0, s1, blend);
 """.strip(),
     )
@@ -374,11 +376,11 @@ def build_tracer_ism_material() -> str:
         "code",
         r"""
 // UV.x = along tracer (0 tail -> 1 nose), UV.y = across width (0..1)
-float along = smoothstep(0.0, 0.68, UV.x) * (1.0 - smoothstep(0.90, 1.0, UV.x));
-float core = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 1.9);
-float hotCore = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 6.5) * smoothstep(0.28, 0.92, UV.x);
-float mask = along * core;
-return (Tint * mask * 1.4 + float3(1.0, 0.85, 0.35) * hotCore * 0.9) * Emissive * Alpha;
+float along = smoothstep(0.0, 0.72, UV.x) * (1.0 - smoothstep(0.92, 1.0, UV.x));
+float radial = saturate(1.0 - abs(UV.y - 0.5) * 2.0);
+float body = along * pow(radial, 2.2);
+float core = along * pow(radial, 7.0) * smoothstep(0.30, 0.92, UV.x);
+return (Tint * body * 1.15 + float3(1.0, 0.62, 0.12) * core * 0.85) * Emissive * Alpha;
 """.strip(),
     )
     inputs = []
@@ -485,7 +487,9 @@ def create_material_instance(parent_pkg: str, name: str, base_tex_pkg: str, nrm_
         is_fire = nm in ("Explosion_Fireball", "Fire_Loop")
         has_sparks = nm == "Debris_Chunks"
         is_ground = bool(entry.get("is_ground_aligned", False))
-        mel.set_material_instance_scalar_parameter_value(mic, "SunLitStrength", 0.45 if is_fire else (0.50 if is_ground else 0.62))
+        is_sunlit_smoke_dust = nm in ("Smoke_Column_Dark", "Smoke_Puff_Grey", "Dust_Burst_Tan", "Dust_Trail_Tan")
+        sun_lit_strength = 0.85 if is_sunlit_smoke_dust else (0.45 if is_fire else (0.50 if is_ground else 0.62))
+        mel.set_material_instance_scalar_parameter_value(mic, "SunLitStrength", sun_lit_strength)
         mel.set_material_instance_scalar_parameter_value(mic, "EmissiveStrength", 1.25 if (is_fire or has_sparks) else 0.0)
         mel.set_material_instance_scalar_parameter_value(mic, "DepthFadeDist", 40.0 if is_ground else (110.0 if "Smoke" in nm else 65.0))
     mel.update_material_instance(mic)

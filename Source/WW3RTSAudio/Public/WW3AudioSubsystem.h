@@ -2,12 +2,16 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "WW3CombatAudioTypes.h"
 #include "WW3AudioSubsystem.generated.h"
 
 class USoundBase;
 class USoundAttenuation;
 class USoundConcurrency;
+class USoundSubmix;
+class USubmixEffectDynamicsProcessorPreset;
 class UAudioComponent;
+class USceneComponent;
 class UWW3SoundtrackJSBridge;
 class FWW3YouTubeHost;
 
@@ -209,6 +213,42 @@ public:
     void PlayEnginePulse(FName VehicleKind, const FVector& WorldLoc, float Volume = 0.32f);
     void PlayVehicleEngineLoop(FName VehicleKind, const FVector& WorldLoc, float Volume = 0.32f) { PlayEnginePulse(VehicleKind, WorldLoc, Volume); }
 
+    // ---- CoH / MW3 Layered Combat Audio API (/Game/Audio/Combat/*, graceful silence if missing) ----
+    /** Play layered weapon shot (mech + crack < 35 m, body always, distant desert slapback tail > 60 m crossfaded). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Combat")
+    void PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const FVector& WorldLoc, AActor* OptionalActor = nullptr, float VolumeScale = 1.0f);
+
+    /** Play bullet / projectile impact sound by surface (Dirt, Metal, Concrete). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Combat")
+    void PlayImpact(EWW3WeaponAudioClass WeaponClass, EWW3ImpactSurface Surface, const FVector& WorldLoc, float VolumeScale = 1.0f);
+
+    /** Play tiered explosion (Near/Far crossfade + speed-of-sound delay beyond 150 m). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Combat")
+    void PlayExplosion(EWW3ExplosionSize Size, const FVector& WorldLoc, float VolumeScale = 1.0f);
+
+    /** Attach a looping engine (+ optional armored track clank) sound component to an entity. */
+    void AttachEngineLoop(int32 EntityId, USceneComponent* AttachComponent, EWW3EngineAudioType EngineType, float NormalizedSpeed = 0.0f, bool bWithTracks = false);
+
+    /** Update position/speed/visibility of an attached engine loop (spawns loop lazily if needed and AttachComponent is null). */
+    void UpdateEngineLoop(int32 EntityId, const FVector& WorldLoc, float NormalizedSpeed, bool bVisible = true);
+
+    /** Stop and release a single entity's engine/track loop. */
+    void DetachEngineLoop(int32 EntityId);
+
+    /** Stop and release all attached engine/track loops. */
+    void DetachAllEngineLoops();
+
+    /** Play faction voice bark with per-unit and global cooldowns (silent until TTS WAVs are imported). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|Audio|Voice")
+    void PlayBark(EWW3BarkFaction Faction, EWW3BarkCategory Category, const FVector& WorldLoc, int32 UnitId = -1, float VolumeScale = 1.0f);
+
+    /** Convenience wrapper mapping string FName faction/category to PlayBark (falls back to PlayFactionVO when bark WAVs absent). */
+    void PlayBarkByName(FName FactionKey, FName CategoryKey, const FVector& WorldLoc, int32 UnitId = -1, float VolumeScale = 1.0f);
+
+    static EWW3WeaponAudioClass MapWeaponNameToAudioClass(FName WeaponType, FName FactionKey = NAME_None);
+    static EWW3BarkFaction MapFactionKeyToBarkFaction(FName FactionKey);
+    static bool MapBarkNameToCategory(FName CategoryKey, EWW3BarkCategory& OutCategory);
+
     float GetCombatIntensity() const { return CombatIntensity; }
     FString GetDiagnosticSummary() const;
 
@@ -328,6 +368,32 @@ private:
     const FFactionSoundtrackConfig* GetFactionConfig(FName FacKey) const;
     static FString MoodToDisplayTag(EWW3SoundtrackMood M);
 
+    // ---- Layered Combat Audio internals (WW3CombatAudio.cpp) ----
+    void InitCombatAudioPipeline();
+    void ShutdownCombatAudioPipeline();
+    void TickCombatAudio(float DeltaSeconds);
+    void InitCombatAttenuationAndConcurrency();
+    void InitCombatSubmixChain();
+    void InitCombatSoundBanks();
+    void RegisterCombatLayer(const FString& ClassName, const FString& LayerName, int32 MaxVariations);
+    void RegisterBarkBanksFromJson();
+    bool HasAnyCombatVariation(const FString& BankKey);
+    USoundBase* LoadSoftSoundSafe(const TSoftObjectPtr<USoundBase>& SoftPtr, bool bRouteToCombatSubmix);
+    USoundBase* PickNoRepeatSound(const FString& BankKey, int32& OutPickedIdx);
+    FVector GetListenerLocation() const;
+    void SpawnCombatSoundAtLocation(USoundBase* Sound, const FVector& WorldLoc, float Volume, float Pitch, float Priority, USoundAttenuation* Atten, USoundConcurrency* Conc, AActor* OptionalActor = nullptr);
+    void TriggerCombatMusicDuck(float TargetMult, float HoldSec);
+    float GetCombatDuckGain() const { return CombatDuckMult; }
+    static float ComputeDistancePriority(float BasePriority, float DistM);
+    static float SampleRandomVolumeDb(float HalfRangeDb = 2.0f);
+    static float SampleRandomPitch(float HalfRangeFrac = 0.04f);
+    static FString WeaponClassToFolder(EWW3WeaponAudioClass WeaponClass);
+    static FString ExplosionSizeToFolder(EWW3ExplosionSize Size);
+    static FString ImpactSurfaceToFolder(EWW3ImpactSurface Surface);
+    static FString EngineTypeToFolder(EWW3EngineAudioType EngineType);
+    static FString BarkFactionToFolder(EWW3BarkFaction Faction);
+    static FString BarkCategoryToFolder(EWW3BarkCategory Category);
+
     // Asset caches
     UPROPERTY() TMap<FString, TObjectPtr<USoundBase>> SoundCache;
     UPROPERTY() TObjectPtr<USoundAttenuation> CombatAttenuation;
@@ -436,4 +502,38 @@ private:
     float LastYouTubeSyncAccum = 0.f;
     float AmbiencePauseFade = 1.f;
     bool bLastAmbInMainMenu = true;
+
+    // ---- Layered Combat Audio State (WW3CombatAudio.cpp) ----
+    UPROPERTY() TObjectPtr<USoundSubmix> CombatSFXSubmix;
+    UPROPERTY() TObjectPtr<USubmixEffectDynamicsProcessorPreset> SFXCompressorPreset;
+    UPROPERTY() TObjectPtr<USubmixEffectDynamicsProcessorPreset> SFXLimiterPreset;
+
+    UPROPERTY() TObjectPtr<USoundAttenuation> SmallArmsAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> HeavyCannonAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> ExplosionAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> ImpactAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> EngineAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> BarkAttenuation;
+
+    UPROPERTY() TObjectPtr<USoundConcurrency> SmallArmsConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> ExplosionConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> CannonConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> ImpactConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> EngineConcurrency;
+    UPROPERTY() TObjectPtr<USoundConcurrency> BarkConcurrency;
+
+    UPROPERTY() TMap<FString, FWW3CombatLayerBank> CombatLayerBanks;
+    UPROPERTY() TMap<int32, FWW3AttachedEngineLoop> AttachedEngineLoops;
+    UPROPERTY() TArray<FWW3DelayedAudioEvent> PendingDelayedSounds;
+
+    TMap<FString, int32> LastVariationByBank;
+    TMap<FString, bool> ExistingBankCache;
+    TMap<int32, float> LastBarkTimeByUnit;
+    TMap<FString, float> LastBarkTimeByKey;
+
+    float CombatDuckMult = 1.f;
+    float CombatDuckTarget = 1.f;
+    float CombatDuckHoldRemaining = 0.f;
+    float BarkPruneAccum = 0.f;
+    float EnginePruneAccum = 0.f;
 };

@@ -106,6 +106,7 @@ void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
     LoadSoundtrackCatalog();
     LoadSoundtrackPreferences();
+    InitCombatAudioPipeline();
     PreloadCoreAudioAssets();
 }
 
@@ -178,6 +179,7 @@ void UWW3AudioSubsystem::Deinitialize()
     ReleaseComp(RainComponent);
     ReleaseComp(ActiveVOComponent);
 
+    ShutdownCombatAudioPipeline();
     CombatAttenuation = nullptr;
     CombatConcurrency = nullptr;
     SoundCache.Empty();
@@ -398,6 +400,11 @@ USoundBase* UWW3AudioSubsystem::LoadSoundCached(const FString& AssetPath)
     }
     if (S)
     {
+        if (CombatSFXSubmix && AssetPath.StartsWith(TEXT("/Game/Audio/SFX/sfx_")))
+        {
+            S->bEnableBaseSubmix = true;
+            S->SoundSubmixObject = CombatSFXSubmix;
+        }
         SoundCache.Add(AssetPath, S);
         return S;
     }
@@ -535,7 +542,7 @@ int32 UWW3AudioSubsystem::ComputeYouTubeTargetVolume() const
         return 0;
     }
     const float PauseDuck = bBattlePaused ? 0.35f : 1.0f;
-    const float Linear = FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * SwellMult * EnergyMult * YouTubeFade * PauseDuck, 0.f, 1.f);
+    const float Linear = FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * CombatDuckMult * SwellMult * EnergyMult * YouTubeFade * PauseDuck, 0.f, 1.f);
     return FMath::Clamp(FMath::RoundToInt(Linear * 100.f), 0, 100);
 }
 
@@ -553,7 +560,7 @@ float UWW3AudioSubsystem::ComputeBuiltinMusicGain() const
     {
         DynRide = (CurrentBuiltinPool == TEXT("combat")) ? (0.86f + 0.22f * Eff) : (0.90f + 0.16f * Eff);
     }
-    return FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * SwellMult * DynRide * PauseDuck, 0.0001f, 1.25f);
+    return FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * CombatDuckMult * SwellMult * DynRide * PauseDuck, 0.0001f, 1.25f);
 }
 
 void UWW3AudioSubsystem::TriggerVoiceDuck(float HoldSec)
@@ -2418,6 +2425,7 @@ void UWW3AudioSubsystem::TickAudio(float DeltaSeconds, bool bInMainMenu, int32 M
     }
 
     TickIntelligentSoundtrack(SafeDt, bInMainMenu, MatchOutcome);
+    TickCombatAudio(SafeDt);
     UpdateAmbience(SafeDt, bInMainMenu, bIsRaining);
 }
 
@@ -2527,6 +2535,15 @@ void UWW3AudioSubsystem::PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc
     UWorld* W = GetWorld();
     if (!W) return;
 
+    // Route through the CoH/MW3 layered combat audio engine when /Game/Audio/Combat assets are present.
+    const EWW3WeaponAudioClass AudioClass = MapWeaponNameToAudioClass(WeaponType, ActiveFaction);
+    const FString BodyBankKey = WeaponClassToFolder(AudioClass) + TEXT("/Body");
+    if (HasAnyCombatVariation(BodyBankKey))
+    {
+        PlayWeaponShot(AudioClass, WorldLoc, nullptr, Volume);
+        return;
+    }
+
     const float Gain = FMath::Clamp(Volume * MasterVolume * SFXVolume, 0.f, 1.5f);
     if (Gain <= 0.005f) return;
 
@@ -2562,16 +2579,25 @@ void UWW3AudioSubsystem::PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc
     const FString Path = FString::Printf(TEXT("/Game/Audio/SFX/%s%d"), *Prefix, VarIdx);
     if (USoundBase* Cue = LoadSoundCached(Path))
     {
-        UGameplayStatics::PlaySoundAtLocation(W, Cue, WorldLoc, Gain, FMath::FRandRange(0.91f, 1.09f), 0.f, CombatAttenuation.Get(), CombatConcurrency.Get());
+        UGameplayStatics::PlaySoundAtLocation(W, Cue, WorldLoc, Gain, FMath::FRandRange(0.96f, 1.04f), 0.f, CombatAttenuation.Get(), CombatConcurrency.Get());
     }
 }
 
 void UWW3AudioSubsystem::PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy, float Volume)
 {
-    if (bBattlePaused || BoomSFXCooldown > 0.f) return;
+    if (bBattlePaused) return;
     UWorld* W = GetWorld();
     if (!W) return;
 
+    const EWW3ExplosionSize Size = bHeavy ? EWW3ExplosionSize::Large : EWW3ExplosionSize::Small;
+    const FString NearBankKey = ExplosionSizeToFolder(Size) + TEXT("/Near");
+    if (HasAnyCombatVariation(NearBankKey))
+    {
+        PlayExplosion(Size, WorldLoc, Volume);
+        return;
+    }
+
+    if (BoomSFXCooldown > 0.f) return;
     const float Gain = FMath::Clamp(Volume * MasterVolume * SFXVolume, 0.f, 1.5f);
     if (Gain <= 0.005f) return;
 
@@ -2579,7 +2605,7 @@ void UWW3AudioSubsystem::PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy, 
     const FString Path = FString::Printf(TEXT("/Game/Audio/SFX/%s%d"), bHeavy ? TEXT("sfx_boomL_") : TEXT("sfx_boomS_"), VarIdx);
     if (USoundBase* Cue = LoadSoundCached(Path))
     {
-        UGameplayStatics::PlaySoundAtLocation(W, Cue, WorldLoc, Gain, FMath::FRandRange(0.86f, 1.08f), 0.f, CombatAttenuation.Get(), CombatConcurrency.Get());
+        UGameplayStatics::PlaySoundAtLocation(W, Cue, WorldLoc, Gain, FMath::FRandRange(0.96f, 1.04f), 0.f, CombatAttenuation.Get(), CombatConcurrency.Get());
         BoomSFXCooldown = bHeavy ? 0.14f : 0.08f;
     }
 }
@@ -2607,6 +2633,36 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
     if (BaseGain <= 0.005f) return;
 
     const FString KindLower = VehicleKind.ToString().ToLower();
+
+    // Route through new combat engine loops (short one-shot pulse fallback when caller hasn't switched to AttachEngineLoop yet).
+    EWW3EngineAudioType EngType = EWW3EngineAudioType::Heavy;
+    bool bSupportsNewEngine = true;
+    if (KindLower == TEXT("heli") || KindLower == TEXT("helicopter") || KindLower == TEXT("chopper") || KindLower == TEXT("gunship"))
+    {
+        EngType = EWW3EngineAudioType::Heli;
+    }
+    else if (KindLower == TEXT("truck") || KindLower == TEXT("harv") || KindLower == TEXT("dozer") || KindLower == TEXT("apc") || KindLower == TEXT("ifv"))
+    {
+        EngType = EWW3EngineAudioType::Light;
+    }
+    else if (KindLower == TEXT("jet") || KindLower == TEXT("aircraft") || KindLower == TEXT("fighter") || KindLower == TEXT("bomber") || KindLower == TEXT("air") || KindLower == TEXT("drone"))
+    {
+        bSupportsNewEngine = false;
+    }
+    if (bSupportsNewEngine)
+    {
+        const FString EngBank = EngineTypeToFolder(EngType) + TEXT("/Loop");
+        int32 PickedIdx = INDEX_NONE;
+        if (USoundBase* NewEng = PickNoRepeatSound(EngBank, PickedIdx))
+        {
+            const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+            SpawnCombatSoundAtLocation(NewEng, WorldLoc, BaseGain * SampleRandomVolumeDb(1.5f), SampleRandomPitch(0.04f),
+                ComputeDistancePriority(38.f, DistM), EngineAttenuation.Get(), EngineConcurrency.Get(), nullptr);
+            EngineCooldown = 2.4f;
+            return;
+        }
+    }
+
     FString Key = TEXT("tank");
     float Gain = BaseGain;
     float Pitch = FMath::FRandRange(0.94f, 1.06f);
@@ -2641,7 +2697,7 @@ FString UWW3AudioSubsystem::GetDiagnosticSummary() const
 {
     const bool bBuiltinPlaying = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && IsValid(BuiltinDecks[ActiveBuiltinDeck].Comp.Get()) && BuiltinDecks[ActiveBuiltinDeck].Comp->IsPlaying());
     return FString::Printf(
-        TEXT("Phase=%d Mood=%s Mode=%s Fac=%s YTOn=%d YTPlay=%d YTStandby=%d BuiltinPlay=%d CatalogFac=%d CatalogTrk=%d Heat=%.2f ScrHeat=%.2f Energy=%.2f Duck=%.2f Swell=%.2f Cached=%d Missing=%d"),
+        TEXT("Phase=%d Mood=%s Mode=%s Fac=%s YTOn=%d YTPlay=%d YTStandby=%d BuiltinPlay=%d CatalogFac=%d CatalogTrk=%d Heat=%.2f ScrHeat=%.2f Energy=%.2f Duck=%.2f CombatDuck=%.2f Swell=%.2f Cached=%d Missing=%d Loops=%d Delayed=%d"),
         (int32)Phase,
         *MoodToDisplayTag(LiveMood),
         *GetModeDisplayLabel(),
@@ -2656,7 +2712,10 @@ FString UWW3AudioSubsystem::GetDiagnosticSummary() const
         ScreenHeat,
         EnergyMult,
         VoiceDuckMult,
+        CombatDuckMult,
         SwellMult,
         SoundCache.Num(),
-        MissingPaths.Num());
+        MissingPaths.Num(),
+        AttachedEngineLoops.Num(),
+        PendingDelayedSounds.Num());
 }

@@ -607,6 +607,145 @@ void FWW3TacticalHUDHelper::DrawSegmentedBar(UCanvas* Canvas, float X, float Y, 
     DrawLine2D(Canvas, X, Y + H, X + W, Y + H, FLinearColor(0.32f, 0.36f, 0.38f, 0.4f), 1.f);
 }
 
+void FWW3TacticalHUDHelper::DrawStrikeChargeGauge(UCanvas* Canvas, float X, float Y, float W, float H,
+                                                  float Charge01, bool bReady, float Pulse01)
+{
+    if (!Canvas || W <= 8.f || H <= 2.f) return;
+
+    const float Ratio = bReady ? 1.f : FMath::Clamp(Charge01, 0.f, 1.f);
+    const float P = bReady ? FMath::Clamp(Pulse01, 0.f, 1.f) : 0.f;
+    const bool bMidTier = (!bReady && Ratio >= 0.50f);
+
+    // 1. Recessed tactical dark track strictly inside [X, X+W] x [Y, Y+H]
+    const FLinearColor TrackBg = bReady
+        ? FLinearColor(0.14f + 0.08f * P, 0.032f + 0.018f * P, 0.022f, 0.96f)
+        : FLinearColor(0.028f, 0.038f, 0.054f, 0.96f);
+    DrawRectFill(Canvas, X, Y, W, H, TrackBg);
+
+    const float InnerX = X + 1.f;
+    const float InnerY = Y + 1.f;
+    const float InnerW = FMath::Max(1.f, W - 2.f);
+    const float InnerH = FMath::Max(1.f, H - 2.f);
+
+    // Subtle upper recessed shadow groove along track interior
+    DrawRectFill(Canvas, InnerX, InnerY, InnerW, FMath::Max(1.f, InnerH * 0.28f), FLinearColor(0.008f, 0.012f, 0.018f, 0.55f));
+
+    // 2. Crisp luminous multi-band horizontal gradient fill (steel-cyan <50% -> warm amber 50-99% -> pulsing crimson-gold 100% READY)
+    const float FillW = InnerW * Ratio;
+    if (FillW > 0.5f)
+    {
+        constexpr int32 GradSlices = 12;
+        const int32 ActiveSlices = FMath::Clamp(FMath::CeilToInt((FillW / InnerW) * static_cast<float>(GradSlices)), 1, GradSlices);
+        const float SliceW = FillW / static_cast<float>(ActiveSlices);
+
+        for (int32 i = 0; i < ActiveSlices; ++i)
+        {
+            const float T = (ActiveSlices > 1)
+                ? (static_cast<float>(i) / static_cast<float>(ActiveSlices - 1))
+                : 1.f;
+
+            FLinearColor SliceCol;
+            if (bReady)
+            {
+                // Pulsing crimson-gold readiness gradient (deep crimson left -> fiery amber mid -> molten gold right)
+                const FLinearColor LeftCol(0.86f + 0.14f * P, 0.14f + 0.14f * P, 0.08f, 1.00f);
+                const FLinearColor MidCol(1.00f, 0.38f + 0.24f * P, 0.10f + 0.08f * P, 1.00f);
+                const FLinearColor RightCol(1.00f, 0.80f + 0.18f * P, 0.24f + 0.24f * P, 1.00f);
+                const FLinearColor& ACol = (T < 0.5f) ? LeftCol : MidCol;
+                const FLinearColor& BCol = (T < 0.5f) ? MidCol : RightCol;
+                const float LocalT = (T < 0.5f) ? (T * 2.f) : ((T - 0.5f) * 2.f);
+                SliceCol = FLinearColor(
+                    FMath::Lerp(ACol.R, BCol.R, LocalT),
+                    FMath::Lerp(ACol.G, BCol.G, LocalT),
+                    FMath::Lerp(ACol.B, BCol.B, LocalT),
+                    FMath::Lerp(ACol.A, BCol.A, LocalT));
+            }
+            else if (bMidTier)
+            {
+                // 50-99% warm burnished amber -> radiant tactical gold gradient
+                const FLinearColor LeftCol(0.68f, 0.34f, 0.08f, 0.98f);
+                const FLinearColor RightCol(1.00f, 0.80f, 0.22f, 1.00f);
+                SliceCol = FLinearColor(
+                    FMath::Lerp(LeftCol.R, RightCol.R, T),
+                    FMath::Lerp(LeftCol.G, RightCol.G, T),
+                    FMath::Lerp(LeftCol.B, RightCol.B, T),
+                    FMath::Lerp(LeftCol.A, RightCol.A, T));
+            }
+            else
+            {
+                // <50% steel-blue -> luminous tactical cyan gradient
+                const FLinearColor LeftCol(0.12f, 0.46f, 0.68f, 0.96f);
+                const FLinearColor RightCol(0.34f, 0.90f, 1.00f, 1.00f);
+                SliceCol = FLinearColor(
+                    FMath::Lerp(LeftCol.R, RightCol.R, T),
+                    FMath::Lerp(LeftCol.G, RightCol.G, T),
+                    FMath::Lerp(LeftCol.B, RightCol.B, T),
+                    FMath::Lerp(LeftCol.A, RightCol.A, T));
+            }
+
+            const float SX = InnerX + static_cast<float>(i) * SliceW;
+            const float SW = (i == ActiveSlices - 1) ? FMath::Max(0.5f, (InnerX + FillW) - SX) : (SliceW + 0.35f);
+            DrawRectFill(Canvas, SX, InnerY, SW, InnerH, SliceCol);
+        }
+
+        // Crisp luminous top specular sheen along filled energy bar
+        const float SheenH = FMath::Max(1.f, InnerH * 0.34f);
+        const FLinearColor SheenCol = bReady
+            ? FLinearColor(1.00f, 0.94f, 0.68f, 0.24f + 0.22f * P)
+            : (bMidTier ? FLinearColor(1.00f, 0.94f, 0.72f, 0.24f) : FLinearColor(0.84f, 0.98f, 1.00f, 0.24f));
+        DrawRectFill(Canvas, InnerX, InnerY, FillW, SheenH, SheenCol);
+
+        // Luminous leading-edge tip pip while charging (clamped strictly inside InnerX..InnerX+InnerW)
+        if (!bReady && FillW > 3.f)
+        {
+            const float TipW = FMath::Min(2.f, FillW);
+            const FLinearColor TipCol = bMidTier
+                ? FLinearColor(1.00f, 0.94f, 0.64f, 0.94f)
+                : FLinearColor(0.76f, 0.98f, 1.00f, 0.94f);
+            DrawRectFill(Canvas, InnerX + FillW - TipW, InnerY, TipW, InnerH, TipCol);
+        }
+    }
+
+    // 3. Four crisp quarter-ticks (25%, 50%, 75% interior notches + 100% terminal readiness notch)
+    for (int32 q = 1; q <= 4; ++q)
+    {
+        const float QFrac = static_cast<float>(q) * 0.25f;
+        const bool bReached = (Ratio >= QFrac - 0.005f);
+        if (q < 4)
+        {
+            const float TickX = FMath::RoundToFloat(InnerX + InnerW * QFrac);
+            // Dark recessed vertical divider notch
+            DrawRectFill(Canvas, TickX, InnerY, 1.f, InnerH, FLinearColor(0.015f, 0.022f, 0.032f, 0.88f));
+            // Subtle bottom/top tactical micro-pip (50% midpoint slightly more prominent)
+            const float PipH = (q == 2) ? FMath::Max(1.5f, InnerH * 0.42f) : FMath::Max(1.f, InnerH * 0.28f);
+            const FLinearColor PipCol = bReached
+                ? (bReady ? FLinearColor(1.00f, 0.92f, 0.56f, 0.82f) : FLinearColor(0.95f, 0.96f, 0.98f, 0.48f))
+                : FLinearColor(0.40f, 0.50f, 0.58f, 0.58f);
+            DrawRectFill(Canvas, TickX, InnerY + InnerH - PipH, 1.f, PipH, PipCol);
+        }
+        else
+        {
+            // 100% terminal readiness cap-tick strictly inside the right inner edge
+            const float CapW = FMath::Min(2.f, InnerW * 0.04f);
+            const float CapX = InnerX + InnerW - CapW;
+            const FLinearColor CapCol = bReady
+                ? FLinearColor(1.00f, 0.90f + 0.10f * P, 0.42f + 0.34f * P, 1.00f)
+                : FLinearColor(0.54f, 0.62f, 0.68f, 0.68f);
+            DrawRectFill(Canvas, CapX, InnerY, CapW, InnerH, CapCol);
+        }
+    }
+
+    // 4. Crisp 4-sided metallic tactical bezel strictly along [X, X+W] x [Y, Y+H]
+    const FLinearColor TopRim = bReady
+        ? FLinearColor(1.00f, 0.34f + 0.46f * P, 0.14f + 0.18f * P, 0.98f)
+        : (bMidTier ? FLinearColor(0.86f, 0.64f, 0.20f, 0.90f) : FLinearColor(0.28f, 0.58f, 0.72f, 0.86f));
+    const FLinearColor BotRim(TopRim.R * 0.66f, TopRim.G * 0.66f, TopRim.B * 0.66f, TopRim.A * 0.88f);
+    DrawLine2D(Canvas, X, Y, X + W, Y, TopRim, 1.0f);
+    DrawLine2D(Canvas, X + W, Y, X + W, Y + H, TopRim, 0.9f);
+    DrawLine2D(Canvas, X + W, Y + H, X, Y + H, BotRim, 0.9f);
+    DrawLine2D(Canvas, X, Y + H, X, Y, TopRim, 0.9f);
+}
+
 void FWW3TacticalHUDHelper::DrawStatMicroBar(UCanvas* Canvas, float X, float Y, float W, float H,
                                              const FString& Label, float Value01, const FString& ValueText,
                                              const FLinearColor& BarCol)
@@ -1253,6 +1392,57 @@ void FWW3TacticalHUDHelper::DrawVetStars(UCanvas* Canvas, float LeftX, float Top
         DrawChevron(TopY + BadgeH * 0.44f);
         DrawChevron(TopY + BadgeH * 0.68f);
     }
+}
+
+float FWW3TacticalHUDHelper::DrawWorldVetChevrons(UCanvas* Canvas, float RightX, float CenterY, int32 VetRank, float Scale)
+{
+    if (!Canvas || VetRank <= 0) return 0.f;
+
+    const int32 Rank = FMath::Clamp(VetRank, 1, 3);
+    const float S = FMath::Clamp(Scale, 0.72f, 1.65f);
+    const float HalfSpan = 3.4f * S;
+    const float ChevDrop = 2.6f * S;
+    const float StackStep = 3.0f * S;
+    const float TotalW = FMath::CeilToFloat(HalfSpan * 2.f + 3.0f * S);
+    const float CX = RightX - TotalW * 0.5f;
+    const float TotalStackH = ChevDrop + static_cast<float>(Rank - 1) * StackStep;
+    const float TopApexY = CenterY - TotalStackH * 0.5f;
+
+    const float CoreThick = FMath::Clamp(1.35f * S, 1.15f, 2.20f);
+    const float OutlineThick = CoreThick + 1.85f;
+    const float OutExtX = 0.65f * S;
+    const float OutExtY = 0.50f * S;
+
+    const FLinearColor DarkOutline(0.016f, 0.020f, 0.028f, 0.96f);
+    const FLinearColor GoldDeep(0.76f, 0.54f, 0.10f, 0.98f);
+    const FLinearColor GoldPrimary = (Rank >= 3)
+        ? FLinearColor(1.00f, 0.90f, 0.36f, 1.00f)
+        : ((Rank == 2) ? FLinearColor(0.98f, 0.84f, 0.28f, 1.00f) : FLinearColor(0.94f, 0.78f, 0.24f, 1.00f));
+    const FLinearColor GoldSpec(1.00f, 0.97f, 0.72f, 0.96f);
+
+    // Pass 1: crisp dark 1px vector backing outline behind all stacked chevrons (^, ^^, ^^^) for terrain-proof contrast
+    for (int32 i = 0; i < Rank; ++i)
+    {
+        const float ApexY = TopApexY + static_cast<float>(i) * StackStep;
+        DrawLine2D(Canvas, CX - HalfSpan - OutExtX, ApexY + ChevDrop + OutExtY, CX, ApexY - 0.35f, DarkOutline, OutlineThick);
+        DrawLine2D(Canvas, CX, ApexY - 0.35f, CX + HalfSpan + OutExtX, ApexY + ChevDrop + OutExtY, DarkOutline, OutlineThick);
+    }
+
+    // Pass 2: brushed-gold stacked vector chevrons with lower bronze bevel & specular apex glint
+    for (int32 i = 0; i < Rank; ++i)
+    {
+        const float ApexY = TopApexY + static_cast<float>(i) * StackStep;
+        // Subtle lower brushed-bronze shadow edge
+        DrawLine2D(Canvas, CX - HalfSpan, ApexY + ChevDrop + 0.55f, CX, ApexY + 0.55f, GoldDeep, CoreThick);
+        DrawLine2D(Canvas, CX, ApexY + 0.55f, CX + HalfSpan, ApexY + ChevDrop + 0.55f, GoldDeep, CoreThick);
+        // Primary razor-sharp brushed-gold chevron arms
+        DrawLine2D(Canvas, CX - HalfSpan, ApexY + ChevDrop, CX, ApexY, GoldPrimary, CoreThick);
+        DrawLine2D(Canvas, CX, ApexY, CX + HalfSpan, ApexY + ChevDrop, GoldPrimary, CoreThick);
+        // Tiny specular highlight at chevron peak
+        DrawRectFill(Canvas, CX - 0.65f, ApexY - 0.45f, 1.3f, 1.1f, GoldSpec);
+    }
+
+    return TotalW;
 }
 
 float FWW3TacticalHUDHelper::MeasureVetRankBadgePillWidth(UCanvas* Canvas, int32 VetRank, float Scale)

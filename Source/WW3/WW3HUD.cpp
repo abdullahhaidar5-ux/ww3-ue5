@@ -1221,13 +1221,24 @@ void AWW3HUD::DrawUnitBars()
         else if (E->Def.Category == EWW3Category::Aircraft) Badge = TEXT("F");
         else if (E->Def.Category == EWW3Category::Naval) Badge = TEXT("N");
 
-        const float ShieldSz = 11.f;
-        FWW3TacticalHUDHelper::DrawUnitClassShield(Canvas, X0 - ShieldSz - 2.5f, Y0 - 1.f, ShieldSz, TeamCol, Badge, bIsHero);
-
         const int32 EffectiveVetRank = ResolveEffectiveVetRank(E->VetRank, E->KillCount);
+        const float TotalH = HpH + MorH + (E->MaxAmmo > 0.f && !E->IsBuilding() && GM->MatchMode != EWW3MatchMode::TestRange ? 4.5f : 1.5f);
+
+        // Razor-sharp stacked vector gold veteran chevron pips (^, ^^, ^^^) tucked immediately left of combat unit HP bar
+        float LeftCursorX = X0 - 2.5f;
+        if (!E->IsBuilding() && EffectiveVetRank >= 1)
+        {
+            const float VetPipW = FWW3TacticalHUDHelper::DrawWorldVetChevrons(
+                Canvas, LeftCursorX, Y0 + TotalH * 0.5f, EffectiveVetRank, 1.0f);
+            LeftCursorX -= (VetPipW + 2.0f);
+        }
+
+        // CoH3-style subtle tactical class shield badge tucked cleanly to the left of bar/veterancy pips
+        const float ShieldSz = 11.f;
+        const float ShieldX = LeftCursorX - ShieldSz;
+        FWW3TacticalHUDHelper::DrawUnitClassShield(Canvas, ShieldX, Y0 - 1.f, ShieldSz, TeamCol, Badge, bIsHero);
 
         // Crisp dark 1px backing frame around segmented HP / morale / ammo bars (with subtle gold-brass accent for veterans!)
-        const float TotalH = HpH + MorH + (E->MaxAmmo > 0.f && !E->IsBuilding() && GM->MatchMode != EWW3MatchMode::TestRange ? 4.5f : 1.5f);
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.f, Y0 - 1.f, BW + 2.f, TotalH + 2.f, FLinearColor(0.02f, 0.026f, 0.036f, 0.92f));
         const FLinearColor BorderCol = E->bSelected
             ? FLinearColor(1.0f, 0.90f, 0.36f, 0.98f)
@@ -1274,12 +1285,12 @@ void AWW3HUD::DrawUnitBars()
             FWW3TacticalHUDHelper::DrawAmmoDots(Canvas, X0, Y0 + HpH + MorH + 2.f, BW, E->GetAmmoRatio(), E->bInSupplyArea);
         }
 
-        // Cover Shield & Crisp Gold Military Veterancy Chevrons
+        // Cover Shield & Veteran Turret Rank Badge (combat units display stacked gold chevrons left of HP bar above)
         if (E->CurrentCover != EWW3CoverLevel::None)
         {
-            FWW3TacticalHUDHelper::DrawCoverBadge(Canvas, X0 - ShieldSz - 11.f, Y0 - 1.f, E->CurrentCover);
+            FWW3TacticalHUDHelper::DrawCoverBadge(Canvas, ShieldX - 9.5f, Y0 - 1.f, E->CurrentCover);
         }
-        if (EffectiveVetRank >= 1)
+        if (E->IsBuilding() && EffectiveVetRank >= 1)
         {
             FWW3TacticalHUDHelper::DrawVetStars(Canvas, X0 + BW + 3.5f, Y0 - 1.f, EffectiveVetRank, 0.85f);
         }
@@ -1292,7 +1303,7 @@ void AWW3HUD::DrawUnitBars()
 
         if (E->bSelected)
         {
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 - ShieldSz - 2.5f, Y0 + TotalH + 2.5f, X0 + BW + 1.f, Y0 + TotalH + 2.5f, FLinearColor(0.98f, 0.86f, 0.34f, 0.96f), 1.5f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, ShieldX, Y0 + TotalH + 2.5f, X0 + BW + 1.f, Y0 + TotalH + 2.5f, FLinearColor(0.98f, 0.86f, 0.34f, 0.96f), 1.5f);
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, E->Def.Name, Proj.X, Y0 - (SupSt != EWW3SuppressionState::None ? 29.f : 15.f), FLinearColor(0.98f, 0.96f, 0.88f, 1.f), 0.66f, false, true);
         }
     }
@@ -1759,15 +1770,28 @@ void AWW3HUD::DrawTopBar()
         Canvas, SWX + SWW, DefconPillY, DefconLevel, DefconPulse01, S, &DefconPillH);
     const float DefconPillX = (SWX + SWW) - DefconPillW;
 
+    const float StrikePulse01 = bSWReady ? (0.5f + 0.5f * FMath::Sin(RealSec * 5.8f)) : 0.f;
     const float StrikeMaxW = FMath::Max(32.f, (DefconPillX - SWX) - 4.f * S);
     const FString StrikeRaw = bSWReady
         ? ((StrikeMaxW >= FWW3TacticalHUDHelper::MeasureText(Canvas, TEXT("STRIKE READY [F6]"), FontSm).X)
             ? FString(TEXT("STRIKE READY [F6]"))
-            : FString(TEXT("STRIKE [F6]")))
+            : ((StrikeMaxW >= FWW3TacticalHUDHelper::MeasureText(Canvas, TEXT("READY [F6]"), FontSm).X)
+                ? FString(TEXT("READY [F6]"))
+                : FString(TEXT("STRIKE [F6]"))))
         : FString::Printf(TEXT("STRIKE: %.0f%%"), SWPct * 100.f);
     const FString StrikeStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, StrikeRaw, StrikeMaxW, FontSm);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, StrikeStr, SWX, Y0 + 22.f * S,
-        bSWReady ? FLinearColor(1.f, 0.84f, 0.22f, 1.f) : FLinearColor(0.68f, 0.76f, 0.80f, 0.92f), FontSm);
+    const FLinearColor StrikeLabelCol = bSWReady
+        ? FLinearColor(1.00f, FMath::Lerp(0.46f, 0.90f, StrikePulse01), FMath::Lerp(0.18f, 0.34f, StrikePulse01), 1.00f)
+        : ((SWPct >= 0.50f) ? FLinearColor(0.98f, 0.78f, 0.26f, 0.98f) : FLinearColor(0.56f, 0.88f, 0.98f, 0.96f));
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, StrikeStr, SWX, Y0 + 22.f * S, StrikeLabelCol, FontSm);
+
+    const float StrikeGaugeH = FMath::Clamp(7.5f * S, 5.f, 13.f);
+    const float StrikeGaugeY = FMath::Min(Y0 + 38.5f * S, Y0 + BarH - StrikeGaugeH - 3.f * S);
+    FWW3TacticalHUDHelper::DrawStrikeChargeGauge(Canvas, SWX, StrikeGaugeY, SWW, StrikeGaugeH, SWPct, bSWReady, StrikePulse01);
+    if (bSWReady)
+    {
+        RegisterClickRect(SWX, StrikeGaugeY - 2.f, SWW, StrikeGaugeH + 4.f, TEXT("Superweapon"));
+    }
 
     if (MousePos.X >= DefconPillX && MousePos.X <= SWX + SWW &&
         MousePos.Y >= DefconPillY && MousePos.Y <= DefconPillY + DefconPillH)
@@ -1794,10 +1818,22 @@ void AWW3HUD::DrawTopBar()
             SWPct * 100.f, GM->TacticalAlerts.Num(), CurTechTier);
         HoverTooltipAccent = DefconAccents[Idx];
     }
-
-    FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, SWX, Y0 + 39.f * S, SWW, FMath::Clamp(5.f * S, 3.5f, 9.f), SWPct,
-        bSWReady ? FLinearColor(1.f, 0.34f, 0.16f, 1.f) : FLinearColor(0.86f, 0.68f, 0.24f, 0.95f),
-        FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 6);
+    else if (MousePos.X >= SWX && MousePos.X <= SWX + SWW &&
+             MousePos.Y >= StrikeGaugeY - 2.f && MousePos.Y <= StrikeGaugeY + StrikeGaugeH + 2.f)
+    {
+        HoverTooltipTitle = bSWReady
+            ? FString::Printf(TEXT("%s — READY [F6]"), *F->Superweapon.Name.ToUpper())
+            : FString::Printf(TEXT("%s — %.0f%% CHARGED"), *F->Superweapon.Name.ToUpper(), SWPct * 100.f);
+        HoverTooltipLine1 = bSWReady
+            ? TEXT("Click gauge or press [F6] to designate strategic strike impact zone.")
+            : TEXT("Builds automatically via combat telemetry & strategic command centers.");
+        HoverTooltipLine2 = FString::Printf(TEXT("Readiness Stage: %s  |  Quarter Ticks: %d/4"),
+            bSWReady ? TEXT("ARMED") : ((SWPct >= 0.50f) ? TEXT("FINAL CHARGE") : TEXT("INITIALIZING")),
+            FMath::Clamp(FMath::FloorToInt(SWPct * 4.f), 0, 4));
+        HoverTooltipAccent = bSWReady
+            ? FLinearColor(1.00f, 0.36f, 0.16f, 1.f)
+            : ((SWPct >= 0.50f) ? FLinearColor(0.98f, 0.76f, 0.20f, 1.f) : FLinearColor(0.34f, 0.88f, 0.98f, 1.f));
+    }
 }
 
 void AWW3HUD::DrawStatusToast()

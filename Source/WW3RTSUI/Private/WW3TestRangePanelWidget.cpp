@@ -1,4 +1,6 @@
 #include "WW3TestRangePanelWidget.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -46,6 +48,21 @@ namespace WW3TestRangeStyle
     static FSlateFontInfo Font(int32 Size, bool bBold = false)
     {
         return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::Max(10, Size));
+    }
+
+    static float ComputeMaxPanelHeight()
+    {
+        if (GEngine && GEngine->GameViewport)
+        {
+            FVector2D ViewSize(1920.f, 1080.f);
+            GEngine->GameViewport->GetViewportSize(ViewSize);
+            if (ViewSize.Y > 100.f)
+            {
+                const float BottomBarTop = ViewSize.Y * 0.788f;
+                return FMath::Clamp(BottomBarTop - 66.f - 46.f, 440.f, 700.f);
+            }
+        }
+        return 455.f;
     }
 
     static FSlateBrush MakeSolidBrush(const FLinearColor& Fill, const FLinearColor& Outline, float OutlinePx = 1.f)
@@ -280,10 +297,14 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::RebuildWidget()
         + SOverlay::Slot()
         .HAlign(HAlign_Right)
         .VAlign(VAlign_Top)
-        .Padding(FMargin(0.f, 70.f, 10.f, 10.f))
+        .Padding(FMargin(0.f, 66.f, 10.f, 10.f))
         [
             SNew(SBox)
             .WidthOverride(344.f)
+            .MaxDesiredHeight_Lambda([]()
+            {
+                return FOptionalSize(WW3TestRangeStyle::ComputeMaxPanelHeight());
+            })
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
@@ -359,15 +380,29 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::RebuildWidget()
                                 // Tab body switcher (preserves search box focus & scroll position across SyncState/tab flips)
                                 + SVerticalBox::Slot().AutoHeight()
                                 [
-                                    SNew(SWidgetSwitcher)
-                                    .WidgetIndex_Lambda([WeakThis]()
+                                    SNew(SBox)
+                                    .MaxDesiredHeight_Lambda([]()
                                     {
-                                        const UWW3TestRangePanelWidget* Self = WeakThis.Get();
-                                        return Self ? Self->ActiveTabIdx : 0;
+                                        return FOptionalSize(FMath::Max(240.f, WW3TestRangeStyle::ComputeMaxPanelHeight() - 108.f));
                                     })
-                                    + SWidgetSwitcher::Slot()[ BuildSpawnTab() ]
-                                    + SWidgetSwitcher::Slot()[ BuildEnemyAITab() ]
-                                    + SWidgetSwitcher::Slot()[ BuildGodModeTab() ]
+                                    [
+                                        SNew(SScrollBox)
+                                        .Orientation(Orient_Vertical)
+                                        .ScrollBarAlwaysVisible(false)
+                                        .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                                        + SScrollBox::Slot()
+                                        [
+                                            SNew(SWidgetSwitcher)
+                                            .WidgetIndex_Lambda([WeakThis]()
+                                            {
+                                                const UWW3TestRangePanelWidget* Self = WeakThis.Get();
+                                                return Self ? Self->ActiveTabIdx : 0;
+                                            })
+                                            + SWidgetSwitcher::Slot()[ BuildSpawnTab() ]
+                                            + SWidgetSwitcher::Slot()[ BuildEnemyAITab() ]
+                                            + SWidgetSwitcher::Slot()[ BuildGodModeTab() ]
+                                        ]
+                                    ]
                                 ]
                             ]
                         ]
@@ -651,8 +686,12 @@ TSharedRef<SWidget> UWW3TestRangePanelWidget::BuildSpawnTab()
             .Padding(FMargin(3.f))
             [
                 SNew(SBox)
-                .MinDesiredHeight(180.f)
-                .MaxDesiredHeight(260.f)
+                .MinDesiredHeight(110.f)
+                .MaxDesiredHeight_Lambda([]()
+                {
+                    const float MaxPanelH = WW3TestRangeStyle::ComputeMaxPanelHeight();
+                    return FOptionalSize(FMath::Clamp(MaxPanelH - 288.f, 110.f, 210.f));
+                })
                 [
                     SAssignNew(RosterScrollBox, SScrollBox)
                     .Orientation(Orient_Vertical)

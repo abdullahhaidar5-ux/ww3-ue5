@@ -206,7 +206,7 @@ bool UWW3AudioSubsystem::MapBarkNameToCategory(FName CategoryKey, EWW3BarkCatego
 EWW3WeaponAudioClass UWW3AudioSubsystem::MapWeaponNameToAudioClass(FName WeaponType, FName FactionKey)
 {
     const FString W = WeaponType.ToString().ToLower();
-    if (W == TEXT("arty") || W == TEXT("howitzer") || W == TEXT("artillery") || W == TEXT("spg") || W == TEXT("bomb") || W == TEXT("bb"))
+    if (W == TEXT("arty") || W == TEXT("howitzer") || W == TEXT("artillery") || W == TEXT("spg") || W == TEXT("bomb") || W == TEXT("bb") || W == TEXT("shell"))
     {
         return EWW3WeaponAudioClass::Artillery_Launch;
     }
@@ -214,7 +214,7 @@ EWW3WeaponAudioClass UWW3AudioSubsystem::MapWeaponNameToAudioClass(FName WeaponT
     {
         return EWW3WeaponAudioClass::Mortar_Launch;
     }
-    if (W == TEXT("tank") || W == TEXT("cannon") || W == TEXT("shell") || W == TEXT("ap") || W == TEXT("gun"))
+    if (W == TEXT("cannon") || W == TEXT("tank") || W == TEXT("ap") || W == TEXT("apfsds") || W == TEXT("120mm") || W == TEXT("125mm"))
     {
         return EWW3WeaponAudioClass::TankCannon;
     }
@@ -295,6 +295,9 @@ void UWW3AudioSubsystem::ShutdownCombatAudioPipeline()
     ImpactAttenuation = nullptr;
     EngineAttenuation = nullptr;
     BarkAttenuation = nullptr;
+    MissileFlightAttenuation = nullptr;
+    MassiveExplosionAttenuation = nullptr;
+    DroneBuzzAttenuation = nullptr;
 
     SmallArmsConcurrency = nullptr;
     ExplosionConcurrency = nullptr;
@@ -347,8 +350,11 @@ void UWW3AudioSubsystem::InitCombatAttenuationAndConcurrency()
     HeavyCannonAttenuation = MakeAtten(18.f, 320.f, -42.f, 30.f, 280.f, 1200.f);
     ExplosionAttenuation   = MakeAtten(25.f, 450.f, -40.f, 40.f, 400.f, 900.f);
     ImpactAttenuation      = MakeAtten(5.f,  90.f,  -48.f, 12.f, 80.f,  2200.f);
-    EngineAttenuation      = MakeAtten(10.f, 140.f, -46.f, 15.f, 120.f, 1800.f);
-    BarkAttenuation        = MakeAtten(12.f, 160.f, -42.f, 30.f, 140.f, 2400.f);
+    EngineAttenuation           = MakeAtten(10.f, 140.f, -46.f, 15.f, 120.f, 1800.f);
+    BarkAttenuation             = MakeAtten(12.f, 160.f, -42.f, 30.f, 140.f, 2400.f);
+    MissileFlightAttenuation    = MakeAtten(6.f,  90.f,  -42.f, 12.f, 80.f,  1400.f);
+    MassiveExplosionAttenuation = MakeAtten(25.f, 280.f, -34.f, 50.f, 260.f, 750.f);
+    DroneBuzzAttenuation        = MakeAtten(4.f,  55.f,  -44.f, 10.f, 50.f,  1800.f);
 
     auto MakeConc = [this](int32 MaxVoices, EMaxConcurrentResolutionRule::Type Rule, EConcurrencyVolumeScaleMode ScaleMode, float StealReleaseSec) -> USoundConcurrency*
     {
@@ -544,7 +550,50 @@ void UWW3AudioSubsystem::InitCombatSoundBanks()
         RegisterCombatLayer(Cls, TEXT("Loop"), 4);
     }
 
+    // Wave 3 Realism combat cues (/Game/Audio/Combat/Realism/*)
+    auto RegisterRealismBank = [this](const FString& BankKey, const TArray<const TCHAR*>& AssetNames)
+    {
+        FWW3CombatLayerBank Bank;
+        Bank.FolderKey = BankKey;
+        for (const TCHAR* Name : AssetNames)
+        {
+            const FString FullPath = FString::Printf(TEXT("/Game/Audio/Combat/Realism/%s.%s"), Name, Name);
+            Bank.Variations.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(FullPath)));
+        }
+        CombatLayerBanks.Add(BankKey, MoveTemp(Bank));
+    };
+
+    RegisterRealismBank(TEXT("Realism/IncomingWhistle"),  { TEXT("SFX_Incoming_Whistle_01"), TEXT("SFX_Incoming_Whistle_02") });
+    RegisterRealismBank(TEXT("Realism/MissileVLSLaunch"), { TEXT("SFX_Missile_VLS_Launch_01"), TEXT("SFX_Missile_VLS_Launch_02") });
+    RegisterRealismBank(TEXT("Realism/ExplosionMassive"), { TEXT("SFX_Explosion_Massive_01"), TEXT("SFX_Explosion_Massive_02") });
+    RegisterRealismBank(TEXT("Realism/ShahedBuzzLoop"),   { TEXT("SFX_Shahed_Buzz_Loop") });
+    RegisterRealismBank(TEXT("Realism/ShahedDive"),       { TEXT("SFX_Shahed_Dive") });
+
     RegisterBarkBanksFromJson();
+}
+
+void UWW3AudioSubsystem::PreloadRealismAudioAssets()
+{
+    if (IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return;
+
+    static const TCHAR* RealismBanks[] = {
+        TEXT("ATGM_Flight/Loop"),
+        TEXT("Realism/IncomingWhistle"),
+        TEXT("Realism/MissileVLSLaunch"),
+        TEXT("Realism/ExplosionMassive"),
+        TEXT("Realism/ShahedBuzzLoop"),
+        TEXT("Realism/ShahedDive")
+    };
+    for (const TCHAR* BankKey : RealismBanks)
+    {
+        if (const FWW3CombatLayerBank* Bank = CombatLayerBanks.Find(BankKey))
+        {
+            for (const TSoftObjectPtr<USoundBase>& Soft : Bank->Variations)
+            {
+                LoadSoftSoundSafe(Soft, true);
+            }
+        }
+    }
 }
 
 // ============================================================================
@@ -1222,4 +1271,277 @@ void UWW3AudioSubsystem::PlayBarkByName(FName FactionKey, FName CategoryKey, con
         return;
     }
     PlayFactionVO(FactionKey, CategoryKey, VolumeScale);
+}
+
+// ============================================================================
+// Wave 3 Combat Audio Realism (Missiles, Shells, Superweapons & Drones)
+// ============================================================================
+
+UAudioComponent* UWW3AudioSubsystem::SpawnMissileFlightLoop(USceneComponent* AttachTo, bool bHeavyMissile)
+{
+    if (!AttachTo || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return nullptr;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return nullptr;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return nullptr;
+
+    int32 DummyIdx = INDEX_NONE;
+    USoundBase* LoopSound = PickNoRepeatSound(TEXT("ATGM_Flight/Loop"), DummyIdx);
+    if (!LoopSound)
+    {
+        LoopSound = LoadSoundCached(TEXT("/Game/Audio/SFX/sfx_rocket_1"));
+    }
+    if (!LoopSound) return nullptr;
+
+    const float Pitch = bHeavyMissile ? 0.78f : 1.05f;
+    const float Vol = FMath::Clamp(BusGain * (bHeavyMissile ? 0.90f : 0.78f), 0.01f, 1.5f);
+
+    return UGameplayStatics::SpawnSoundAttached(
+        LoopSound,
+        AttachTo,
+        NAME_None,
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        EAttachLocation::KeepRelativeOffset,
+        true,
+        Vol,
+        Pitch,
+        FMath::FRandRange(0.f, 0.5f),
+        MissileFlightAttenuation.Get(),
+        EngineConcurrency.Get(),
+        true);
+}
+
+void UWW3AudioSubsystem::PlayIncomingWhistle(const FVector& WorldLoc, float PitchScale)
+{
+    if (bBattlePaused || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return;
+
+    int32 DummyIdx = INDEX_NONE;
+    USoundBase* WhistleSound = PickNoRepeatSound(TEXT("Realism/IncomingWhistle"), DummyIdx);
+    if (!WhistleSound)
+    {
+        WhistleSound = PickNoRepeatSound(TEXT("Mortar_Launch/Tail"), DummyIdx);
+    }
+    if (!WhistleSound)
+    {
+        WhistleSound = LoadSoundCached(TEXT("/Game/Audio/SFX/sfx_rocket_1"));
+    }
+    if (!WhistleSound) return;
+
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(W, WorldLoc, GetListenerLocation());
+    const float Priority = ComputeDistancePriority(96.f, DistM);
+    const float Pitch = FMath::Clamp(PitchScale * SampleRandomPitch(0.03f), 0.4f, 2.0f);
+    const float Vol = BusGain * 0.95f * SampleRandomVolumeDb(1.0f);
+
+    SpawnCombatSoundAtLocation(
+        WhistleSound,
+        WorldLoc,
+        Vol,
+        Pitch,
+        Priority,
+        MissileFlightAttenuation.Get(),
+        SmallArmsConcurrency.Get(),
+        nullptr);
+}
+
+void UWW3AudioSubsystem::PlayMissileVLSLaunch(const FVector& WorldLoc, bool bIsHeavy)
+{
+    if (bBattlePaused || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return;
+
+    int32 DummyIdx = INDEX_NONE;
+    bool bUsedFallbackBank = false;
+    USoundBase* LaunchSound = PickNoRepeatSound(TEXT("Realism/MissileVLSLaunch"), DummyIdx);
+    if (!LaunchSound)
+    {
+        LaunchSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Body"), DummyIdx);
+        bUsedFallbackBank = (LaunchSound != nullptr);
+    }
+    if (!LaunchSound)
+    {
+        LaunchSound = LoadSoundCached(FString::Printf(TEXT("/Game/Audio/SFX/sfx_rocket_%d"), FMath::RandRange(1, 3)));
+    }
+    if (!LaunchSound) return;
+
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(W, WorldLoc, GetListenerLocation());
+    const float Priority = ComputeDistancePriority(bIsHeavy ? 94.f : 82.f, DistM);
+    const float Pitch = FMath::Clamp((bIsHeavy ? 0.85f : 1.0f) * SampleRandomPitch(0.03f), 0.4f, 2.0f);
+    const float Vol = BusGain * (bIsHeavy ? 1.15f : 0.95f) * SampleRandomVolumeDb(1.5f);
+
+    SpawnCombatSoundAtLocation(
+        LaunchSound,
+        WorldLoc,
+        Vol,
+        Pitch,
+        Priority,
+        HeavyCannonAttenuation.Get(),
+        CannonConcurrency.Get(),
+        nullptr);
+
+    if (bUsedFallbackBank && DistM > WW3CombatAudioConst::TailCrossfadeStartM)
+    {
+        if (USoundBase* TailSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Tail"), DummyIdx))
+        {
+            SpawnCombatSoundAtLocation(
+                TailSound,
+                WorldLoc,
+                Vol * 0.85f,
+                Pitch,
+                Priority * 0.85f,
+                HeavyCannonAttenuation.Get(),
+                CannonConcurrency.Get(),
+                nullptr);
+        }
+    }
+
+    TriggerCombatMusicDuck(bIsHeavy ? 0.68f : 0.80f, 1.3f);
+}
+
+void UWW3AudioSubsystem::PlayMassiveExplosionSound(const FVector& WorldLoc)
+{
+    if (bBattlePaused || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return;
+
+    int32 DummyIdx = INDEX_NONE;
+    USoundBase* BoomSound = PickNoRepeatSound(TEXT("Realism/ExplosionMassive"), DummyIdx);
+    if (!BoomSound)
+    {
+        BoomSound = PickNoRepeatSound(TEXT("Explosion_Large/Far"), DummyIdx);
+    }
+    if (!BoomSound)
+    {
+        BoomSound = PickNoRepeatSound(TEXT("Explosion_Large/Near"), DummyIdx);
+    }
+    if (!BoomSound)
+    {
+        BoomSound = LoadSoundCached(FString::Printf(TEXT("/Game/Audio/SFX/sfx_boomL_%d"), FMath::RandRange(1, 3)));
+    }
+    if (!BoomSound) return;
+
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(W, WorldLoc, GetListenerLocation());
+    const float Priority = ComputeDistancePriority(100.f, DistM);
+    const float Vol = FMath::Clamp(BusGain * 1.25f * SampleRandomVolumeDb(1.5f), 0.01f, 1.8f);
+    const float Pitch = SampleRandomPitch(0.04f);
+
+    const bool bDelay = (DistM > WW3CombatAudioConst::SpeedOfSoundDelayM);
+    const float DelaySec = bDelay ? FMath::Clamp(DistM / WW3CombatAudioConst::SpeedOfSoundMps, 0.43f, 2.2f) : 0.f;
+
+    if (bDelay && PendingDelayedSounds.Num() < 32)
+    {
+        FWW3DelayedAudioEvent Ev;
+        Ev.Sound = BoomSound;
+        Ev.Attenuation = MassiveExplosionAttenuation.Get();
+        Ev.Concurrency = ExplosionConcurrency.Get();
+        Ev.Location = WorldLoc;
+        Ev.Volume = Vol;
+        Ev.Pitch = Pitch;
+        Ev.Priority = Priority;
+        Ev.TimeRemaining = DelaySec;
+        PendingDelayedSounds.Add(MoveTemp(Ev));
+    }
+    else
+    {
+        SpawnCombatSoundAtLocation(
+            BoomSound,
+            WorldLoc,
+            Vol,
+            Pitch,
+            Priority,
+            MassiveExplosionAttenuation.Get(),
+            ExplosionConcurrency.Get(),
+            nullptr);
+    }
+
+    TriggerCombatMusicDuck(0.55f, 2.8f);
+}
+
+UAudioComponent* UWW3AudioSubsystem::SpawnDroneBuzzLoop(USceneComponent* AttachTo, bool bIsFPV)
+{
+    if (!AttachTo || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return nullptr;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return nullptr;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return nullptr;
+
+    int32 DummyIdx = INDEX_NONE;
+    USoundBase* BuzzSound = PickNoRepeatSound(TEXT("Realism/ShahedBuzzLoop"), DummyIdx);
+    if (!BuzzSound)
+    {
+        BuzzSound = PickNoRepeatSound(TEXT("Engine_Light/Loop"), DummyIdx);
+    }
+    if (!BuzzSound)
+    {
+        BuzzSound = PickNoRepeatSound(TEXT("Heli_Rotor/Loop"), DummyIdx);
+    }
+    if (!BuzzSound) return nullptr;
+
+    const float Pitch = bIsFPV ? 1.85f : 1.0f;
+    const float Vol = FMath::Clamp(BusGain * (bIsFPV ? 0.55f : 0.72f), 0.01f, 1.5f);
+
+    return UGameplayStatics::SpawnSoundAttached(
+        BuzzSound,
+        AttachTo,
+        NAME_None,
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        EAttachLocation::KeepRelativeOffset,
+        true,
+        Vol,
+        Pitch,
+        FMath::FRandRange(0.f, 0.8f),
+        DroneBuzzAttenuation.Get(),
+        EngineConcurrency.Get(),
+        true);
+}
+
+void UWW3AudioSubsystem::PlayDroneDiveSound(const FVector& WorldLoc, bool bIsFPV)
+{
+    if (bBattlePaused || IsRunningCommandlet() || !GEngine || !GEngine->UseSound()) return;
+    UWorld* W = GetWorld();
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
+
+    const float BusGain = FMath::Clamp(MasterVolume * SFXVolume, 0.f, 1.5f);
+    if (BusGain <= 0.005f) return;
+
+    int32 DummyIdx = INDEX_NONE;
+    USoundBase* DiveSound = PickNoRepeatSound(TEXT("Realism/ShahedDive"), DummyIdx);
+    if (!DiveSound)
+    {
+        DiveSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Tail"), DummyIdx);
+    }
+    if (!DiveSound)
+    {
+        DiveSound = LoadSoundCached(TEXT("/Game/Audio/SFX/sfx_rocket_1"));
+    }
+    if (!DiveSound) return;
+
+    const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(W, WorldLoc, GetListenerLocation());
+    const float Priority = ComputeDistancePriority(86.f, DistM);
+    const float Pitch = bIsFPV ? 1.55f : 1.0f;
+    const float Vol = BusGain * 0.90f * SampleRandomVolumeDb(1.2f);
+
+    SpawnCombatSoundAtLocation(
+        DiveSound,
+        WorldLoc,
+        Vol,
+        Pitch,
+        Priority,
+        MissileFlightAttenuation.Get(),
+        EngineConcurrency.Get(),
+        nullptr);
 }

@@ -255,6 +255,14 @@ public:
     static EWW3BarkFaction MapFactionKeyToBarkFaction(FName FactionKey);
     static bool MapBarkNameToCategory(FName CategoryKey, EWW3BarkCategory& OutCategory);
 
+    // ---- Wave 3 Combat Audio Realism (Missiles, Shells, Superweapons & Drones) ----
+    UAudioComponent* SpawnMissileFlightLoop(USceneComponent* AttachTo, bool bHeavyMissile = false);
+    void PlayIncomingWhistle(const FVector& WorldLoc, float PitchScale = 1.0f);
+    void PlayMissileVLSLaunch(const FVector& WorldLoc, bool bIsHeavy = false);
+    void PlayMassiveExplosionSound(const FVector& WorldLoc);
+    UAudioComponent* SpawnDroneBuzzLoop(USceneComponent* AttachTo, bool bIsFPV = false);
+    void PlayDroneDiveSound(const FVector& WorldLoc, bool bIsFPV = false);
+
     float GetCombatIntensity() const { return CombatIntensity; }
     FString GetDiagnosticSummary() const;
 
@@ -384,6 +392,7 @@ private:
     void InitCombatAttenuationAndConcurrency();
     void InitCombatSubmixChain();
     void InitCombatSoundBanks();
+    void PreloadRealismAudioAssets();
     void RegisterCombatLayer(const FString& ClassName, const FString& LayerName, int32 MaxVariations);
     void RegisterBarkBanksFromJson();
     bool HasAnyCombatVariation(const FString& BankKey);
@@ -524,6 +533,9 @@ private:
     UPROPERTY() TObjectPtr<USoundAttenuation> ImpactAttenuation;
     UPROPERTY() TObjectPtr<USoundAttenuation> EngineAttenuation;
     UPROPERTY() TObjectPtr<USoundAttenuation> BarkAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> MissileFlightAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> MassiveExplosionAttenuation;
+    UPROPERTY() TObjectPtr<USoundAttenuation> DroneBuzzAttenuation;
 
     UPROPERTY() TObjectPtr<USoundConcurrency> SmallArmsConcurrency;
     UPROPERTY() TObjectPtr<USoundConcurrency> ExplosionConcurrency;

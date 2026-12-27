@@ -1780,7 +1780,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     ]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
                     [
-                        SNew(SBox).MaxDesiredWidth(230.f)
+                        SNew(SBox).MaxDesiredWidth(270.f)
                         [
                             SNew(STextBlock)
                             .Text_Lambda([WeakThis]()
@@ -1790,13 +1790,12 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                     if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>())
                                     {
                                         const FWW3SoundtrackUIState S = A->GetSoundtrackUIState();
-                                        FString T = FString::Printf(TEXT("[%s] %s"), *S.MoodTag.ToUpper(), *S.TrackTitle);
-                                        if (T.Len() > 34) T = T.Left(32) + TEXT("..");
-                                        return FText::FromString(T);
+                                        return FText::FromString(FString::Printf(TEXT("[%s] %s"), *S.MoodTag.ToUpper(), *S.TrackTitle));
                                     }
                                 }
                                 return FText::FromString(TEXT("[MENU] Soundtrack"));
                             })
+                            .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                             .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                             .ShadowOffset(WW3MenuStyle::TextShadowOffset)

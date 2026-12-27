@@ -400,6 +400,33 @@ AWW3Entity::AWW3Entity()
     TurretMesh->SetCanEverAffectNavigation(false);
     TurretMesh->SetVisibility(false);
 
+    GunPivot = CreateDefaultSubobject<USceneComponent>(TEXT("GunPivot"));
+    GunPivot->SetupAttachment(TurretPivot);
+
+    GunMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GunMesh"));
+    GunMesh->SetupAttachment(GunPivot);
+    GunMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    GunMesh->SetGenerateOverlapEvents(false);
+    GunMesh->CastShadow = true;
+    GunMesh->SetCanEverAffectNavigation(false);
+    GunMesh->SetVisibility(false);
+
+    TrackMeshL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrackMeshL"));
+    TrackMeshL->SetupAttachment(ModelPivot);
+    TrackMeshL->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TrackMeshL->SetGenerateOverlapEvents(false);
+    TrackMeshL->CastShadow = true;
+    TrackMeshL->SetCanEverAffectNavigation(false);
+    TrackMeshL->SetVisibility(false);
+
+    TrackMeshR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrackMeshR"));
+    TrackMeshR->SetupAttachment(ModelPivot);
+    TrackMeshR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TrackMeshR->SetGenerateOverlapEvents(false);
+    TrackMeshR->CastShadow = true;
+    TrackMeshR->SetCanEverAffectNavigation(false);
+    TrackMeshR->SetVisibility(false);
+
     SelectRing = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SelectRing"));
     SelectRing->SetupAttachment(Root);
     SelectRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -572,6 +599,49 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bHasIndependentTurret = false;
     TurretYawDeg = 0.f;
     if (TurretMesh) TurretMesh->SetVisibility(false);
+    if (GunMesh) GunMesh->SetVisibility(false);
+    if (TrackMeshL) TrackMeshL->SetVisibility(false);
+    if (TrackMeshR) TrackMeshR->SetVisibility(false);
+    for (UStaticMeshComponent* WC : WheelComps)
+    {
+        if (WC) WC->DestroyComponent();
+    }
+    WheelComps.Reset();
+    CohSteerWheelIndices.Reset();
+    CohWheelBaseYawDeg.Reset();
+    CohDamageMIDs.Reset();
+    CohTrackMIDL = nullptr;
+    CohTrackMIDR = nullptr;
+    bResolvedCohVehicle = false;
+    bCohTrackedVehicle = false;
+    bCohIsAntiAir = false;
+    CohGunPitchDeg = 0.f;
+    CohWheelSpinDeg = 0.f;
+    CohTrackScrollL = 0.f;
+    CohTrackScrollR = 0.f;
+    CohLastDamageScorch = -1.f;
+    CohLastYawDeg = static_cast<float>(GetActorRotation().Yaw);
+
+    struct FCohVehSpec
+    {
+        const TCHAR* Name;
+        bool bTracked;
+        bool bAntiAir;
+        float OverallLenCm;
+        float WidthCm;
+        float HeightCm;
+        FVector TurretOffCm;
+        FVector GunOffCm;
+        FVector TrackOffLCm;
+        FVector TrackOffRCm;
+        float WheelRadiusCm;
+        float TrackHalfGaugeCm;
+        TArray<FVector> WheelsL;
+        TArray<FVector> WheelsR;
+        TArray<int32> SteerAxles;
+    };
+    bool bHasCohSpec = false;
+    FCohVehSpec ResolvedCohSpec;
 
     UStaticMesh* SplitHullMesh = nullptr;
     UStaticMesh* SplitTurretMesh = nullptr;
@@ -832,6 +902,186 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                         LoadedMeshes.Add(GunshipHDMesh);
                         bResolvedCycle5GunshipHD = true;
                     }
+                }
+            }
+        }
+        // Wave A CoH modular desert vehicles (/Game/Vehicles/Coh/<Vehicle>/): exact 1:1 cm scale with separate Hull/Turret/Gun/Tracks/Wheels
+        if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
+        {
+            const EWW3VisualBloc CohBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+            const FString FK = FactionKey.ToString().ToUpper();
+            const bool bIsUSCoalition = (CohBloc == EWW3VisualBloc::WesternNATO)
+                || FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA");
+            const bool bIsOPFORSide = (CohBloc == EWW3VisualBloc::AxisResistance) || (CohBloc == EWW3VisualBloc::EasternEurasian)
+                || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB") || FK == TEXT("RU");
+            const bool bIsSuperTank = KeyL == TEXT("super_tank") || KeyL == TEXT("dreadnought") || KeyL == TEXT("supertank") || KeyL == TEXT("heavy_tank");
+
+            const TCHAR* CohName = nullptr;
+            if (!bIsSuperTank)
+            {
+                if (bIsUSCoalition)
+                {
+                    if (RawMeshKeyL.Contains(TEXT("m_abrams")) || ((ClsL == TEXT("tank") || KeyL == TEXT("tank") || KeyL == TEXT("mbt") || KeyL == TEXT("dtank")) && !NameL.Contains(TEXT("technical"))))
+                    {
+                        CohName = TEXT("M1A2_Abrams");
+                    }
+                    else if (ClsL == TEXT("ifv") || KeyL == TEXT("ifv") || KeyL == TEXT("bradley") || NameL.Contains(TEXT("bradley")))
+                    {
+                        CohName = TEXT("M2A3_Bradley");
+                    }
+                    else if (ClsL == TEXT("apc") || KeyL == TEXT("apc") || ClsL == TEXT("recon") || KeyL == TEXT("recon")
+                        || KeyL.Contains(TEXT("lav")) || NameL.Contains(TEXT("lav-25")) || NameL.Contains(TEXT("lav25")) || NameL.Contains(TEXT("stryker")))
+                    {
+                        if (ClsL != TEXT("aa") && KeyL != TEXT("aa") && KeyL != TEXT("dsam"))
+                        {
+                            CohName = TEXT("LAV25");
+                        }
+                    }
+                    else if (ClsL == TEXT("jeep") || KeyL == TEXT("jeep") || KeyL == TEXT("raidlead")
+                        || RawMeshKeyL.Contains(TEXT("humvee")) || RawMeshKeyL.Contains(TEXT("m_humvee"))
+                        || RawMeshKeyL.Contains(TEXT("jltv")) || RawMeshKeyL.Contains(TEXT("mrap")))
+                    {
+                        CohName = TEXT("M1151_Humvee");
+                    }
+                }
+                else if (bIsOPFORSide)
+                {
+                    const bool bIsTechAA = NameL.Contains(TEXT("zu-23")) || NameL.Contains(TEXT("zu23"))
+                        || ((CohBloc == EWW3VisualBloc::AxisResistance) && (ClsL == TEXT("aa") || KeyL == TEXT("aa") || KeyL == TEXT("dsam")));
+                    const bool bIsTechnical = RawMeshKeyL.Contains(TEXT("m_hilux")) || RawMeshKeyL.Contains(TEXT("technical"))
+                        || ClsL == TEXT("technical") || ClsL == TEXT("jeep") || KeyL == TEXT("jeep") || KeyL == TEXT("raidlead")
+                        || (NameL.Contains(TEXT("technical")) && !RawMeshKeyL.Contains(TEXT("m_t72")));
+                    if (bIsTechAA)
+                    {
+                        CohName = TEXT("Hilux_ZU23");
+                    }
+                    else if (bIsTechnical)
+                    {
+                        CohName = TEXT("Hilux_DShK");
+                    }
+                    else if (ClsL == TEXT("tank") || KeyL == TEXT("tank") || KeyL == TEXT("mbt") || KeyL == TEXT("dtank")
+                        || RawMeshKeyL.Contains(TEXT("m_t55")) || RawMeshKeyL.Contains(TEXT("m_t62"))
+                        || RawMeshKeyL.Contains(TEXT("m_t72")) || RawMeshKeyL.Contains(TEXT("m_t90")))
+                    {
+                        const bool bWantsCheapT55 = RawMeshKeyL.Contains(TEXT("m_t55")) || RawMeshKeyL.Contains(TEXT("m_t62"))
+                            || KeyL == TEXT("t55") || KeyL == TEXT("ltank")
+                            || NameL.Contains(TEXT("t-55")) || NameL.Contains(TEXT("t55")) || NameL.Contains(TEXT("t-62"))
+                            || (KeyL == TEXT("dtank") && CohBloc == EWW3VisualBloc::AxisResistance);
+                        CohName = bWantsCheapT55 ? TEXT("T55A") : TEXT("T72A");
+                    }
+                    else if (ClsL == TEXT("ifv") || KeyL == TEXT("ifv") || KeyL == TEXT("bmp") || NameL.Contains(TEXT("bmp")))
+                    {
+                        CohName = TEXT("BMP1");
+                    }
+                    else if (ClsL == TEXT("apc") || KeyL == TEXT("apc") || KeyL == TEXT("btr") || NameL.Contains(TEXT("btr")))
+                    {
+                        CohName = TEXT("BTR80");
+                    }
+                }
+            }
+
+            if (CohName)
+            {
+                const FString HullPath = FString::Printf(TEXT("/Game/Vehicles/Coh/%s/SM_%s_Hull"), CohName, CohName);
+                if (UStaticMesh* CohHull = ResolveWave5Mesh(HullPath))
+                {
+                    FCohVehSpec S;
+                    S.Name = CohName;
+                    S.bTracked = false;
+                    S.bAntiAir = false;
+                    S.TrackOffLCm = FVector::ZeroVector;
+                    S.TrackOffRCm = FVector::ZeroVector;
+                    auto MakePair = [&](const TArray<float>& Xs, float YAbs, float Z)
+                    {
+                        S.WheelsL.Reset(); S.WheelsR.Reset();
+                        for (float X : Xs) { S.WheelsL.Add(FVector(X, YAbs, Z)); S.WheelsR.Add(FVector(X, -YAbs, Z)); }
+                    };
+                    if (FCString::Strcmp(CohName, TEXT("M1A2_Abrams")) == 0)
+                    {
+                        S.bTracked = true; S.OverallLenCm = 977.f; S.WidthCm = 366.f; S.HeightCm = 244.f;
+                        S.TurretOffCm = FVector(28.f, 0.f, 148.f); S.GunOffCm = FVector(134.f, 0.f, 44.f);
+                        S.TrackOffLCm = FVector(0.f, 143.f, 60.f); S.TrackOffRCm = FVector(0.f, -143.f, 60.f);
+                        S.WheelRadiusCm = 32.f; S.TrackHalfGaugeCm = 143.f;
+                        MakePair({242.f, 166.f, 88.f, 10.f, -68.f, -146.f, -224.f}, 143.f, 35.5f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("M2A3_Bradley")) == 0)
+                    {
+                        S.bTracked = true; S.OverallLenCm = 695.f; S.WidthCm = 360.f; S.HeightCm = 298.f;
+                        S.TurretOffCm = FVector(-18.f, 0.f, 172.f); S.GunOffCm = FVector(90.f, 6.f, 36.f);
+                        S.TrackOffLCm = FVector(0.f, 129.f, 55.f); S.TrackOffRCm = FVector(0.f, -129.f, 55.f);
+                        S.WheelRadiusCm = 30.5f; S.TrackHalfGaugeCm = 129.f;
+                        MakePair({184.f, 104.f, 24.f, -56.f, -136.f, -208.f}, 129.f, 33.5f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("LAV25")) == 0)
+                    {
+                        S.OverallLenCm = 665.f; S.WidthCm = 250.f; S.HeightCm = 269.f;
+                        S.TurretOffCm = FVector(35.f, 0.f, 188.f); S.GunOffCm = FVector(83.f, 0.f, 36.f);
+                        S.WheelRadiusCm = 48.f; S.SteerAxles = {0, 1};
+                        MakePair({215.f, 92.f, -78.f, -202.f}, 109.f, 48.f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("M1151_Humvee")) == 0)
+                    {
+                        S.OverallLenCm = 493.f; S.WidthCm = 231.f; S.HeightCm = 258.f;
+                        S.TurretOffCm = FVector(-28.f, 0.f, 193.f); S.GunOffCm = FVector(32.f, 0.f, 43.f);
+                        S.WheelRadiusCm = 45.f; S.SteerAxles = {0};
+                        MakePair({165.f, -165.f}, 96.f, 45.f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("T72A")) == 0)
+                    {
+                        S.bTracked = true; S.OverallLenCm = 953.f; S.WidthCm = 359.f; S.HeightCm = 219.f;
+                        S.TurretOffCm = FVector(18.f, 0.f, 132.f); S.GunOffCm = FVector(118.f, 0.f, 40.f);
+                        S.TrackOffLCm = FVector(0.f, 140.f, 62.f); S.TrackOffRCm = FVector(0.f, -140.f, 62.f);
+                        S.WheelRadiusCm = 37.5f; S.TrackHalfGaugeCm = 140.f;
+                        MakePair({202.f, 122.f, 42.f, -38.f, -118.f, -196.f}, 140.f, 40.5f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("T55A")) == 0)
+                    {
+                        S.bTracked = true; S.OverallLenCm = 900.f; S.WidthCm = 327.f; S.HeightCm = 235.f;
+                        S.TurretOffCm = FVector(12.f, 0.f, 138.f); S.GunOffCm = FVector(104.f, 0.f, 38.f);
+                        S.TrackOffLCm = FVector(0.f, 132.f, 65.f); S.TrackOffRCm = FVector(0.f, -132.f, 65.f);
+                        S.WheelRadiusCm = 41.5f; S.TrackHalfGaugeCm = 132.f;
+                        MakePair({198.f, 72.f, -22.f, -116.f, -206.f}, 132.f, 44.5f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("BMP1")) == 0)
+                    {
+                        S.bTracked = true; S.OverallLenCm = 674.f; S.WidthCm = 294.f; S.HeightCm = 207.f;
+                        S.TurretOffCm = FVector(-55.f, 0.f, 148.f); S.GunOffCm = FVector(89.f, 0.f, 24.f);
+                        S.TrackOffLCm = FVector(0.f, 126.f, 50.f); S.TrackOffRCm = FVector(0.f, -126.f, 50.f);
+                        S.WheelRadiusCm = 27.5f; S.TrackHalfGaugeCm = 126.f;
+                        MakePair({198.f, 118.f, 38.f, -42.f, -122.f, -200.f}, 126.f, 30.5f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("BTR80")) == 0)
+                    {
+                        S.OverallLenCm = 765.f; S.WidthCm = 290.f; S.HeightCm = 235.f;
+                        S.TurretOffCm = FVector(118.f, 0.f, 182.f); S.GunOffCm = FVector(50.f, 0.f, 26.f);
+                        S.WheelRadiusCm = 52.f; S.SteerAxles = {0, 1};
+                        MakePair({228.f, 88.f, -82.f, -218.f}, 124.f, 52.f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("Hilux_DShK")) == 0)
+                    {
+                        S.OverallLenCm = 515.f; S.WidthCm = 192.f; S.HeightCm = 248.f;
+                        S.TurretOffCm = FVector(-156.f, 0.f, 172.f); S.GunOffCm = FVector(14.f, 0.f, 26.f);
+                        S.WheelRadiusCm = 39.f; S.SteerAxles = {0};
+                        MakePair({156.f, -148.f}, 78.f, 39.f);
+                    }
+                    else if (FCString::Strcmp(CohName, TEXT("Hilux_ZU23")) == 0)
+                    {
+                        S.bAntiAir = true;
+                        S.OverallLenCm = 525.f; S.WidthCm = 192.f; S.HeightCm = 278.f;
+                        S.TurretOffCm = FVector(-128.f, 0.f, 86.f); S.GunOffCm = FVector(8.f, 0.f, 88.f);
+                        S.WheelRadiusCm = 39.f; S.SteerAxles = {0};
+                        MakePair({156.f, -148.f}, 78.f, 39.f);
+                    }
+                    SeenKeys.Add(HullPath.ToLower());
+                    SeenMeshes.Add(CohHull);
+                    LoadedMeshes.Add(CohHull);
+                    bResolvedCohVehicle = true;
+                    bCohTrackedVehicle = S.bTracked;
+                    bCohIsAntiAir = S.bAntiAir;
+                    CohWheelRadiusCm = S.WheelRadiusCm;
+                    CohTrackHalfGaugeCm = S.TrackHalfGaugeCm;
+                    ResolvedCohSpec = MoveTemp(S);
+                    bHasCohSpec = true;
                 }
             }
         }
@@ -1543,12 +1793,12 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             break;
     }
 
-    float UniformScale = FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.00001f, 250.f);
+    float UniformScale = bResolvedCohVehicle ? 1.0f : FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.00001f, 250.f);
 
     // Auto-bounds physical scale guard for all non-building units:
     // normalizes BOTH giant (> max, e.g. m_oplot 893,666cm / m_f18 238,309cm / m_hilux 47,489cm)
     // AND tiny (< min, e.g. m_mi24 25.6cm / m_jd550 72.2cm / m_abrams 104.3cm) final world extents cleanly!
-    if (Def.Category != EWW3Category::Building && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    if (!bResolvedCohVehicle && Def.Category != EWW3Category::Building && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
     {
         const FVector PrimaryExt = LoadedMeshes[0]->GetBounds().BoxExtent;
         const float RawMaxXY = FMath::Max<float>(static_cast<float>(PrimaryExt.X), static_cast<float>(PrimaryExt.Y)) * 2.0f;
@@ -1771,8 +2021,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         BottomZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z) * static_cast<float>(MeshScale.Z);
         GroundClearanceBiasZ = 34.f;
     }
+    if (bResolvedCohVehicle && bHasCohSpec)
+    {
+        TargetDim = ResolvedCohSpec.OverallLenCm;
+        VisualRadius = FMath::Max(ResolvedCohSpec.OverallLenCm, ResolvedCohSpec.WidthCm) * 0.48f;
+        VisualHeight = ResolvedCohSpec.HeightCm;
+        bAlignYaw90 = false;
+        BottomZ = 0.f;
+        GroundClearanceBiasZ = 0.f;
+    }
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
-    const FVector GroundOffset = MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
+    const FVector GroundOffset = bResolvedCohVehicle ? FVector::ZeroVector : MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
 
     // Apply M_WW3_CoH3_MilContainer ONLY when a building mesh has no materials or is a primitive fallback cube/cylinder;
     // preserve real multi-material Blender bloc building PBR materials with subtle bloc/faction accent tint.
@@ -1915,10 +2174,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const bool bSingleModel = Def.IsSingleModelInfantry();
         const int32 NumSoldiers = bSingleModel ? 1 : 4;
         const FVector NomOffsets[4] = {
-            FVector( 66.f,  -8.f, 0.f),  // Pointman
-            FVector(-18.f, -74.f, 0.f),  // Left flanker
-            FVector(-14.f,  72.f, 0.f),  // Right flanker
-            FVector(-82.f,  14.f, 0.f)   // Squad NCO
+            FVector( 115.f,  -20.f, 0.f),  // Pointman (loose CoH squad spread)
+            FVector( -15.f, -135.f, 0.f),  // Left flanker
+            FVector( -25.f,  130.f, 0.f),  // Right flanker
+            FVector(-130.f,   30.f, 0.f)   // Squad NCO
         };
         const float NomYaws[4] = { -6.f, -24.f, 22.f, 11.f };
         const float NomStiffness[4] = { 8.1f, 7.1f, 6.4f, 5.7f };
@@ -1927,7 +2186,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         {
             BaseSquadOffsets[s] = bSingleModel
                 ? FVector::ZeroVector
-                : (NomOffsets[s] + FVector(FMath::FRandRange(-20.f, 20.f), FMath::FRandRange(-18.f, 18.f), 0.f));
+                : (NomOffsets[s] + FVector(FMath::FRandRange(-32.f, 32.f), FMath::FRandRange(-32.f, 32.f), 0.f));
             DefaultSquadOffsets[s]   = BaseSquadOffsets[s];
             CoverSnapLocalOffsets[s] = BaseSquadOffsets[s];
             BaseSquadYaws[s]         = bSingleModel ? 0.f : (NomYaws[s] + FMath::FRandRange(-12.f, 12.f));
@@ -1983,8 +2242,127 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         AttachSubMeshes(ModelPivot, true);
     }
 
+    // 3a-Coh. Assemble Wave A modular desert vehicle parts (1:1 cm pivots, GunPivot elevation/recoil, Track MIDs, spinning/steering WheelComps)
+    if (bResolvedCohVehicle && bHasCohSpec && GM && ModelPivot)
+    {
+        auto WrapScorchMIDs = [&](UStaticMeshComponent* Comp, UMaterialInstanceDynamic** OutFirstMID)
+        {
+            if (!Comp) return;
+            const int32 NM = Comp->GetNumMaterials();
+            for (int32 mi = 0; mi < NM; ++mi)
+            {
+                if (UMaterialInterface* BM = Comp->GetMaterial(mi))
+                {
+                    UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(BM);
+                    if (!MID)
+                    {
+                        MID = UMaterialInstanceDynamic::Create(BM, this);
+                        if (MID) Comp->SetMaterial(mi, MID);
+                    }
+                    if (MID)
+                    {
+                        MID->SetScalarParameterValue(TEXT("DamageScorch"), 0.f);
+                        CohDamageMIDs.Add(MID);
+                        if (OutFirstMID && mi == 0) *OutFirstMID = MID;
+                    }
+                }
+            }
+        };
+        auto ResolveCohPart = [&](const TCHAR* PartSuffix) -> UStaticMesh*
+        {
+            const FString P = FString::Printf(TEXT("/Game/Vehicles/Coh/%s/SM_%s_%s"), ResolvedCohSpec.Name, ResolvedCohSpec.Name, PartSuffix);
+            return GM->ResolveMesh(P, NAME_None);
+        };
+
+        Body->SetRelativeLocation(FVector::ZeroVector);
+        Body->SetRelativeRotation(FRotator::ZeroRotator);
+        Body->SetRelativeScale3D(FVector::OneVector);
+        WrapScorchMIDs(Body, nullptr);
+
+        if (UStaticMesh* TurM = ResolveCohPart(TEXT("Turret")); TurM && TurretPivot && TurretMesh)
+        {
+            TurretPivot->SetRelativeLocation(ResolvedCohSpec.TurretOffCm);
+            TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
+            TurretMesh->SetStaticMesh(TurM);
+            TurretMesh->SetRelativeLocation(FVector::ZeroVector);
+            TurretMesh->SetRelativeRotation(FRotator::ZeroRotator);
+            TurretMesh->SetRelativeScale3D(FVector::OneVector);
+            TurretMesh->SetVisibility(true);
+            TurretMeshBaseRelLoc = FVector::ZeroVector;
+            WrapScorchMIDs(TurretMesh, nullptr);
+            bHasIndependentTurret = true;
+            TurretYawDeg = 0.f;
+        }
+        if (UStaticMesh* GunM = ResolveCohPart(TEXT("Gun")); GunM && GunPivot && GunMesh)
+        {
+            GunPivot->SetRelativeLocation(ResolvedCohSpec.GunOffCm);
+            GunPivot->SetRelativeRotation(FRotator::ZeroRotator);
+            GunMesh->SetStaticMesh(GunM);
+            GunMesh->SetRelativeLocation(FVector::ZeroVector);
+            GunMesh->SetRelativeRotation(FRotator::ZeroRotator);
+            GunMesh->SetRelativeScale3D(FVector::OneVector);
+            GunMesh->SetVisibility(true);
+            GunMeshBaseRelLoc = FVector::ZeroVector;
+            WrapScorchMIDs(GunMesh, nullptr);
+        }
+        if (ResolvedCohSpec.bTracked)
+        {
+            if (UStaticMesh* TrL = ResolveCohPart(TEXT("Track_L")); TrL && TrackMeshL)
+            {
+                TrackMeshL->SetStaticMesh(TrL);
+                TrackMeshL->SetRelativeLocation(ResolvedCohSpec.TrackOffLCm);
+                TrackMeshL->SetRelativeRotation(FRotator::ZeroRotator);
+                TrackMeshL->SetRelativeScale3D(FVector::OneVector);
+                TrackMeshL->SetVisibility(true);
+                UMaterialInstanceDynamic* FirstL = nullptr;
+                WrapScorchMIDs(TrackMeshL, &FirstL);
+                CohTrackMIDL = FirstL;
+            }
+            if (UStaticMesh* TrR = ResolveCohPart(TEXT("Track_R")); TrR && TrackMeshR)
+            {
+                TrackMeshR->SetStaticMesh(TrR);
+                TrackMeshR->SetRelativeLocation(ResolvedCohSpec.TrackOffRCm);
+                TrackMeshR->SetRelativeRotation(FRotator::ZeroRotator);
+                TrackMeshR->SetRelativeScale3D(FVector::OneVector);
+                TrackMeshR->SetVisibility(true);
+                UMaterialInstanceDynamic* FirstR = nullptr;
+                WrapScorchMIDs(TrackMeshR, &FirstR);
+                CohTrackMIDR = FirstR;
+            }
+        }
+        UStaticMesh* WhL = ResolveCohPart(TEXT("Wheel_L"));
+        UStaticMesh* WhR = ResolveCohPart(TEXT("Wheel_R"));
+        auto SpawnWheelSet = [&](UStaticMesh* WM, const TArray<FVector>& Offs)
+        {
+            if (!WM) return;
+            for (int32 wi = 0; wi < Offs.Num(); ++wi)
+            {
+                UStaticMeshComponent* WC = NewObject<UStaticMeshComponent>(this);
+                WC->SetupAttachment(ModelPivot);
+                WC->SetStaticMesh(WM);
+                WC->SetRelativeLocation(Offs[wi]);
+                WC->SetRelativeRotation(FRotator::ZeroRotator);
+                WC->SetRelativeScale3D(FVector::OneVector);
+                WC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                WC->SetGenerateOverlapEvents(false);
+                WC->CastShadow = true;
+                WC->SetCanEverAffectNavigation(false);
+                WC->RegisterComponent();
+                WrapScorchMIDs(WC, nullptr);
+                const int32 CompIdx = WheelComps.Add(WC);
+                CohWheelBaseYawDeg.Add(0.f);
+                if (ResolvedCohSpec.SteerAxles.Contains(wi))
+                {
+                    CohSteerWheelIndices.Add(CompIdx);
+                }
+            }
+        };
+        SpawnWheelSet(WhL, ResolvedCohSpec.WheelsL);
+        SpawnWheelSet(WhR, ResolvedCohSpec.WheelsR);
+        CohLastDamageScorch = 0.f;
+    }
     // 3a. Configure independent rotating vehicle turret pivot + mesh when split meshes resolved cleanly
-    if (SplitHullMesh && SplitTurretMesh && TurretPivot && TurretMesh)
+    else if (SplitHullMesh && SplitTurretMesh && TurretPivot && TurretMesh)
     {
         const FBox HullBox = SplitHullMesh->GetBounds().GetBox();
         const FBox TurretBox = SplitTurretMesh->GetBounds().GetBox();
@@ -2792,12 +3170,63 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             FMath::Clamp(Suspension.RollDeg, -14.f, 14.f)));
         if (bHasIndependentTurret && TurretPivot)
         {
-            const float TurretJumpPitch = TurretRecoilAlpha * 2.8f;
-            TurretPivot->SetRelativeRotation(FRotator(TurretJumpPitch, TurretYawDeg, 0.f));
-            if (TurretMesh)
+            if (bResolvedCohVehicle && GunPivot && GunMesh && GunMesh->GetStaticMesh())
             {
-                // Crisp axial barrel/turret recoil kickback along -X in TurretPivot space!
-                TurretMesh->SetRelativeLocation(TurretMeshBaseRelLoc + FVector(-TurretRecoilAlpha * 28.f, 0.f, 0.f));
+                // Separate Coh turret stays seated firmly on the ring; ONLY GunMesh slides back along -X on recoil!
+                TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
+                GunPivot->SetRelativeRotation(FRotator(CohGunPitchDeg, 0.f, 0.f));
+                GunMesh->SetRelativeLocation(GunMeshBaseRelLoc + FVector(-TurretRecoilAlpha * 28.f, 0.f, 0.f));
+            }
+            else
+            {
+                const float TurretJumpPitch = TurretRecoilAlpha * 2.8f;
+                TurretPivot->SetRelativeRotation(FRotator(TurretJumpPitch, TurretYawDeg, 0.f));
+                if (TurretMesh)
+                {
+                    // Crisp axial barrel/turret recoil kickback along -X in TurretPivot space!
+                    TurretMesh->SetRelativeLocation(TurretMeshBaseRelLoc + FVector(-TurretRecoilAlpha * 28.f, 0.f, 0.f));
+                }
+            }
+        }
+        // Wave A Coh wheels spin/steer + differential track belt UV scroll + HP DamageScorch ramp
+        if (bResolvedCohVehicle && Dt > KINDA_SMALL_NUMBER)
+        {
+            const FVector2D Fwd2DV(GetActorForwardVector().X, GetActorForwardVector().Y);
+            const float FwdSpd = static_cast<float>(FVector2D::DotProduct(CurrentVel2D, Fwd2DV.GetSafeNormal()));
+            const float CurYaw = static_cast<float>(GetActorRotation().Yaw);
+            const float YawRateDeg = FRotator::NormalizeAxis(CurYaw - CohLastYawDeg) / FMath::Clamp(Dt, 0.005f, 0.1f);
+            CohLastYawDeg = CurYaw;
+            const float YawRateRad = FMath::DegreesToRadians(YawRateDeg);
+
+            if (bCohTrackedVehicle)
+            {
+                // UE left-handed +Z up: +Yaw turns right, so Left (-Y) track advances faster
+                const float LeftSpd = FwdSpd + YawRateRad * CohTrackHalfGaugeCm;
+                const float RightSpd = FwdSpd - YawRateRad * CohTrackHalfGaugeCm;
+                CohTrackScrollL = FMath::Fmod(CohTrackScrollL + (LeftSpd * Dt) / 140.f, 10.f);
+                CohTrackScrollR = FMath::Fmod(CohTrackScrollR + (RightSpd * Dt) / 140.f, 10.f);
+                if (CohTrackMIDL) CohTrackMIDL->SetScalarParameterValue(TEXT("TrackScrollU"), CohTrackScrollL);
+                if (CohTrackMIDR) CohTrackMIDR->SetScalarParameterValue(TEXT("TrackScrollU"), CohTrackScrollR);
+            }
+
+            const float WheelDeltaDeg = FMath::RadiansToDegrees((FwdSpd * Dt) / FMath::Max(15.f, CohWheelRadiusCm));
+            CohWheelSpinDeg = FMath::Fmod(CohWheelSpinDeg + WheelDeltaDeg, 360.f);
+            const float SteerSign = (FwdSpd < -15.f) ? -1.f : 1.f;
+            const float SteerDeg = bCohTrackedVehicle ? 0.f : FMath::Clamp(YawRateDeg * 0.42f * SteerSign, -28.f, 28.f);
+            for (int32 wi = 0; wi < WheelComps.Num(); ++wi)
+            {
+                if (UStaticMeshComponent* WC = WheelComps[wi])
+                {
+                    const float WSteer = CohSteerWheelIndices.Contains(wi) ? SteerDeg : 0.f;
+                    const float BaseY = CohWheelBaseYawDeg.IsValidIndex(wi) ? CohWheelBaseYawDeg[wi] : 0.f;
+                    WC->SetRelativeRotation(FRotator(-CohWheelSpinDeg, BaseY + WSteer, 0.f));
+                }
+            }
+
+            const float TargetScorch = FMath::Clamp((1.f - GetHealthRatio()) * 1.15f - 0.15f, 0.f, 0.85f);
+            if (FMath::Abs(TargetScorch - CohLastDamageScorch) > 0.02f)
+            {
+                UpdateCohVehicleScorch(TargetScorch);
             }
         }
 
@@ -5532,6 +5961,33 @@ uint8 AWW3Entity::MapWeaponToMassClass(FName WepType)
     return 0;
 }
 
+void AWW3Entity::UpdateCohVehicleScorch(float ScorchAlpha)
+{
+    const float Clamped = FMath::Clamp(ScorchAlpha, 0.f, 1.f);
+    CohLastDamageScorch = Clamped;
+    for (UMaterialInstanceDynamic* MID : CohDamageMIDs)
+    {
+        if (MID) MID->SetScalarParameterValue(TEXT("DamageScorch"), Clamped);
+    }
+}
+
+void AWW3Entity::UpdateCohGunElevation(float Dt, const FVector& AimWorldPos, bool bHasTarget)
+{
+    if (!bResolvedCohVehicle || !GunPivot) return;
+    float DesiredPitch = bCohIsAntiAir ? 16.f : 0.f;
+    if (bHasTarget)
+    {
+        const FVector GunLoc = GunPivot->GetComponentLocation();
+        const float Dist2D = FMath::Max(100.f, static_cast<float>(FVector::Dist2D(GunLoc, AimWorldPos)));
+        const float DeltaZ = static_cast<float>(AimWorldPos.Z - GunLoc.Z);
+        const float MinP = bCohIsAntiAir ? -10.f : -8.f;
+        const float MaxP = bCohIsAntiAir ? 55.f : 20.f;
+        DesiredPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(DeltaZ, Dist2D)), MinP, MaxP);
+    }
+    CohGunPitchDeg = FMath::FInterpTo(CohGunPitchDeg, DesiredPitch, FMath::Clamp(Dt, 0.001f, 0.05f), 6.5f);
+    GunPivot->SetRelativeRotation(FRotator(CohGunPitchDeg, 0.f, 0.f));
+}
+
 void AWW3Entity::UpdateTurretAim(float Dt, const FVector& AimWorldPos, bool bHasTarget)
 {
     if (!bHasIndependentTurret || !TurretPivot) return;
@@ -5548,6 +6004,7 @@ void AWW3Entity::UpdateTurretAim(float Dt, const FVector& AimWorldPos, bool bHas
     const float MaxStep = FMath::Max(10.f, TurretTurnRateDegSec) * FMath::Clamp(Dt, 0.001f, 0.05f);
     TurretYawDeg = FRotator::NormalizeAxis(TurretYawDeg + FMath::Clamp(Delta, -MaxStep, MaxStep));
     TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
+    UpdateCohGunElevation(Dt, AimWorldPos, bHasTarget);
 }
 
 void AWW3Entity::TickCombat(float Dt)
@@ -5909,15 +6366,28 @@ void AWW3Entity::FireAt(AWW3Entity* T)
         : Muzzle;
     if (Def.Category == EWW3Category::Infantry)
     {
-        // Cycle 10: Crisp rifle / ATGM muzzle flash spark at weapon barrel height (headless & FX-budget guarded)
+        // Cycle 10 + Infantry v2: prefer exact weapon 'muzzle' socket from skeletal subsystem (fallback to pivot height)
         if (IsAlive() && FApp::CanEverRender() && GM->ActiveFXCount < 44)
         {
             const bool bIsATGMInf = (Def.Key == TEXT("at") || Def.Key == TEXT("atgm") || Def.Key == TEXT("rpg") || Def.Key == TEXT("javelin")
                 || Def.Cls == TEXT("at") || WepType == TEXT("at") || WepType == TEXT("rocket") || WepType == TEXT("missile") || SplashSim > 15.f);
-            const FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
+            FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
                 ? (SquadPivots[InfShooterIdx]->GetComponentLocation() + FVector(0.f, 0.f, 125.f) + FwdDir * 75.f)
                 : (GetActorLocation() + FVector(0.f, 0.f, 125.f) + GetActorForwardVector() * 75.f);
-            GM->SpawnMuzzleBlast(InfSparkPos, FwdDir, bIsATGMInf ? 0.75f : 0.35f, false);
+            FVector InfSparkDir = FwdDir;
+            if (InfShooterIdx != INDEX_NONE && InfantryVisualHandles.IsValidIndex(InfShooterIdx) && W)
+            {
+                if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
+                {
+                    FVector SockLoc, SockDir;
+                    if (InfSys->GetSoldierMuzzleWorldLocation(InfantryVisualHandles[InfShooterIdx], SockLoc, SockDir))
+                    {
+                        InfSparkPos = SockLoc;
+                        if (!SockDir.IsNearlyZero()) InfSparkDir = SockDir.GetSafeNormal();
+                    }
+                }
+            }
+            GM->SpawnMuzzleBlast(InfSparkPos, InfSparkDir, bIsATGMInf ? 0.75f : 0.35f, false);
         }
     }
     else
@@ -6194,15 +6664,28 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         : Muzzle;
     if (Def.Category == EWW3Category::Infantry)
     {
-        // Cycle 10: Crisp rifle / ATGM muzzle flash spark at weapon barrel height (headless & FX-budget guarded)
+        // Cycle 10 + Infantry v2: prefer exact weapon 'muzzle' socket from skeletal subsystem (fallback to pivot height)
         if (IsAlive() && FApp::CanEverRender() && GM->ActiveFXCount < 44)
         {
             const bool bIsATGMInf = (Def.Key == TEXT("at") || Def.Key == TEXT("atgm") || Def.Key == TEXT("rpg") || Def.Key == TEXT("javelin")
                 || Def.Cls == TEXT("at") || WepType == TEXT("at") || WepType == TEXT("rocket") || WepType == TEXT("missile") || SplashSim > 15.f);
-            const FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
+            FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
                 ? (SquadPivots[InfShooterIdx]->GetComponentLocation() + FVector(0.f, 0.f, 125.f) + FwdDir * 75.f)
                 : (GetActorLocation() + FVector(0.f, 0.f, 125.f) + GetActorForwardVector() * 75.f);
-            GM->SpawnMuzzleBlast(InfSparkPos, FwdDir, bIsATGMInf ? 0.75f : 0.35f, false);
+            FVector InfSparkDir = FwdDir;
+            if (InfShooterIdx != INDEX_NONE && InfantryVisualHandles.IsValidIndex(InfShooterIdx) && W)
+            {
+                if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
+                {
+                    FVector SockLoc, SockDir;
+                    if (InfSys->GetSoldierMuzzleWorldLocation(InfantryVisualHandles[InfShooterIdx], SockLoc, SockDir))
+                    {
+                        InfSparkPos = SockLoc;
+                        if (!SockDir.IsNearlyZero()) InfSparkDir = SockDir.GetSafeNormal();
+                    }
+                }
+            }
+            GM->SpawnMuzzleBlast(InfSparkPos, InfSparkDir, bIsATGMInf ? 0.75f : 0.35f, false);
         }
     }
     else
@@ -6853,6 +7336,10 @@ void AWW3Entity::Die(AWW3Entity* Killer)
             GM->TriggerCameraShake(GetActorLocation(), IsBuilding() ? 1.0f : 0.55f);
             GM->ApplyExplosionShockwaveToNearby(GetActorLocation(), VisualRadius * 3.8f, IsBuilding() ? 48.f : 22.f);
             // Spawn real Chaos rigid-body charred hulk + flying explosive armor/debris chunks!
+            if (bResolvedCohVehicle)
+            {
+                UpdateCohVehicleScorch(1.0f);
+            }
             if (Body && Body->GetStaticMesh())
             {
                 GM->SpawnPhysicsWreckAndDebris(Body->GetStaticMesh(), GetActorLocation(), GetActorRotation(), Body->GetComponentScale(), VisualRadius, IsBuilding());

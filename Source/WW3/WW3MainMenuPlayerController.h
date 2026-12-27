@@ -27,7 +27,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UWW3CommonMenuWidget> MainMenuWidget = nullptr;
 
-    float DioramaOrbitDeg = 22.f;
+    float DioramaOrbitDeg = 18.f;
+    float DioramaTimeSec = 0.f;
 
     void HandleEscapePressed();
 };

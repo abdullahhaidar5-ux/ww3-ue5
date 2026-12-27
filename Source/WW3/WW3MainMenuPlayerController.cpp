@@ -49,12 +49,13 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
     if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
     {
-        Cam->SetActorLocation(FVector(0.f, 0.f, 0.f));
+        Cam->SetActorLocation(FVector(360.f, -120.f, 95.f));
         if (Cam->Arm)
         {
-            Cam->Arm->TargetArmLength = 2400.f;
-            Cam->Arm->SetRelativeRotation(FRotator(-24.f, 0.f, 0.f));
+            Cam->Arm->TargetArmLength = 1920.f;
+            Cam->Arm->SetRelativeRotation(FRotator(-26.f, 0.f, 0.f));
         }
+        Cam->SetActorRotation(FRotator(0.f, 20.f, 0.f));
         SetViewTarget(Cam);
     }
 
@@ -268,13 +269,27 @@ void AWW3MainMenuPlayerController::Tick(float DeltaSeconds)
         }
     }
 
-    // Gentle war-room diorama camera orbit over L_MainMenu backdrop (non-combat showcase)
+    // Smooth slow cinematic camera drift over L_MainMenu diorama (ground-level 22..32 deg framing vehicles/soldiers/structures)
     if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
     {
-        DioramaOrbitDeg = FMath::Fmod(DioramaOrbitDeg + DeltaSeconds * 3.8f, 360.f);
-        const float Rad = FMath::DegreesToRadians(DioramaOrbitDeg);
-        Cam->SetActorLocation(FVector(FMath::Cos(Rad) * 650.f + 420.f, FMath::Sin(Rad) * 420.f, 80.f));
-        Cam->SetActorRotation(FRotator(0.f, DioramaOrbitDeg + 25.f, 0.f));
+        DioramaTimeSec += FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
+        DioramaOrbitDeg = 18.f + FMath::Sin(DioramaTimeSec * 0.085f) * 24.f;
+        const float DriftYawRad = FMath::DegreesToRadians(DioramaOrbitDeg);
+        const float PitchDeg = -(26.5f + FMath::Sin(DioramaTimeSec * 0.11f + 0.65f) * 4.2f); // 22.3..30.7 deg
+        const float ArmLen = 1920.f + FMath::Cos(DioramaTimeSec * 0.07f) * 110.f;
+
+        const FVector TargetLoc(
+            340.f + FMath::Cos(DriftYawRad) * 260.f,
+            -80.f + FMath::Sin(DriftYawRad) * 210.f,
+            95.f + FMath::Sin(DioramaTimeSec * 0.14f) * 14.f);
+
+        Cam->SetActorLocation(TargetLoc);
+        Cam->SetActorRotation(FRotator(0.f, DioramaOrbitDeg + 8.f, 0.f));
+        if (Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = ArmLen;
+            Cam->Arm->SetRelativeRotation(FRotator(PitchDeg, 0.f, 0.f));
+        }
     }
 }
 

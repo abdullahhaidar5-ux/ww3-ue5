@@ -323,6 +323,163 @@ FWW3CohHudTexSet FWW3CohHudDraw::ResolveTextures(TMap<FName, TObjectPtr<UTexture
     return T;
 }
 
+UTexture2D* FWW3CohHudDraw::ResolveUnitPortrait(TMap<FName, TObjectPtr<UTexture2D>>& Cache, TSet<FName>& MissingKeys,
+                                                FName FactionKey, FName UnitKey, const FString& UnitName,
+                                                EWW3Category Category, bool bIsBuilding)
+{
+    const FString Fac = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+    const bool bWestern =
+        Fac == TEXT("US") || Fac == TEXT("USA") || Fac == TEXT("COALITION") ||
+        Fac == TEXT("GB") || Fac == TEXT("UK")  || Fac == TEXT("DE") || Fac == TEXT("FR") ||
+        Fac == TEXT("IL") || Fac == TEXT("JP")  || Fac == TEXT("KR") || Fac == TEXT("UA") ||
+        Fac == TEXT("AE") || Fac == TEXT("SA")  || Fac == TEXT("TR") || Fac == TEXT("IN");
+
+    const FString KeyL = UnitKey.ToString().ToLower();
+    const FString NameL = UnitName.ToLower();
+    const FString Combined = KeyL + TEXT(" ") + NameL;
+
+    const TCHAR* PortraitStem = nullptr;
+
+    if (bIsBuilding || Category == EWW3Category::Building)
+    {
+        if (KeyL == TEXT("hq") || KeyL == TEXT("barracks") || KeyL == TEXT("factory") || KeyL == TEXT("airfield") ||
+            KeyL == TEXT("depot") || KeyL == TEXT("uplink") ||
+            Combined.Contains(TEXT("hq")) || Combined.Contains(TEXT("fob")) || Combined.Contains(TEXT("hangar")) ||
+            Combined.Contains(TEXT("barracks")) || Combined.Contains(TEXT("factory")) || Combined.Contains(TEXT("base")))
+        {
+            PortraitStem = TEXT("T_UnitPort_Bld_FOB");
+        }
+        else
+        {
+            PortraitStem = TEXT("T_UnitPort_Bld_Compound");
+        }
+    }
+    else if (Category == EWW3Category::Infantry)
+    {
+        PortraitStem = bWestern ? TEXT("T_UnitPort_Inf_US") : TEXT("T_UnitPort_Inf_OPFOR");
+    }
+    else if (Category == EWW3Category::Vehicle)
+    {
+        if (Combined.Contains(TEXT("abrams")) || Combined.Contains(TEXT("m1a2")) || Combined.Contains(TEXT("m1a1")))
+            PortraitStem = TEXT("T_UnitPort_M1A2_Abrams");
+        else if (Combined.Contains(TEXT("bradley")) || Combined.Contains(TEXT("m2a3")) || Combined.Contains(TEXT("m2a2")))
+            PortraitStem = TEXT("T_UnitPort_M2A3_Bradley");
+        else if (Combined.Contains(TEXT("lav")) || Combined.Contains(TEXT("stryker")))
+            PortraitStem = TEXT("T_UnitPort_LAV25");
+        else if (Combined.Contains(TEXT("humvee")) || Combined.Contains(TEXT("hmmwv")) || Combined.Contains(TEXT("m1151")))
+            PortraitStem = TEXT("T_UnitPort_M1151_Humvee");
+        else if (Combined.Contains(TEXT("t-72")) || Combined.Contains(TEXT("t72")) || Combined.Contains(TEXT("t-80")) || Combined.Contains(TEXT("t-90")) || Combined.Contains(TEXT("karrar")))
+            PortraitStem = TEXT("T_UnitPort_T72A");
+        else if (Combined.Contains(TEXT("t-55")) || Combined.Contains(TEXT("t55")) || Combined.Contains(TEXT("t-62")) || Combined.Contains(TEXT("t-54")) || Combined.Contains(TEXT("zulfiqar")))
+            PortraitStem = TEXT("T_UnitPort_T55A");
+        else if (Combined.Contains(TEXT("bmp")))
+            PortraitStem = TEXT("T_UnitPort_BMP1");
+        else if (Combined.Contains(TEXT("btr")))
+            PortraitStem = TEXT("T_UnitPort_BTR80");
+        else if (Combined.Contains(TEXT("zu-23")) || Combined.Contains(TEXT("zu23")) || Combined.Contains(TEXT("shilka")) || KeyL == TEXT("aa"))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_LAV25") : TEXT("T_UnitPort_Hilux_ZU23");
+        else if (Combined.Contains(TEXT("hilux")) || Combined.Contains(TEXT("dshk")) || Combined.Contains(TEXT("technical")))
+            PortraitStem = TEXT("T_UnitPort_Hilux_DShK");
+        else if (KeyL == TEXT("tank") || KeyL == TEXT("super_tank") || Combined.Contains(TEXT("tank")) || Combined.Contains(TEXT("mbt")) || Combined.Contains(TEXT("leopard")) || Combined.Contains(TEXT("merkava")))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_M1A2_Abrams") : TEXT("T_UnitPort_T72A");
+        else if (KeyL == TEXT("raidlead"))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_M2A3_Bradley") : TEXT("T_UnitPort_T55A");
+        else if (KeyL == TEXT("ifv") || KeyL == TEXT("arty") || KeyL == TEXT("mlrs") || KeyL == TEXT("spg") || Combined.Contains(TEXT("artillery")) || Combined.Contains(TEXT("mlrs")) || Combined.Contains(TEXT("himars")) || Combined.Contains(TEXT("grad")))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_M2A3_Bradley") : TEXT("T_UnitPort_BMP1");
+        else if (KeyL == TEXT("apc") || KeyL == TEXT("recon") || KeyL == TEXT("ew") || Combined.Contains(TEXT("apc")) || Combined.Contains(TEXT("scout")))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_LAV25") : TEXT("T_UnitPort_BTR80");
+        else if (KeyL == TEXT("jeep") || KeyL == TEXT("dozer") || KeyL == TEXT("harv") || KeyL == TEXT("ammot") || KeyL == TEXT("truck") || Combined.Contains(TEXT("truck")) || Combined.Contains(TEXT("supply")))
+            PortraitStem = bWestern ? TEXT("T_UnitPort_M1151_Humvee") : TEXT("T_UnitPort_Hilux_DShK");
+        else
+            PortraitStem = bWestern ? TEXT("T_UnitPort_M1A2_Abrams") : TEXT("T_UnitPort_T72A");
+    }
+    else
+    {
+        return nullptr;
+    }
+
+    const FString PkgPath = FString::Printf(TEXT("/Game/UI/CohHud/Portraits/%s"), PortraitStem);
+    return LoadCohTexCached(Cache, MissingKeys, FName(PortraitStem), *PkgPath);
+}
+
+void FWW3CohHudDraw::DrawCoverShieldIcon(UCanvas* Canvas, float CenterX, float TopY, float Size,
+                                         EWW3CombatCoverState CoverState, bool bUnderFire)
+{
+    if (!Canvas || Size <= 4.f) return;
+    if (CoverState == EWW3CombatCoverState::Exposed && !bUnderFire)
+    {
+        return;
+    }
+
+    FLinearColor FillCol;
+    FLinearColor SpecCol;
+    FLinearColor RimCol(0.04f, 0.05f, 0.06f, 0.94f);
+    switch (CoverState)
+    {
+    case EWW3CombatCoverState::Heavy:
+        FillCol = FLinearColor(0.18f, 0.84f, 0.34f, 0.96f); // CoH emerald green
+        SpecCol = FLinearColor(0.72f, 1.00f, 0.78f, 0.42f);
+        break;
+    case EWW3CombatCoverState::Dugout:
+        FillCol = FLinearColor(0.20f, 0.88f, 0.48f, 0.98f); // CoH fortified green
+        SpecCol = FLinearColor(0.78f, 1.00f, 0.88f, 0.45f);
+        break;
+    case EWW3CombatCoverState::Garrison:
+        FillCol = FLinearColor(0.22f, 0.86f, 0.74f, 0.98f); // CoH garrison green-teal
+        SpecCol = FLinearColor(0.80f, 1.00f, 0.96f, 0.48f);
+        break;
+    case EWW3CombatCoverState::Light:
+        FillCol = FLinearColor(0.95f, 0.78f, 0.16f, 0.96f); // CoH amber yellow
+        SpecCol = FLinearColor(1.00f, 0.94f, 0.66f, 0.42f);
+        break;
+    case EWW3CombatCoverState::Exposed:
+    default:
+        FillCol = FLinearColor(0.88f, 0.22f, 0.18f, 0.60f); // CoH faint red under fire
+        SpecCol = FLinearColor(1.00f, 0.68f, 0.64f, 0.24f);
+        RimCol  = FLinearColor(0.08f, 0.03f, 0.03f, 0.72f);
+        break;
+    }
+
+    const float W = Size * 0.86f;
+    const float H = Size;
+    const float X0 = CenterX - W * 0.5f;
+    const float Y0 = TopY;
+    const float BodyH = H * 0.60f;
+    const float CX = CenterX;
+
+    // Dark backing border
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 - 1.f, Y0 - 1.f, W + 2.f, BodyH + 1.5f, RimCol);
+    // Upper shield body
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0, Y0, W, BodyH, FillCol);
+    // Subtle top metallic facet highlight
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 + 0.5f, Y0 + 0.5f, FMath::Max(1.f, W - 1.f), FMath::Max(1.5f, BodyH * 0.34f), SpecCol);
+
+    // Lower pointed heater shield tip
+    if (IsTextureReadyForCanvas(Canvas->DefaultTexture))
+    {
+        FCanvasUVTri Tri;
+        Tri.V0_Pos = FVector2D(X0, Y0 + BodyH);
+        Tri.V1_Pos = FVector2D(X0 + W, Y0 + BodyH);
+        Tri.V2_Pos = FVector2D(CX, Y0 + H);
+        Tri.V0_UV = Tri.V1_UV = Tri.V2_UV = FVector2D::ZeroVector;
+        Tri.V0_Color = Tri.V1_Color = Tri.V2_Color = FillCol;
+        FCanvasTriangleItem TipItem(Tri, Canvas->DefaultTexture->GetResource());
+        TipItem.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(TipItem);
+    }
+    else
+    {
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X0 + W * 0.2f, Y0 + BodyH, W * 0.6f, H - BodyH, FillCol);
+    }
+
+    // Crisp 1px shield perimeter outline
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0, Y0, X0 + W, Y0, RimCol, 1.1f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0, Y0, X0, Y0 + BodyH, RimCol, 1.1f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 + W, Y0, X0 + W, Y0 + BodyH, RimCol, 1.1f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0, Y0 + BodyH, CX, Y0 + H, RimCol, 1.2f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 + W, Y0 + BodyH, CX, Y0 + H, RimCol, 1.2f);
+}
+
 void FWW3CohHudDraw::DrawTex(UCanvas* Canvas, UTexture2D* Tex, float X, float Y, float W, float H,
                              const FLinearColor& Tint, bool bTiled, float TilePx)
 {
@@ -523,14 +680,18 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, RimBot, 1.2f);
     }
 
-    // Subtle inset unit/ability icon
+    // Subtle inset unit/ability icon (strict 1:1 square aspect ratio centered inside button — zero stretching!)
     const float Pad = FMath::Max(2.f, FMath::RoundToFloat(3.f * S));
     if (IsTextureReadyForCanvas(IconTex))
     {
-        const float IconW = FMath::Max(8.f, W - Pad * 2.f);
-        const float IconH = FMath::Max(8.f, H - Pad * 2.f);
+        const float AvailW = FMath::Max(8.f, W - Pad * 2.f);
+        const float BottomReserve = BottomTag.IsEmpty() ? 0.f : FMath::Min(H * 0.22f, 9.f * S);
+        const float AvailH = FMath::Max(8.f, H - Pad * 2.f - BottomReserve);
+        const float IconDim = FMath::Min(AvailW, AvailH);
+        const float IconX = X + (W - IconDim) * 0.5f;
+        const float IconY = Y + Pad + (AvailH - IconDim) * 0.5f;
         const FLinearColor IconTint = bEnabled ? FLinearColor(1.f, 1.f, 1.f, 0.96f) : FLinearColor(0.45f, 0.45f, 0.48f, 0.72f);
-        DrawTex(Canvas, IconTex, X + Pad, Y + Pad, IconW, IconH, IconTint);
+        DrawTex(Canvas, IconTex, IconX, IconY, IconDim, IconDim, IconTint);
     }
     else if (!FallbackLabel.IsEmpty())
     {

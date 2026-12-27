@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "WW3MinimapRenderer.h"
+#include "WW3CombatMechanics.h"
+#include "WW3Types.h"
 
 class UCanvas;
 class UTexture2D;
@@ -111,6 +113,15 @@ class FWW3CohHudDraw
 public:
     /** Soft-loads all CoH HUD textures into a GC-rooted map; returns resolved raw pointer set (nulls trigger flat fallback). */
     static FWW3CohHudTexSet ResolveTextures(TMap<FName, TObjectPtr<UTexture2D>>& Cache, TSet<FName>& MissingKeys);
+
+    /** Soft-loads the rendered CoH unit portrait card (/Game/UI/CohHud/Portraits/T_UnitPort_*) matching an entity; returns nullptr if not imported yet. */
+    static UTexture2D* ResolveUnitPortrait(TMap<FName, TObjectPtr<UTexture2D>>& Cache, TSet<FName>& MissingKeys,
+                                           FName FactionKey, FName UnitKey, const FString& UnitName,
+                                           EWW3Category Category, bool bIsBuilding);
+
+    /** Draws a crisp CoH directional cover shield icon (green=Heavy/Dugout/Garrison, yellow=Light, faint red=Exposed under fire). */
+    static void DrawCoverShieldIcon(UCanvas* Canvas, float CenterX, float TopY, float Size,
+                                    EWW3CombatCoverState CoverState, bool bUnderFire);
 
     /** Draws dark brushed gunmetal panel with 9-slice bevel frame & machined rivets (flat-color fallback if textures absent). */
     static void DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float W, float H,

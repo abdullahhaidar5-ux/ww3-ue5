@@ -2,7 +2,8 @@
   "master_materials": {
     "flipbook_ism": "/Game/VFX/Coh/Materials/M_Coh_Flipbook_ISM",
     "flipbook_niagara": "/Game/VFX/Coh/Materials/M_Coh_Flipbook_Niagara",
-    "tracer_ism": "/Game/VFX/Coh/Materials/M_Coh_Tracer_ISM"
+    "tracer_ism": "/Game/VFX/Coh/Materials/M_Coh_Tracer_ISM",
+    "muzzle_flash_ism": "/Game/VFX/Coh/Materials/M_Coh_MuzzleFlash_ISM"
   },
   "textures_imported": {
     "Explosion_Fireball": {
@@ -40,6 +41,10 @@
     "Debris_Chunks": {
       "color": "/Game/VFX/Coh/Textures/T_Coh_Debris_Chunks",
       "normal": "/Game/VFX/Coh/Textures/T_Coh_Debris_Chunks_N"
+    },
+    "Muzzle_Flash_Star": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Muzzle_Flash_Star",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Muzzle_Flash_Star_N"
     }
   },
   "material_instances": {
@@ -51,7 +56,8 @@
     "Muzzle_Smoke_White": "/Game/VFX/Coh/Materials/MI_Coh_Muzzle_Smoke_White",
     "Fire_Loop": "/Game/VFX/Coh/Materials/MI_Coh_Fire_Loop",
     "Smoke_Screen_White": "/Game/VFX/Coh/Materials/MI_Coh_Smoke_Screen_White",
-    "Debris_Chunks": "/Game/VFX/Coh/Materials/MI_Coh_Debris_Chunks"
+    "Debris_Chunks": "/Game/VFX/Coh/Materials/MI_Coh_Debris_Chunks",
+    "Muzzle_Flash_Star": "/Game/VFX/Coh/Materials/MI_Coh_Muzzle_Flash_Star"
   },
   "niagara": {
     "path_selected": "b",

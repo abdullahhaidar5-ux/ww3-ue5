@@ -1,5 +1,5 @@
 {
-  "textures": 36,
+  "textures": 42,
   "materials": [
     "MI_Veh_US_CARC_Tan",
     "MI_Veh_US_CARC_Trim",
@@ -12,7 +12,9 @@
     "MI_Veh_OpticsGlass",
     "MI_Veh_DetailsAtlas",
     "MI_Veh_Decals_US",
-    "MI_Veh_Decals_OPFOR"
+    "MI_Veh_Decals_OPFOR",
+    "MI_Veh_Gunner_US",
+    "MI_Veh_Gunner_OPFOR"
   ],
   "vehicles": [
     {
@@ -252,7 +254,7 @@
           "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Wheel_L.SM_LAV25_Wheel_L",
           "nanite": false,
           "materials": [
-            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
             "MI_Veh_Gunmetal",
             "MI_Veh_TrackRubber"
           ],
@@ -264,7 +266,7 @@
           "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Wheel_R.SM_LAV25_Wheel_R",
           "nanite": false,
           "materials": [
-            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
             "MI_Veh_Gunmetal",
             "MI_Veh_TrackRubber"
           ],
@@ -300,7 +302,8 @@
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
             "MI_Veh_Gunmetal",
-            "MI_Veh_OpticsGlass"
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_Gunner_US"
           ],
           "status": "OK"
         },
@@ -321,7 +324,7 @@
           "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Wheel_L.SM_M1151_Humvee_Wheel_L",
           "nanite": false,
           "materials": [
-            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
             "MI_Veh_Gunmetal",
             "MI_Veh_TrackRubber"
           ],
@@ -333,7 +336,7 @@
           "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Wheel_R.SM_M1151_Humvee_Wheel_R",
           "nanite": false,
           "materials": [
-            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
             "MI_Veh_Gunmetal",
             "MI_Veh_TrackRubber"
           ],
@@ -704,7 +707,9 @@
           "nanite": false,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
-            "MI_Veh_Gunmetal"
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "status": "OK"
         },
@@ -770,7 +775,9 @@
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_Gunmetal",
-            "MI_Veh_TrackRubber"
+            "MI_Veh_TrackRubber",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Gunner_OPFOR"
           ],
           "status": "OK"
         },

@@ -1,0 +1,137 @@
+{
+  "ground_textures": {
+    "SandRipples": {
+      "color": "/Game/Environment/Desert/Textures/T_SandRipples_Color.T_SandRipples_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_SandRipples_Normal.T_SandRipples_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_SandRipples_Rough.T_SandRipples_Rough"
+    },
+    "SandFine": {
+      "color": "/Game/Environment/Desert/Textures/T_SandFine_Color.T_SandFine_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_SandFine_Normal.T_SandFine_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_SandFine_Rough.T_SandFine_Rough"
+    },
+    "PackedDirt": {
+      "color": "/Game/Environment/Desert/Textures/T_PackedDirt_Color.T_PackedDirt_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_PackedDirt_Normal.T_PackedDirt_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_PackedDirt_Rough.T_PackedDirt_Rough"
+    },
+    "DryMud": {
+      "color": "/Game/Environment/Desert/Textures/T_DryMud_Color.T_DryMud_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_DryMud_Normal.T_DryMud_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_DryMud_Rough.T_DryMud_Rough"
+    },
+    "Gravel": {
+      "color": "/Game/Environment/Desert/Textures/T_Gravel_Color.T_Gravel_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_Gravel_Normal.T_Gravel_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_Gravel_Rough.T_Gravel_Rough"
+    },
+    "RockGray": {
+      "color": "/Game/Environment/Desert/Textures/T_RockGray_Color.T_RockGray_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_RockGray_Normal.T_RockGray_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_RockGray_Rough.T_RockGray_Rough"
+    },
+    "RockSandstone": {
+      "color": "/Game/Environment/Desert/Textures/T_RockSandstone_Color.T_RockSandstone_Color",
+      "normal": "/Game/Environment/Desert/Textures/T_RockSandstone_Normal.T_RockSandstone_Normal",
+      "rough": "/Game/Environment/Desert/Textures/T_RockSandstone_Rough.T_RockSandstone_Rough"
+    }
+  },
+  "decals": {
+    "T_Decal_Crater": {
+      "albedo": "/Game/Environment/Desert/Decals/T_Decal_Crater_A.T_Decal_Crater_A",
+      "normal": "/Game/Environment/Desert/Decals/T_Decal_Crater_N.T_Decal_Crater_N",
+      "rough": "/Game/Environment/Desert/Decals/T_Decal_Crater_R.T_Decal_Crater_R"
+    },
+    "T_Decal_Scorch": {
+      "albedo": "/Game/Environment/Desert/Decals/T_Decal_Scorch_A.T_Decal_Scorch_A",
+      "normal": "/Game/Environment/Desert/Decals/T_Decal_Scorch_N.T_Decal_Scorch_N",
+      "rough": "/Game/Environment/Desert/Decals/T_Decal_Scorch_R.T_Decal_Scorch_R"
+    },
+    "T_Decal_TireRuts": {
+      "albedo": "/Game/Environment/Desert/Decals/T_Decal_TireRuts_A.T_Decal_TireRuts_A",
+      "normal": "/Game/Environment/Desert/Decals/T_Decal_TireRuts_N.T_Decal_TireRuts_N",
+      "rough": "/Game/Environment/Desert/Decals/T_Decal_TireRuts_R.T_Decal_TireRuts_R"
+    },
+    "T_Decal_DirtRoadStrip": {
+      "albedo": "/Game/Environment/Desert/Decals/T_Decal_DirtRoadStrip_A.T_Decal_DirtRoadStrip_A",
+      "normal": "/Game/Environment/Desert/Decals/T_Decal_DirtRoadStrip_N.T_Decal_DirtRoadStrip_N",
+      "rough": "/Game/Environment/Desert/Decals/T_Decal_DirtRoadStrip_R.T_Decal_DirtRoadStrip_R"
+    },
+    "T_Decal_OilStain": {
+      "albedo": "/Game/Environment/Desert/Decals/T_Decal_OilStain_A.T_Decal_OilStain_A",
+      "normal": "/Game/Environment/Desert/Decals/T_Decal_OilStain_N.T_Decal_OilStain_N",
+      "rough": "/Game/Environment/Desert/Decals/T_Decal_OilStain_R.T_Decal_OilStain_R"
+    }
+  },
+  "meshes": {
+    "terrain": "/Game/Environment/Desert/Meshes/SM_DesertStorm_Terrain.SM_DesertStorm_Terrain",
+    "oasis_pond": "/Game/Environment/Desert/Meshes/SM_OasisPond.SM_OasisPond",
+    "road_main": "/Game/Environment/Desert/Meshes/SM_DesertRoad_Main.SM_DesertRoad_Main",
+    "road_oasis": "/Game/Environment/Desert/Meshes/SM_DesertRoad_Oasis.SM_DesertRoad_Oasis",
+    "palm_fallback": "/Game/Environment/Desert/Meshes/SM_DesertPalm_Fallback.SM_DesertPalm_Fallback"
+  },
+  "props": {
+    "boulders": [
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulders_01_2k/namaqualand_boulders_01_2k/StaticMeshes/namaqualand_rocks_01_a.namaqualand_rocks_01_a",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulders_01_2k/namaqualand_boulders_01_2k/StaticMeshes/namaqualand_rocks_01_b.namaqualand_rocks_01_b",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulder_02_2k/namaqualand_boulder_02_2k/StaticMeshes/namaqualand_boulder_02_2k.namaqualand_boulder_02_2k",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulder_03_2k/namaqualand_boulder_03_2k/StaticMeshes/namaqualand_boulder_03_2k.namaqualand_boulder_03_2k",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulder_04_2k/namaqualand_boulder_04_2k/StaticMeshes/namaqualand_boulder_04_2k.namaqualand_boulder_04_2k",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulder_05_2k/namaqualand_boulder_05_2k/StaticMeshes/namaqualand_boulder_05_2k.namaqualand_boulder_05_2k",
+      "/Game/Environment/Desert/Meshes/Props/boulders/namaqualand_boulder_06_2k/namaqualand_boulder_06_2k/StaticMeshes/namaqualand_boulder_06_2k.namaqualand_boulder_06_2k"
+    ],
+    "cliffs": [
+      "/Game/Environment/Desert/Meshes/Props/cliffs/namaqualand_cliff_01_2k/namaqualand_cliff_01_2k/StaticMeshes/namaqualand_cliff_01_2k.namaqualand_cliff_01_2k"
+    ],
+    "rocks": [
+      "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_a.namaqualand_rocks_02_a",
+      "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_b.namaqualand_rocks_02_b",
+      "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_c.namaqualand_rocks_02_c",
+      "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_d.namaqualand_rocks_02_d"
+    ],
+    "scrub": [
+      "/Game/Environment/Desert/Meshes/Props/scrub/wild_rooibos_bush_2k/wild_rooibos_bush_2k/StaticMeshes/wild_rooibos_bush_a.wild_rooibos_bush_a",
+      "/Game/Environment/Desert/Meshes/Props/scrub/wild_rooibos_bush_2k/wild_rooibos_bush_2k/StaticMeshes/wild_rooibos_bush_b.wild_rooibos_bush_b",
+      "/Game/Environment/Desert/Meshes/Props/scrub/wild_rooibos_bush_2k/wild_rooibos_bush_2k/StaticMeshes/wild_rooibos_bush_c.wild_rooibos_bush_c",
+      "/Game/Environment/Desert/Meshes/Props/scrub/wild_rooibos_bush_2k/wild_rooibos_bush_2k/StaticMeshes/wild_rooibos_bush_d.wild_rooibos_bush_d",
+      "/Game/Environment/Desert/Meshes/Props/scrub/wild_rooibos_bush_2k/wild_rooibos_bush_2k/StaticMeshes/wild_rooibos_bush_e.wild_rooibos_bush_e",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_burchellii_2k/searsia_burchellii_2k/StaticMeshes/searsia_burchellii_large_LOD0.searsia_burchellii_large_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_burchellii_2k/searsia_burchellii_2k/StaticMeshes/searsia_burchellii_medium_LOD0.searsia_burchellii_medium_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_burchellii_2k/searsia_burchellii_2k/StaticMeshes/searsia_burchellii_small_LOD0.searsia_burchellii_small_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_a_LOD0.searsia_lucida_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_b_LOD0.searsia_lucida_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_c_LOD0.searsia_lucida_c_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_d_LOD0.searsia_lucida_d_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_e_LOD0.searsia_lucida_e_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_f_LOD0.searsia_lucida_f_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/searsia_lucida_2k/searsia_lucida_2k/StaticMeshes/searsia_lucida_g_LOD0.searsia_lucida_g_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_large_a_LOD0.grass_medium_01_large_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_large_b_LOD0.grass_medium_01_large_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_large_c_LOD0.grass_medium_01_large_c_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_mid_a_LOD0.grass_medium_01_mid_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_mid_b_LOD0.grass_medium_01_mid_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_mid_c_LOD0.grass_medium_01_mid_c_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_small_a_LOD0.grass_medium_01_small_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_small_b_LOD0.grass_medium_01_small_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tall_a_LOD0.grass_medium_01_tall_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tall_b_LOD0.grass_medium_01_tall_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tall_c_LOD0.grass_medium_01_tall_c_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_a_LOD0.grass_medium_01_tiny_a_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_b_LOD0.grass_medium_01_tiny_b_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_c_LOD0.grass_medium_01_tiny_c_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_d_LOD0.grass_medium_01_tiny_d_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_e_LOD0.grass_medium_01_tiny_e_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/grass_medium_01_2k/grass_medium_01_2k/StaticMeshes/grass_medium_01_tiny_f_LOD0.grass_medium_01_tiny_f_LOD0",
+      "/Game/Environment/Desert/Meshes/Props/scrub/dry_branches_medium_01_2k/dry_branches_medium_01_2k/StaticMeshes/dry_branches_medium_01_a.dry_branches_medium_01_a",
+      "/Game/Environment/Desert/Meshes/Props/scrub/dry_branches_medium_01_2k/dry_branches_medium_01_2k/StaticMeshes/dry_branches_medium_01_b.dry_branches_medium_01_b",
+      "/Game/Environment/Desert/Meshes/Props/scrub/dry_branches_medium_01_2k/dry_branches_medium_01_2k/StaticMeshes/dry_branches_medium_01_c.dry_branches_medium_01_c"
+    ],
+    "palms": [
+      "/Game/Environment/Desert/Meshes/Props/palms/PalmTree_1/PalmTree_1/StaticMeshes/PalmTree_1.PalmTree_1",
+      "/Game/Environment/Desert/Meshes/Props/palms/PalmTree_2/PalmTree_2/StaticMeshes/PalmTree_2.PalmTree_2",
+      "/Game/Environment/Desert/Meshes/Props/palms/PalmTree_3/PalmTree_3/StaticMeshes/PalmTree_3.PalmTree_3",
+      "/Game/Environment/Desert/Meshes/Props/palms/PalmTree_4/PalmTree_4/StaticMeshes/PalmTree_4.PalmTree_4"
+    ]
+  },
+  "mask_texture": "/Game/Environment/Desert/Textures/T_DesertStorm_Mask.T_DesertStorm_Mask"
+}

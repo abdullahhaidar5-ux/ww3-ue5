@@ -1007,8 +1007,8 @@ void AWW3HUD::DrawTeamPingsAndStrokes()
         FVector2D A, B;
         if (PC->ProjectWorldLocationToScreen(S.StartWorld, A, true) && PC->ProjectWorldLocationToScreen(S.EndWorld, B, true))
         {
-            const float Alpha = FMath::Clamp(S.TimeRemaining / 4.f, 0.f, 1.f);
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, A.X, A.Y, B.X, B.Y, FLinearColor(S.Color.R, S.Color.G, S.Color.B, Alpha), 3.f);
+            const float Alpha = FMath::Clamp(S.TimeRemaining / 4.f, 0.f, 1.f) * 0.72f;
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, A.X, A.Y, B.X, B.Y, FLinearColor(S.Color.R, S.Color.G, S.Color.B, Alpha), 1.75f);
         }
     }
     for (const FWW3TeamPing& P : GM->TeamPings)
@@ -1016,12 +1016,14 @@ void AWW3HUD::DrawTeamPingsAndStrokes()
         FVector2D SP;
         if (PC->ProjectWorldLocationToScreen(P.WorldLoc + FVector(0, 0, 120.f), SP, true))
         {
-            const float Pulse = 14.f + FMath::Sin(GM->MatchTime * 8.f) * 6.f;
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X - Pulse, SP.Y, SP.X, SP.Y - Pulse, P.Color, 2.5f);
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X, SP.Y - Pulse, SP.X + Pulse, SP.Y, P.Color, 2.5f);
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X + Pulse, SP.Y, SP.X, SP.Y + Pulse, P.Color, 2.5f);
-            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X, SP.Y + Pulse, SP.X - Pulse, SP.Y, P.Color, 2.5f);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, P.Label, SP.X - 38.f, SP.Y - Pulse - 16.f, P.Color, 0.78f);
+            const float Pulse = 10.f + FMath::Sin(GM->MatchTime * 6.f) * 3.5f;
+            const FLinearColor PingCol(P.Color.R, P.Color.G, P.Color.B, 0.86f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X - Pulse, SP.Y, SP.X, SP.Y - Pulse, PingCol, 1.6f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X, SP.Y - Pulse, SP.X + Pulse, SP.Y, PingCol, 1.6f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X + Pulse, SP.Y, SP.X, SP.Y + Pulse, PingCol, 1.6f);
+            FWW3TacticalHUDHelper::DrawLine2D(Canvas, SP.X, SP.Y + Pulse, SP.X - Pulse, SP.Y, PingCol, 1.6f);
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, SP.X - 1.5f, SP.Y - 1.5f, 3.f, 3.f, PingCol);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, P.Label, SP.X, SP.Y - Pulse - 14.f, PingCol, 0.68f, false, true);
         }
     }
 }
@@ -1039,13 +1041,14 @@ void AWW3HUD::DrawTutorialOverlay()
     FVector2D GoalSP;
     if (GM->TutorialStep < 7 && PC->ProjectWorldLocationToScreen(GM->GetTutorialTargetWorld() + FVector(0, 0, 110.f), GoalSP, true))
     {
-        const float R = 20.f + FMath::Sin(GM->MatchTime * 6.f) * 6.f;
-        const FLinearColor Gold(1.f, 0.84f, 0.22f, 0.95f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X - R, GoalSP.Y, GoalSP.X, GoalSP.Y - R, Gold, 3.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X, GoalSP.Y - R, GoalSP.X + R, GoalSP.Y, Gold, 3.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X + R, GoalSP.Y, GoalSP.X, GoalSP.Y + R, Gold, 3.f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X, GoalSP.Y + R, GoalSP.X - R, GoalSP.Y, Gold, 3.f);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("OBJECTIVE"), GoalSP.X - 30.f, GoalSP.Y - R - 18.f, Gold, 0.78f);
+        const float R = 14.f + FMath::Sin(GM->MatchTime * 5.f) * 3.5f;
+        const FLinearColor Gold(0.95f, 0.80f, 0.26f, 0.88f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X - R, GoalSP.Y, GoalSP.X, GoalSP.Y - R, Gold, 1.7f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X, GoalSP.Y - R, GoalSP.X + R, GoalSP.Y, Gold, 1.7f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X + R, GoalSP.Y, GoalSP.X, GoalSP.Y + R, Gold, 1.7f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, GoalSP.X, GoalSP.Y + R, GoalSP.X - R, GoalSP.Y, Gold, 1.7f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, GoalSP.X - 1.5f, GoalSP.Y - 1.5f, 3.f, 3.f, Gold);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("OBJECTIVE"), GoalSP.X, GoalSP.Y - R - 15.f, Gold, 0.68f, false, true);
     }
 
     const float PW = FMath::Min(470.f, Canvas->ClipX - 24.f);

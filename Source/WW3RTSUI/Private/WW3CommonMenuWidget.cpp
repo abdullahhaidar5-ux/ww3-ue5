@@ -29,24 +29,27 @@
 
 namespace WW3MenuStyle
 {
-    static const FLinearColor BackdropDim(0.012f, 0.018f, 0.026f, 0.18f);
-    static const FLinearColor GlassBg(0.055f, 0.075f, 0.098f, 0.94f); // #0E1319 gunmetal-slate
-    static const FLinearColor CardNormal(0.072f, 0.098f, 0.130f, 0.94f);
-    static const FLinearColor CardHover(0.145f, 0.195f, 0.245f, 0.98f);
-    static const FLinearColor CardPress(0.048f, 0.068f, 0.094f, 0.98f);
+    // Dark brushed-gunmetal / obsidian palette matching the CoH MW3 bottom bar
+    static const FLinearColor BackdropDim(0.008f, 0.010f, 0.012f, 0.24f);
+    static const FLinearColor GlassBg(0.036f, 0.040f, 0.046f, 0.94f);     // #090A0C obsidian gunmetal
+    static const FLinearColor InsetBg(0.022f, 0.025f, 0.030f, 0.96f);     // #060608 recessed steel plate
+    static const FLinearColor CardNormal(0.062f, 0.068f, 0.076f, 0.95f);  // #101113 machined gunmetal
+    static const FLinearColor CardHover(0.118f, 0.128f, 0.142f, 0.98f);
+    static const FLinearColor CardPress(0.040f, 0.044f, 0.050f, 0.98f);
 
-    static const FLinearColor PrimaryNormal(0.13f, 0.25f, 0.17f, 0.96f);
-    static const FLinearColor PrimaryHover(0.20f, 0.38f, 0.25f, 1.00f);
-    static const FLinearColor PrimaryPress(0.10f, 0.20f, 0.14f, 1.00f);
+    static const FLinearColor PrimaryNormal(0.115f, 0.155f, 0.105f, 0.96f); // olive-drab steel
+    static const FLinearColor PrimaryHover(0.175f, 0.235f, 0.150f, 1.00f);
+    static const FLinearColor PrimaryPress(0.085f, 0.115f, 0.078f, 1.00f);
 
-    static const FLinearColor DangerNormal(0.28f, 0.09f, 0.09f, 0.95f);
-    static const FLinearColor DangerHover(0.42f, 0.14f, 0.14f, 1.00f);
-    static const FLinearColor DangerPress(0.20f, 0.06f, 0.06f, 1.00f);
+    static const FLinearColor DangerNormal(0.22f, 0.07f, 0.065f, 0.96f);
+    static const FLinearColor DangerHover(0.34f, 0.10f, 0.09f, 1.00f);
+    static const FLinearColor DangerPress(0.16f, 0.05f, 0.045f, 1.00f);
 
-    static const FLinearColor GoldAccent(0.94f, 0.78f, 0.30f, 1.0f);
-    static const FLinearColor OliveBorder(0.40f, 0.49f, 0.38f, 0.95f);
-    static const FLinearColor CrispWhite(0.96f, 0.97f, 0.95f, 1.0f);
-    static const FLinearColor MutedText(0.72f, 0.79f, 0.83f, 0.96f);
+    static const FLinearColor GoldAccent(0.90f, 0.74f, 0.28f, 1.0f);      // brushed brass
+    static const FLinearColor SteelBorder(0.30f, 0.33f, 0.37f, 0.92f);    // thin steel 1px rim
+    static const FLinearColor OliveBorder(0.52f, 0.45f, 0.28f, 0.90f);    // weathered brass-steel rim
+    static const FLinearColor CrispWhite(0.95f, 0.94f, 0.90f, 1.0f);
+    static const FLinearColor MutedText(0.68f, 0.71f, 0.74f, 0.96f);
 
     static FSlateFontInfo Font(int32 Size, bool bBold = false)
     {
@@ -60,7 +63,7 @@ namespace WW3MenuStyle
         B.TintColor = FSlateColor(Fill);
         B.OutlineSettings.Color = FSlateColor(Outline);
         B.OutlineSettings.Width = OutlinePx;
-        B.OutlineSettings.CornerRadii = FVector4(4.f, 4.f, 4.f, 4.f);
+        B.OutlineSettings.CornerRadii = FVector4(2.f, 2.f, 2.f, 2.f);
         B.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
         return B;
     }
@@ -81,26 +84,29 @@ void UWW3CommonMenuWidget::InitButtonStyles()
     bStylesInitialized = true;
 
     PrimaryBtnStyle = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("Button");
-    PrimaryBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryNormal, FLinearColor(0.46f, 0.66f, 0.44f, 0.9f), 1.5f));
-    PrimaryBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryHover, WW3MenuStyle::GoldAccent, 2.0f));
-    PrimaryBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryPress, WW3MenuStyle::GoldAccent, 2.0f));
+    PrimaryBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryNormal, FLinearColor(0.56f, 0.50f, 0.28f, 0.92f), 1.0f));
+    PrimaryBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryHover, WW3MenuStyle::GoldAccent, 1.5f));
+    PrimaryBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::PrimaryPress, WW3MenuStyle::GoldAccent, 1.5f));
 
     SecondaryBtnStyle = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("Button");
-    SecondaryBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardNormal, FLinearColor(0.26f, 0.34f, 0.40f, 0.85f), 1.2f));
-    SecondaryBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardHover, WW3MenuStyle::GoldAccent, 1.8f));
-    SecondaryBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardPress, WW3MenuStyle::GoldAccent, 1.8f));
+    SecondaryBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardNormal, WW3MenuStyle::SteelBorder, 1.0f));
+    SecondaryBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardHover, WW3MenuStyle::GoldAccent, 1.4f));
+    SecondaryBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardPress, WW3MenuStyle::GoldAccent, 1.4f));
 
     DangerBtnStyle = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("Button");
-    DangerBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerNormal, FLinearColor(0.68f, 0.28f, 0.24f, 0.9f), 1.2f));
-    DangerBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerHover, FLinearColor(0.98f, 0.46f, 0.38f, 1.0f), 1.8f));
-    DangerBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerPress, FLinearColor(0.98f, 0.46f, 0.38f, 1.0f), 1.8f));
+    DangerBtnStyle.SetNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerNormal, FLinearColor(0.64f, 0.24f, 0.20f, 0.90f), 1.0f));
+    DangerBtnStyle.SetHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerHover, FLinearColor(0.96f, 0.40f, 0.32f, 1.0f), 1.4f));
+    DangerBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerPress, FLinearColor(0.96f, 0.40f, 0.32f, 1.0f), 1.4f));
 
     StepBtnStyle = SecondaryBtnStyle;
 
-    FallbackFlagBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.11f, 0.14f, 0.18f, 0.95f), WW3MenuStyle::OliveBorder, 1.f);
+    FallbackFlagBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.06f, 0.07f, 0.08f, 0.95f), WW3MenuStyle::SteelBorder, 1.f);
     FallbackFlagBrush.ImageSize = FVector2D(48.f, 30.f);
 
-    FallbackMinimapBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.06f, 0.09f, 0.12f, 0.95f), WW3MenuStyle::OliveBorder, 1.5f);
+    FallbackPortraitBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.05f, 0.055f, 0.065f, 0.96f), WW3MenuStyle::OliveBorder, 1.f);
+    FallbackPortraitBrush.ImageSize = FVector2D(46.f, 46.f);
+
+    FallbackMinimapBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.04f, 0.045f, 0.052f, 0.96f), WW3MenuStyle::OliveBorder, 1.f);
     FallbackMinimapBrush.ImageSize = FVector2D(180.f, 135.f);
 }
 
@@ -800,10 +806,35 @@ FName UWW3CommonMenuWidget::MenuScreenToTag(EWW3MenuScreen Screen)
     }
 }
 
+FString UWW3CommonMenuWidget::NormalizeFactionCode(FName FactionKey)
+{
+    FString KeyUpper = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+    if      (KeyUpper == TEXT("USA") || KeyUpper == TEXT("UNITED STATES") || KeyUpper == TEXT("COALITION") || KeyUpper == TEXT("NATO")) return TEXT("US");
+    else if (KeyUpper == TEXT("IRAN") || KeyUpper == TEXT("IRN") || KeyUpper == TEXT("OPFOR") || KeyUpper == TEXT("IRREGULAR"))            return TEXT("IR");
+    else if (KeyUpper == TEXT("RUS") || KeyUpper == TEXT("RUSSIA"))                                                                       return TEXT("RU");
+    else if (KeyUpper == TEXT("CHN") || KeyUpper == TEXT("CHINA") || KeyUpper == TEXT("PRC"))                                             return TEXT("CN");
+    else if (KeyUpper == TEXT("UK")  || KeyUpper == TEXT("GBR") || KeyUpper == TEXT("BRITAIN"))                                           return TEXT("GB");
+    else if (KeyUpper == TEXT("DEU") || KeyUpper == TEXT("GER") || KeyUpper == TEXT("GERMANY"))                                           return TEXT("DE");
+    else if (KeyUpper == TEXT("FRA") || KeyUpper == TEXT("FRANCE"))                                                                       return TEXT("FR");
+    else if (KeyUpper == TEXT("ISR") || KeyUpper == TEXT("ISRAEL"))                                                                       return TEXT("IL");
+    else if (KeyUpper == TEXT("IND") || KeyUpper == TEXT("INDIA"))                                                                        return TEXT("IN");
+    else if (KeyUpper == TEXT("JPN") || KeyUpper == TEXT("JAPAN"))                                                                        return TEXT("JP");
+    else if (KeyUpper == TEXT("PRK") || KeyUpper == TEXT("DPRK"))                                                                         return TEXT("KP");
+    else if (KeyUpper == TEXT("KOR") || KeyUpper == TEXT("ROK"))                                                                          return TEXT("KR");
+    else if (KeyUpper == TEXT("PAK") || KeyUpper == TEXT("PAKISTAN"))                                                                     return TEXT("PK");
+    else if (KeyUpper == TEXT("SAU") || KeyUpper == TEXT("KSA"))                                                                          return TEXT("SA");
+    else if (KeyUpper == TEXT("TUR") || KeyUpper == TEXT("TURKEY"))                                                                       return TEXT("TR");
+    else if (KeyUpper == TEXT("UKR") || KeyUpper == TEXT("UKRAINE"))                                                                      return TEXT("UA");
+    else if (KeyUpper == TEXT("ARE") || KeyUpper == TEXT("UAE"))                                                                          return TEXT("AE");
+    else if (KeyUpper == TEXT("EGY") || KeyUpper == TEXT("EGYPT"))                                                                        return TEXT("EG");
+    else if (KeyUpper == TEXT("RESISTANCE"))                                                                                              return TEXT("RS");
+    return KeyUpper;
+}
+
 const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadFlagBrush(FName FactionKey)
 {
     InitButtonStyles();
-    const FString KeyUpper = FactionKey.ToString().ToUpper();
+    const FString KeyUpper = NormalizeFactionCode(FactionKey);
     const FName NormKey(*KeyUpper);
 
     if (const TSharedPtr<FSlateBrush>* Existing = CachedFlagBrushes.Find(NormKey))
@@ -814,20 +845,68 @@ const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadFlagBrush(FName FactionKey)
     TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
     if (!KeyUpper.IsEmpty())
     {
-        const FString AssetPath = FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s.T_Flag_%s"), *KeyUpper, *KeyUpper);
-        if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *AssetPath))
+        const FString PkgPath = FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s"), *KeyUpper);
+        if (FPackageName::DoesPackageExist(PkgPath))
         {
-            CachedFlagTextures.Add(NormKey, Tex);
-            Brush->SetResourceObject(Tex);
-            Brush->ImageSize = FVector2D(48.f, 30.f);
-            Brush->DrawAs = ESlateBrushDrawType::Image;
-            Brush->TintColor = FSlateColor(FLinearColor::White);
-            Brush->Tiling = ESlateBrushTileType::NoTile;
-            CachedFlagBrushes.Add(NormKey, Brush);
-            return Brush.Get();
+            const FString AssetPath = FString::Printf(TEXT("%s.T_Flag_%s"), *PkgPath, *KeyUpper);
+            if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *AssetPath))
+            {
+                CachedFlagTextures.Add(NormKey, Tex);
+                Brush->SetResourceObject(Tex);
+                Brush->ImageSize = FVector2D(48.f, 30.f);
+                Brush->DrawAs = ESlateBrushDrawType::Image;
+                Brush->TintColor = FSlateColor(FLinearColor::White);
+                Brush->Tiling = ESlateBrushTileType::NoTile;
+                CachedFlagBrushes.Add(NormKey, Brush);
+                return Brush.Get();
+            }
         }
     }
     return &FallbackFlagBrush;
+}
+
+const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadCommanderPortraitBrush(FName FactionKey)
+{
+    InitButtonStyles();
+    const FString KeyUpper = NormalizeFactionCode(FactionKey);
+    const FName NormKey(*KeyUpper);
+
+    if (const TSharedPtr<FSlateBrush>* Existing = CachedPortraitBrushes.Find(NormKey))
+    {
+        return Existing->Get();
+    }
+    if (MissingPortraitAssets.Contains(NormKey) || KeyUpper.IsEmpty())
+    {
+        return &FallbackPortraitBrush;
+    }
+
+    static const TCHAR* Suffixes[] = {
+        TEXT("_leader0"), TEXT("_minister0"), TEXT("_minister1"), TEXT("_minister2"), TEXT("_minister3"), TEXT("_heir0")
+    };
+    for (const TCHAR* Suf : Suffixes)
+    {
+        const FString AssetName = KeyUpper + Suf;
+        const FString PkgPath = FString::Printf(TEXT("/Game/UI/Portraits/%s"), *AssetName);
+        if (!FPackageName::DoesPackageExist(PkgPath))
+        {
+            continue;
+        }
+        const FString ObjPath = FString::Printf(TEXT("%s.%s"), *PkgPath, *AssetName);
+        if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *ObjPath))
+        {
+            CachedPortraitTextures.Add(NormKey, Tex);
+            TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+            Brush->SetResourceObject(Tex);
+            Brush->ImageSize = FVector2D(46.f, 46.f);
+            Brush->DrawAs = ESlateBrushDrawType::Image;
+            Brush->TintColor = FSlateColor(FLinearColor::White);
+            Brush->Tiling = ESlateBrushTileType::NoTile;
+            CachedPortraitBrushes.Add(NormKey, Brush);
+            return Brush.Get();
+        }
+    }
+    MissingPortraitAssets.Add(NormKey);
+    return &FallbackPortraitBrush;
 }
 
 const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadMinimapBrush(int32 MapIdx, const FString& MapName)
@@ -863,20 +942,32 @@ const FSlateBrush* UWW3CommonMenuWidget::GetOrLoadMinimapBrush(int32 MapIdx, con
         return nullptr;
     };
 
-    // 1. Resolve per-map real topographic minimap FIRST (/Game/UI/Minimap/T_Minimap_<map_id>)
+    // 1. Resolve per-map preview or topographic minimap FIRST (T_Preview_<id>, T_Minimap_<id>, collapsed & underscored slugs)
     const FWW3MenuMapMeta* Meta = FindMapMeta(MapIdx, MapName);
     UTexture2D* Tex = nullptr;
+    auto TryMapSlugs = [&](const FString& Raw) -> UTexture2D*
+    {
+        if (Raw.IsEmpty()) return nullptr;
+        FString SlugUnder = Raw.ToLower();
+        SlugUnder.ReplaceInline(TEXT(" "), TEXT("_"));
+        SlugUnder.ReplaceInline(TEXT(":"), TEXT(""));
+        SlugUnder.ReplaceInline(TEXT("-"), TEXT("_"));
+        FString SlugFlat = SlugUnder;
+        SlugFlat.ReplaceInline(TEXT("_"), TEXT(""));
+
+        if (UTexture2D* Found = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Preview_%s"), *SlugFlat)))  return Found;
+        if (UTexture2D* Found = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Preview_%s"), *SlugUnder))) return Found;
+        if (UTexture2D* Found = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *SlugFlat)))  return Found;
+        if (UTexture2D* Found = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *SlugUnder))) return Found;
+        return nullptr;
+    };
     if (Meta && !Meta->Id.IsEmpty())
     {
-        Tex = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *Meta->Id.ToLower()));
+        Tex = TryMapSlugs(Meta->Id);
     }
     if (!Tex && !MapName.IsEmpty())
     {
-        FString Slug = MapName.ToLower();
-        Slug.ReplaceInline(TEXT(" "), TEXT("_"));
-        Slug.ReplaceInline(TEXT(":"), TEXT(""));
-        Slug.ReplaceInline(TEXT("-"), TEXT("_"));
-        Tex = TryLoadMinimapByAssetName(FString::Printf(TEXT("T_Minimap_%s"), *Slug));
+        Tex = TryMapSlugs(MapName);
     }
 
     // 2. Fall back to the 3 theater archetype minimaps using real Theme + bHasWater metadata (or keyword fallback)
@@ -1133,14 +1224,14 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
-                .Padding(FMargin(1.5f))
+                .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
+                .Padding(FMargin(1.0f))
                 [
                     SNew(SVerticalBox)
-                    // Signature top gold/amber tactical command bar
+                    // Signature top brushed-brass tactical command rail
                     + SVerticalBox::Slot().AutoHeight()
                     [
-                        SNew(SBox).HeightOverride(3.f)
+                        SNew(SBox).HeightOverride(2.5f)
                         [
                             SNew(SBorder)
                             .BorderImage(WhiteBrush)
@@ -1315,29 +1406,31 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
 TSharedRef<SWidget> UWW3CommonMenuWidget::MakeSectionHeader(const FString& Title, const FString& Subtitle)
 {
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    const int32 TitlePt = (Title.Len() > 20) ? 17 : 22;
     return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()
         [
             SNew(STextBlock)
             .Text(FText::FromString(Title))
-            .Font(WW3MenuStyle::Font(24, true))
+            .Font(WW3MenuStyle::Font(TitlePt, true))
             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            .AutoWrapText(true)
         ]
-        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 10.f))
+        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 9.f))
         [
             SNew(STextBlock)
             .Text(FText::FromString(Subtitle))
-            .Font(WW3MenuStyle::Font(11, false))
+            .Font(WW3MenuStyle::Font(10, true))
             .ColorAndOpacity(WW3MenuStyle::MutedText)
             .AutoWrapText(true)
         ]
-        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+        + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 11.f))
         [
-            SNew(SBox).HeightOverride(1.5f)
+            SNew(SBox).HeightOverride(1.f)
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.88f, 0.72f, 0.28f, 0.45f))
+                .BorderBackgroundColor(FLinearColor(0.86f, 0.70f, 0.28f, 0.50f))
             ]
         ];
 }
@@ -1608,7 +1701,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("WORLD WAR 3"), FString::Printf(TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  %s"), *TheaterLabel))
+            MakeSectionHeader(TEXT("WORLD WAR III // MODERN COMBAT"), FString::Printf(TEXT("TACTICAL COMBINED-ARMS RTS  |  200 POP  |  %s"), *TheaterLabel))
         ];
 
         if (bHasSavedGame && SavedMatches.Num() > 0)
@@ -1812,7 +1905,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         static const TCHAR* DiffNames[4] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Brutal") };
         static const TCHAR* CondNames[8] = { TEXT("Random"), TEXT("Day"), TEXT("Dusk"), TEXT("Night"), TEXT("Live day"), TEXT("Rain"), TEXT("Sandstorm"), TEXT("Snow") };
         static const TCHAR* SeasonNames[4] = { TEXT("Map default"), TEXT("Summer"), TEXT("Autumn mud"), TEXT("Winter snow") };
-        static const TCHAR* PlayerModes[3] = { TEXT("1v1 (200 pop)"), TEXT("2v2 (200 pop)"), TEXT("4v4 (200 pop)") };
+        static const TCHAR* PlayerModes[3] = { TEXT("1v1  |  200 POP"), TEXT("2v2  |  200 POP"), TEXT("4v4  |  200 POP") };
 
         const FName PKey = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : FName(TEXT("IR"));
         const FName EKey = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : FName(TEXT("US"));
@@ -1826,20 +1919,124 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             SelectedMapIdx = FilteredMapIndices[0];
         }
         const int32 FilteredPos = FMath::Max(0, FilteredMapIndices.IndexOfByKey(SelectedMapIdx));
-        const FString MName = MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Straits of Thunder");
+        const FString MName = MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Desert Storm");
         const int32 TotalTheaterNum = (MapNames.Num() > 0) ? MapNames.Num() : TheaterCount;
 
         const FSlateBrush* PlayerFlagBrush = GetOrLoadFlagBrush(PKey);
         const FSlateBrush* EnemyFlagBrush = GetOrLoadFlagBrush(EKey);
+        const FSlateBrush* PlayerPortBrush = GetOrLoadCommanderPortraitBrush(PKey);
+        const FSlateBrush* EnemyPortBrush = GetOrLoadCommanderPortraitBrush(EKey);
         const FSlateBrush* MinimapBrush = GetOrLoadMinimapBrush(SelectedMapIdx, MName);
         const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+
+        auto FindFactionSummary = [&](FName Key) -> FString
+        {
+            for (const FWW3MenuFactionMeta& FM : FactionCatalog)
+            {
+                if (FM.Key == Key)
+                {
+                    return !FM.HeroName.IsEmpty() ? FM.HeroName : FM.Doctrine;
+                }
+            }
+            return TEXT("Combined Arms");
+        };
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeSectionHeader(TEXT("Battle Setup"),
                 bUseLegacyMaps
-                    ? FString::Printf(TEXT("Choose factions (22 Nations), theater (%d legacy maps), difficulty & rules"), TotalTheaterNum)
-                    : FString::Printf(TEXT("Choose factions (22 Nations), map (%d curated), difficulty & rules"), TotalTheaterNum))
+                    ? FString::Printf(TEXT("SKIRMISH COMMAND  |  22 NATIONS  |  %d LEGACY THEATERS  |  200 POP"), TotalTheaterNum)
+                    : FString::Printf(TEXT("SKIRMISH COMMAND  |  %s  |  200 POP RULES"), *MName.ToUpper()))
+        ];
+
+        // CoH-style Side-by-Side Faction Matchup Cards (Commander Portrait + Flag + Name)
+        auto MakeMatchupCard = [&](const FString& RoleTag, const FString& FacLabel, const FString& CmdrSub,
+                                   const FSlateBrush* PortBrush, const FSlateBrush* FlgBrush, const FLinearColor& Accent) -> TSharedRef<SWidget>
+        {
+            return SNew(SBorder)
+                .BorderImage(WhiteBrush)
+                .BorderBackgroundColor(Accent)
+                .Padding(FMargin(1.f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(WW3MenuStyle::InsetBg)
+                    .Padding(FMargin(6.f, 5.f))
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+                        [
+                            SNew(SBorder)
+                            .BorderImage(WhiteBrush)
+                            .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
+                            .Padding(FMargin(1.f))
+                            [
+                                SNew(SBox).WidthOverride(42.f).HeightOverride(42.f)
+                                [
+                                    SNew(SImage).Image(PortBrush ? PortBrush : &FallbackPortraitBrush)
+                                ]
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                        [
+                            SNew(SVerticalBox)
+                            + SVerticalBox::Slot().AutoHeight()
+                            [
+                                SNew(SHorizontalBox)
+                                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
+                                [
+                                    SNew(SBox).WidthOverride(24.f).HeightOverride(15.f)
+                                    [
+                                        SNew(SImage).Image(FlgBrush ? FlgBrush : &FallbackFlagBrush)
+                                    ]
+                                ]
+                                + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(RoleTag))
+                                    .Font(WW3MenuStyle::Font(8, true))
+                                    .ColorAndOpacity(Accent)
+                                ]
+                            ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString(FacLabel))
+                                .Font(WW3MenuStyle::Font(10, true))
+                                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                                .AutoWrapText(true)
+                            ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString(CmdrSub))
+                                .Font(WW3MenuStyle::Font(8, false))
+                                .ColorAndOpacity(WW3MenuStyle::MutedText)
+                                .AutoWrapText(true)
+                            ]
+                        ]
+                    ]
+                ];
+        };
+
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.f)
+            [
+                MakeMatchupCard(TEXT("PLAYER COMMAND"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.28f, 0.62f, 0.94f, 0.92f))
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("VS")))
+                .Font(WW3MenuStyle::Font(11, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.f)
+            [
+                MakeMatchupCard(TEXT("HOSTILE AI"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(0.88f, 0.28f, 0.22f, 0.92f))
+            ]
         ];
 
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
@@ -1962,12 +2159,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         [
             SNew(SBorder)
             .BorderImage(WhiteBrush)
-            .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
-            .Padding(FMargin(1.5f))
+            .BorderBackgroundColor(WW3MenuStyle::SteelBorder)
+            .Padding(FMargin(1.0f))
             [
                 SNew(SBorder)
                 .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
+                .BorderBackgroundColor(WW3MenuStyle::InsetBg)
                 .Padding(FMargin(8.f, 6.f))
                 [
                     SNew(SHorizontalBox)
@@ -2076,7 +2273,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.ConditionIndex = Self->ConditionIdx;
                     Req.SeasonIndex = Self->SeasonIdx;
                     Req.PlayerCountMode = Self->PlayerCountIdx;
-                    Req.MassUnitsPerSide = (Self->PlayerCountIdx == 2) ? 300 : 500;
+                    Req.MassUnitsPerSide = 200;
                     Req.bFogOfWar = Self->bFogOfWar;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
                     Self->MaybeOpenCuratedLevel(Req.LevelPath);
@@ -2611,7 +2808,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 [
                     SNew(SBorder)
                     .BorderImage(WhiteBrush)
-                    .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
+                    .BorderBackgroundColor(WW3MenuStyle::InsetBg)
                     .Padding(FMargin(10.f, 8.f))
                     [
                         SNew(SVerticalBox)
@@ -2851,7 +3048,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 [
                     SNew(SBorder)
                     .BorderImage(WhiteBrush)
-                    .BorderBackgroundColor(FLinearColor(0.042f, 0.058f, 0.078f, 0.96f))
+                    .BorderBackgroundColor(WW3MenuStyle::InsetBg)
                     .Padding(FMargin(10.f, 8.f))
                     [
                         SNew(SVerticalBox)

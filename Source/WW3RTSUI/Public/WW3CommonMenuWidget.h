@@ -169,13 +169,17 @@ private:
     UPROPERTY(Transient) TObjectPtr<UWW3RootMenuLayout> RootMenuLayout;
     TArray<FWW3SaveSlotSummary> SavedMatches;
 
-    // GC-rooted 22 nation flag & per-theater minimap preview textures (Wave 6)
+    // GC-rooted 22 nation flag, commander portrait & per-theater minimap preview textures (Wave 6 / CoH Menu)
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlagTextures;
     TMap<FName, TSharedPtr<FSlateBrush>> CachedFlagBrushes;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedPortraitTextures;
+    TMap<FName, TSharedPtr<FSlateBrush>> CachedPortraitBrushes;
+    TSet<FName> MissingPortraitAssets;
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> CachedMinimapTextures;
     TSet<FString> MissingMinimapAssets;
     FSlateBrush ActiveMinimapBrush;
     FSlateBrush FallbackFlagBrush;
+    FSlateBrush FallbackPortraitBrush;
     FSlateBrush FallbackMinimapBrush;
 
     // Rich manifest metadata for per-map minimaps, OSM/biome/region tags & interactive Extras sub-panels
@@ -262,7 +266,9 @@ private:
     void PlayClickAudio() const;
     void EnsureRootMenuLayout();
     static FName MenuScreenToTag(EWW3MenuScreen Screen);
+    static FString NormalizeFactionCode(FName FactionKey);
     const FSlateBrush* GetOrLoadFlagBrush(FName FactionKey);
+    const FSlateBrush* GetOrLoadCommanderPortraitBrush(FName FactionKey);
     const FSlateBrush* GetOrLoadMinimapBrush(int32 MapIdx, const FString& MapName);
 
     TSharedRef<SWidget> MakeMenuButton(const FString& Label, const FString& SubLabel, bool bPrimary, FOnClicked OnClick, bool bDanger = false);

@@ -480,8 +480,8 @@ void AWW3HUD::DrawHUD()
     {
         DrawTacticalKillfeed();
     }
-    DrawTacticalMinimap();
     DrawBottomConsole();
+    DrawTacticalMinimap();
     DrawControlGroupBar();
     DrawTacticalAlertFeed();
     if (bDevUI) DrawFloatingTacticalBar();

@@ -1,0 +1,814 @@
+{
+  "textures": 36,
+  "materials": [
+    "MI_Veh_US_CARC_Tan",
+    "MI_Veh_US_CARC_Trim",
+    "MI_Veh_OPFOR_OliveSand",
+    "MI_Veh_OPFOR_T55_Worn",
+    "MI_Veh_Hilux_White",
+    "MI_Veh_Hilux_RustRed",
+    "MI_Veh_Gunmetal",
+    "MI_Veh_TrackRubber",
+    "MI_Veh_OpticsGlass",
+    "MI_Veh_DetailsAtlas",
+    "MI_Veh_Decals_US",
+    "MI_Veh_Decals_OPFOR"
+  ],
+  "vehicles": [
+    {
+      "name": "M1A2_Abrams",
+      "parts": [
+        {
+          "name": "SM_M1A2_Abrams_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Hull.SM_M1A2_Abrams_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Turret.SM_M1A2_Abrams_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Gun.SM_M1A2_Abrams_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Track_L",
+          "role": "track_l",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Track_L.SM_M1A2_Abrams_Track_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Track_R",
+          "role": "track_r",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Track_R.SM_M1A2_Abrams_Track_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Wheel_L",
+          "role": "roadwheel_l",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Wheel_L.SM_M1A2_Abrams_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1A2_Abrams_Wheel_R",
+          "role": "roadwheel_r",
+          "path": "/Game/Vehicles/Coh/M1A2_Abrams/SM_M1A2_Abrams_Wheel_R.SM_M1A2_Abrams_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "M2A3_Bradley",
+      "parts": [
+        {
+          "name": "SM_M2A3_Bradley_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Hull.SM_M2A3_Bradley_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Turret.SM_M2A3_Bradley_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Gun.SM_M2A3_Bradley_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Track_L",
+          "role": "track_l",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Track_L.SM_M2A3_Bradley_Track_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Track_R",
+          "role": "track_r",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Track_R.SM_M2A3_Bradley_Track_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Wheel_L",
+          "role": "roadwheel_l",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Wheel_L.SM_M2A3_Bradley_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M2A3_Bradley_Wheel_R",
+          "role": "roadwheel_r",
+          "path": "/Game/Vehicles/Coh/M2A3_Bradley/SM_M2A3_Bradley_Wheel_R.SM_M2A3_Bradley_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "LAV25",
+      "parts": [
+        {
+          "name": "SM_LAV25_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Hull.SM_LAV25_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_LAV25_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Turret.SM_LAV25_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_LAV25_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Gun.SM_LAV25_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_LAV25_Wheel_L",
+          "role": "wheel_l",
+          "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Wheel_L.SM_LAV25_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_LAV25_Wheel_R",
+          "role": "wheel_r",
+          "path": "/Game/Vehicles/Coh/LAV25/SM_LAV25_Wheel_R.SM_LAV25_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "M1151_Humvee",
+      "parts": [
+        {
+          "name": "SM_M1151_Humvee_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Hull.SM_M1151_Humvee_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_US"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1151_Humvee_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Turret.SM_M1151_Humvee_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_US_CARC_Trim",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1151_Humvee_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Gun.SM_M1151_Humvee_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1151_Humvee_Wheel_L",
+          "role": "wheel_l",
+          "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Wheel_L.SM_M1151_Humvee_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_M1151_Humvee_Wheel_R",
+          "role": "wheel_r",
+          "path": "/Game/Vehicles/Coh/M1151_Humvee/SM_M1151_Humvee_Wheel_R.SM_M1151_Humvee_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_US_CARC_Tan",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "T72A",
+      "parts": [
+        {
+          "name": "SM_T72A_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Hull.SM_T72A_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Turret.SM_T72A_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Gun.SM_T72A_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Track_L",
+          "role": "track_l",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Track_L.SM_T72A_Track_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Track_R",
+          "role": "track_r",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Track_R.SM_T72A_Track_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Wheel_L",
+          "role": "roadwheel_l",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Wheel_L.SM_T72A_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T72A_Wheel_R",
+          "role": "roadwheel_r",
+          "path": "/Game/Vehicles/Coh/T72A/SM_T72A_Wheel_R.SM_T72A_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "T55A",
+      "parts": [
+        {
+          "name": "SM_T55A_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Hull.SM_T55A_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Turret.SM_T55A_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Gun.SM_T55A_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Track_L",
+          "role": "track_l",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Track_L.SM_T55A_Track_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Track_R",
+          "role": "track_r",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Track_R.SM_T55A_Track_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Wheel_L",
+          "role": "roadwheel_l",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Wheel_L.SM_T55A_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_T55A_Wheel_R",
+          "role": "roadwheel_r",
+          "path": "/Game/Vehicles/Coh/T55A/SM_T55A_Wheel_R.SM_T55A_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "BMP1",
+      "parts": [
+        {
+          "name": "SM_BMP1_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Hull.SM_BMP1_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Turret.SM_BMP1_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Gun.SM_BMP1_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Track_L",
+          "role": "track_l",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Track_L.SM_BMP1_Track_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Track_R",
+          "role": "track_r",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Track_R.SM_BMP1_Track_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Wheel_L",
+          "role": "roadwheel_l",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Wheel_L.SM_BMP1_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BMP1_Wheel_R",
+          "role": "roadwheel_r",
+          "path": "/Game/Vehicles/Coh/BMP1/SM_BMP1_Wheel_R.SM_BMP1_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "BTR80",
+      "parts": [
+        {
+          "name": "SM_BTR80_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/BTR80/SM_BTR80_Hull.SM_BTR80_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BTR80_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/BTR80/SM_BTR80_Turret.SM_BTR80_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BTR80_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/BTR80/SM_BTR80_Gun.SM_BTR80_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BTR80_Wheel_L",
+          "role": "wheel_l",
+          "path": "/Game/Vehicles/Coh/BTR80/SM_BTR80_Wheel_L.SM_BTR80_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_BTR80_Wheel_R",
+          "role": "wheel_r",
+          "path": "/Game/Vehicles/Coh/BTR80/SM_BTR80_Wheel_R.SM_BTR80_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "Hilux_DShK",
+      "parts": [
+        {
+          "name": "SM_Hilux_DShK_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/Hilux_DShK/SM_Hilux_DShK_Hull.SM_Hilux_DShK_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Hilux_White",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_DShK_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/Hilux_DShK/SM_Hilux_DShK_Turret.SM_Hilux_DShK_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_DShK_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/Hilux_DShK/SM_Hilux_DShK_Gun.SM_Hilux_DShK_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_DShK_Wheel_L",
+          "role": "wheel_l",
+          "path": "/Game/Vehicles/Coh/Hilux_DShK/SM_Hilux_DShK_Wheel_L.SM_Hilux_DShK_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_DShK_Wheel_R",
+          "role": "wheel_r",
+          "path": "/Game/Vehicles/Coh/Hilux_DShK/SM_Hilux_DShK_Wheel_R.SM_Hilux_DShK_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    },
+    {
+      "name": "Hilux_ZU23",
+      "parts": [
+        {
+          "name": "SM_Hilux_ZU23_Hull",
+          "role": "hull",
+          "path": "/Game/Vehicles/Coh/Hilux_ZU23/SM_Hilux_ZU23_Hull.SM_Hilux_ZU23_Hull",
+          "nanite": true,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_OPFOR_T55_Worn",
+            "MI_Veh_Hilux_RustRed",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_OpticsGlass",
+            "MI_Veh_DetailsAtlas",
+            "MI_Veh_Decals_OPFOR"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_ZU23_Turret",
+          "role": "turret",
+          "path": "/Game/Vehicles/Coh/Hilux_ZU23/SM_Hilux_ZU23_Turret.SM_Hilux_ZU23_Turret",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_ZU23_Gun",
+          "role": "gun",
+          "path": "/Game/Vehicles/Coh/Hilux_ZU23/SM_Hilux_ZU23_Gun.SM_Hilux_ZU23_Gun",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_OPFOR_OliveSand",
+            "MI_Veh_Gunmetal",
+            "MI_Veh_DetailsAtlas"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_ZU23_Wheel_L",
+          "role": "wheel_l",
+          "path": "/Game/Vehicles/Coh/Hilux_ZU23/SM_Hilux_ZU23_Wheel_L.SM_Hilux_ZU23_Wheel_L",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        },
+        {
+          "name": "SM_Hilux_ZU23_Wheel_R",
+          "role": "wheel_r",
+          "path": "/Game/Vehicles/Coh/Hilux_ZU23/SM_Hilux_ZU23_Wheel_R.SM_Hilux_ZU23_Wheel_R",
+          "nanite": false,
+          "materials": [
+            "MI_Veh_Gunmetal",
+            "MI_Veh_TrackRubber"
+          ],
+          "status": "OK"
+        }
+      ]
+    }
+  ]
+}

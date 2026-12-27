@@ -74,7 +74,10 @@ def import_texture(src_path: Path, asset_name: str, is_srgb: bool) -> Optional[s
             tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_EFFECTS)
         except Exception:
             pass
-        tex.post_edit_change()
+        if hasattr(tex, "post_edit_change"):
+            tex.post_edit_change()
+        else:
+            tex.modify()
         eal.save_asset(pkg_path)
     return pkg_path
 

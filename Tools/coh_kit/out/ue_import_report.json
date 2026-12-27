@@ -1,0 +1,432 @@
+{
+  "textures": 44,
+  "materials": [
+    "MI_Kit_PlasterWhite",
+    "MI_Kit_PlasterRuined",
+    "MI_Kit_MudPlaster",
+    "MI_Kit_ConcreteWall",
+    "MI_Kit_Hesco",
+    "MI_Kit_SandFill",
+    "MI_Kit_Sandbag",
+    "MI_Kit_SteelDark",
+    "MI_Kit_Wood",
+    "MI_Kit_TentCanvas",
+    "MI_Kit_Corrugated",
+    "MI_Kit_RefineryMetal",
+    "MI_Kit_Container_Tan",
+    "MI_Kit_Container_Green",
+    "MI_Kit_Container_RustRed",
+    "MI_Kit_Props"
+  ],
+  "meshes": [
+    {
+      "name": "SM_CompoundWall_Straight",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_CompoundWall_Straight.SM_CompoundWall_Straight",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Corner",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_CompoundWall_Corner.SM_CompoundWall_Corner",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Gate",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_CompoundWall_Gate.SM_CompoundWall_Gate",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Breached",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_CompoundWall_Breached.SM_CompoundWall_Breached",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_PlasterRuined",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark",
+        "MI_Kit_SandFill"
+      ]
+    },
+    {
+      "name": "SM_TWall_360",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_TWall_360.SM_TWall_360",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Hesco_Single",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Hesco_Single.SM_Hesco_Single",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Hesco_Row3",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Hesco_Row3.SM_Hesco_Row3",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Hesco_Corner",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Hesco_Corner.SM_Hesco_Corner",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Sandbag_Straight",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Sandbag_Straight.SM_Sandbag_Straight",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Sandbag"
+      ]
+    },
+    {
+      "name": "SM_Sandbag_Curved",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Sandbag_Curved.SM_Sandbag_Curved",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Sandbag"
+      ]
+    },
+    {
+      "name": "SM_Sandbag_MGNest",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Sandbag_MGNest.SM_Sandbag_MGNest",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Sandbag",
+        "MI_Kit_Wood"
+      ]
+    },
+    {
+      "name": "SM_CzechHedgehog",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_CzechHedgehog.SM_CzechHedgehog",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_ConcertinaWire_5m",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_ConcertinaWire_5m.SM_ConcertinaWire_5m",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_House2F_Intact",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_House2F_Intact.SM_House2F_Intact",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark",
+        "MI_Kit_Props"
+      ]
+    },
+    {
+      "name": "SM_House2F_Ruined",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_House2F_Ruined.SM_House2F_Ruined",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_PlasterRuined",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark",
+        "MI_Kit_SandFill",
+        "MI_Kit_Props"
+      ]
+    },
+    {
+      "name": "SM_House1F_Courtyard",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_House1F_Courtyard.SM_House1F_Courtyard",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_MudPlaster",
+        "MI_Kit_Wood",
+        "MI_Kit_Sandbag",
+        "MI_Kit_Corrugated",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Tent_GPMedium",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Tent_GPMedium.SM_Tent_GPMedium",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_TentCanvas",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Hangar_Quonset",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Hangar_Quonset.SM_Hangar_Quonset",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Corrugated",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Watchtower_Wood",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Watchtower_Wood.SM_Watchtower_Wood",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Wood",
+        "MI_Kit_Sandbag",
+        "MI_Kit_Corrugated",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Refinery_TankVert",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Refinery_TankVert.SM_Refinery_TankVert",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_SteelDark",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_Refinery_TankHoriz",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Refinery_TankHoriz.SM_Refinery_TankHoriz",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_SteelDark",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_Refinery_PipeRack_10m",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Refinery_PipeRack_10m.SM_Refinery_PipeRack_10m",
+      "nanite": true,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_SteelDark",
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_Refinery_FlareStack",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Refinery_FlareStack.SM_Refinery_FlareStack",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_SteelDark",
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_ConcreteWall"
+      ]
+    },
+    {
+      "name": "SM_Container20_Tan",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container20_Tan.SM_Container20_Tan",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_Tan",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Container20_Green",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container20_Green.SM_Container20_Green",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_Green",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Container20_RustRed",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container20_RustRed.SM_Container20_RustRed",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_RustRed",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Container40_Tan",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container40_Tan.SM_Container40_Tan",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_Tan",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Container40_Green",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container40_Green.SM_Container40_Green",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_Green",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Container40_RustRed",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Container40_RustRed.SM_Container40_RustRed",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Container_RustRed",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Prop_DrumCluster",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_DrumCluster.SM_Prop_DrumCluster",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Prop_AmmoCrates",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_AmmoCrates.SM_Prop_AmmoCrates",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Wood",
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Prop_PalletJerrycans",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_PalletJerrycans.SM_Prop_PalletJerrycans",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Wood",
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Prop_TirePile",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_TirePile.SM_Prop_TirePile",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Props"
+      ]
+    },
+    {
+      "name": "SM_Prop_Generator",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_Generator.SM_Prop_Generator",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ]
+    },
+    {
+      "name": "SM_Prop_SatDish",
+      "status": "OK",
+      "path": "/Game/Environment/Desert/Kit/Meshes/SM_Prop_SatDish.SM_Prop_SatDish",
+      "nanite": false,
+      "convex_hulls": 0,
+      "materials_assigned": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ]
+    }
+  ]
+}

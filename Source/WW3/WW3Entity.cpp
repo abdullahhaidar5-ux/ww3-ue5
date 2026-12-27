@@ -2263,7 +2263,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     {
                         MID->SetScalarParameterValue(TEXT("DamageScorch"), 0.f);
                         CohDamageMIDs.Add(MID);
-                        if (OutFirstMID && mi == 0) *OutFirstMID = MID;
+                        const FString SlotName = Comp->GetMaterialSlotNames().IsValidIndex(mi) ? Comp->GetMaterialSlotNames()[mi].ToString() : FString();
+                        const bool bIsTrackRubber = BM->GetName().Contains(TEXT("TrackRubber")) || SlotName.Contains(TEXT("TrackRubber"));
+                        if (OutFirstMID && (bIsTrackRubber || *OutFirstMID == nullptr)) *OutFirstMID = MID;
                     }
                 }
             }

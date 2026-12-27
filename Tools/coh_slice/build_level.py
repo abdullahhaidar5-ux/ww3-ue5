@@ -292,12 +292,30 @@ def build_desert_ground_material(manifest: dict, rvt: unreal.RuntimeVirtualTextu
     sand_norm = mat_expr(mat, unreal.MaterialExpressionNormalize, -660, -320)
     mat_connect(sn_packed, "", sand_norm, "VectorInput")
 
-    # ---- Packed Dirt (compound plateau, refinery apron, roads — darker cool olive-brown contrast like ref1!) ----
+    # ---- Packed Dirt (compound plateau, refinery apron, roads — desaturated khaki-grey w/ gravel & dust breakup like ref1!) ----
+    t_drymud_c = load_tex(gt["DryMud"].get("color"))
     d_c = tex_sample(mat, t_dirt_c, -2100, 240, st_color, uv_dirt)
     d_n = tex_sample(mat, t_dirt_n, -2100, 500, st_norm, uv_dirt)
     d_r = tex_sample(mat, t_dirt_r, -2100, 720, st_lin, uv_dirt) if t_dirt_r else const1(mat, 0.88, -2100, 720)
-    dirt_tint = vec_param(mat, "PackedDirtTint", 0.56, 0.53, 0.46, -1500, 260)
-    dirt_col = _mul(mat, _mul(mat, d_c, dirt_tint, -1250, 250, "RGB", ""), mac_mult, -1020, 260)
+    d_grav_c = tex_sample(mat, t_grav_c, -2100, 620, st_color, _world_xy_uv(mat, 380.0, 41.0, -3400, 400))
+    d_dry_c = tex_sample(mat, t_drymud_c, -2100, 40, st_color, _world_xy_uv(mat, 680.0, -17.0, -3400, -100)) if t_drymud_c else d_c
+    # Desaturate reddish brown_mud_dry strongly, mix gravel + dry silt for value breakup
+    d_mix1 = _lerp(mat, d_c, d_grav_c, const1(mat, 0.42, -1820, 420), -1680, 320, "RGB", "RGB", "")
+    d_mix2 = _lerp(mat, d_mix1, d_dry_c, const1(mat, 0.30, -1700, 140), -1540, 240, "", "RGB", "")
+    d_desat = mat_expr(mat, unreal.MaterialExpressionDesaturation, -1380, 240)
+    mat_connect(d_mix2, "", d_desat, "")
+    mat_connect(const1(mat, 0.62, -1540, 340), "", d_desat, "Fraction")
+    # Medium-scale dirt value breakup Noise (~18 m scale) so courtyard is never flat!
+    d_noise = mat_expr(mat, unreal.MaterialExpressionNoise, -1620, 50)
+    d_noise.set_editor_property("scale", 0.00055)
+    d_noise.set_editor_property("levels", 3)
+    d_noise.set_editor_property("output_min", 0.0)
+    d_noise.set_editor_property("output_max", 1.0)
+    d_wp = mat_expr(mat, unreal.MaterialExpressionWorldPosition, -1820, 50)
+    mat_connect(d_wp, "", d_noise, "Position")
+    d_val = _lerp(mat, const3(mat, 0.72, 0.72, 0.70, -1420, 20), const3(mat, 1.24, 1.22, 1.18, -1420, 110), d_noise, -1240, 60, "", "", "")
+    dirt_tint = vec_param(mat, "PackedDirtTint", 0.62, 0.59, 0.50, -1400, 390)
+    dirt_col = _mul(mat, _mul(mat, _mul(mat, d_desat, dirt_tint, -1180, 260), d_val, -1040, 220), mac_mult, -900, 240)
 
     # ---- Gravel (wadi bed & talus — warm dusty grey-ochre!) ----
     g_c = tex_sample(mat, t_grav_c, -2100, 880, st_color, uv_gravel)
@@ -459,6 +477,19 @@ def build_decal_material(mat_name: str, tex_entry: dict, opacity_mul: float = 0.
         sa = tex_sample(mat, ta, -420, -200, st_color, tc)
         mat_prop(sa, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
         op = _mul(mat, sa, const1(mat, opacity_mul, -200, 0), -60, -60, "A", "")
+        if "TireRuts" in mat_name:
+            # Soft end fade along V [0..1] so strips never terminate in hard rectangles
+            tc_u = mat_expr(mat, unreal.MaterialExpressionTextureCoordinate, -750, 140)
+            mv = mat_expr(mat, unreal.MaterialExpressionComponentMask, -560, 140)
+            mv.set_editor_property("r", False); mv.set_editor_property("g", True); mv.set_editor_property("b", False); mv.set_editor_property("a", False)
+            mat_connect(tc_u, "", mv, "")
+            om = mat_expr(mat, unreal.MaterialExpressionOneMinus, -420, 190)
+            mat_connect(mv, "", om, "")
+            mn = mat_expr(mat, unreal.MaterialExpressionMin, -280, 140)
+            mat_connect(mv, "", mn, "A"); mat_connect(om, "", mn, "B")
+            mf = _mul(mat, mn, const1(mat, 4.5, -280, 230), -140, 140)
+            ef = _saturate(mat, mf, 0, 140)
+            op = _mul(mat, op, ef, 120, -20)
         mat_prop(op, "", unreal.MaterialProperty.MP_OPACITY)
     if tn:
         sn = tex_sample(mat, tn, -420, 120, st_norm, tc)
@@ -844,16 +875,23 @@ def place_decals(materials: dict, layout: dict, sampler: TerrainSampler) -> None
     ell = unreal.EditorLevelLibrary
     decal_specs = [
         # (label, mat_key, x_m, y_m, yaw_deg, size_length_cm, size_width_cm, depth_cm)
-        # Tire rut strips aligned ALONG the road direction (+90 deg vs iter1 because Decal local Z runs along U/V!)
-        ("Decal_Ruts_CompoundWest", "ruts", -196.0, 15.0, -12.0, 2600.0, 440.0, 400.0),
-        ("Decal_Ruts_CompoundGate", "ruts", -114.0, 10.0, 4.0, 2400.0, 440.0, 400.0),
-        ("Decal_Ruts_CompoundCourtyard", "ruts", -155.0, 12.0, 8.0, 2400.0, 430.0, 400.0),
-        ("Decal_Ruts_WadiFord", "ruts", -36.0, 20.0, 8.0, 2800.0, 460.0, 500.0),
+        # Tire rut strips aligned ALONG road & denser criss-crossing tracks into compound courtyard (ref1/ref7)
+        ("Decal_Ruts_CompoundWest", "ruts", -196.0, 15.0, -12.0, 2800.0, 440.0, 400.0),
+        ("Decal_Ruts_CompoundGate", "ruts", -114.0, 10.0, 4.0, 2600.0, 440.0, 400.0),
+        ("Decal_Ruts_CompoundCourtyard", "ruts", -155.0, 12.0, 8.0, 2600.0, 430.0, 400.0),
+        ("Decal_Ruts_CourtyardArc1", "ruts", -148.0, 10.0, -28.0, 2200.0, 400.0, 400.0),
+        ("Decal_Ruts_CourtyardArc2", "ruts", -157.0, 15.0, 34.0, 1900.0, 390.0, 400.0),
+        ("Decal_Ruts_FOBEntry", "ruts", -166.0, -12.0, -56.0, 2100.0, 410.0, 400.0),
+        ("Decal_Ruts_WadiFord", "ruts", -36.0, 20.0, 8.0, 2900.0, 460.0, 500.0),
+        ("Decal_Ruts_WadiApproach2", "ruts", -66.0, 14.0, -14.0, 2600.0, 420.0, 450.0),
         ("Decal_Ruts_OasisTurn", "ruts", -66.0, -48.0, -66.0, 2600.0, 420.0, 450.0),
         # Extra curving midfield tire/track ruts (ref7 battle-scarred crossing!)
         ("Decal_Ruts_Midfield1", "ruts", -4.0, -4.0, 28.0, 3000.0, 440.0, 420.0),
         ("Decal_Ruts_Midfield2", "ruts", 26.0, -34.0, -24.0, 3200.0, 440.0, 420.0),
         ("Decal_Ruts_Midfield3", "ruts", 58.0, 14.0, 14.0, 2800.0, 440.0, 420.0),
+        ("Decal_Ruts_Midfield4", "ruts", -92.0, -4.0, -32.0, 2400.0, 410.0, 420.0),
+        ("Decal_Ruts_RefineryYard", "ruts", 162.0, -16.0, 6.0, 3000.0, 440.0, 420.0),
+        ("Decal_Ruts_RefineryTurn", "ruts", 142.0, -10.0, 38.0, 2100.0, 400.0, 420.0),
         # 10 shell craters & scorch marks across central battleground & compound approach
         ("Decal_Crater_01_Center", "crater", -52.0, -18.0, 14.0, 920.0, 920.0, 420.0),
         ("Decal_Crater_02_CenterEast", "crater", 12.0, -6.0, 112.0, 1120.0, 1060.0, 420.0),
@@ -1162,7 +1200,7 @@ def main() -> None:
     decal_mats = {
         "crater": build_decal_material("M_Decal_Crater", manifest["decals"].get("T_Decal_Crater", {}), opacity_mul=0.94),
         "scorch": build_decal_material("M_Decal_Scorch", manifest["decals"].get("T_Decal_Scorch", {}), opacity_mul=0.86),
-        "ruts": build_decal_material("M_Decal_TireRuts", manifest["decals"].get("T_Decal_TireRuts", {}), opacity_mul=0.78, uv_v_tile=2.2),
+        "ruts": build_decal_material("M_Decal_TireRuts", manifest["decals"].get("T_Decal_TireRuts", {}), opacity_mul=0.72, uv_v_tile=2.4),
         "oil": build_decal_material("M_Decal_OilStain", manifest["decals"].get("T_Decal_OilStain", {}), opacity_mul=0.88),
     }
     pcg_graph = build_pcg_graph(manifest)
@@ -1240,6 +1278,8 @@ def main() -> None:
         pcg_vol.set_actor_label("PCG_Volume_DesertScatter")
         pcg_vol.set_folder_path("Scatter")
         pcg_vol.set_actor_scale3d(unreal.Vector(400.0, 400.0, 30.0))
+        for bc in pcg_vol.get_components_by_class(unreal.PrimitiveComponent):
+            bc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
         pcg_comp = pcg_vol.get_component_by_class(unreal.PCGComponent)
         if pcg_comp:
             try:

@@ -147,19 +147,103 @@ def dress_all(sampler: TerrainSampler) -> int:
     put("SM_House1F_Courtyard", "C_House1F_Courtyard", fc, -145.5, 22.0, yaw=180.0, z_off=-0.06)
     put("SM_Watchtower_Wood", "C_Watchtower", fc, -140.5, 1.0, yaw=-35.0, z_off=-0.06)
 
-    # Cover & props inside compound (leaving y=7..16 drive lane clear!)
+    # Cover & props inside compound (dense ref1 courtyard clutter, leaving y=7..16 drive lane clear!)
     put("SM_Sandbag_MGNest", "C_MGNest", fc, -145.5, 4.2, yaw=18.0)
     put("SM_Sandbag_Curved", "C_Sandbag1", fc, -152.5, 2.5, yaw=15.0)
     put("SM_Sandbag_Straight", "C_Sandbag2", fc, -154.0, 18.5, yaw=82.0)
     put("SM_Sandbag_Straight", "C_Sandbag3", fc, -151.8, 18.9, yaw=88.0)
+    put("SM_Sandbag_Straight", "C_Sandbag4", fc, -140.5, 20.8, yaw=4.0)
     put("SM_Prop_DrumCluster", "C_Drums1", fc, -144.0, -0.5, yaw=25.0)
+    put("SM_Prop_DrumCluster", "C_Drums2", fc, -155.5, 25.0, yaw=118.0)
+    put("SM_Prop_DrumCluster", "C_Drums3", fc, -138.8, 5.2, yaw=64.0)
     put("SM_Prop_AmmoCrates", "C_Ammo1", fc, -158.0, -0.8, yaw=8.0)
+    put("SM_Prop_AmmoCrates", "C_Ammo2", fc, -142.8, 2.8, yaw=-22.0)
+    put("SM_Prop_AmmoCrates", "C_Ammo3", fc, -151.5, 24.4, yaw=42.0)
     put("SM_Prop_PalletJerrycans", "C_Cans1", fc, -156.2, -1.2, yaw=14.0)
+    put("SM_Prop_PalletJerrycans", "C_Cans2", fc, -143.2, 18.5, yaw=-35.0)
+    put("SM_Prop_PalletJerrycans", "C_Cans3", fc, -169.8, 19.2, yaw=68.0)
     put("SM_Prop_Generator", "C_Gen1", fc, -169.0, 7.0, yaw=90.0)
     put("SM_Prop_SatDish", "C_SatDish", fc, -160.2, 6.2, yaw=40.0)
     put("SM_Prop_TirePile", "C_Tires1", fc, -141.5, 17.5, yaw=10.0)
+    put("SM_Prop_TirePile", "C_Tires2", fc, -170.2, 24.5, yaw=52.0)
+    put("SM_Hesco_Single", "C_Hesco1", fc, -139.2, 16.5, yaw=0.0)
+    put("SM_Hesco_Single", "C_Hesco2", fc, -139.2, 18.1, yaw=8.0)
+    put("SM_Hesco_Single", "C_Hesco3", fc, -156.8, 5.5, yaw=12.0)
     put("SM_Container20_Tan", "C_Cont20_Out", fc, -158.0, 32.0, yaw=0.0)
     put("SM_Container20_RustRed", "C_Cont20_Out2", fc, -165.0, 32.2, yaw=4.0)
+    put("SM_Container20_Green", "C_Cont20_Yard", fc, -144.2, -7.2, yaw=90.0)
+
+    # Debris / rubble rock piles & wood/branch clutter around ruined house & breached wall (ref1 feel!)
+    rubble_rock_paths = [
+        "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_a",
+        "/Game/Environment/Desert/Meshes/Props/rocks/namaqualand_rocks_01_2k/namaqualand_rocks_01_2k/StaticMeshes/namaqualand_rocks_02_d",
+    ]
+    plank_paths = [
+        "/Game/Environment/Desert/Meshes/Props/scrub/dry_branches_medium_01_2k/dry_branches_medium_01_2k/StaticMeshes/dry_branches_medium_01_a",
+        "/Game/Environment/Desert/Meshes/Props/scrub/dry_branches_medium_01_2k/dry_branches_medium_01_2k/StaticMeshes/dry_branches_medium_01_b",
+    ]
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    rubble_spots = [
+        (-160.2, 21.0, 2.2), (-159.4, 22.8, 1.8), (-161.8, 17.6, 2.4), (-163.0, 25.0, 2.0),
+        (-150.2, -2.5, 2.3), (-148.5, -5.4, 2.0), (-152.0, -4.8, 1.9), (-146.8, -2.8, 1.5),
+        (-141.0, 25.4, 1.8), (-168.5, -2.0, 1.6), (-156.5, 19.6, 1.4),
+    ]
+    for ri, (rx, ry, sc) in enumerate(rubble_spots):
+        rp = rubble_rock_paths[ri % len(rubble_rock_paths)]
+        rsm = unreal.EditorAssetLibrary.load_asset(rp)
+        if isinstance(rsm, unreal.StaticMesh):
+            rz = sampler.height_m(rx, ry) - 0.04
+            ra = eas.spawn_actor_from_object(rsm, unreal.Vector(rx * 100.0, ry * 100.0, rz * 100.0), unreal.Rotator(0.0, ri * 53.0, 0.0))
+            if ra:
+                ra.set_actor_label(f"Kit_Rubble_{ri}")
+                ra.set_folder_path(fc)
+                ra.set_actor_scale3d(unreal.Vector(sc, sc, sc * 0.85))
+    plank_spots = [
+        (-159.8, 19.2, 28.0, 2.2), (-162.4, 20.4, 114.0, 2.0), (-149.4, -1.8, 62.0, 2.1),
+        (-151.6, -5.8, 18.0, 1.8), (-147.0, 24.5, 88.0, 1.9), (-167.2, 17.8, 145.0, 1.8),
+    ]
+    for pi, (px, py, pyaw, sc) in enumerate(plank_spots):
+        pp = plank_paths[pi % len(plank_paths)]
+        psm = unreal.EditorAssetLibrary.load_asset(pp)
+        if isinstance(psm, unreal.StaticMesh):
+            pz = sampler.height_m(px, py) + 0.01
+            pa = eas.spawn_actor_from_object(psm, unreal.Vector(px * 100.0, py * 100.0, pz * 100.0), unreal.Rotator(0.0, pyaw, 0.0))
+            if pa:
+                pa.set_actor_label(f"Kit_DebrisWood_{pi}")
+                pa.set_folder_path(fc)
+                pa.set_actor_scale3d(unreal.Vector(sc, sc, sc * 0.65))
+
+    # Burnt technical / car hulk outside breached wall / compound SE edge (ref1/ref7 storytelling!)
+    hulk_sm = unreal.EditorAssetLibrary.load_asset("/Game/Assets/BakedModels/technical/technical/StaticMeshes/technical")
+    if isinstance(hulk_sm, unreal.StaticMesh):
+        m_char_path = "/Game/Environment/Desert/Materials/M_BurntHulk"
+        if not unreal.EditorAssetLibrary.does_asset_exist(m_char_path):
+            m_char = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_BurntHulk", "/Game/Environment/Desert/Materials", unreal.Material, unreal.MaterialFactoryNew())
+            c_col = unreal.MaterialEditingLibrary.create_material_expression(m_char, unreal.MaterialExpressionConstant3Vector, 0, -100)
+            c_col.set_editor_property("constant", unreal.LinearColor(0.06, 0.05, 0.045, 1.0))
+            unreal.MaterialEditingLibrary.connect_material_property(c_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+            c_r = unreal.MaterialEditingLibrary.create_material_expression(m_char, unreal.MaterialExpressionConstant, 0, 60)
+            c_r.set_editor_property("r", 0.94)
+            unreal.MaterialEditingLibrary.connect_material_property(c_r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+            c_m = unreal.MaterialEditingLibrary.create_material_expression(m_char, unreal.MaterialExpressionConstant, 0, 140)
+            c_m.set_editor_property("r", 0.15)
+            unreal.MaterialEditingLibrary.connect_material_property(c_m, "", unreal.MaterialProperty.MP_METALLIC)
+            unreal.MaterialEditingLibrary.recompile_material(m_char)
+            unreal.EditorAssetLibrary.save_loaded_asset(m_char)
+        else:
+            m_char = unreal.EditorAssetLibrary.load_asset(m_char_path)
+        for hi, (hx, hy, hyaw, hpitch, hroll) in enumerate([(-127.0, -9.0, 38.0, 3.0, -6.0), (-52.0, -18.0, -142.0, -4.0, 8.0)]):
+            hz = sampler.height_m(hx, hy) - 0.10
+            ha = eas.spawn_actor_from_object(hulk_sm, unreal.Vector(hx * 100.0, hy * 100.0, hz * 100.0), unreal.Rotator(hpitch, hyaw, hroll))
+            if ha:
+                ha.set_actor_label(f"Kit_BurntHulk_{hi}")
+                ha.set_folder_path("Kit/Wrecks")
+                hsmc = ha.get_component_by_class(unreal.StaticMeshComponent)
+                if hsmc and isinstance(m_char, unreal.Material):
+                    for si in range(hsmc.get_num_materials()):
+                        hsmc.set_material(si, m_char)
+                _place_decal(f"Decal_Rubble_Wreck_{hi}", "M_Decal_Scorch", sampler, hx, hy, hyaw, 720.0, 620.0)
+                count += 1
 
     # Feather ruined house rubble and wall breach into packed dirt
     _place_decal("Decal_Rubble_RuinedHouse", "M_Decal_Scorch", sampler, -160.5, 22.0, 32.0, 1080.0, 1080.0)

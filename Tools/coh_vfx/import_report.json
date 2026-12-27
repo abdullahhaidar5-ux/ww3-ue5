@@ -1,0 +1,82 @@
+{
+  "master_materials": {
+    "flipbook_ism": "/Game/VFX/Coh/Materials/M_Coh_Flipbook_ISM",
+    "flipbook_niagara": "/Game/VFX/Coh/Materials/M_Coh_Flipbook_Niagara",
+    "tracer_ism": "/Game/VFX/Coh/Materials/M_Coh_Tracer_ISM"
+  },
+  "textures_imported": {
+    "Explosion_Fireball": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Explosion_Fireball",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Explosion_Fireball_N"
+    },
+    "Smoke_Column_Dark": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Column_Dark",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Column_Dark_N"
+    },
+    "Smoke_Puff_Grey": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Puff_Grey",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Puff_Grey_N"
+    },
+    "Dust_Burst_Tan": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Dust_Burst_Tan",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Dust_Burst_Tan_N"
+    },
+    "Dust_Trail_Tan": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Dust_Trail_Tan",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Dust_Trail_Tan_N"
+    },
+    "Muzzle_Smoke_White": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Muzzle_Smoke_White",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Muzzle_Smoke_White_N"
+    },
+    "Fire_Loop": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Fire_Loop",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Fire_Loop_N"
+    },
+    "Smoke_Screen_White": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Screen_White",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Smoke_Screen_White_N"
+    },
+    "Debris_Chunks": {
+      "color": "/Game/VFX/Coh/Textures/T_Coh_Debris_Chunks",
+      "normal": "/Game/VFX/Coh/Textures/T_Coh_Debris_Chunks_N"
+    }
+  },
+  "material_instances": {
+    "Explosion_Fireball": "/Game/VFX/Coh/Materials/MI_Coh_Explosion_Fireball",
+    "Smoke_Column_Dark": "/Game/VFX/Coh/Materials/MI_Coh_Smoke_Column_Dark",
+    "Smoke_Puff_Grey": "/Game/VFX/Coh/Materials/MI_Coh_Smoke_Puff_Grey",
+    "Dust_Burst_Tan": "/Game/VFX/Coh/Materials/MI_Coh_Dust_Burst_Tan",
+    "Dust_Trail_Tan": "/Game/VFX/Coh/Materials/MI_Coh_Dust_Trail_Tan",
+    "Muzzle_Smoke_White": "/Game/VFX/Coh/Materials/MI_Coh_Muzzle_Smoke_White",
+    "Fire_Loop": "/Game/VFX/Coh/Materials/MI_Coh_Fire_Loop",
+    "Smoke_Screen_White": "/Game/VFX/Coh/Materials/MI_Coh_Smoke_Screen_White",
+    "Debris_Chunks": "/Game/VFX/Coh/Materials/MI_Coh_Debris_Chunks"
+  },
+  "niagara": {
+    "path_selected": "b",
+    "reason": "UE 5.8 Python cannot author Niagara emitter module graphs, SubUV curves, or drag/buoyancy parameters; runtime C++ WW3VfxDirector pooled ISM flipbook renderer is the guaranteed primary visual path.",
+    "templates_found": {
+      "NS_Coh_Explosion": "/Niagara/DefaultAssets/Templates/Systems/SimpleExplosion",
+      "NS_Coh_SmokeColumn": "/Niagara/DefaultAssets/Templates/Systems/FountainLightweight",
+      "NS_Coh_DustTrail": "/Niagara/DefaultAssets/Templates/Systems/DirectionalBurst",
+      "NS_Coh_MuzzleSmoke": "/Niagara/DefaultAssets/Templates/Systems/DirectionalBurstLightweight",
+      "NS_Coh_Tracer": "/Niagara/DefaultAssets/Templates/Systems/DirectionalBurst"
+    },
+    "duplicated_assets": {
+      "NS_Coh_Explosion": "/Game/VFX/Coh/NS_Coh_Explosion",
+      "NS_Coh_SmokeColumn": "/Game/VFX/Coh/NS_Coh_SmokeColumn",
+      "NS_Coh_DustTrail": "/Game/VFX/Coh/NS_Coh_DustTrail",
+      "NS_Coh_MuzzleSmoke": "/Game/VFX/Coh/NS_Coh_MuzzleSmoke",
+      "NS_Coh_Tracer": "/Game/VFX/Coh/NS_Coh_Tracer"
+    },
+    "material_bind_worked": false,
+    "notes": [
+      "NS_Coh_Explosion emitter_handles not exposed to Python: NiagaraSystem: Failed to find property 'emitter_handles' for attribute 'emitter_handles' on 'NiagaraSystem'",
+      "NS_Coh_SmokeColumn emitter_handles not exposed to Python: NiagaraSystem: Failed to find property 'emitter_handles' for attribute 'emitter_handles' on 'NiagaraSystem'",
+      "NS_Coh_DustTrail emitter_handles not exposed to Python: NiagaraSystem: Failed to find property 'emitter_handles' for attribute 'emitter_handles' on 'NiagaraSystem'",
+      "NS_Coh_MuzzleSmoke emitter_handles not exposed to Python: NiagaraSystem: Failed to find property 'emitter_handles' for attribute 'emitter_handles' on 'NiagaraSystem'",
+      "NS_Coh_Tracer emitter_handles not exposed to Python: NiagaraSystem: Failed to find property 'emitter_handles' for attribute 'emitter_handles' on 'NiagaraSystem'"
+    ]
+  }
+}

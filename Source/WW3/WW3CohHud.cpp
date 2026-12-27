@@ -208,7 +208,7 @@ namespace
         OutFont = GEngine ? GEngine->GetMediumFont() : nullptr;
         if (OutFont)
         {
-            OutEffScale = FMath::Clamp(InScale * 0.84f, 0.70f, 1.56f);
+            OutEffScale = FMath::Clamp(InScale * 0.84f, 0.56f, 1.56f);
         }
         else
         {
@@ -903,26 +903,49 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, RimBot, 1.9f);
     }
 
+    const bool bCompactCorners = (H <= 44.f);
+    const float MaxPillH = H * 0.38f;
+    auto FitCornerScale = [&](const FString& Txt, float BaseScale) -> float
+    {
+        float Eff = bCompactCorners ? FMath::Clamp(0.66f * S, 0.56f, 1.05f) : BaseScale;
+        for (int32 Step = 0; Step < 3; ++Step)
+        {
+            const FVector2D Sz = MeasureCrispSmallText(Canvas, Txt, Eff);
+            if (static_cast<float>(Sz.Y) <= MaxPillH - 1.f || Eff <= 0.56f)
+            {
+                break;
+            }
+            Eff = FMath::Max(0.56f, Eff * 0.85f);
+        }
+        return Eff;
+    };
+
     // Compact top-left hotkey pill overlaid cleanly on corner of full-bleed icon (bright gold #FFE47A on rgba(8,10,14,0.92))
+    float HotkeyBoxW = 0.f;
     if (!Hotkey.IsEmpty())
     {
-        const float HkScale = FMath::Clamp(0.82f * S, 0.78f, 1.16f);
-        const FVector2D HkSz = MeasureCrispSmallText(Canvas, Hotkey, HkScale);
-        const float MaxHkW = LockTag.IsEmpty() ? (W - 4.f) : (W * 0.46f);
-        const float BoxW = FMath::Min(MaxHkW, HkSz.X + 5.f);
-        const float BoxH = FMath::Min(H * 0.33f, FMath::Max(12.f, HkSz.Y + 1.f));
+        const float HkScale = FitCornerScale(Hotkey, FMath::Clamp(0.82f * S, 0.78f, 1.16f));
+        const float MaxHkW = LockTag.IsEmpty() ? FMath::Max(12.f, W - 4.f) : FMath::Max(12.f, (W - 6.f) * 0.48f);
+        const FString SafeHotkey = TruncateCrispSmallText(Canvas, Hotkey, FMath::Max(8.f, MaxHkW - 4.f), HkScale);
+        const FVector2D HkSz = MeasureCrispSmallText(Canvas, SafeHotkey, HkScale);
+        const float BoxW = FMath::Min(MaxHkW, static_cast<float>(HkSz.X) + 5.f);
+        const float BoxH = FMath::Min(MaxPillH, FMath::Max(12.f, static_cast<float>(HkSz.Y) + 1.f));
+        HotkeyBoxW = BoxW;
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, BoxW, BoxH, CohSRGB(8, 10, 14, 0.92f));
-        DrawCrispSmallText(Canvas, Hotkey, X + 2.f + BoxW * 0.5f, Y + 2.f + (BoxH - HkSz.Y) * 0.5f,
+        const float HkTextY = Y + 2.f + FMath::Max(1.f, (BoxH - static_cast<float>(HkSz.Y)) * 0.5f);
+        DrawCrispSmallText(Canvas, SafeHotkey, X + 2.f + BoxW * 0.5f, HkTextY,
             CohSRGB(0xFF, 0xE4, 0x7A, 1.0f), HkScale, true, true);
     }
 
     // Compact top-right tech-lock corner pill (T2 / T3: bright coral-white #FF8C78 on dark crimson rgba(42,8,8,0.94) + #E05242 rim)
     if (!LockTag.IsEmpty())
     {
-        const float LScale = FMath::Clamp(0.80f * S, 0.76f, 1.12f);
-        const FVector2D LSz = MeasureCrispSmallText(Canvas, LockTag, LScale);
-        const float PillW = FMath::Min(W * 0.48f, LSz.X + 5.f);
-        const float PillH = FMath::Min(H * 0.33f, FMath::Max(12.f, LSz.Y + 1.f));
+        const float LScale = FitCornerScale(LockTag, FMath::Clamp(0.80f * S, 0.76f, 1.12f));
+        const float MaxLockW = Hotkey.IsEmpty() ? FMath::Max(12.f, W - 4.f) : FMath::Max(12.f, W - 6.f - HotkeyBoxW);
+        const FString SafeLock = TruncateCrispSmallText(Canvas, LockTag, FMath::Max(8.f, MaxLockW - 4.f), LScale);
+        const FVector2D LSz = MeasureCrispSmallText(Canvas, SafeLock, LScale);
+        const float PillW = FMath::Min(MaxLockW, static_cast<float>(LSz.X) + 5.f);
+        const float PillH = FMath::Min(MaxPillH, FMath::Max(12.f, static_cast<float>(LSz.Y) + 1.f));
         const float PillX = X + W - PillW - 2.f;
         const float PillY = Y + 2.f;
         const FLinearColor PillBg = CohSRGB(42, 8, 8, 0.94f);
@@ -932,25 +955,28 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY + PillH, PillX + PillW, PillY + PillH, PillRim, 1.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY, PillX, PillY + PillH, PillRim, 1.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX + PillW, PillY, PillX + PillW, PillY + PillH, PillRim, 1.0f);
-        DrawCrispSmallText(Canvas, LockTag, PillX + PillW * 0.5f, PillY + (PillH - LSz.Y) * 0.5f,
+        const float LockTextY = PillY + FMath::Max(1.f, (PillH - static_cast<float>(LSz.Y)) * 0.5f);
+        DrawCrispSmallText(Canvas, SafeLock, PillX + PillW * 0.5f, LockTextY,
             CohSRGB(0xFF, 0x8C, 0x78, 1.0f), LScale, true, true);
     }
 
     // Compact bottom-right price / status pill (#FAF8F0 affordable, #FF9470 locked/unaffordable/SILO on rgba(8,10,14,0.92))
     if (!BottomTag.IsEmpty())
     {
-        const float BtScale = FMath::Clamp(0.82f * S, 0.78f, 1.16f);
-        const FString SafeTag = TruncateCrispSmallText(Canvas, BottomTag, FMath::Max(18.f, W - 8.f), BtScale);
+        const float BtScale = FitCornerScale(BottomTag, FMath::Clamp(0.82f * S, 0.78f, 1.16f));
+        const float MaxBtW = FMath::Max(16.f, W - 4.f);
+        const FString SafeTag = TruncateCrispSmallText(Canvas, BottomTag, FMath::Max(10.f, MaxBtW - 4.f), BtScale);
         const FVector2D BtSz = MeasureCrispSmallText(Canvas, SafeTag, BtScale);
-        const float PillW = FMath::Min(W - 4.f, BtSz.X + 6.f);
-        const float BarH = FMath::Min(H * 0.33f, FMath::Max(12.f, BtSz.Y + 1.f));
+        const float PillW = FMath::Min(MaxBtW, static_cast<float>(BtSz.X) + 6.f);
+        const float BarH = FMath::Min(MaxPillH, FMath::Max(12.f, static_cast<float>(BtSz.Y) + 1.f));
         const float PillX = X + W - 2.f - PillW;
         const float BY = Y + H - BarH - 2.f;
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, BY, PillW, BarH, CohSRGB(8, 10, 14, 0.92f));
         const FLinearColor TagCol = (CooldownFrac01 > 0.005f)
             ? CohSRGB(0xFF, 0xE0, 0x66, 1.0f)
             : (bEnabled ? CohSRGB(0xFA, 0xF8, 0xF0, 1.0f) : CohSRGB(0xFF, 0x94, 0x70, 1.0f));
-        DrawCrispSmallText(Canvas, SafeTag, PillX + PillW * 0.5f, BY + (BarH - BtSz.Y) * 0.5f, TagCol, BtScale, true, true);
+        const float BtTextY = BY + FMath::Max(1.f, (BarH - static_cast<float>(BtSz.Y)) * 0.5f);
+        DrawCrispSmallText(Canvas, SafeTag, PillX + PillW * 0.5f, BtTextY, TagCol, BtScale, true, true);
     }
 
     return bHover;
@@ -1741,7 +1767,8 @@ bool FWW3CohHudDraw::DrawBezelRoundButton(UCanvas* Canvas, float CX, float CY, f
 
     const float GScale = FMath::Clamp(0.46f * Scale, 0.36f, 0.88f);
     const FLinearColor TxtCol = bActive ? FLinearColor(1.f, 0.96f, 0.82f, 1.f) : FLinearColor(0.88f, 0.90f, 0.92f, 0.96f);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Glyph, CX, CY - 5.5f * Scale, TxtCol, GScale, false, true);
+    const FVector2D GlyphSz = FWW3TacticalHUDHelper::MeasureText(Canvas, Glyph, GScale, false);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Glyph, CX, CY - static_cast<float>(GlyphSz.Y) * 0.5f, TxtCol, GScale, false, true);
     return bHover;
 }
 

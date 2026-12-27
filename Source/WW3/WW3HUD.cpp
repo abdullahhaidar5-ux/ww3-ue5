@@ -746,13 +746,15 @@ void AWW3HUD::DrawHUD()
         }
 
         const float RowStep = (BodyH - 12.f * HS) / FMath::Max(1, Rows.Num());
-        const float KeyColW = 136.f * HS;
+        const float KeyColW = 158.f * HS;
         const float RowFont = FMath::Clamp(0.76f * HS, 0.62f, 1.05f);
         for (int32 ri = 0; ri < Rows.Num(); ++ri)
         {
             const float RY = BodyY + 6.f * HS + ri * RowStep;
             FWW3TacticalHUDHelper::DrawRectFill(Canvas, BodyX + 8.f * HS, RY + 2.f, KeyColW, RowStep - 5.f, FLinearColor(0.07f, 0.09f, 0.12f, 0.95f));
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Rows[ri].Key, BodyX + 14.f * HS, RY + (RowStep - 16.f * HS) * 0.45f, Rows[ri].KeyCol, RowFont * 0.92f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
+                FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Rows[ri].Key, KeyColW - 10.f, RowFont * 0.90f),
+                BodyX + 13.f * HS, RY + (RowStep - 16.f * HS) * 0.45f, Rows[ri].KeyCol, RowFont * 0.90f);
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
                 FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Rows[ri].Desc, BodyW - KeyColW - 28.f * HS, RowFont),
                 BodyX + KeyColW + 18.f * HS, RY + (RowStep - 16.f * HS) * 0.45f, IvoryTxt, RowFont);
@@ -1207,7 +1209,7 @@ void AWW3HUD::SyncTestRangePanelWidget(bool bShouldShow)
                 else if (ActionName == TEXT("HealElite"))
                 {
                     G->TestRangeHealAndElite(0);
-                    P->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Heroic ★3!"), 2.5f);
+                    P->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Max Vet (*3)!"), 2.5f);
                 }
                 else if (ActionName == TEXT("DeleteSelected"))
                 {
@@ -1676,7 +1678,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
                 else if (R.Param == 3) GM->bRideMissileArmed = !GM->bRideMissileArmed;
             }
             else if (R.Action == TEXT("TRMaxTech"))   { GM->TestRangeMaxTech(PC->PlayerTeam); PC->ShowNotice(TEXT("GOD MODE: Max Tech, Funds, Ranks & Powers!"), 2.5f); }
-            else if (R.Action == TEXT("TRHeal"))      { GM->TestRangeHealAndElite(PC->PlayerTeam); PC->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Heroic ★3!"), 2.5f); }
+            else if (R.Action == TEXT("TRHeal"))      { GM->TestRangeHealAndElite(PC->PlayerTeam); PC->ShowNotice(TEXT("GOD MODE: Healed & Promoted all units to Max Vet (*3)!"), 2.5f); }
             else if (R.Action == TEXT("TRSpawn"))     { GM->TestRangeSpawnWave(R.Param, PC->GetCameraFocusWorld()); PC->ShowNotice(R.Param == 0 ? TEXT("Spawned Blue Wave at camera") : TEXT("Spawned Red Wave at camera"), 2.f); }
             else if (R.Action == TEXT("TRSpeed"))
             {
@@ -2720,7 +2722,10 @@ void AWW3HUD::DrawStatusToast()
     const float BarW = ActiveCohLayout.TopScoreBarRect.Z;
     const float X0 = ActiveCohLayout.TopScoreBarRect.X;
     const float ToastH = FMath::Clamp(FMath::RoundToFloat(24.f * ActiveCohLayout.Scale), 20.f, 36.f);
-    float MaxToastW = FMath::Clamp(BarW + 120.f, 220.f, 540.f * FMath::Max(1.f, ActiveCohLayout.Scale));
+    const float ToastScale = 0.72f;
+    const float ViewportMaxW = FMath::Max(220.f, static_cast<float>(Canvas->ClipX) * 0.72f);
+    const float MeasuredW = static_cast<float>(FWW3TacticalHUDHelper::MeasureText(Canvas, PC->StatusMessage, ToastScale).X) + 28.f;
+    float MaxToastW = ViewportMaxW;
     float WBox = 0.f;
     float XBox = 0.f;
 
@@ -2729,12 +2734,12 @@ void AWW3HUD::DrawStatusToast()
         const float SafeLeft = 310.f;
         const float SafeRight = FMath::Max(SafeLeft + 220.f, ActiveLayout.TopUtilityRect.X - 10.f);
         MaxToastW = FMath::Min(MaxToastW, SafeRight - SafeLeft);
-        WBox = FMath::Clamp(PC->StatusMessage.Len() * 7.6f + 36.f, 200.f, MaxToastW);
+        WBox = FMath::Clamp(MeasuredW, 200.f, FMath::Max(200.f, MaxToastW));
         XBox = SafeLeft + (SafeRight - SafeLeft - WBox) * 0.5f;
     }
     else
     {
-        WBox = FMath::Clamp(PC->StatusMessage.Len() * 7.6f + 36.f, 200.f, MaxToastW);
+        WBox = FMath::Clamp(MeasuredW, 200.f, MaxToastW);
         XBox = X0 + (BarW - WBox) * 0.5f;
     }
 
@@ -2743,7 +2748,9 @@ void AWW3HUD::DrawStatusToast()
     const FWW3CohHudTexSet ToastTex = FWW3CohHudDraw::ResolveTextures(CachedCohTextures, MissingCohTextureKeys);
     const FLinearColor BrassAccent = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
     FWW3CohHudDraw::DrawGunmetalPanel(Canvas, XBox, TY, WBox, ToastH, ToastTex, false, 0.95f, BrassAccent);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PC->StatusMessage, XBox + WBox * 0.5f, TY + 4.f, FLinearColor(0.95f, 0.88f, 0.64f, 1.f), 0.72f, false, true);
+    const FString SafeToastMsg = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, PC->StatusMessage, FMath::Max(40.f, WBox - 20.f), ToastScale);
+    const FVector2D ToastSz = FWW3TacticalHUDHelper::MeasureText(Canvas, SafeToastMsg, ToastScale);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SafeToastMsg, XBox + WBox * 0.5f, TY + FMath::Max(2.f, (ToastH - static_cast<float>(ToastSz.Y)) * 0.46f), FLinearColor(0.95f, 0.88f, 0.64f, 1.f), ToastScale, false, true);
     TopCenterBannerY += ToastH + 6.f;
 }
 
@@ -5014,7 +5021,10 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             TEXT("SUP"), FString::Printf(TEXT("%.0fm"), SelTown->SupplyRadiusUU * 0.01f), FLinearColor(0.46f, 0.78f, 0.94f, 1.f),
             TEXT("HP"),  FString::Printf(TEXT("%.0f"), SelTown->Health), FLinearColor(0.32f, 0.88f, 0.50f, 1.f));
 
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SelTown->DisplayName.ToUpper(), InfoX, PortY, TownCol, FMath::Clamp(0.76f * S, 0.56f, 1.50f));
+        const float TownTitleScale = FMath::Clamp(0.76f * S, 0.56f, 1.50f);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
+            FWW3TacticalHUDHelper::TruncateToWidth(Canvas, SelTown->DisplayName.ToUpper(), FMath::Max(40.f, InfoW - 4.f), TownTitleScale),
+            InfoX, PortY, TownCol, TownTitleScale);
         if (SelTown->bUpgrading)
         {
             const float UpgProg = FMath::Clamp(1.f - (SelTown->UpgradeRemainingSec / FMath::Max(0.1f, SelTown->UpgradeTotalSec)), 0.f, 1.f);
@@ -6563,10 +6573,12 @@ void AWW3HUD::DrawVictoryOverlay()
     const int32 Secs = FMath::FloorToInt(GM->MatchTime) % 60;
     const FString MapTitle = GM->GetCurrentMap() ? GM->GetCurrentMap()->Name : TEXT("Skirmish");
 
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, bWin ? TEXT("TACTICAL VICTORY") : TEXT("COMMAND DEFEATED"),
+    const FString VictoryTitle = bWin ? TEXT("TACTICAL VICTORY") : TEXT("COMMAND DEFEATED");
+    const FString VictorySub = FString::Printf(TEXT("%s  VS  %s   |   %s   |   %02d:%02d"),
+        PF ? *PF->Name.ToUpper() : TEXT("ALLIED"), EF ? *EF->Name.ToUpper() : TEXT("HOSTILE"), *MapTitle.ToUpper(), Mins, Secs);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, VictoryTitle, BW - 32.f * S, 1.32f * S, true),
         BX + BW * 0.5f, BY + 16.f * S, Acc, 1.32f * S, true, true);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%s  VS  %s   |   %s   |   %02d:%02d"),
-        PF ? *PF->Name.ToUpper() : TEXT("ALLIED"), EF ? *EF->Name.ToUpper() : TEXT("HOSTILE"), *MapTitle.ToUpper(), Mins, Secs),
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, VictorySub, BW - 32.f * S, 0.74f * S),
         BX + BW * 0.5f, BY + 48.f * S, FLinearColor(0.86f, 0.88f, 0.86f, 0.95f), 0.74f * S, false, true);
 
     // 4 Interactive EndScreen Tabs: SCORE | TIMELINE | AWARDS | MAP
@@ -6588,7 +6600,7 @@ void AWW3HUD::DrawVictoryOverlay()
     const float ContX = BX + TabPadX;
     const float ContY = TabY + TabH + 10.f * S;
     const float ContW = BW - TabPadX * 2.f;
-    const float FootH = 44.f * S;
+    const float FootH = FMath::Max(40.f, 44.f * S);
     const float FootY = BY + BH - FootH - 14.f * S;
     const float ContH = FMath::Max(120.f, FootY - ContY - 10.f * S);
 
@@ -6620,20 +6632,23 @@ void AWW3HUD::DrawVictoryOverlay()
         const float ColMetric = ContX + 16.f * S;
         const float ColPly = ContX + ContW * 0.58f;
         const float ColEne = ContX + ContW * 0.82f;
+        const float MetricMaxW = FMath::Max(40.f, ColPly - ColMetric - 20.f * S);
+        const float PlyMaxW = FMath::Max(30.f, ColEne - ColPly - 12.f * S);
+        const float EneMaxW = FMath::Max(30.f, FMath::Min(ColEne - ColPly - 12.f * S, (ContX + ContW - 10.f * S - ColEne) * 2.f));
         float RY = ContY + 12.f * S;
         const float StepY = FMath::Clamp((ContH - 28.f * S) / 8.f, 20.f, 34.f);
 
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("METRIC"), ColMetric, RY, Brass, RowFont);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PF ? *PF->Key.ToString() : TEXT("YOU"), ColPly, RY, FLinearColor(0.32f, 0.94f, 0.52f, 1.f), RowFont, false, true);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, EF ? *EF->Key.ToString() : TEXT("AI"), ColEne, RY, FLinearColor(0.98f, 0.36f, 0.30f, 1.f), RowFont, false, true);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("METRIC"), MetricMaxW, RowFont), ColMetric, RY, Brass, RowFont);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, PF ? *PF->Key.ToString() : TEXT("YOU"), PlyMaxW, RowFont), ColPly, RY, FLinearColor(0.32f, 0.94f, 0.52f, 1.f), RowFont, false, true);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, EF ? *EF->Key.ToString() : TEXT("AI"), EneMaxW, RowFont), ColEne, RY, FLinearColor(0.98f, 0.36f, 0.30f, 1.f), RowFont, false, true);
         RY += StepY * 0.9f;
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, ColMetric, RY - 3.f, ContX + ContW - 14.f * S, RY - 3.f, FLinearColor(0.32f, 0.38f, 0.42f, 0.65f), 1.f);
 
         auto DrawScoreRow = [&](const TCHAR* Name, const FString& V0, const FString& V1, const FLinearColor& C0 = FLinearColor(0.92f, 0.94f, 0.90f, 1.f))
         {
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Name, ColMetric, RY, FLinearColor(0.78f, 0.84f, 0.86f, 0.95f), SubFont);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, V0, ColPly, RY, C0, RowFont, false, true);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, V1, ColEne, RY, FLinearColor(0.92f, 0.78f, 0.76f, 0.92f), RowFont, false, true);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Name, MetricMaxW, SubFont), ColMetric, RY, FLinearColor(0.78f, 0.84f, 0.86f, 0.95f), SubFont);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, V0, PlyMaxW, RowFont), ColPly, RY, C0, RowFont, false, true);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, V1, EneMaxW, RowFont), ColEne, RY, FLinearColor(0.92f, 0.78f, 0.76f, 0.92f), RowFont, false, true);
             RY += StepY;
         };
 
@@ -6650,7 +6665,7 @@ void AWW3HUD::DrawVictoryOverlay()
         // TAB 1: MATCH TIMELINE SUMMARY MILESTONES
         float RY = ContY + 12.f * S;
         const float StepY = FMath::Clamp((ContH - 24.f * S) / 7.f, 22.f, 36.f);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("OPERATIONAL TIMELINE & KEY MILESTONES"), ContX + 16.f * S, RY, Brass, RowFont);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("OPERATIONAL TIMELINE & KEY MILESTONES"), ContW - 32.f * S, RowFont), ContX + 16.f * S, RY, Brass, RowFont);
         RY += StepY;
 
         struct FMilestone { FString TimeTag; FString Desc; FLinearColor Col; };
@@ -6666,11 +6681,13 @@ void AWW3HUD::DrawVictoryOverlay()
         }
         Items.Add({ FString::Printf(TEXT("%02d:%02d"), Mins, Secs), bWin ? TEXT("Decisive Victory — Hostile Command HQ neutralized") : TEXT("Command Defeat — All friendly command structures lost"), Acc });
 
+        const float TimeTagMaxW = 74.f * S;
+        const float DescMaxW = FMath::Max(60.f, (ContX + ContW - 14.f * S) - (ContX + 104.f * S));
         for (const FMilestone& M : Items)
         {
             FWW3TacticalHUDHelper::DrawRectFill(Canvas, ContX + 16.f * S, RY + 3.f, 4.f, StepY * 0.62f, M.Col);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, M.TimeTag, ContX + 26.f * S, RY, M.Col, SubFont);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, M.Desc, ContX + 104.f * S, RY, FLinearColor(0.90f, 0.92f, 0.90f, 0.96f), SubFont);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, M.TimeTag, TimeTagMaxW, SubFont), ContX + 26.f * S, RY, M.Col, SubFont);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, M.Desc, DescMaxW, SubFont), ContX + 104.f * S, RY, FLinearColor(0.90f, 0.92f, 0.90f, 0.96f), SubFont);
             RY += StepY;
         }
     }
@@ -6679,7 +6696,7 @@ void AWW3HUD::DrawVictoryOverlay()
         // TAB 2: TACTICAL AWARDS & MEDALS EARNED
         float RY = ContY + 12.f * S;
         const float StepY = FMath::Clamp((ContH - 24.f * S) / 7.f, 22.f, 36.f);
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("TACTICAL COMMENDATIONS & CAMPAIGN MEDALS"), ContX + 16.f * S, RY, Brass, RowFont);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("TACTICAL COMMENDATIONS & CAMPAIGN MEDALS"), ContW - 32.f * S, RowFont), ContX + 16.f * S, RY, Brass, RowFont);
         RY += StepY;
 
         TArray<TPair<FString, FString>> Earned;
@@ -6707,10 +6724,13 @@ void AWW3HUD::DrawVictoryOverlay()
         }
 
         const int32 ShowAwards = FMath::Min(Earned.Num(), 6);
+        const float AwardTitleMaxW = 170.f * S;
+        const float AwardDescMaxW = FMath::Max(60.f, (ContX + ContW - 14.f * S) - (ContX + 196.f * S));
         for (int32 ai = 0; ai < ShowAwards; ++ai)
         {
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("* %s"), *Earned[ai].Key), ContX + 18.f * S, RY, FLinearColor(0.98f, 0.86f, 0.34f, 1.f), SubFont);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Earned[ai].Value, ContX + 196.f * S, RY, FLinearColor(0.84f, 0.88f, 0.86f, 0.95f), SubFont);
+            const FString AwardTitle = FString::Printf(TEXT("* %s"), *Earned[ai].Key);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, AwardTitle, AwardTitleMaxW, SubFont), ContX + 18.f * S, RY, FLinearColor(0.98f, 0.86f, 0.34f, 1.f), SubFont);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Earned[ai].Value, AwardDescMaxW, SubFont), ContX + 196.f * S, RY, FLinearColor(0.84f, 0.88f, 0.86f, 0.95f), SubFont);
             RY += StepY;
         }
     }
@@ -6792,11 +6812,12 @@ void AWW3HUD::DrawVictoryOverlay()
         const int32 EneCaps = Terr ? Terr->CountCapturablesOwned(1 - PC->PlayerTeam) : 0;
         const int32 TotCaps = FMath::Max(1, Terr ? Terr->GetCapturables().Num() : 7);
 
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("FINAL THEATER CONTROL"), InfoX, IY, Brass, RowFont); IY += 26.f * S;
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("THEATER: %s"), *MapTitle.Left(22).ToUpper()), InfoX, IY, FLinearColor(0.92f, 0.94f, 0.90f, 1.f), SubFont); IY += 22.f * S;
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("SECTORS: %d ALLIED | %d HOSTILE (%d TOT)"), PlyCaps, EneCaps, TotCaps), InfoX, IY, FLinearColor(0.42f, 0.92f, 0.62f, 1.f), SubFont); IY += 22.f * S;
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("TOWNS: %d ALLIED | %d HOSTILE (%d TOT)"), PlyTowns, EneTowns, TotTowns), InfoX, IY, FLinearColor(0.98f, 0.86f, 0.36f, 1.f), SubFont); IY += 22.f * S;
-        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("SURVIVING FORCES: %d ALLIED | %d HOSTILE"), GM->CountUnits(PC->PlayerTeam), GM->CountUnits(1 - PC->PlayerTeam)), InfoX, IY, FLinearColor(0.76f, 0.86f, 0.92f, 1.f), SubFont);
+        const float InfoMaxW = FMath::Max(60.f, (ContX + ContW - 14.f * S) - InfoX);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("FINAL THEATER CONTROL"), InfoMaxW, RowFont), InfoX, IY, Brass, RowFont); IY += 26.f * S;
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, FString::Printf(TEXT("THEATER: %s"), *MapTitle.ToUpper()), InfoMaxW, SubFont), InfoX, IY, FLinearColor(0.92f, 0.94f, 0.90f, 1.f), SubFont); IY += 22.f * S;
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, FString::Printf(TEXT("SECTORS: %d ALLIED | %d HOSTILE (%d TOT)"), PlyCaps, EneCaps, TotCaps), InfoMaxW, SubFont), InfoX, IY, FLinearColor(0.42f, 0.92f, 0.62f, 1.f), SubFont); IY += 22.f * S;
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, FString::Printf(TEXT("TOWNS: %d ALLIED | %d HOSTILE (%d TOT)"), PlyTowns, EneTowns, TotTowns), InfoMaxW, SubFont), InfoX, IY, FLinearColor(0.98f, 0.86f, 0.36f, 1.f), SubFont); IY += 22.f * S;
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, FString::Printf(TEXT("SURVIVING FORCES: %d ALLIED | %d HOSTILE"), GM->CountUnits(PC->PlayerTeam), GM->CountUnits(1 - PC->PlayerTeam)), InfoMaxW, SubFont), InfoX, IY, FLinearColor(0.76f, 0.86f, 0.92f, 1.f), SubFont);
     }
 
     // Footer action buttons

@@ -8,6 +8,7 @@
 #include "WW3TheaterConfig.h"
 #include "WW3HUDViewModel.h"
 #include "WW3MapAuthoring.h"
+#include "UObject/ObjectKey.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -313,6 +314,12 @@ public:
     void OnEntityDied(AWW3Entity* E, AWW3Entity* Killer);
     AWW3Entity* FindEntityByUniqueId(uint32 UniqueId) const;
 
+    // ---- CoH Garrison Registry (existing AWW3Entity buildings + authored houses)
+    bool RegisterGarrisonOccupant(AActor* Building, AWW3Entity* Squad, FString* OutMsg = nullptr);
+    void UnregisterGarrisonOccupant(AActor* Building, AWW3Entity* Squad);
+    int32 GetGarrisonOccupantCount(const AActor* Building) const;
+    int32 EvictAllGarrisonedFrom(AActor* Building, bool bBuildingDestroyed = false);
+
     // ---- Shared O(k) Spatial Hash Grid queries (rebuilt at most once per frame; auto-resets on World transitions)
     void EnsureEntitySpatialGrid() const;
     void InvalidateEntitySpatialGrid();
@@ -552,6 +559,7 @@ private:
     void RegisterAuthoredMapActors();
     TArray<FWW3AuthoredSectorMeta> AuthoredSectors;
     TArray<TWeakObjectPtr<AWW3NoBuildVolume>> NoBuildVolumes;
+    TMap<FObjectKey, TArray<TWeakObjectPtr<AWW3Entity>>> GarrisonRegistry;
     void HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, EWW3TownTier Tier);
     void HandleTownTierUpgraded(int32 TownId, int32 OwnerTeam, EWW3TownTier NewTier);
     void SyncTeamTechAndTownState(int32 TeamId);

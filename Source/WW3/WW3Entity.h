@@ -6,6 +6,7 @@
 #include "WW3PathfindingSubsystem.h"
 #include "WW3PhysicsSubsystem.h"
 #include "WW3CommandRouterSubsystem.h"
+#include "WW3CombatMechanics.h"
 #include "WW3Entity.generated.h"
 
 class AWW3GameMode;
@@ -46,8 +47,13 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float MaxAmmo = 16.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bInSupplyArea = true;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3CoverLevel CurrentCover = EWW3CoverLevel::None;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") EWW3CombatCoverState CoverState = EWW3CombatCoverState::Exposed;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bInDugout = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bInGarrison = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") TWeakObjectPtr<AActor> GarrisonedBuilding;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") uint8 VehicleCritsMask = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") float DriverStunTimer = 0.f;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Combat") float CritRepairAccumSec = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bConstructed = true;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float BuildProgress = 1.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bSelected = false;
@@ -101,9 +107,18 @@ public:
     void OrderBuild(AWW3Entity* Site);
     bool OrderDigIn();
     void OrderRetreat();
+    bool OrderGarrison(AActor* BuildingActor, FString* OutMsg = nullptr);
+    bool EnterGarrison(AActor* BuildingActor, FString* OutMsg = nullptr);
+    bool ExitGarrison(const FVector& ExitLoc = FVector::ZeroVector);
+    bool IsGarrisoned() const { return bInGarrison && GarrisonedBuilding.IsValid(); }
     void SetStance(EWW3TacticalStance NewStance);
     bool TryPopSmoke();
     bool ToggleRepair();
+    void ApplyFieldRepair(float RepairHP, float CritRepairSeconds);
+    bool HasVehicleCrit(EWW3VehicleCritType Crit) const { return (VehicleCritsMask & WW3CombatConst::CritBit(Crit)) != 0; }
+    bool HasAnyVehicleCrit() const { return VehicleCritsMask != 0; }
+    void ClearVehicleCrit(EWW3VehicleCritType Crit);
+    EWW3CombatCoverState GetCoverState() const { return CoverState; }
     bool BeginSell();
     bool ApplyVehicleKit(EWW3VehicleKit NewKit);
     bool ApplyRoofTurret(EWW3RoofTurret NewTurret);
@@ -196,8 +211,15 @@ private:
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
     TWeakObjectPtr<AWW3CoverPropActor> DugoutProp;
+    TWeakObjectPtr<AActor> PendingGarrisonTarget;
     FVector MoveTarget = FVector::ZeroVector;
     FVector BaseSquadOffsets[4];
+    FVector DefaultSquadOffsets[4];
+    FVector CoverSnapLocalOffsets[4];
+    bool bHasCoverSnapSlots = false;
+    bool bEngineLoopAttached = false;
+    float DeflectedTextCooldown = 0.f;
+    float TankSpottedBarkCooldown = 0.f;
     float BaseSquadYaws[4] = { 0.f, -12.f, 14.f, 5.f };
     float BaseSquadScales[4] = { 1.f, 1.f, 1.f, 1.f };
     float BaseSquadPhaseOffsets[4] = { 0.f, 1.57f, 3.14f, 4.71f };
@@ -309,6 +331,12 @@ private:
     bool IsHeliAircraft() const;
     bool IsDroneAircraft() const;
     void ApplyHitInternal(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir, bool bPreEvaluatedArmor, FName PreEvaluatedZone);
+    bool ApplyHitWithResult(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir, bool bPreEvaluatedArmor, FName PreEvaluatedZone, bool* OutDeflected, FVector* OutReflectDir);
+    void SyncCoverStateEnum();
+    void RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& ArrivalDir2D);
+    void SyncGarrisonVisibility(bool bHiddenInGarrison);
+    void UpdateEngineAudioLoop();
+    void DetachEngineAudioLoop();
     void UpdateDeathCollapse(float Dt);
 
     void BuildVisuals(const FWW3FactionDef& Faction);

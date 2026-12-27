@@ -98,6 +98,7 @@ public:
     UPROPERTY() int32 JobPhase = 0;
 
     // --- Wave 3: Multi-waypoint queue, Force-Fire Ground & Independent Vehicle Turret
+    UPROPERTY(Transient) uint32 MoveOrderGroupId = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") TArray<FWW3UnifiedWaypoint> WaypointQueue;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") bool bForceFireGround = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") FVector ForceFireLocation = FVector::ZeroVector;
@@ -315,9 +316,24 @@ private:
     TArray<FVector> PathWaypoints;
     int32 PathWaypointIdx = 0;
     float PathReplanTimer = 0.f;
+    uint32 PathNavGen = 0;
+    bool bLastAvoidThreat = false;
     FVector StuckCheckPos = FVector::ZeroVector;
     float StuckAccum = 0.f;
+    float BestGoalDist = TNumericLimits<float>::Max();
+    float NoProgressTimer = 0.f;
+    int32 StuckEscalation = 0;
+    float GroupBlockTimer = 0.f;
+    float PrevTickGoalDist = 0.f;
+    bool bHasPrevTickGoalDist = false;
+    bool bReverseGearActive = false;
+    FVector LastPursuitTargetPos = FVector::ZeroVector;
+    bool bHasLastPursuitTargetPos = false;
     bool bRegisteredNavObstacle = false;
+    FVector RegisteredObstacleCenter = FVector::ZeroVector;
+    FVector RegisteredObstacleExtents = FVector::ZeroVector;
+    float RegisteredObstacleYaw = 0.f;
+    FVector BuildingObstacleHalfExtents = FVector::ZeroVector;
 
     // --- Hyper-Realistic Physics & Suspension state
     FWW3VehiclePhysicsParams VehiclePhys;
@@ -366,7 +382,13 @@ private:
     float JetOrbitTurnSign = 1.f;
 
     // --- Zero-alloc per-tick scratch & cached unit subtype
+    struct FWW3NeighborMeta
+    {
+        uint32 MoveGroupId = 0;
+        bool bHasMoveOrder = false;
+    };
     TArray<FWW3NavAgentState> NeighborsScratch;
+    TArray<FWW3NeighborMeta> NeighborMetaScratch;
     uint8 CachedAirKind = 0; // 0=NotAircraft, 1=Jet, 2=Heli, 3=Drone
 
     // --- Cycle 4: Zero Hour 3-Rocket MLRS Ripple-Fire Salvo state
@@ -381,6 +403,9 @@ private:
     void TickPendingSalvo(float Dt);
     void LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity* OptionalTarget, float RocketDmg, float SplashSim, bool bDamageCoverProps, int32 RocketIndex);
 
+    float GetPathAgentRadiusUU() const { return FMath::Clamp(VisualRadius * 0.85f, 45.f, 520.f); }
+    void ResetPathProgressTracking();
+    FVector ResolvePerimeterApproachPoint(const FVector& TargetCenter, float TargetRadiusUU) const;
     void RequestPathTo(const FVector& DestWorld, bool bAvoidThreat = false);
     void BuildCompoundDressing(const FWW3FactionDef& Faction);
     void RebuildAttachmentVisuals();

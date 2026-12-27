@@ -121,6 +121,32 @@ namespace WW3MenuStyle
         }
         return Out;
     }
+
+    /** Uniform-height compact tab button (fixed 13pt bold + uniform padding) for Settings & Medals filter bars. */
+    static TSharedRef<SWidget> MakeCompactTabButton(
+        const FString& TabLabel,
+        bool bTabActive,
+        const FButtonStyle& ActiveStyle,
+        const FButtonStyle& InactiveStyle,
+        FOnClicked OnTabClick)
+    {
+        return SNew(SButton)
+            .ButtonStyle(bTabActive ? &ActiveStyle : &InactiveStyle)
+            .ContentPadding(FMargin(8.f, 7.f))
+            .HAlign(HAlign_Center)
+            .VAlign(VAlign_Center)
+            .OnClicked(OnTabClick)
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TabLabel))
+                .Font(Font(13, true))
+                .Justification(ETextJustify::Center)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
+                .ColorAndOpacity(bTabActive ? GoldAccent : CrispWhite)
+                .ShadowOffset(TextShadowOffset)
+                .ShadowColorAndOpacity(TextShadowColor)
+            ];
+    }
 }
 
 UWW3CommonMenuWidget::UWW3CommonMenuWidget(const FObjectInitializer& ObjectInitializer)
@@ -2007,6 +2033,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeMenuButton(const FString& Label, c
                     SNew(STextBlock)
                     .Text(FText::FromString(Label))
                     .Font(WW3MenuStyle::Font(bPrimary ? 17 : 14, true))
+                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                     .ColorAndOpacity(bPrimary ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2033,11 +2060,13 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeOptionRow(const FString& Label, co
         .Padding(FMargin(0.f, 2.5f))
         [
             SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(0.40f).VAlign(VAlign_Center)
+            + SHorizontalBox::Slot().FillWidth(0.44f).VAlign(VAlign_Center)
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(Label))
                 .Font(WW3MenuStyle::Font(13, true))
+                .AutoWrapText(true)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
                 .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                 .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2057,13 +2086,14 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeOptionRow(const FString& Label, co
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
-            + SHorizontalBox::Slot().FillWidth(0.60f).VAlign(VAlign_Center).HAlign(HAlign_Fill).Padding(FMargin(4.f, 0.f))
+            + SHorizontalBox::Slot().FillWidth(0.56f).VAlign(VAlign_Center).HAlign(HAlign_Fill).Padding(FMargin(4.f, 0.f))
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(ValueText))
                 .Font(WW3MenuStyle::Font(13, true))
                 .Justification(ETextJustify::Center)
                 .AutoWrapText(true)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                 .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                 .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2098,11 +2128,12 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
                 SNew(SBox)
-                .WidthOverride(78.f)
+                .WidthOverride(112.f)
                 [
                     SNew(STextBlock)
                     .Text(FText::FromString(Label))
                     .Font(WW3MenuStyle::Font(13, true))
+                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                     .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2146,6 +2177,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
                 .Font(WW3MenuStyle::Font(13, true))
                 .Justification(ETextJustify::Center)
                 .AutoWrapText(true)
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                 .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                 .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2219,6 +2251,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionMatchupCard(
                             SNew(STextBlock)
                             .Text(FText::FromString(RoleTag))
                             .Font(WW3MenuStyle::Font(11, true))
+                            .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                             .ColorAndOpacity(Accent)
                             .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                             .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2550,6 +2583,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     SNew(STextBlock)
                     .Text(FText::FromString(Txt))
                     .Font(WW3MenuStyle::Font(13, true))
+                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                     .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -2779,6 +2813,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     .Text(FText::FromString(FilterLabels[fi]))
                     .Font(WW3MenuStyle::Font(11, true))
                     .Justification(ETextJustify::Center)
+                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                     .ColorAndOpacity(bActiveTab ? WW3MenuStyle::GoldAccent : WW3MenuStyle::CrispWhite)
                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -3269,6 +3304,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                     SNew(STextBlock)
                                     .Text(FText::FromString(TitleStr))
                                     .Font(WW3MenuStyle::Font(13, true))
+                                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                                     .ColorAndOpacity(WW3MenuStyle::CrispWhite)
                                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -3278,6 +3314,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MetaStr))
                                     .Font(WW3MenuStyle::Font(11, false))
+                                    .AutoWrapText(true)
+                                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                                     .ColorAndOpacity(WW3MenuStyle::MutedText)
                                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -3320,15 +3358,16 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         [
             MakeSectionHeader(TEXT("Settings"), TEXT("Audio, Graphics & Mouse Controls"))
         ];
+        InitButtonStyles();
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Audio"), TEXT(""), SettingsTabIdx == 0, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("Audio"), SettingsTabIdx == 0, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Graphics"), TEXT(""), SettingsTabIdx == 1, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("Graphics"), SettingsTabIdx == 1, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Mouse"), TEXT(""), SettingsTabIdx == 2, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("Mouse"), SettingsTabIdx == 2, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SettingsTabIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
         ];
 
         if (SettingsTabIdx == 0)
@@ -3904,15 +3943,16 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         ];
 
         // Filter row: All / Unlocked / Tactical Challenges
+        InitButtonStyles();
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("All"), TEXT(""), ExtrasMedalFilterIdx == 0, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("All"), ExtrasMedalFilterIdx == 0, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Unlocked"), TEXT(""), ExtrasMedalFilterIdx == 1, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("Unlocked"), ExtrasMedalFilterIdx == 1, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 1; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
             + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-            [ MakeMenuButton(TEXT("Challenges"), TEXT(""), ExtrasMedalFilterIdx == 2, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+            [ WW3MenuStyle::MakeCompactTabButton(TEXT("Challenges"), ExtrasMedalFilterIdx == 2, PrimaryBtnStyle, SecondaryBtnStyle, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMedalFilterIdx = 2; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
         ];
 
         int32 ShownMedals = 0;
@@ -4094,6 +4134,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                                     SNew(STextBlock)
                                     .Text(FText::FromString(MM.bHasWater ? TEXT("DOMAINS: LAND + AIR + NAVAL") : TEXT("DOMAINS: LAND + AIR")))
                                     .Font(WW3MenuStyle::Font(11, true))
+                                    .AutoWrapText(true)
+                                    .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                                     .ColorAndOpacity(MM.bHasWater ? FLinearColor(0.46f, 0.92f, 1.00f, 1.f) : WW3MenuStyle::GoldAccent)
                                     .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -4206,6 +4248,7 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
                 SNew(STextBlock)
                 .Text(FText::FromString(TEXT("HOW TO PLAY  //  FIELD COMMAND GUIDE")))
                 .Font(WW3MenuStyle::Font(18, true))
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity(WW3MenuStyle::GoldAccent)
                 .ShadowOffset(WW3MenuStyle::TitleShadowOffset)
                 .ShadowColorAndOpacity(WW3MenuStyle::TitleShadowColor)
@@ -4215,6 +4258,7 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
                 SNew(STextBlock)
                 .Text(FText::FromString(PageFullTitles[Page]))
                 .Font(WW3MenuStyle::Font(12, true))
+                .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                 .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
                 .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                 .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -4291,7 +4335,7 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
                 [
-                    SNew(SBox).WidthOverride(176.f)
+                    SNew(SBox).WidthOverride(184.f)
                     [
                         SNew(SBorder)
                         .BorderImage(WhiteBrush)
@@ -4301,6 +4345,8 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
                             SNew(STextBlock)
                             .Text(FText::FromString(KeyText))
                             .Font(WW3MenuStyle::Font(11, true))
+                            .AutoWrapText(true)
+                            .OverflowPolicy(ETextOverflowPolicy::Ellipsis)
                             .ColorAndOpacity(KeyCol)
                             .ShadowOffset(WW3MenuStyle::TextShadowOffset)
                             .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
@@ -4371,7 +4417,18 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
             .BorderBackgroundColor(FLinearColor(0.015f, 0.018f, 0.022f, 0.98f))
             .Padding(FMargin(8.f))
             [
-                BodyBox
+                SNew(SBox)
+                .MaxDesiredHeight(540.f)
+                [
+                    SNew(SScrollBox)
+                    .Orientation(Orient_Vertical)
+                    .ScrollBarAlwaysVisible(false)
+                    .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                    + SScrollBox::Slot()
+                    [
+                        BodyBox
+                    ]
+                ]
             ]
         ]
     ];

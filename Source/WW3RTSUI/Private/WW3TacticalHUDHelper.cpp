@@ -1902,7 +1902,7 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     // MODE 0: WIDE HORIZONTAL ICON-LEFT CARD (Doctrine / Tech Ladder / Pop-up rows)
     // Crisp square icon on left + bold high-contrast 2-line typography on right!
     // =========================================================================
-    if (bHasValidIcon && H >= 32.f && W >= H * 2.2f)
+    if (bHasValidIcon && H >= 32.f && W >= H * 3.1f && (W - FMath::Clamp(H - 8.f, 24.f, 44.f) - 42.f) >= 72.f)
     {
         const float SockDim = FMath::Clamp(H - 8.f, 24.f, 44.f);
         const float SockX = X + 5.f;
@@ -2133,10 +2133,11 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     }
 
     const FLinearColor TxtCol = bEnabled ? FLinearColor(0.95f, 0.96f, 0.93f, 1.f) : FLinearColor(0.48f, 0.52f, 0.56f, 0.88f);
-    const float AvailMainW = FMath::Max(14.f, W - 12.f - TopRightReserve);
+    const bool bCenterCompact = (!bHasMetaRow && CornerTag.IsEmpty() && W <= 56.f);
+    const float AvailMainW = FMath::Max(bCenterCompact ? 10.f : 14.f, W - (bCenterCompact ? 6.f : 12.f) - TopRightReserve);
     const float MainScale = FMath::Clamp(H >= 40.f ? 0.72f : (H / 46.f), 0.52f, 0.74f);
     const FString CleanLbl = TruncateToWidth(Canvas, Label, AvailMainW, MainScale);
-    const float LblH = MeasureText(Canvas, CleanLbl, MainScale).Y;
+    const float LblH = static_cast<float>(MeasureText(Canvas, CleanLbl, MainScale).Y);
 
     if (bHasMetaRow)
     {
@@ -2145,6 +2146,10 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         {
             DrawMetaRow(X + 7.f, Y + H - 15.f, FMath::Max(16.f, W - 12.f), 13.f, (W < 120.f) ? 0.56f : 0.64f);
         }
+    }
+    else if (bCenterCompact)
+    {
+        DrawTextStyled(Canvas, CleanLbl, X + W * 0.5f, Y + FMath::Max(1.f, (H - LblH) * 0.46f), TxtCol, MainScale, false, true);
     }
     else
     {

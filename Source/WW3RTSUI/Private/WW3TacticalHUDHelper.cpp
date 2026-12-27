@@ -309,6 +309,109 @@ float FWW3TacticalHUDHelper::DrawDefconPill(UCanvas* Canvas, float RightX, float
     return PillW;
 }
 
+float FWW3TacticalHUDHelper::DrawTownControlDiamonds(UCanvas* Canvas, float StartX, float CenterY, float MaxRightX,
+                                                     int32 PlayerTowns, int32 EnemyTowns, int32 NeutralTowns,
+                                                     float Scale)
+{
+    if (!Canvas) return 0.f;
+
+    const int32 Ply = FMath::Max(0, PlayerTowns);
+    const int32 Neu = FMath::Max(0, NeutralTowns);
+    const int32 Ene = FMath::Max(0, EnemyTowns);
+    const int32 Total = Ply + Neu + Ene;
+    const float AvailW = MaxRightX - StartX;
+    if (Total <= 0 || AvailW < 6.f) return 0.f;
+
+    const float S = FMath::Clamp(Scale, 0.66f, 1.85f);
+    float InnerR = FMath::Clamp(3.4f * S, 2.3f, 6.2f);
+    float Gap = FMath::Clamp(3.0f * S, 1.8f, 5.4f);
+
+    // Gracefully tighten diamond pitch if a large theater has many towns so all pips stay strictly inside MaxRightX
+    const float NeededAtNominal = static_cast<float>(Total) * ((InnerR + 1.f) * 2.f) + static_cast<float>(Total - 1) * Gap;
+    if (NeededAtNominal > AvailW)
+    {
+        const float MinInnerR = FMath::Clamp(2.2f * S, 1.9f, 3.8f);
+        const float MinGap = FMath::Clamp(1.5f * S, 1.2f, 2.8f);
+        const float TightScale = FMath::Clamp(AvailW / FMath::Max(1.f, NeededAtNominal), 0.55f, 1.f);
+        InnerR = FMath::Max(MinInnerR, InnerR * TightScale);
+        Gap = FMath::Max(MinGap, Gap * TightScale);
+    }
+
+    const float OuterR = InnerR + 1.0f;
+    const float StepX = OuterR * 2.f + Gap;
+
+    const FLinearColor DarkRim(0.015f, 0.022f, 0.032f, 0.96f);
+    const FLinearColor PlyFill(0.22f, 0.96f, 0.50f, 1.00f);
+    const FLinearColor PlySpec(0.76f, 1.00f, 0.86f, 0.42f);
+    const FLinearColor NeuFill(0.46f, 0.52f, 0.58f, 0.92f);
+    const FLinearColor NeuSpec(0.82f, 0.88f, 0.94f, 0.24f);
+    const FLinearColor EneFill(0.96f, 0.24f, 0.22f, 1.00f);
+    const FLinearColor EneSpec(1.00f, 0.72f, 0.68f, 0.34f);
+
+    auto DrawDiamondPip = [&](float CX, float CY, const FLinearColor& FillCol, const FLinearColor& SpecCol)
+    {
+        // 1. Crisp 1px dark outer backing diamond for clean separation against gunmetal warbar
+        const int32 OuterSteps = FMath::Max(2, FMath::CeilToInt(OuterR));
+        for (int32 dy = -OuterSteps; dy <= OuterSteps; ++dy)
+        {
+            const float HW = OuterR - FMath::Abs(static_cast<float>(dy));
+            if (HW > 0.25f)
+            {
+                DrawRectFill(Canvas, CX - HW, CY + static_cast<float>(dy) - 0.5f, HW * 2.f, 1.05f, DarkRim);
+            }
+        }
+
+        // 2. Rotated 45-degree colored tactical diamond interior + subtle upper facet sheen
+        const int32 InnerSteps = FMath::Max(1, FMath::CeilToInt(InnerR));
+        for (int32 dy = -InnerSteps; dy <= InnerSteps; ++dy)
+        {
+            const float HW = InnerR - FMath::Abs(static_cast<float>(dy));
+            if (HW > 0.20f)
+            {
+                DrawRectFill(Canvas, CX - HW, CY + static_cast<float>(dy) - 0.5f, HW * 2.f, 1.05f, FillCol);
+                if (dy < 0 && HW > 0.5f)
+                {
+                    DrawRectFill(Canvas, CX - HW * 0.78f, CY + static_cast<float>(dy) - 0.5f, HW * 1.15f, 0.95f, SpecCol);
+                }
+            }
+        }
+
+        // 3. Razor-sharp 1px dark diagonal rim lines framing all four 45-degree facets
+        DrawLine2D(Canvas, CX, CY - OuterR, CX + OuterR, CY, DarkRim, 1.05f);
+        DrawLine2D(Canvas, CX + OuterR, CY, CX, CY + OuterR, DarkRim, 1.05f);
+        DrawLine2D(Canvas, CX, CY + OuterR, CX - OuterR, CY, DarkRim, 1.05f);
+        DrawLine2D(Canvas, CX - OuterR, CY, CX, CY - OuterR, DarkRim, 1.05f);
+    };
+
+    float CurCX = StartX + OuterR;
+    float LastRightX = StartX;
+
+    // Tactical tug-of-war order: Allied (emerald) -> Neutral (steel-grey) -> Hostile (crimson)
+    for (int32 i = 0; i < Total; ++i)
+    {
+        if (CurCX + OuterR > MaxRightX + 0.05f)
+        {
+            break;
+        }
+        if (i < Ply)
+        {
+            DrawDiamondPip(CurCX, CenterY, PlyFill, PlySpec);
+        }
+        else if (i < Ply + Neu)
+        {
+            DrawDiamondPip(CurCX, CenterY, NeuFill, NeuSpec);
+        }
+        else
+        {
+            DrawDiamondPip(CurCX, CenterY, EneFill, EneSpec);
+        }
+        LastRightX = CurCX + OuterR;
+        CurCX += StepX;
+    }
+
+    return FMath::Max(0.f, LastRightX - StartX);
+}
+
 float FWW3TacticalHUDHelper::DrawBattlegroupRoleChips(UCanvas* Canvas, float X, float Y, float MaxW, float H,
                                                       const int32* RoleCounts, int32 TotalSelected, float Scale)
 {

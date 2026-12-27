@@ -42,3 +42,5 @@ Content/ImportedFromBrowser/Models/*.gz
 
 # Archived legacy pre-revamp browser imports, test maps, and one-off scripts (Wave 6)
 _Archive/
+
+_Spec/

@@ -3,17 +3,21 @@
 #include "WW3GameInstance.h"
 #include "WW3.h"
 #include "WW3FX.h"
+#include "WW3FeatureGate.h"
 #include "WW3MapAuthoring.h"
 #include "WW3CommonMenuWidget.h"
 #include "WW3AudioSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "UnrealClient.h"
 
 AWW3MainMenuPlayerController::AWW3MainMenuPlayerController()
 {
@@ -39,11 +43,10 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
     ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
 
-    // Allow automated 500v500 stress test / playtest / Wave verification CLI flags to transition cleanly into WW3_Main
-    const TCHAR* CmdLine = FCommandLine::Get();
-    if (FParse::Param(CmdLine, TEXT("WW3StressTest500")) ||
-        FParse::Param(CmdLine, TEXT("WW3Playtest")) ||
-        FCString::Stristr(CmdLine, TEXT("WW3VerifyWave")) != nullptr)
+    // Allow automated 500v500 stress test / playtest / Wave verification CLI flags to transition cleanly into WW3_Main (non-Release only)
+    if (WW3DebugCli::Param(TEXT("WW3StressTest500")) ||
+        WW3DebugCli::Param(TEXT("WW3Playtest")) ||
+        WW3DebugCli::Contains(TEXT("WW3VerifyWave")))
     {
         UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
         return;
@@ -168,17 +171,58 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
         MainMenuWidget->OnLaunchMatch.BindLambda([WeakPC, WeakGI, WeakW](const FWW3MenuLaunchRequest& Req)
         {
+            FName RequiredModeFeature = NAME_None;
+            switch (Req.ModeIndex)
+            {
+            case 0: RequiredModeFeature = TEXT("Battle");    break;
+            case 1: RequiredModeFeature = TEXT("TestRange"); break;
+            case 2: RequiredModeFeature = TEXT("Missions");  break;
+            case 3: RequiredModeFeature = TEXT("Tutorial");  break;
+            default: break;
+            }
+            if (!UWW3FeatureGate::IsVisible(RequiredModeFeature))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("WW3_MENU_LAUNCH_BLOCKED: Mode=%d (%s) is gated out on channel=%s"),
+                    Req.ModeIndex, *RequiredModeFeature.ToString(),
+                    *UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetEffectiveChannel()));
+                return;
+            }
+
+            int32 ResolvedMapIndex = Req.MapIndex;
+            FString TargetLevel = TEXT("/Game/Maps/WW3_Main");
+            FString OpenOptions;
+            if (!UWW3CuratedMapConfig::ShouldUseLegacyMaps())
+            {
+                TArray<FWW3CuratedMapEntry> VisibleMaps;
+                UWW3CuratedMapConfig::GetVisibleCuratedMaps(VisibleMaps);
+                if (VisibleMaps.Num() > 0)
+                {
+                    ResolvedMapIndex = VisibleMaps.IsValidIndex(Req.MapIndex) ? Req.MapIndex : 0;
+                    if (!Req.LevelPath.IsEmpty())
+                    {
+                        const FString& ChosenPath = VisibleMaps[ResolvedMapIndex].LevelPath;
+                        if (!ChosenPath.IsEmpty() && FPackageName::DoesPackageExist(ChosenPath))
+                        {
+                            TargetLevel = ChosenPath;
+                            OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                        }
+                    }
+                }
+            }
+
+            const int32 ResolvedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Req.PlayerCountMode : 0;
+
             if (UWW3GameInstance* Inst = WeakGI.Get())
             {
                 Inst->PendingMatch.bConfigured = true;
                 Inst->PendingMatch.ModeIndex = Req.ModeIndex;
                 Inst->PendingMatch.PlayerFaction = Req.PlayerFaction;
                 Inst->PendingMatch.EnemyFaction = Req.EnemyFaction;
-                Inst->PendingMatch.MapIndex = Req.MapIndex;
+                Inst->PendingMatch.MapIndex = ResolvedMapIndex;
                 Inst->PendingMatch.Difficulty = Req.Difficulty;
                 Inst->PendingMatch.ConditionIndex = Req.ConditionIndex;
                 Inst->PendingMatch.SeasonIndex = Req.SeasonIndex;
-                Inst->PendingMatch.PlayerCountMode = Req.PlayerCountMode;
+                Inst->PendingMatch.PlayerCountMode = ResolvedPlayerCountMode;
                 Inst->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
                 Inst->PendingMatch.MissionIndex = Req.MissionIndex;
                 Inst->PendingMatch.bFogOfWar = Req.bFogOfWar;
@@ -190,22 +234,48 @@ void AWW3MainMenuPlayerController::BeginPlay()
                     Aud->PlayUISFX(TEXT("confirm"), 0.75f);
                 }
             }
-            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LAUNCH_MATCH: Mode=%d Player=%s Enemy=%s Map=%d Mass=%d"),
-                Req.ModeIndex, *Req.PlayerFaction.ToString(), *Req.EnemyFaction.ToString(), Req.MapIndex, Req.MassUnitsPerSide);
+            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LAUNCH_MATCH: Mode=%d Player=%s Enemy=%s Map=%d Level=%s Mass=%d"),
+                Req.ModeIndex, *Req.PlayerFaction.ToString(), *Req.EnemyFaction.ToString(), ResolvedMapIndex, *TargetLevel, Req.MassUnitsPerSide);
             if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
             {
-                UGameplayStatics::OpenLevel(Self, TEXT("/Game/Maps/WW3_Main"));
+                UGameplayStatics::OpenLevel(Self, FName(*TargetLevel), true, OpenOptions);
             }
         });
 
         MainMenuWidget->OnLoadMatchRequested.BindLambda([WeakPC, WeakGI, WeakW](const FWW3SaveSlotSummary& Slot)
         {
+            if (!UWW3FeatureGate::IsVisible(TEXT("Continue")) && !UWW3FeatureGate::IsVisible(TEXT("LoadGame")))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("WW3_MENU_LOAD_BLOCKED: Continue/LoadGame gated out on channel=%s"),
+                    *UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetEffectiveChannel()));
+                return;
+            }
+
+            int32 ResolvedMapIndex = Slot.MapIndex;
+            FString TargetLevel = TEXT("/Game/Maps/WW3_Main");
+            FString OpenOptions;
+            if (!UWW3CuratedMapConfig::ShouldUseLegacyMaps())
+            {
+                TArray<FWW3CuratedMapEntry> VisibleMaps;
+                UWW3CuratedMapConfig::GetVisibleCuratedMaps(VisibleMaps);
+                if (VisibleMaps.Num() > 0)
+                {
+                    ResolvedMapIndex = VisibleMaps.IsValidIndex(Slot.MapIndex) ? Slot.MapIndex : 0;
+                    const FString& ChosenPath = VisibleMaps[ResolvedMapIndex].LevelPath;
+                    if (!ChosenPath.IsEmpty() && FPackageName::DoesPackageExist(ChosenPath))
+                    {
+                        TargetLevel = ChosenPath;
+                        OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                    }
+                }
+            }
+
             if (UWW3GameInstance* Inst = WeakGI.Get())
             {
                 Inst->PendingMatch.bConfigured = true;
                 Inst->PendingMatch.PlayerFaction = Slot.PlayerFaction;
                 Inst->PendingMatch.EnemyFaction = Slot.EnemyFaction;
-                Inst->PendingMatch.MapIndex = Slot.MapIndex;
+                Inst->PendingMatch.MapIndex = ResolvedMapIndex;
                 Inst->PendingMatch.Difficulty = Slot.Difficulty;
                 Inst->PendingMatch.ModeIndex = Slot.ModeIndex;
                 Inst->PendingMatch.MissionIndex = Slot.MissionIndex;
@@ -217,11 +287,11 @@ void AWW3MainMenuPlayerController::BeginPlay()
                     Aud->PlayUISFX(TEXT("confirm"), 0.75f);
                 }
             }
-            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LOAD_MATCH: Slot=%s Player=%s Enemy=%s Map=%d Mode=%d Diff=%d"),
-                *Slot.SlotName, *Slot.PlayerFaction.ToString(), *Slot.EnemyFaction.ToString(), Slot.MapIndex, Slot.ModeIndex, Slot.Difficulty);
+            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LOAD_MATCH: Slot=%s Player=%s Enemy=%s Map=%d Level=%s Mode=%d Diff=%d"),
+                *Slot.SlotName, *Slot.PlayerFaction.ToString(), *Slot.EnemyFaction.ToString(), ResolvedMapIndex, *TargetLevel, Slot.ModeIndex, Slot.Difficulty);
             if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
             {
-                UGameplayStatics::OpenLevel(Self, TEXT("/Game/Maps/WW3_Main"));
+                UGameplayStatics::OpenLevel(Self, FName(*TargetLevel), true, OpenOptions);
             }
         });
 
@@ -313,12 +383,68 @@ void AWW3MainMenuPlayerController::BeginPlay()
         FFileHelper::SaveStringToFile(BootReport, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_BootVerify.txt")));
         UE_LOG(LogTemp, Display, TEXT("WW3_MAIN_MENU_ACTIVE: CommonUI=UWW3CommonMenuWidget StackDepth=%d Screen=TopLevel Cursor=Visible Saves=%d Parity=%s (%s)"),
             StackDepth, SaveCount, bParity ? TEXT("PASS") : TEXT("WARN"), *ParityReport);
+
+#if WW3_CHANNEL < 2
+        FString DumpPath;
+        if (WW3DebugCli::Value(TEXT("WW3DumpVisibleMenu="), DumpPath))
+        {
+            DumpPath.TrimQuotesInline();
+            MainMenuWidget->DumpVisibleMenuJson(DumpPath);
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+
+        FString SnapPath;
+        if (WW3DebugCli::Value(TEXT("WW3SnapMenu="), SnapPath))
+        {
+            SnapPath.TrimQuotesInline();
+            if (!SnapPath.IsEmpty())
+            {
+                const FString SnapDir = FPaths::GetPath(SnapPath);
+                if (!SnapDir.IsEmpty())
+                {
+                    IFileManager::Get().MakeDirectory(*SnapDir, true);
+                }
+                PendingSnapMenuPath = SnapPath;
+                SnapMenuCountdownFrames = 15;
+                bSnapMenuRequested = false;
+            }
+        }
+#endif
     }
 }
 
 void AWW3MainMenuPlayerController::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+
+#if WW3_CHANNEL < 2
+    if (!PendingSnapMenuPath.IsEmpty())
+    {
+        if (!bSnapMenuRequested)
+        {
+            if (--SnapMenuCountdownFrames <= 0)
+            {
+                bSnapMenuRequested = true;
+                SnapMenuCountdownFrames = 120;
+                FScreenshotRequest::RequestScreenshot(PendingSnapMenuPath, /*bInShowUI=*/true, /*bAddUniqueSuffix=*/false);
+                UE_LOG(LogTemp, Display, TEXT("WW3_SNAP_MENU_REQUESTED: %s"), *PendingSnapMenuPath);
+            }
+        }
+        else
+        {
+            --SnapMenuCountdownFrames;
+            if ((!FScreenshotRequest::IsScreenshotRequested() && IFileManager::Get().FileExists(*PendingSnapMenuPath)) || SnapMenuCountdownFrames <= 0)
+            {
+                UE_LOG(LogTemp, Display, TEXT("WW3_SNAP_MENU_DONE: exists=%d path=%s"),
+                    IFileManager::Get().FileExists(*PendingSnapMenuPath) ? 1 : 0, *PendingSnapMenuPath);
+                PendingSnapMenuPath.Reset();
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+        }
+    }
+#endif
 
     if (UWorld* W = GetWorld())
     {

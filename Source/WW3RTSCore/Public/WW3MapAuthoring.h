@@ -85,11 +85,14 @@ public:
     UPROPERTY(Config, EditAnywhere, Category = "WW3|Population")
     TArray<FWW3PopCostEntry> PopCostByClass;
 
-    /** Returns true when launched with -WW3LegacyMaps (restores the 144 JSON map list). */
+    /** Returns true when launched with -WW3LegacyMaps (restores the 144 JSON map list). Non-Release builds only, and only while the LegacyMaps feature is visible. */
     static bool ShouldUseLegacyMaps();
 
     /** Populates OutMaps from Config/DefaultGame.ini, with a safe built-in fallback for DesertStorm. */
     static void GetCuratedMaps(TArray<FWW3CuratedMapEntry>& OutMaps);
+
+    /** GetCuratedMaps filtered by the release gate (UWW3FeatureGate::IsMapVisible). Use for player-facing map lists and menu map indices. */
+    static void GetVisibleCuratedMaps(TArray<FWW3CuratedMapEntry>& OutMaps);
 
     /** Looks up a curated entry matching a UE long package path (handles PIE prefixes). */
     static bool FindCuratedMapByLevelPath(const FString& LevelPathOrMapName, FWW3CuratedMapEntry& OutEntry);

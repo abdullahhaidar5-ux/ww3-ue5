@@ -14,6 +14,7 @@
 #include "WW3PathfindingSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
 #include "WW3TheaterConfig.h"
+#include "WW3FeatureGate.h"
 #include "WW3MapAuthoring.h"
 #include "WW3FX.h"
 #include "WW3CommonMenuWidget.h"
@@ -39,25 +40,35 @@
 
 namespace
 {
+#if WW3_CHANNEL < 2
     TAutoConsoleVariable<int32> CVarWW3DevUI(
         TEXT("ww3.DevUI"),
         0,
         TEXT("Show developer UI panels (Test Lab, director strip, stance/revetment button rows, top-right dev buttons). 0=Hidden (default), 1=Shown."),
         ECVF_Default);
+#endif
 }
 
 bool AWW3HUD::IsDevUIEnabled()
 {
+#if WW3_CHANNEL < 2
+    if (!UWW3FeatureGate::IsVisible(TEXT("DevTools")))
+    {
+        return false;
+    }
     static bool bCmdLineChecked = false;
     if (!bCmdLineChecked)
     {
         bCmdLineChecked = true;
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3Dev")))
+        if (WW3DebugCli::Param(TEXT("WW3Dev")))
         {
             CVarWW3DevUI->Set(1, ECVF_SetByConsole);
         }
     }
     return CVarWW3DevUI.GetValueOnGameThread() != 0;
+#else
+    return false;
+#endif
 }
 
 AWW3HUD::AWW3HUD()
@@ -593,7 +604,7 @@ void AWW3HUD::DrawHUD()
         DrawCohTelemetryStrip();
     }
     DrawIncomingMissileBanner();
-    if (bDevUI && GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
+    if ((bDevUI || UWW3FeatureGate::IsVisible(TEXT("TestRangePanel"))) && GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
     DrawVisionAndCameraOverlays();
     if (bShowTabScoreboard || bTelemetryOverlayVisible || bDevUI)
     {
@@ -611,7 +622,7 @@ void AWW3HUD::DrawHUD()
     if (PC && PC->bShowAutoBuildPanel) DrawAutoBuildPanel();
     if (PC && PC->bShowEncyclopediaPanel) DrawEncyclopediaPanel();
     if (PC && PC->bShowMedalsProfilePanel) DrawMedalsProfilePanel();
-    if (GM && GM->bMapEditorActive) DrawMapEditorOverlay();
+    if (GM && GM->bMapEditorActive && UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) DrawMapEditorOverlay();
     DrawHoverTooltip();
 
     if (bShowTabScoreboard)
@@ -687,6 +698,7 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
             });
             CommonMenuWidget->OnSaveMatchRequested.BindLambda([WeakGM, WeakGI](const FString& SlotName)
             {
+                if (!UWW3FeatureGate::IsVisible(TEXT("SaveMatch"))) return;
                 AWW3GameMode* G = WeakGM.Get();
                 UWW3GameInstance* Inst = WeakGI.Get();
                 if (!G || !Inst) return;
@@ -751,6 +763,16 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
             });
             CommonMenuWidget->OnLaunchMatch.BindLambda([WeakGM, WeakPC, WeakW](const FWW3MenuLaunchRequest& Req)
             {
+                FName RequiredModeFeature = NAME_None;
+                switch (Req.ModeIndex)
+                {
+                case 0: RequiredModeFeature = TEXT("Battle");    break;
+                case 1: RequiredModeFeature = TEXT("TestRange"); break;
+                case 2: RequiredModeFeature = TEXT("Missions");  break;
+                case 3: RequiredModeFeature = TEXT("Tutorial");  break;
+                default: break;
+                }
+                if (!UWW3FeatureGate::IsVisible(RequiredModeFeature)) return;
                 AWW3GameMode* G = WeakGM.Get();
                 AWW3PlayerController* P = WeakPC.Get();
                 UWorld* World = WeakW.Get();
@@ -761,7 +783,7 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                 G->AIDifficulty = FMath::Clamp(Req.Difficulty, 0, 3);
                 G->SelectedConditionIndex = Req.ConditionIndex;
                 G->SelectedSeasonIndex = Req.SeasonIndex;
-                G->SelectedPlayerCountMode = Req.PlayerCountMode;
+                G->SelectedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Req.PlayerCountMode : 0;
                 G->bFogOfWarEnabled = Req.bFogOfWar;
                 G->MassUnitsPerSide = Req.MassUnitsPerSide;
                 G->ActiveMissionIndex = FMath::Clamp(Req.MissionIndex, 0, AWW3GameMode::NumScriptedMissions - 1);
@@ -1101,15 +1123,23 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
                     else { PC->bMatchPaused = false; PC->SetPause(false); GM->SetMatchTimeDilation(Spds[R.Param]); PC->ShowNotice(FString::Printf(TEXT("Battle Speed: %.2fx"), Spds[R.Param]), 1.8f); }
                 }
             }
-            else if (R.Action == TEXT("TRTab"))       { GM->TestRangeTab = FMath::Clamp(R.Param, 0, 3); }
+            else if (R.Action == TEXT("TRTab"))
+            {
+                if (IsDevUIEnabled() || UWW3FeatureGate::IsVisible(TEXT("TestRangePanel")))
+                {
+                    int32 ClampedTab = FMath::Clamp(R.Param, 0, 3);
+                    if (!IsDevUIEnabled() && ClampedTab == 1) ClampedTab = 0;
+                    GM->TestRangeTab = ClampedTab;
+                }
+            }
             else if (R.Action == TEXT("TRCmdSide"))   { PC->SetCommandSide(R.Param); }
-            else if (R.Action == TEXT("TRDualToggle")){ GM->bTestRangeControlBoth = !GM->bTestRangeControlBoth; PC->ShowNotice(GM->bTestRangeControlBoth ? TEXT("AUTO-SWITCH SIDE: ON (Click any Blue or Red unit to command it!)") : TEXT("AUTO-SWITCH SIDE: OFF (Use F1 to switch sides)"), 2.5f); }
+            else if (R.Action == TEXT("TRDualToggle")){ if (IsDevUIEnabled()) { GM->bTestRangeControlBoth = !GM->bTestRangeControlBoth; PC->ShowNotice(GM->bTestRangeControlBoth ? TEXT("AUTO-SWITCH SIDE: ON (Click any Blue or Red unit to command it!)") : TEXT("AUTO-SWITCH SIDE: OFF (Use F1 to switch sides)"), 2.5f); } }
             else if (R.Action == TEXT("TRStage"))     { PC->ToggleStageFreeze(); }
-            else if (R.Action == TEXT("TRAutoOrbit")) { GM->bTestRangeAutoOrbit = !GM->bTestRangeAutoOrbit; PC->ShowNotice(GM->bTestRangeAutoOrbit ? TEXT("CINEMATIC AUTO-ORBIT: ON") : TEXT("CINEMATIC AUTO-ORBIT: OFF"), 2.f); }
-            else if (R.Action == TEXT("TRPreset"))    { GM->TestRangeSpawnPreset(R.Param, PC->GetCameraFocusWorld()); }
-            else if (R.Action == TEXT("TRForceClash")){ GM->TestRangeForceClash(PC->GetCameraFocusWorld()); }
-            else if (R.Action == TEXT("TRBarrageShow")){ GM->TestRangeTriggerBarrageShow(PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("CINEMATIC BARRAGE SHOW LAUNCHED!"), 2.5f); }
-            else if (R.Action == TEXT("TRClearAll"))  { const int32 N = GM->TestRangeClearTeamUnits(0) + GM->TestRangeClearTeamUnits(1); PC->ClearSelection(); PC->ShowNotice(FString::Printf(TEXT("Cleared all %d mobile units from battlefield"), N), 2.f); }
+            else if (R.Action == TEXT("TRAutoOrbit")) { if (IsDevUIEnabled()) { GM->bTestRangeAutoOrbit = !GM->bTestRangeAutoOrbit; PC->ShowNotice(GM->bTestRangeAutoOrbit ? TEXT("CINEMATIC AUTO-ORBIT: ON") : TEXT("CINEMATIC AUTO-ORBIT: OFF"), 2.f); } }
+            else if (R.Action == TEXT("TRPreset"))    { if (IsDevUIEnabled()) { GM->TestRangeSpawnPreset(R.Param, PC->GetCameraFocusWorld()); } }
+            else if (R.Action == TEXT("TRForceClash")){ if (IsDevUIEnabled()) { GM->TestRangeForceClash(PC->GetCameraFocusWorld()); } }
+            else if (R.Action == TEXT("TRBarrageShow")){ if (IsDevUIEnabled()) { GM->TestRangeTriggerBarrageShow(PC->GetCameraFocusWorld()); PC->ShowNotice(TEXT("CINEMATIC BARRAGE SHOW LAUNCHED!"), 2.5f); } }
+            else if (R.Action == TEXT("TRClearAll"))  { if (IsDevUIEnabled()) { const int32 N = GM->TestRangeClearTeamUnits(0) + GM->TestRangeClearTeamUnits(1); PC->ClearSelection(); PC->ShowNotice(FString::Printf(TEXT("Cleared all %d mobile units from battlefield"), N), 2.f); } }
             else if (R.Action == TEXT("TRSide"))      { GM->TestRangeSpawnTeam = FMath::Clamp(R.Param, 0, 1); }
             else if (R.Action == TEXT("TRCount"))     { GM->TestRangeSpawnCount = FMath::Clamp(R.Param, 1, 10); }
             else if (R.Action == TEXT("TRClickMode")) { GM->bTestRangeClickToSpawn = !GM->bTestRangeClickToSpawn; PC->ShowNotice(GM->bTestRangeClickToSpawn ? TEXT("CLICK MAP TO SPAWN: Left-click battlefield (RMB cancels)") : TEXT("Spawn Mode: At Camera Center"), 2.2f); }
@@ -1175,13 +1205,13 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             }
             else if (R.Action == TEXT("ProfColor"))   { GM->PlayerProfile.ColorIndex = R.Param; GM->SavePlayerProfile(); }
             else if (R.Action == TEXT("ProfEmblem"))  { GM->PlayerProfile.EmblemIndex = (GM->PlayerProfile.EmblemIndex + R.Param + 11) % 11; GM->SavePlayerProfile(); }
-            else if (R.Action == TEXT("EdBrush"))     { GM->EditorBrush = static_cast<EWW3EditorBrush>(R.Param); }
-            else if (R.Action == TEXT("EdSym"))       { GM->EditorSymmetry = (GM->EditorSymmetry + 1) % 3; }
-            else if (R.Action == TEXT("EdBiome"))     { GM->EditorBiome = (GM->EditorBiome + 1) % 3; GM->SelectedSeasonIndex = (GM->EditorBiome == 2 ? 3 : 0); }
-            else if (R.Action == TEXT("EdFairPlay"))  { FString Rep; GM->RunEditorFairPlayCheck(Rep); PC->ShowNotice(Rep, 4.f); }
-            else if (R.Action == TEXT("EdSave"))      { FString M; GM->SaveCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); }
-            else if (R.Action == TEXT("EdLoad"))      { FString M; GM->LoadCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); }
-            else if (R.Action == TEXT("EdPlay"))      { GM->PlayCustomMapNow(); }
+            else if (R.Action == TEXT("EdBrush"))     { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { GM->EditorBrush = static_cast<EWW3EditorBrush>(R.Param); } }
+            else if (R.Action == TEXT("EdSym"))       { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { GM->EditorSymmetry = (GM->EditorSymmetry + 1) % 3; } }
+            else if (R.Action == TEXT("EdBiome"))     { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { GM->EditorBiome = (GM->EditorBiome + 1) % 3; GM->SelectedSeasonIndex = (GM->EditorBiome == 2 ? 3 : 0); } }
+            else if (R.Action == TEXT("EdFairPlay"))  { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { FString Rep; GM->RunEditorFairPlayCheck(Rep); PC->ShowNotice(Rep, 4.f); } }
+            else if (R.Action == TEXT("EdSave"))      { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { FString M; GM->SaveCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); } }
+            else if (R.Action == TEXT("EdLoad"))      { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { FString M; GM->LoadCustomMap(TEXT("MyCustomBattlefield"), &M); PC->ShowNotice(M, 3.f); } }
+            else if (R.Action == TEXT("EdPlay"))      { if (UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) { GM->PlayCustomMapNow(); } }
             else if (R.Action == TEXT("Upgrade"))
             {
                 FString Why;
@@ -5352,7 +5382,7 @@ void AWW3HUD::DrawWorldCoverHints()
         LastCoverCursorPos = MousePos;
     }
 
-    static const bool bPlaytestMode = FParse::Param(FCommandLine::Get(), TEXT("WW3Playtest"));
+    static const bool bPlaytestMode = WW3DebugCli::Param(TEXT("WW3Playtest"));
     const bool bRmbHeld = PC->IsInputKeyDown(EKeys::RightMouseButton);
     if (bPlaytestMode && !bRmbHeld && !bUserMovedCursor)
     {

@@ -5,6 +5,7 @@
 #include "WW3Entity.h"
 #include "WW3FX.h"
 #include "WW3HUD.h"
+#include "WW3FeatureGate.h"
 #include "WW3CommonMenuWidget.h"
 #include "WW3ProjectileActor.h"
 #include "Camera/CameraComponent.h"
@@ -109,7 +110,7 @@ void AWW3PlayerController::BeginPlay()
     }
     JumpCameraToHQ();
     ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
-    bAutoPlaytest = FParse::Param(FCommandLine::Get(), TEXT("WW3Playtest"));
+    bAutoPlaytest = WW3DebugCli::Param(TEXT("WW3Playtest"));
     if (bAutoPlaytest)
     {
         PlaytestStage = 0;
@@ -117,9 +118,9 @@ void AWW3PlayerController::BeginPlay()
         PlaytestLog = TEXT("=== WW3 LIVE PLAYTEST DIAGNOSTIC LOG ===\n");
     }
 
-    bAuditAllFactions = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditAllFactions"));
-    bAuditWorldMaps   = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditWorldMaps"));
-    bAuditExitOnDone  = FParse::Param(FCommandLine::Get(), TEXT("WW3AuditExit"));
+    bAuditAllFactions = WW3DebugCli::Param(TEXT("WW3AuditAllFactions"));
+    bAuditWorldMaps   = WW3DebugCli::Param(TEXT("WW3AuditWorldMaps"));
+    bAuditExitOnDone  = WW3DebugCli::Param(TEXT("WW3AuditExit"));
     if (bAuditAllFactions || bAuditWorldMaps)
     {
         AuditIndex = 0;
@@ -2195,6 +2196,7 @@ void AWW3PlayerController::CycleVisionMode()
 
 void AWW3PlayerController::TogglePhotoMode()
 {
+    if (!bPhotoMode && !AWW3HUD::IsDevUIEnabled()) return;
     bPhotoMode = !bPhotoMode;
     bRotatingCamera = false;
     ApplyVisionAndPhotoPostProcess();
@@ -2319,6 +2321,7 @@ void AWW3PlayerController::ToggleMedalsProfilePanel()
 
 void AWW3PlayerController::ToggleMapEditor()
 {
+    if (!UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) return;
     if (AWW3GameMode* GM = GetWW3GM())
     {
         GM->bMapEditorActive = !GM->bMapEditorActive;
@@ -2335,6 +2338,7 @@ void AWW3PlayerController::ToggleMapEditor()
 
 void AWW3PlayerController::QuickSaveBattle()
 {
+    if (!UWW3FeatureGate::IsVisible(TEXT("SaveMatch"))) return;
     if (AWW3GameMode* GM = GetWW3GM())
     {
         FString Msg;
@@ -2345,6 +2349,7 @@ void AWW3PlayerController::QuickSaveBattle()
 
 void AWW3PlayerController::QuickLoadBattle()
 {
+    if (!UWW3FeatureGate::IsVisible(TEXT("SaveMatch")) || !UWW3FeatureGate::IsVisible(TEXT("LoadGame"))) return;
     if (AWW3GameMode* GM = GetWW3GM())
     {
         FString Msg;
@@ -2378,6 +2383,7 @@ void AWW3PlayerController::DeleteSelectedInTestRange()
 
 void AWW3PlayerController::SetCommandSide(int32 NewTeam)
 {
+    if (!UWW3FeatureGate::IsVisible(TEXT("TestRangePanel")) && !AWW3HUD::IsDevUIEnabled()) return;
     AWW3GameMode* GM = GetWW3GM();
     if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
     const int32 Clamped = FMath::Clamp(NewTeam, 0, 1);
@@ -2393,6 +2399,7 @@ void AWW3PlayerController::SetCommandSide(int32 NewTeam)
 
 void AWW3PlayerController::SwitchCommandSide()
 {
+    if (!UWW3FeatureGate::IsVisible(TEXT("TestRangePanel")) && !AWW3HUD::IsDevUIEnabled()) return;
     AWW3GameMode* GM = GetWW3GM();
     if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
     SetCommandSide(PlayerTeam == 0 ? 1 : 0);
@@ -2400,6 +2407,7 @@ void AWW3PlayerController::SwitchCommandSide()
 
 void AWW3PlayerController::ToggleStageFreeze()
 {
+    if (!AWW3HUD::IsDevUIEnabled()) return;
     AWW3GameMode* GM = GetWW3GM();
     if (!GM || GM->MatchMode != EWW3MatchMode::TestRange) return;
     GM->bTestRangeStageFreeze = !GM->bTestRangeStageFreeze;

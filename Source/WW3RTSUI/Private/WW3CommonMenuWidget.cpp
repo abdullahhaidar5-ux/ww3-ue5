@@ -1,4 +1,5 @@
 #include "WW3CommonMenuWidget.h"
+#include "WW3FeatureGate.h"
 #include "WW3AudioSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -9,6 +10,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
+#include "Serialization/JsonWriter.h"
 #include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
@@ -79,7 +81,12 @@ namespace WW3MenuStyle
 
     static bool IsMenuDevUIEnabled()
     {
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3Dev")))
+#if WW3_CHANNEL < 2
+        if (!UWW3FeatureGate::IsVisible(TEXT("DevTools")))
+        {
+            return false;
+        }
+        if (WW3DebugCli::Param(TEXT("WW3Dev")))
         {
             return true;
         }
@@ -87,6 +94,7 @@ namespace WW3MenuStyle
         {
             return CVar->GetInt() != 0;
         }
+#endif
         return false;
     }
 
@@ -760,7 +768,7 @@ void UWW3CommonMenuWidget::ConfigureMenuData(
     }
     else
     {
-        UWW3CuratedMapConfig::GetCuratedMaps(CuratedMaps);
+        UWW3CuratedMapConfig::GetVisibleCuratedMaps(CuratedMaps);
         MapNames.Reset(CuratedMaps.Num());
         CuratedMapMetaCache.Reserve(CuratedMaps.Num());
         for (const FWW3CuratedMapEntry& Entry : CuratedMaps)
@@ -1117,8 +1125,238 @@ void UWW3CommonMenuWidget::ResetToRootScreen()
     }
 }
 
+bool UWW3CommonMenuWidget::IsScreenAllowed(EWW3MenuScreen Screen) const
+{
+    switch (Screen)
+    {
+    case EWW3MenuScreen::TopLevel:
+        return true;
+    case EWW3MenuScreen::Play:
+    {
+        TArray<FName> PlayIds;
+        GetVisiblePlayEntries(PlayIds);
+        return PlayIds.Num() > 0;
+    }
+    case EWW3MenuScreen::BattleSetup:
+        return UWW3FeatureGate::IsVisible(TEXT("Battle"));
+    case EWW3MenuScreen::Multiplayer:
+        return UWW3FeatureGate::IsVisible(TEXT("Multiplayer"));
+    case EWW3MenuScreen::TestRange:
+        return UWW3FeatureGate::IsVisible(TEXT("TestRange"));
+    case EWW3MenuScreen::Missions:
+        return UWW3FeatureGate::IsVisible(TEXT("Missions"));
+    case EWW3MenuScreen::LoadGame:
+        return UWW3FeatureGate::IsVisible(TEXT("LoadGame"));
+    case EWW3MenuScreen::Settings:
+        return UWW3FeatureGate::IsVisible(TEXT("Settings"));
+    case EWW3MenuScreen::Extras:
+    {
+        if (!UWW3FeatureGate::IsVisible(TEXT("Extras"))) return false;
+        TArray<FName> ExtrasIds;
+        GetVisibleExtrasEntries(ExtrasIds);
+        return ExtrasIds.Num() > 0;
+    }
+    case EWW3MenuScreen::Credits:
+        return UWW3FeatureGate::IsVisible(TEXT("Credits"));
+    case EWW3MenuScreen::ExtrasEncyclopedia:
+        return UWW3FeatureGate::IsVisible(TEXT("Extras")) && UWW3FeatureGate::IsVisible(TEXT("Encyclopedia"));
+    case EWW3MenuScreen::ExtrasMedals:
+        return UWW3FeatureGate::IsVisible(TEXT("Extras")) && UWW3FeatureGate::IsVisible(TEXT("Medals"));
+    case EWW3MenuScreen::ExtrasMapInfo:
+        return UWW3FeatureGate::IsVisible(TEXT("Extras")) && UWW3FeatureGate::IsVisible(TEXT("MapInfo"));
+    default:
+        return false;
+    }
+}
+
+void UWW3CommonMenuWidget::GetVisiblePlayEntries(TArray<FName>& OutIds) const
+{
+    OutIds.Reset();
+    if (UWW3FeatureGate::IsVisible(TEXT("Battle")))   OutIds.Add(TEXT("Battle"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Missions"))) OutIds.Add(TEXT("Missions"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Tutorial"))) OutIds.Add(TEXT("Tutorial"));
+    if (UWW3FeatureGate::IsVisible(TEXT("LoadGame"))) OutIds.Add(TEXT("LoadGame"));
+}
+
+void UWW3CommonMenuWidget::GetVisibleBattleSetupEntries(TArray<FName>& OutIds) const
+{
+    OutIds.Reset();
+    if (!UWW3FeatureGate::IsVisible(TEXT("Battle"))) return;
+    OutIds.Add(TEXT("Difficulty"));
+    OutIds.Add(TEXT("Conditions"));
+    OutIds.Add(TEXT("Season"));
+    if (UWW3FeatureGate::IsVisible(TEXT("TeamSizes"))) OutIds.Add(TEXT("TeamSizes"));
+    OutIds.Add(TEXT("FogOfWar"));
+}
+
+void UWW3CommonMenuWidget::GetVisibleExtrasEntries(TArray<FName>& OutIds) const
+{
+    OutIds.Reset();
+    if (!UWW3FeatureGate::IsVisible(TEXT("Extras"))) return;
+    if (UWW3FeatureGate::IsVisible(TEXT("Encyclopedia"))) OutIds.Add(TEXT("Encyclopedia"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Medals")))       OutIds.Add(TEXT("Medals"));
+    if (UWW3FeatureGate::IsVisible(TEXT("MapInfo")))      OutIds.Add(TEXT("MapInfo"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Replays")))      OutIds.Add(TEXT("Replays"));
+}
+
+void UWW3CommonMenuWidget::GetVisiblePauseEntries(TArray<FName>& OutIds) const
+{
+    OutIds.Reset();
+    OutIds.Add(TEXT("Resume"));
+    if (UWW3FeatureGate::IsVisible(TEXT("SaveMatch"))) OutIds.Add(TEXT("SaveMatch"));
+    OutIds.Add(TEXT("Restart"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Settings")))  OutIds.Add(TEXT("Settings"));
+    OutIds.Add(TEXT("ReturnToMainMenu"));
+    OutIds.Add(TEXT("Quit"));
+}
+
+void UWW3CommonMenuWidget::GetVisibleTopEntries(TArray<FName>& OutIds, bool bAssumeSaveExists) const
+{
+    OutIds.Reset();
+    if (UWW3FeatureGate::IsVisible(TEXT("Continue")) && (bAssumeSaveExists || (bHasSavedGame && SavedMatches.Num() > 0)))
+    {
+        OutIds.Add(TEXT("Continue"));
+    }
+    TArray<FName> PlayIds;
+    GetVisiblePlayEntries(PlayIds);
+    if (PlayIds.Num() > 0)
+    {
+        OutIds.Add(TEXT("Play"));
+    }
+    if (UWW3FeatureGate::IsVisible(TEXT("Multiplayer"))) OutIds.Add(TEXT("Multiplayer"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Tutorial")))    OutIds.Add(TEXT("Tutorial"));
+    if (UWW3FeatureGate::IsVisible(TEXT("TestRange")))   OutIds.Add(TEXT("TestRange"));
+    if (UWW3FeatureGate::IsVisible(TEXT("Settings")))    OutIds.Add(TEXT("Settings"));
+    TArray<FName> ExtrasIds;
+    GetVisibleExtrasEntries(ExtrasIds);
+    if (UWW3FeatureGate::IsVisible(TEXT("Extras")) && ExtrasIds.Num() > 0)
+    {
+        OutIds.Add(TEXT("Extras"));
+    }
+    if (UWW3FeatureGate::IsVisible(TEXT("Credits")))     OutIds.Add(TEXT("Credits"));
+    OutIds.Add(TEXT("Quit"));
+}
+
+void UWW3CommonMenuWidget::GetVisibleHotkeyFeatures(TArray<FName>& OutIds) const
+{
+    OutIds.Reset();
+    if (UWW3FeatureGate::IsVisible(TEXT("MapEditor")))      OutIds.Add(TEXT("MapEditor"));
+    if (UWW3FeatureGate::IsVisible(TEXT("SaveMatch")))      OutIds.Add(TEXT("SaveMatch"));
+    if (UWW3FeatureGate::IsVisible(TEXT("LoadGame")))       OutIds.Add(TEXT("LoadGame"));
+    if (UWW3FeatureGate::IsVisible(TEXT("TestRangePanel"))) OutIds.Add(TEXT("TestRangePanel"));
+    if (UWW3FeatureGate::IsVisible(TEXT("DevTools")))       OutIds.Add(TEXT("DevTools"));
+}
+
+void UWW3CommonMenuWidget::GetVisibleMapIds(TArray<FString>& OutIds) const
+{
+    OutIds.Reset();
+    if (bUseLegacyMaps)
+    {
+        for (const FString& N : MapNames)
+        {
+            OutIds.Add(N);
+        }
+        return;
+    }
+    TArray<FWW3CuratedMapEntry> VisibleMaps;
+    if (CuratedMaps.Num() > 0)
+    {
+        VisibleMaps = CuratedMaps;
+    }
+    else
+    {
+        UWW3CuratedMapConfig::GetVisibleCuratedMaps(VisibleMaps);
+    }
+    for (const FWW3CuratedMapEntry& Entry : VisibleMaps)
+    {
+        if (UWW3FeatureGate::IsMapVisible(Entry.Id))
+        {
+            OutIds.Add(Entry.Id.ToString());
+        }
+    }
+}
+
+#if WW3_CHANNEL < 2
+bool UWW3CommonMenuWidget::DumpVisibleMenuJson(const FString& OutFilePath) const
+{
+    if (OutFilePath.IsEmpty())
+    {
+        return false;
+    }
+
+    auto ToJsonStringArray = [](const TArray<FName>& Names) -> TArray<TSharedPtr<FJsonValue>>
+    {
+        TArray<TSharedPtr<FJsonValue>> Arr;
+        Arr.Reserve(Names.Num());
+        for (const FName& N : Names)
+        {
+            Arr.Add(MakeShared<FJsonValueString>(N.ToString()));
+        }
+        return Arr;
+    };
+
+    TArray<FName> TopIds, TopRenderedIds, PlayIds, BattleSetupIds, ExtrasIds, PauseIds, HotkeyIds;
+    TArray<FString> MapIds;
+    GetVisibleTopEntries(TopIds, /*bAssumeSaveExists=*/true);
+    GetVisibleTopEntries(TopRenderedIds, /*bAssumeSaveExists=*/false);
+    GetVisiblePlayEntries(PlayIds);
+    GetVisibleBattleSetupEntries(BattleSetupIds);
+    GetVisibleExtrasEntries(ExtrasIds);
+    GetVisiblePauseEntries(PauseIds);
+    GetVisibleHotkeyFeatures(HotkeyIds);
+    GetVisibleMapIds(MapIds);
+
+    TArray<TSharedPtr<FJsonValue>> MapArr;
+    MapArr.Reserve(MapIds.Num());
+    for (const FString& M : MapIds)
+    {
+        MapArr.Add(MakeShared<FJsonValueString>(M));
+    }
+
+    TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+    Root->SetStringField(TEXT("compiledChannel"), UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetCompiledChannel()));
+    Root->SetStringField(TEXT("effectiveChannel"), UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetEffectiveChannel()));
+    Root->SetBoolField(TEXT("hasSavedGame"), bHasSavedGame && SavedMatches.Num() > 0);
+    Root->SetArrayField(TEXT("top"), ToJsonStringArray(TopIds));
+    Root->SetArrayField(TEXT("topRendered"), ToJsonStringArray(TopRenderedIds));
+    Root->SetArrayField(TEXT("play"), ToJsonStringArray(PlayIds));
+    Root->SetArrayField(TEXT("battleSetup"), ToJsonStringArray(BattleSetupIds));
+    Root->SetArrayField(TEXT("extras"), ToJsonStringArray(ExtrasIds));
+    Root->SetArrayField(TEXT("pause"), ToJsonStringArray(PauseIds));
+    Root->SetArrayField(TEXT("hotkeys"), ToJsonStringArray(HotkeyIds));
+    Root->SetArrayField(TEXT("maps"), MapArr);
+
+    FString JsonStr;
+    TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&JsonStr);
+    if (!FJsonSerializer::Serialize(Root, Writer))
+    {
+        return false;
+    }
+
+    const FString Dir = FPaths::GetPath(OutFilePath);
+    if (!Dir.IsEmpty())
+    {
+        IFileManager::Get().MakeDirectory(*Dir, true);
+    }
+    const bool bOk = FFileHelper::SaveStringToFile(JsonStr, *OutFilePath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    UE_LOG(LogTemp, Display, TEXT("WW3_DUMP_VISIBLE_MENU: %s path=%s compiled=%s effective=%s"),
+        bOk ? TEXT("OK") : TEXT("FAIL"),
+        *OutFilePath,
+        *UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetCompiledChannel()),
+        *UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetEffectiveChannel()));
+    return bOk;
+}
+#endif
+
 void UWW3CommonMenuWidget::NavigateToScreen(EWW3MenuScreen NewScreen)
 {
+    if (!IsScreenAllowed(NewScreen))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("WW3_MENU_SCREEN_BLOCKED: screen=%s is gated out on channel=%s"),
+            *MenuScreenToTag(NewScreen).ToString(),
+            *UWW3FeatureGate::ChannelToString(UWW3FeatureGate::GetEffectiveChannel()));
+        NewScreen = EWW3MenuScreen::TopLevel;
+    }
     EnsureRootMenuLayout();
     if (NewScreen != CurrentScreen)
     {
@@ -1693,6 +1931,16 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
 void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 {
     if (!DynamicPanelBox.IsValid()) return;
+    if (!IsScreenAllowed(CurrentScreen))
+    {
+        ScreenStack.Reset();
+        CurrentScreen = EWW3MenuScreen::TopLevel;
+        if (RootMenuLayout)
+        {
+            RootMenuLayout->ClearMenuStack();
+            RootMenuLayout->PushMenuScreenTag(MenuScreenToTag(EWW3MenuScreen::TopLevel));
+        }
+    }
     DynamicPanelBox->ClearChildren();
 
     const TWeakObjectPtr<UWW3CommonMenuWidget> WeakThis(this);
@@ -1715,6 +1963,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     // === IN-GAME PAUSE MENU ROOT (clean, focused, zero clutter, clean return to L_MainMenu) ===
     if (bInGamePauseMode && CurrentScreen == EWW3MenuScreen::TopLevel)
     {
+        TArray<FName> VisiblePause;
+        GetVisiblePauseEntries(VisiblePause);
+
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeSectionHeader(TEXT("COMMAND PAUSED"), TEXT("TACTICAL OPERATIONS MENU  |  PRESS ESC TO RESUME"))
@@ -1732,20 +1983,23 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 return FReply::Handled();
             }))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Save Match (QuickSave)"), TEXT("Write current operation snapshot to Saved/SaveGames/QuickSave.json"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        if (VisiblePause.Contains(TEXT("SaveMatch")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Save Match (QuickSave)"), TEXT("Write current operation snapshot to Saved/SaveGames/QuickSave.json"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->PlayClickAudio();
-                    Self->OnSaveMatchRequested.ExecuteIfBound(TEXT("QuickSave"));
-                    Self->StatusBannerText = TEXT("MATCH SAVED — QuickSave written to disk.");
-                    Self->RebuildCurrentScreenSlate();
-                }
-                return FReply::Handled();
-            }))
-        ];
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->PlayClickAudio();
+                        Self->OnSaveMatchRequested.ExecuteIfBound(TEXT("QuickSave"));
+                        Self->StatusBannerText = TEXT("MATCH SAVED — QuickSave written to disk.");
+                        Self->RebuildCurrentScreenSlate();
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
         if (!StatusBannerText.IsEmpty())
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
@@ -1771,17 +2025,20 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 return FReply::Handled();
             }))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Settings"), TEXT("Audio mix, graphics scalability & mouse controls"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        if (VisiblePause.Contains(TEXT("Settings")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Settings"), TEXT("Audio mix, graphics scalability & mouse controls"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->NavigateToScreen(EWW3MenuScreen::Settings);
-                }
-                return FReply::Handled();
-            }))
-        ];
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->NavigateToScreen(EWW3MenuScreen::Settings);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
@@ -1817,12 +2074,15 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         : FString::Printf(TEXT("%d CURATED %s"), TheaterCount, TheaterCount == 1 ? TEXT("MAP") : TEXT("MAPS"));
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
+        TArray<FName> VisibleTop;
+        GetVisibleTopEntries(VisibleTop, /*bAssumeSaveExists=*/false);
+
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeSectionHeader(TEXT("WORLD WAR III // MODERN COMBAT"), FString::Printf(TEXT("TACTICAL COMBINED-ARMS RTS  |  200 POP  |  %s"), *TheaterLabel))
         ];
 
-        if (bHasSavedGame && SavedMatches.Num() > 0)
+        if (VisibleTop.Contains(TEXT("Continue")) && SavedMatches.Num() > 0)
         {
             // Select newest valid save by ISO timestamp (fallback to first valid save)
             FWW3SaveSlotSummary LatestSave = SavedMatches[0];
@@ -1863,55 +2123,69 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             ];
         }
 
-        const bool bDevUI = WW3MenuStyle::IsMenuDevUIEnabled();
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Skirmish / Play"),
-                bUseLegacyMaps
-                    ? FString::Printf(TEXT("22 Nations, %d Maps%s"), TheaterCount, bDevUI ? TEXT(", Missions & Test Range") : TEXT(" & Tactical Missions"))
-                    : FString::Printf(TEXT("22 Nations, %d Curated %s%s"), TheaterCount, TheaterCount == 1 ? TEXT("Map") : TEXT("Maps"), bDevUI ? TEXT(", Missions & Test Range") : TEXT(" & Tactical Missions")),
-                true, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        if (VisibleTop.Contains(TEXT("Play")))
+        {
+            const bool bMissionsVis = UWW3FeatureGate::IsVisible(TEXT("Missions"));
+            const bool bTutorialVis = UWW3FeatureGate::IsVisible(TEXT("Tutorial"));
+            FString PlaySuffix = TEXT(" — Skirmish vs AI");
+            if (bMissionsVis && bTutorialVis)      PlaySuffix = TEXT(" — Skirmish, Missions & Tutorial");
+            else if (bMissionsVis)                 PlaySuffix = TEXT(" — Skirmish & Missions");
+            else if (bTutorialVis)                 PlaySuffix = TEXT(" — Skirmish & Tutorial");
+
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Skirmish / Play"),
+                    bUseLegacyMaps
+                        ? FString::Printf(TEXT("22 Nations, %d Maps%s"), TheaterCount, *PlaySuffix)
+                        : FString::Printf(TEXT("22 Nations, %d Curated %s%s"), TheaterCount, TheaterCount == 1 ? TEXT("Map") : TEXT("Maps"), *PlaySuffix),
+                    true, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->NavigateToScreen(EWW3MenuScreen::Play);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Multiplayer"), TEXT("Online Skirmish — up to 8 players with deterministic lockstep"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->NavigateToScreen(EWW3MenuScreen::Play);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleTop.Contains(TEXT("Multiplayer")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Multiplayer"), TEXT("Online Skirmish — up to 8 players with deterministic lockstep"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->NavigateToScreen(EWW3MenuScreen::Multiplayer);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided combined-arms briefing & field controls"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->NavigateToScreen(EWW3MenuScreen::Multiplayer);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleTop.Contains(TEXT("Tutorial")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Tutorial"), TEXT("Guided combined-arms briefing & field controls"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->PlayClickAudio();
-                    FWW3MenuLaunchRequest Req;
-                    Req.ModeIndex = 3;
-                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : FName(TEXT("IR"));
-                    Req.EnemyFaction  = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx)  ? Self->FactionKeys[Self->EnemyFacIdx]  : FName(TEXT("US"));
-                    Req.MapIndex = Self->SelectedMapIdx;
-                    Req.Difficulty = 0;
-                    Req.MassUnitsPerSide = 48;
-                    Req.bFogOfWar = false;
-                    Self->OnLaunchMatch.ExecuteIfBound(Req);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        // Test Range button stays dev-only (-WW3Dev / ww3.DevUI 1); EWW3MenuScreen::TestRange & VerifyBrowserMenuParity stay 100% intact.
-        if (bDevUI)
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->PlayClickAudio();
+                        FWW3MenuLaunchRequest Req;
+                        Req.ModeIndex = 3;
+                        Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : FName(TEXT("IR"));
+                        Req.EnemyFaction  = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx)  ? Self->FactionKeys[Self->EnemyFacIdx]  : FName(TEXT("US"));
+                        Req.MapIndex = Self->SelectedMapIdx;
+                        Req.Difficulty = 0;
+                        Req.MassUnitsPerSide = 48;
+                        Req.bFogOfWar = false;
+                        Self->OnLaunchMatch.ExecuteIfBound(Req);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleTop.Contains(TEXT("TestRange")))
         {
             DynamicPanelBox->AddSlot().AutoHeight()
             [
@@ -1926,7 +2200,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             ];
         }
 
-        // Clean utility row: Settings · Extras · Credits · Quit (compact centered labels, zero clipping!)
+        // Clean utility row: Settings · Extras · Credits · Quit (only visible features rendered)
         auto MakeUtilityBtn = [&](const FString& Txt, FOnClicked Click, bool bRed = false) -> TSharedRef<SWidget>
         {
             InitButtonStyles();
@@ -1946,82 +2220,108 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 ];
         };
 
-        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1.22f).Padding(FMargin(2.f))
+        TSharedRef<SHorizontalBox> UtilityRow = SNew(SHorizontalBox);
+        if (VisibleTop.Contains(TEXT("Settings")))
+        {
+            UtilityRow->AddSlot().FillWidth(1.22f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Settings"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
-            ]
-            + SHorizontalBox::Slot().FillWidth(0.98f).Padding(FMargin(2.f))
+            ];
+        }
+        if (VisibleTop.Contains(TEXT("Extras")))
+        {
+            UtilityRow->AddSlot().FillWidth(0.98f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Extras"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
-            ]
-            + SHorizontalBox::Slot().FillWidth(1.08f).Padding(FMargin(2.f))
+            ];
+        }
+        if (VisibleTop.Contains(TEXT("Credits")))
+        {
+            UtilityRow->AddSlot().FillWidth(1.08f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Credits"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
-            ]
-            + SHorizontalBox::Slot().FillWidth(0.82f).Padding(FMargin(2.f))
-            [
-                MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([WeakThis]()
+            ];
+        }
+        UtilityRow->AddSlot().FillWidth(0.82f).Padding(FMargin(2.f))
+        [
+            MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {
-                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
-                    {
-                        if (UWorld* W = Self->GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
-                    }
-                    return FReply::Handled();
-                }), true)
-            ]
+                    if (UWorld* W = Self->GetWorld()) UKismetSystemLibrary::QuitGame(W, W->GetFirstPlayerController(), EQuitPreference::Quit, false);
+                }
+                return FReply::Handled();
+            }), true)
+        ];
+
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+        [
+            UtilityRow
         ];
     }
     else if (CurrentScreen == EWW3MenuScreen::Play)
     {
+        TArray<FName> VisiblePlay;
+        GetVisiblePlayEntries(VisiblePlay);
+
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeSectionHeader(TEXT("Play"), TEXT("Select game mode (2-3 clicks to deploy)"))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Battle"), TEXT("Build a base, hold supply lines and crush every enemy structure"), true, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::BattleSetup);
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Missions"), TEXT("6 tactical story operations"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Missions);
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Tutorial"), TEXT("Guided 7-step command briefing"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        if (VisiblePlay.Contains(TEXT("Battle")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Battle"), TEXT("Build a base, hold supply lines and crush every enemy structure"), true, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->PlayClickAudio();
-                    FWW3MenuLaunchRequest Req;
-                    Req.ModeIndex = 3;
-                    Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
-                    Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
-                    Req.MapIndex = Self->SelectedMapIdx;
-                    Req.MassUnitsPerSide = 48;
-                    Self->OnLaunchMatch.ExecuteIfBound(Req);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Load game"), TEXT("Resume a saved Battle or Mission"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::LoadGame);
-                return FReply::Handled();
-            }))
-        ];
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::BattleSetup);
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisiblePlay.Contains(TEXT("Missions")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Missions"), TEXT("6 tactical story operations"), false, FOnClicked::CreateLambda([WeakThis]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Missions);
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisiblePlay.Contains(TEXT("Tutorial")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Tutorial"), TEXT("Guided 7-step command briefing"), false, FOnClicked::CreateLambda([WeakThis]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->PlayClickAudio();
+                        FWW3MenuLaunchRequest Req;
+                        Req.ModeIndex = 3;
+                        Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
+                        Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
+                        Req.MapIndex = Self->SelectedMapIdx;
+                        Req.MassUnitsPerSide = 48;
+                        Self->OnLaunchMatch.ExecuteIfBound(Req);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisiblePlay.Contains(TEXT("LoadGame")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Load game"), TEXT("Resume a saved Battle or Mission"), false, FOnClicked::CreateLambda([WeakThis]()
+                {
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::LoadGame);
+                    return FReply::Handled();
+                }))
+            ];
+        }
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         AddBackButton();
     }
@@ -2374,7 +2674,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                             .Text(FText::FromString(FString::Printf(TEXT("%s VS %s  |  %s  |  %s  |  FOW %s"),
                                 *PKey.ToString(), *EKey.ToString(),
                                 DiffNames[DifficultyIdx % 4],
-                                PlayerModes[PlayerCountIdx % 3],
+                                PlayerModes[(UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? PlayerCountIdx : 0) % 3],
                                 bFogOfWar ? TEXT("ON") : TEXT("OFF"))))
                             .Font(WW3MenuStyle::Font(11, false))
                             .ColorAndOpacity(WW3MenuStyle::MutedText)
@@ -2386,6 +2686,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 ]
             ]
         ];
+        TArray<FName> VisibleBattleSetup;
+        GetVisibleBattleSetupEntries(VisibleBattleSetup);
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Difficulty"), DiffNames[DifficultyIdx % 4],
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 3) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->DifficultyIdx = (Self->DifficultyIdx + 1) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
@@ -2395,9 +2697,16 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Season"), SeasonNames[SeasonIdx % 4],
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SeasonIdx = (Self->SeasonIdx + 3) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SeasonIdx = (Self->SeasonIdx + 1) % 4; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Players"), PlayerModes[PlayerCountIdx % 3],
-            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 2) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 1) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        if (VisibleBattleSetup.Contains(TEXT("TeamSizes")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Players"), PlayerModes[PlayerCountIdx % 3],
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 2) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerCountIdx = (Self->PlayerCountIdx + 1) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        }
+        else
+        {
+            PlayerCountIdx = 0;
+        }
         DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Fog of War"), bFogOfWar ? TEXT("ON") : TEXT("OFF"),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bFogOfWar = !Self->bFogOfWar; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->bFogOfWar = !Self->bFogOfWar; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
@@ -2423,11 +2732,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.Difficulty = Self->DifficultyIdx;
                     Req.ConditionIndex = Self->ConditionIdx;
                     Req.SeasonIndex = Self->SeasonIdx;
-                    Req.PlayerCountMode = Self->PlayerCountIdx;
+                    Req.PlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? Self->PlayerCountIdx : 0;
                     Req.MassUnitsPerSide = 200;
                     Req.bFogOfWar = Self->bFogOfWar;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
-                    Self->MaybeOpenCuratedLevel(Req.LevelPath);
                 }
                 return FReply::Handled();
             }))
@@ -2539,7 +2847,6 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.MassUnitsPerSide = ScaleCounts[Self->TestRangeScaleIdx % 3];
                     Req.bFogOfWar = false;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
-                    Self->MaybeOpenCuratedLevel(Req.LevelPath);
                 }
                 return FReply::Handled();
             }))
@@ -2877,65 +3184,91 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     }
     else if (CurrentScreen == EWW3MenuScreen::Extras)
     {
+        TArray<FName> VisibleExtras;
+        GetVisibleExtrasEntries(VisibleExtras);
+
+        TArray<FString> ExtrasSummaryParts;
+        if (VisibleExtras.Contains(TEXT("Encyclopedia"))) ExtrasSummaryParts.Add(TEXT("Encyclopedia"));
+        if (VisibleExtras.Contains(TEXT("Medals")))       ExtrasSummaryParts.Add(TEXT("Service Medals"));
+        if (VisibleExtras.Contains(TEXT("MapInfo")))      ExtrasSummaryParts.Add(FString::Printf(TEXT("%d-Theater Atlas"), TheaterCount));
+        if (VisibleExtras.Contains(TEXT("Replays")))      ExtrasSummaryParts.Add(TEXT("Replays"));
+        const FString ExtrasHeaderSub = ExtrasSummaryParts.Num() > 0 ? FString::Join(ExtrasSummaryParts, TEXT(", ")) : TEXT("Reference & Service Record");
+
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Extras"), FString::Printf(TEXT("Encyclopedia, Service Medals, %d-Theater Atlas & Replays"), TheaterCount))
+            MakeSectionHeader(TEXT("Extras"), ExtrasHeaderSub)
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Encyclopedia"), TEXT("Browse all 22 Nations, Commanders, Morale Doctrines & Unit Rosters"), true, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        if (VisibleExtras.Contains(TEXT("Encyclopedia")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Encyclopedia"), TEXT("Browse all 22 Nations, Commanders, Morale Doctrines & Unit Rosters"), true, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->LoadSpecManifestMetadata();
-                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasEncyclopedia);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Medals & Service Record"), TEXT("32 Tactical Commendations, Nation Victories & Career Stats"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->LoadSpecManifestMetadata();
+                        Self->NavigateToScreen(EWW3MenuScreen::ExtrasEncyclopedia);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleExtras.Contains(TEXT("Medals")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Medals & Service Record"), TEXT("32 Tactical Commendations, Nation Victories & Career Stats"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->LoadPlayerProfileMedals();
-                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasMedals);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Map Info & Theater Atlas"), FString::Printf(TEXT("Inspect all %d real-world theaters, minimaps, biomes & OSM landmarks (F4 in-game for Map Editor)"), TheaterCount), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->LoadPlayerProfileMedals();
+                        Self->NavigateToScreen(EWW3MenuScreen::ExtrasMedals);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleExtras.Contains(TEXT("MapInfo")))
+        {
+            const FString MapInfoSub = UWW3FeatureGate::IsVisible(TEXT("MapEditor"))
+                ? FString::Printf(TEXT("Inspect %d theater%s, minimaps & landmarks (F4 in-game for Map Editor)"), TheaterCount, TheaterCount == 1 ? TEXT("") : TEXT("s"))
+                : FString::Printf(TEXT("Inspect %d curated theater%s, minimaps & tactical intel"), TheaterCount, TheaterCount == 1 ? TEXT("") : TEXT("s"));
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Map Info & Theater Atlas"), MapInfoSub, false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->LoadSpecManifestMetadata();
-                    Self->ExtrasMapBrowseIdx = FMath::Clamp(Self->SelectedMapIdx, 0, FMath::Max(0, Self->MapCatalog.Num() - 1));
-                    Self->NavigateToScreen(EWW3MenuScreen::ExtrasMapInfo);
-                }
-                return FReply::Handled();
-            }))
-        ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Replays"), TEXT("Scan deterministic lockstep Battle recordings in Saved/Replays"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->LoadSpecManifestMetadata();
+                        const int32 AtlasCount = (!Self->bUseLegacyMaps && Self->CuratedMapMetaCache.Num() > 0) ? Self->CuratedMapMetaCache.Num() : Self->MapCatalog.Num();
+                        Self->ExtrasMapBrowseIdx = FMath::Clamp(Self->SelectedMapIdx, 0, FMath::Max(0, AtlasCount - 1));
+                        Self->NavigateToScreen(EWW3MenuScreen::ExtrasMapInfo);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
+        if (VisibleExtras.Contains(TEXT("Replays")))
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Replays"), TEXT("Scan deterministic lockstep Battle recordings in Saved/Replays"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    TArray<FString> ReplayFiles;
-                    const FString ReplayDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Replays"));
-                    IFileManager::Get().FindFiles(ReplayFiles, *FPaths::Combine(ReplayDir, TEXT("*.*")), true, false);
-                    Self->StatusBannerText = (ReplayFiles.Num() > 0)
-                        ? FString::Printf(TEXT("Found %d lockstep replay file(s) in Saved/Replays — latest: %s"), ReplayFiles.Num(), *ReplayFiles[0])
-                        : TEXT("No lockstep replays recorded yet — finish a Skirmish Battle to save a deterministic replay.");
-                    Self->PlayClickAudio();
-                    Self->RebuildCurrentScreenSlate();
-                }
-                return FReply::Handled();
-            }))
-        ];
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        TArray<FString> ReplayFiles;
+                        const FString ReplayDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Replays"));
+                        IFileManager::Get().FindFiles(ReplayFiles, *FPaths::Combine(ReplayDir, TEXT("*.*")), true, false);
+                        Self->StatusBannerText = (ReplayFiles.Num() > 0)
+                            ? FString::Printf(TEXT("Found %d lockstep replay file(s) in Saved/Replays — latest: %s"), ReplayFiles.Num(), *ReplayFiles[0])
+                            : TEXT("No lockstep replays recorded yet — finish a Skirmish Battle to save a deterministic replay.");
+                        Self->PlayClickAudio();
+                        Self->RebuildCurrentScreenSlate();
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
         if (!StatusBannerText.IsEmpty())
         {
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f))
@@ -3189,25 +3522,26 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     else if (CurrentScreen == EWW3MenuScreen::ExtrasMapInfo)
     {
         LoadSpecManifestMetadata();
+        const TArray<FWW3MenuMapMeta>& ActiveMapCatalog = (!bUseLegacyMaps && CuratedMapMetaCache.Num() > 0) ? CuratedMapMetaCache : MapCatalog;
         const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
         static const TCHAR* BiomeFilters[6] = { TEXT("All"), TEXT("Coastal"), TEXT("Desert"), TEXT("Mountain"), TEXT("Snow"), TEXT("Temperate") };
 
         // Build filtered list of map indices
         TArray<int32> FilteredIndices;
-        for (int32 mi = 0; mi < MapCatalog.Num(); ++mi)
+        for (int32 mi = 0; mi < ActiveMapCatalog.Num(); ++mi)
         {
-            const FString ThL = MapCatalog[mi].Theme.ToLower();
+            const FString ThL = ActiveMapCatalog[mi].Theme.ToLower();
             bool bMatch = (ExtrasMapBiomeFilter == 0);
-            if (ExtrasMapBiomeFilter == 1) bMatch = ThL.Contains(TEXT("coast")) || MapCatalog[mi].bHasWater;
+            if (ExtrasMapBiomeFilter == 1) bMatch = ThL.Contains(TEXT("coast")) || ActiveMapCatalog[mi].bHasWater;
             else if (ExtrasMapBiomeFilter == 2) bMatch = ThL.Contains(TEXT("desert"));
             else if (ExtrasMapBiomeFilter == 3) bMatch = ThL.Contains(TEXT("mount"));
             else if (ExtrasMapBiomeFilter == 4) bMatch = ThL.Contains(TEXT("snow"));
             else if (ExtrasMapBiomeFilter == 5) bMatch = ThL.Contains(TEXT("temp")) || ThL.Contains(TEXT("green")) || ThL.Contains(TEXT("urban"));
             if (bMatch) FilteredIndices.Add(mi);
         }
-        if (FilteredIndices.IsEmpty() && MapCatalog.Num() > 0)
+        if (FilteredIndices.IsEmpty() && ActiveMapCatalog.Num() > 0)
         {
-            for (int32 mi = 0; mi < MapCatalog.Num(); ++mi) FilteredIndices.Add(mi);
+            for (int32 mi = 0; mi < ActiveMapCatalog.Num(); ++mi) FilteredIndices.Add(mi);
         }
 
         const int32 FiltCount = FMath::Max(1, FilteredIndices.Num());
@@ -3216,7 +3550,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Theater Atlas"), FString::Printf(TEXT("%d Battle Theaters  |  Real Topographic Minimaps & OSM Landmarks"), MapCatalog.Num()))
+            MakeSectionHeader(TEXT("Theater Atlas"), FString::Printf(TEXT("%d Battle Theater%s  |  Topographic Minimaps & Tactical Intel"), ActiveMapCatalog.Num(), ActiveMapCatalog.Num() == 1 ? TEXT("") : TEXT("s")))
         ];
 
         DynamicPanelBox->AddSlot().AutoHeight()
@@ -3226,9 +3560,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->ExtrasMapBiomeFilter = (Self->ExtrasMapBiomeFilter + 1) % 6; Self->ExtrasMapBrowseIdx = 0; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }))
         ];
 
-        if (MapCatalog.IsValidIndex(CatIdx))
+        if (ActiveMapCatalog.IsValidIndex(CatIdx))
         {
-            const FWW3MenuMapMeta& MM = MapCatalog[CatIdx];
+            const FWW3MenuMapMeta& MM = ActiveMapCatalog[CatIdx];
             const FSlateBrush* PreviewBrush = GetOrLoadMinimapBrush(CatIdx, MM.Name);
 
             DynamicPanelBox->AddSlot().AutoHeight()

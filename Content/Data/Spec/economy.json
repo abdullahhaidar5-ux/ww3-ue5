@@ -1,0 +1,1419 @@
+{
+  "header": {
+    "sourceRepo": "abdullahhaidar5-ux/ww3",
+    "commit": "ac5c08d825abbf5b573ff350d0394c0f724525b0",
+    "extractedAt": "2026-12-27T15:38:00.953Z",
+    "sourceFiles": [
+      "src/01-data.js",
+      "src/01c-jp.js",
+      "src/01c-modern.js",
+      "src/01d-signatures.js",
+      "src/01e-ob.js",
+      "src/01f-irbm.js",
+      "src/01g-top10data.js",
+      "src/01h-asymdata.js",
+      "src/01i-econdata.js",
+      "src/02-map.js",
+      "src/02b-realmaps.js",
+      "src/02c-memaps.js",
+      "src/02d-battlemaps.js",
+      "src/02e-mapatlas.js",
+      "src/03-sim.js",
+      "src/03b-tactics.js",
+      "src/03c-heroes.js",
+      "src/03c-logistics.js",
+      "src/03d-command.js",
+      "src/03d-navy2.js",
+      "src/03e-politics.js",
+      "src/03f-battlefield.js",
+      "src/03g-battlefeel.js",
+      "src/03g-modern.js",
+      "src/03i-leaders.js",
+      "src/03k-factionmech.js",
+      "src/03l-factionflavor.js",
+      "src/03m-towncap.js",
+      "src/03n-top10.js",
+      "src/03o-asym.js",
+      "src/03p-tectraits.js",
+      "src/06z-keys.js"
+    ]
+  },
+  "battleStart": {
+    "startingCredits": 1200,
+    "classicNonTerritorialStartingCredits": 3000,
+    "hqStipend10s": 120,
+    "tickIntervalMs": 10000,
+    "startingFob": {
+      "harvestersEnabled": false,
+      "startingCredits": 1200,
+      "buildings": [
+        "hq",
+        "gen",
+        "barracks",
+        "factory"
+      ],
+      "units": {
+        "infCount": 3,
+        "reconOrder": [
+          "jeep",
+          "raidlead",
+          "apc"
+        ],
+        "coreArmorOrder": [
+          "tank",
+          "apc"
+        ],
+        "dozerCount": 1
+      }
+    },
+    "startingPower": {
+      "used": 0,
+      "made": 40,
+      "breakdown": "Starting FOB spawns hq (+10) and gen (+30) => 0/40 power (src/01i-econdata.js:8-13; src/01-data.js:165)."
+    }
+  },
+  "supplyTrucks": {
+    "harvestersEnabledInBattle": false,
+    "unitCost": 600,
+    "trainTimeSec": 8,
+    "gatherDurationSec": 3,
+    "baseHaulAmount": 160,
+    "cutDepotMultiplier": 0.6,
+    "asymHarvLoadFormula": "asymHarvLoad(T, 160) returns Math.round(ASYM_ECON[bloc].carrier.load * 0.5) * theater.logiMul, then * upgT(T, \"harv\") * (F.mods.harv || 1) (src/03-sim.js:1073; src/03o-asym.js:203-209).",
+    "asymBlocCarriers": {
+      "RES": {
+        "effectiveSimHaul": 100,
+        "name": "Supply Van",
+        "cost": 350,
+        "load": 200,
+        "hpMul": 0.9
+      },
+      "WST": {
+        "effectiveSimHaul": 250,
+        "name": "Cargo Heli/Truck",
+        "cost": 1000,
+        "load": 500,
+        "hpMul": 1.15
+      },
+      "EUR": {
+        "effectiveSimHaul": 175,
+        "name": "Sturdy Supply Truck",
+        "cost": 600,
+        "load": 350,
+        "hpMul": 1.25
+      },
+      "IND": {
+        "effectiveSimHaul": 200,
+        "name": "Smart Logistics Truck",
+        "cost": 700,
+        "load": 400,
+        "hpMul": 1.05
+      },
+      "MEC": {
+        "effectiveSimHaul": 225,
+        "name": "Armored Oil Convoy",
+        "cost": 800,
+        "load": 450,
+        "hpMul": 1.35
+      }
+    }
+  },
+  "territorialControl": {
+    "nodes": {
+      "outpost": {
+        "label": "Crossroads Outpost",
+        "short": "OUTPOST",
+        "income10s": 60,
+        "capSec": 8,
+        "capRadius": 105,
+        "firstCapBounty": 0,
+        "col": "#6cb6ff"
+      },
+      "town": {
+        "label": "Urban Sector",
+        "short": "TOWN",
+        "income10s": 150,
+        "capSec": 15,
+        "capRadius": 120,
+        "firstCapBounty": 100,
+        "col": "#6ae6a4"
+      },
+      "industrial_hub": {
+        "label": "Industrial Hub",
+        "short": "IND HUB",
+        "income10s": 240,
+        "capSec": 20,
+        "capRadius": 115,
+        "firstCapBounty": 100,
+        "col": "#f09a4a"
+      },
+      "landmark": {
+        "label": "Strategic Landmark",
+        "short": "LANDMARK",
+        "income10s": 100,
+        "capSec": 20,
+        "capRadius": 115,
+        "firstCapBounty": 0,
+        "perk": "command_uplink",
+        "gxpBonusPct": 15,
+        "sightBonusPct": 10,
+        "col": "#ffd460"
+      },
+      "village": {
+        "label": "Village",
+        "short": "VILLAGE",
+        "income10s": 50,
+        "capSec": 7,
+        "capRadius": 90,
+        "firstCapBounty": 0,
+        "col": "#d8b88a"
+      },
+      "hamlet": {
+        "label": "Hamlet",
+        "short": "HAMLET",
+        "income10s": 35,
+        "capSec": 5,
+        "capRadius": 78,
+        "firstCapBounty": 0,
+        "col": "#c8b496"
+      }
+    },
+    "townDevelopment": {
+      "tier1": {
+        "income10s": 150,
+        "cost": 0,
+        "timeSec": 0
+      },
+      "tier2": {
+        "cost": 300,
+        "timeSec": 15,
+        "reqTechTier": 2,
+        "forks": {
+          "logistics": {
+            "name": "Logistics Hub",
+            "income10s": 260,
+            "repairRadius": 240,
+            "repairHpPerSec": 12,
+            "resupplyPerSec": 0.14
+          },
+          "firebase": {
+            "name": "Forward Firebase",
+            "income10s": 200,
+            "healRadius": 240,
+            "healHpPerSec": 8,
+            "nestRange": 300,
+            "nestDmg": 34,
+            "nestRofMs": 1350,
+            "rallySpawn": true
+          }
+        }
+      },
+      "tier3": {
+        "cost": 600,
+        "timeSec": 25,
+        "reqTechTier": 3,
+        "income10s": 360
+      },
+      "dozerOverdrive": {
+        "speedMulBps": 20000,
+        "radius": 165,
+        "repairHpPerSec": 25
+      },
+      "plunder": {
+        "tier2": {
+          "cash": 150,
+          "downgradeTo": 1
+        },
+        "tier3": {
+          "cash": 300,
+          "downgradeTo": 2
+        }
+      }
+    },
+    "capture": {
+      "infMultiBonusBps": 2500,
+      "infBps": 10000,
+      "artyBps": 12000,
+      "reconBps": 14500,
+      "tankBps": 16000,
+      "apcBps": 17500,
+      "apcCargoInfBps": 1500,
+      "apcCargoCapBps": 4500,
+      "bossBps": 20000,
+      "combinedArmsBonusBps": 2000,
+      "westernOutpostBonusBps": 1500,
+      "multiUnitShareBps": 2500,
+      "maxSpeedBps": 27500,
+      "neutralizeBpsMul": 10000,
+      "decayPerSecBp": 400,
+      "disruptionBonus": 50,
+      "minorDisruptionBonus": 25,
+      "firstCaptureBounty": 100,
+      "westernOutpostBlocs": [
+        "WST"
+      ],
+      "westernOutpostFactions": [
+        "US",
+        "IL",
+        "UA",
+        "IN",
+        "GB",
+        "FR",
+        "DE"
+      ]
+    },
+    "upkeep": {
+      "softPopCap": 100,
+      "maxBps": 1800,
+      "tiers": [
+        {
+          "minPop": 0,
+          "bps": 0
+        },
+        {
+          "minPop": 26,
+          "bps": 500
+        },
+        {
+          "minPop": 51,
+          "bps": 1000
+        },
+        {
+          "minPop": 76,
+          "bps": 1400
+        },
+        {
+          "minPop": 100,
+          "bps": 1800
+        }
+      ]
+    },
+    "blocStrongholds": {
+      "RES": {
+        "id": "tunnel_citadel",
+        "name": "Tunnel Citadel",
+        "redeployCdMs": 10000,
+        "withdrawalDmg": 320,
+        "withdrawalRadius": 165,
+        "withdrawalCash": 100,
+        "desc": "Redeploy garrisoned infantry between town buildings; active Scorched Withdrawal blasts capture ring for $100 cash-out."
+      },
+      "EUR": {
+        "id": "mobilization_depot",
+        "name": "Mobilization Depot",
+        "militiaIntervalMs": 45000,
+        "maxMilitia": 3,
+        "armorCallCost": 650,
+        "armorCallCdMs": 35000,
+        "desc": "Periodically spawns free auto-garrisoning militia; call in ground armor from town road edge."
+      },
+      "WST": {
+        "id": "isr_cram_fob",
+        "name": "ISR / C-RAM FOB",
+        "cramRadius": 340,
+        "cramCdMs": 1000,
+        "cramHitBps": 7200,
+        "radarRadius": 620,
+        "stealthDetectRadius": 380,
+        "desc": "Local C-RAM intercepts incoming mortars and rockets + wide-area radar ring."
+      },
+      "MEC": {
+        "id": "fortified_bastion",
+        "name": "Fortified Bastion",
+        "garArmorMul": 0.5,
+        "defenderDmgInMul": 0.8,
+        "adjBonus10s": 30,
+        "desc": "Concrete T-walls, double garrison building armor, and +$30/10s per adjacent friendly sector."
+      }
+    },
+    "factionTraits": {
+      "IR": {
+        "name": "Sanction-Proof Bazaar & Qanat Caches",
+        "short": "Bazaar / Qanat",
+        "minTier": 2,
+        "contestedIncomeBps": 5000,
+        "maxQueue": 3,
+        "queueCost": 150,
+        "ambushSec": 4,
+        "desc": "Tier 2+ towns pay 50% income while contested or cut off. Tier 3 queues/releases ambush squads from underground caches.",
+        "active": {
+          "id": "qanat_queue",
+          "label": "Queue Qanat Squad",
+          "cost": 150,
+          "cdMs": 6000,
+          "minTier": 3,
+          "desc": "Store an ambush squad underground (max 3) to burst out on demand."
+        },
+        "active2": {
+          "id": "qanat_release",
+          "label": "Release Qanat",
+          "cost": 0,
+          "cdMs": 10000,
+          "minTier": 3,
+          "desc": "Release stored underground squads with a 4s ambush damage bonus."
+        }
+      },
+      "RS": {
+        "name": "Bint Jbeil Rubble",
+        "short": "Rubble Pits",
+        "minTier": 2,
+        "armorSlowMul": 0.55,
+        "airstrikeDmgMul": 0.55,
+        "defenderRofMul": 0.82,
+        "pitRadius": 110,
+        "desc": "Destroyed buildings in Tier 2+ towns become Fortified Rubble Pits that slow enemy armor, shield infantry from airstrikes, and boost defender fire rate."
+      },
+      "DW": {
+        "name": "Chokepoint Toll",
+        "short": "Ambush Toll",
+        "minTier": 2,
+        "ambushRange": 260,
+        "ambushDmg": 75,
+        "ambushCdMs": 7000,
+        "roughInfSpdMul": 1.2,
+        "desc": "Tier 2+ towns fire ambush rockets at passing enemy vehicles; friendly infantry move 20% faster on rough/sloped ground."
+      },
+      "RV": {
+        "name": "Popular Mobilization",
+        "short": "Local Militia",
+        "minTier": 1,
+        "rallyCount": 2,
+        "rallyCdMs": 60000,
+        "popFree": true,
+        "desc": "Capturing a town rallies 2 zero-upkeep local militia squads inside the sector (60s cooldown per town)."
+      },
+      "OB": {
+        "name": "Neighborhood Watch & Sewer Exits",
+        "short": "Watch / Sewers",
+        "minTier": 2,
+        "detectRadius": 360,
+        "detectMul": 2,
+        "sewerCost": 200,
+        "sewerCdMs": 30000,
+        "sewerCount": 2,
+        "ambushSec": 4,
+        "desc": "Tier 2+ towns double stealth-detection range and allow infantry to emerge behind advancing enemy armor.",
+        "active": {
+          "id": "sewer_exit",
+          "label": "Sewer Ambush",
+          "cost": 200,
+          "cdMs": 30000,
+          "minTier": 2,
+          "desc": "Emerges 2 ambush squads behind the nearest enemy armored unit in-sector."
+        }
+      },
+      "RU": {
+        "name": "Scorched Earth & Tractor-Plant",
+        "short": "Scorched / Plant",
+        "minTier": 2,
+        "mudDurationMs": 60000,
+        "mudRadius": 180,
+        "mudSlowMul": 0.55,
+        "cdMs": 25000,
+        "armorCost": 550,
+        "armorCdMs": 22000,
+        "armorHpMul": 1.15,
+        "desc": "Active Scorched Earth denies plunder and leaves a 60s mud/crater slow zone. Tier 3 fast-builds rugged armor.",
+        "active": {
+          "id": "scorched_earth",
+          "label": "Scorched Earth",
+          "cost": 0,
+          "cdMs": 25000,
+          "minTier": 2,
+          "desc": "Arm plunder denial and drop a 60s mud/crater slow zone around this town."
+        },
+        "active2": {
+          "id": "tractor_plant",
+          "label": "Tractor-Plant MBT",
+          "cost": 550,
+          "cdMs": 22000,
+          "minTier": 3,
+          "desc": "Fast-build a rugged MBT (+15% HP) right from this Tier 3 town."
+        }
+      },
+      "CN": {
+        "name": "Belt & Road Prefab",
+        "short": "Prefab Corridor",
+        "minTier": 1,
+        "remoteUpgMulBps": 13000,
+        "corridorSpdMul": 1.18,
+        "corridorBonus10s": 35,
+        "corridorRadius": 240,
+        "desc": "Remote upgrades run 30% faster. Adjacent Tier 2+ towns form a corridor (+18% road speed & +$35/10s per link)."
+      },
+      "KP": {
+        "name": "Juche Fortress",
+        "short": "Loudspeakers",
+        "minTier": 3,
+        "immuneTier": 3,
+        "auraRadius": 280,
+        "allyRofMul": 0.86,
+        "enemyFearPerSec": 0.12,
+        "enemyAccMul": 0.9,
+        "desc": "Tier 3 towns are immune to sanctions/jamming. Loudspeakers boost friendly fire rate and rattle enemy infantry."
+      },
+      "US": {
+        "name": "Super-FOB & Medevac",
+        "short": "Medevac / Pad",
+        "minTier": 3,
+        "healRadius": 280,
+        "healHpPerSec": 14,
+        "medevacHpPct": 45,
+        "dropCost": 950,
+        "dropCdMs": 25000,
+        "desc": "Tier 3 heals and medevacs fatally wounded infantry preserving veterancy. Contractor pad rush-drops armor.",
+        "active": {
+          "id": "contractor_drop",
+          "label": "Contractor Drop",
+          "cost": 950,
+          "cdMs": 25000,
+          "minTier": 3,
+          "desc": "Pay extra to rush-drop a heavy armored vehicle at this Super-FOB."
+        }
+      },
+      "IL": {
+        "name": "Kibbutz Sentry & Counter-Fire",
+        "short": "Sentry Fence",
+        "minTier": 2,
+        "sentryRadius": 320,
+        "sentryDmg": 16,
+        "sentryCdMs": 1800,
+        "counterRevealSec": 10,
+        "t3CdTrimBps": 2000,
+        "desc": "Tier 2+ automated sentry/sensor fence spots stealth; C-RAM intercepts ping enemy artillery; Tier 3 trims cooldowns 20%."
+      },
+      "UA": {
+        "name": "Tractor Brigade & Garage FPV",
+        "short": "FPV / Tractor Tow",
+        "minTier": 2,
+        "autoFpvCdMs": 35000,
+        "manualFpvCost": 120,
+        "manualFpvCdMs": 18000,
+        "towRadius": 320,
+        "towCost": 150,
+        "towCdMs": 25000,
+        "towHpPct": 65,
+        "desc": "Tier 2+ launches timed/manual FPV drones and tows wrecked enemy armor in-sector into friendly units.",
+        "active": {
+          "id": "garage_fpv",
+          "label": "Launch FPV Drone",
+          "cost": 120,
+          "cdMs": 18000,
+          "minTier": 2,
+          "desc": "Launch a workshop FPV strike drone from this town."
+        },
+        "active2": {
+          "id": "tractor_tow",
+          "label": "Tractor Tow Wreck",
+          "cost": 150,
+          "cdMs": 25000,
+          "minTier": 2,
+          "desc": "Recover and repair a wrecked enemy vehicle inside this sector (65% HP)."
+        }
+      },
+      "IN": {
+        "name": "Jugaad & Grand Trunk",
+        "short": "Jugaad / Trunk",
+        "minTier": 2,
+        "repairRadius": 260,
+        "repairHpPerSec": 10,
+        "minConnectedTowns": 3,
+        "costDiscountBps": 1500,
+        "desc": "Free field-repairs near Tier 2+ towns. Holding 3+ connected towns slashes infantry and light-armor build costs by 15%."
+      },
+      "TR": {
+        "name": "Anatolian Crossroads & Ottoman Siege",
+        "short": "Tariff / Siege",
+        "minTier": 2,
+        "transitCash": 15,
+        "transitUnitCdMs": 30000,
+        "transitCap10s": 90,
+        "siegeRngMul": 1.18,
+        "desc": "Friendly units transiting Tier 2+ towns pay $15 tariff (cap $90/10s). Tier 3 extends artillery and drone range 18%."
+      },
+      "SA": {
+        "name": "Petro-Megaproject",
+        "short": "Expedite / +$40",
+        "minTier": 2,
+        "logisticsBonus10s": 40,
+        "expediteCost": 200,
+        "expediteCdMs": 15000,
+        "desc": "Tier 2 Logistics Hubs pay +$40/10s extra. Active Expedite Contract finishes upgrades/repairs instantly.",
+        "active": {
+          "id": "expedite_contract",
+          "label": "Expedite Contract",
+          "cost": 200,
+          "cdMs": 15000,
+          "minTier": 1,
+          "desc": "Instantly complete the active town upgrade or repair town structures to full HP."
+        }
+      },
+      "PK": {
+        "name": "Cantonment Garrison",
+        "short": "Tank Berms",
+        "minTier": 2,
+        "bermRadius": 260,
+        "mbtFrontDmgMul": 0.7,
+        "mbtRofMul": 0.83,
+        "moraleResistMul": 0.5,
+        "desc": "Tier 2+ towns dig hull-down tank berms (-30% frontal damage, faster reload) for parked MBTs and halve morale loss."
+      }
+    }
+  },
+  "mapResources": {
+    "oilDerrick": {
+      "hp": 1500,
+      "captureSec": 6,
+      "repairSec": 12,
+      "incomePer2sBase": 14,
+      "incomePer10sBase": 70,
+      "cutSupplyMultiplier": 0.6,
+      "nationOilMods": {
+        "SA": 1.4,
+        "AE": 1.25
+      },
+      "source": "src/03-sim.js:2205,2441,2451,2461"
+    },
+    "tacticalBuildings": {
+      "quarry": {
+        "name": "Quarry",
+        "inc": 14,
+        "eff": "Pays you steady income, as much as an oil derrick, while you hold it."
+      },
+      "mine": {
+        "name": "Mine",
+        "inc": 18,
+        "eff": "Pays you steady income, 30% more than a quarry or an oil derrick, while you hold it."
+      },
+      "plant": {
+        "name": "Power plant",
+        "pwr": 1,
+        "eff": "Gives you its power on top of your own generators. Lose it and that power is gone."
+      },
+      "hosp": {
+        "name": "Field Hospital",
+        "r": 260,
+        "heal": 0.015,
+        "eff": "Heals your infantry within 260 m (1.5% of their health every second). Infantry you train come out as veterans (rank 1) while you hold it."
+      }
+    },
+    "tacticalBuildingHp": 1200,
+    "tacticalBuildingCaptureSec": 6,
+    "tacticalBuildingRepairSec": 8,
+    "tacticalBuildingIncomeNotes": "Quarry pays 14 per 2s ($70/10s); Mine pays 18 per 2s ($90/10s); Power Plant adds POWER.plant (+20) power; Field Hospital heals inf 1.5%/s in 260m and grants rank 1 to newly trained inf (src/03-sim.js:198,2215-2232,2461)."
+  },
+  "econBuildings": {
+    "key": "econ",
+    "cost": 2000,
+    "hp": 1100,
+    "buildTimeSec": 25,
+    "req": "factory",
+    "incomePerSecFirst": 3.5,
+    "incomePerMinFirst": 210,
+    "payIntervalSec": 2,
+    "diminishingRates": [
+      1,
+      0.75,
+      0.55,
+      0.4
+    ],
+    "namesByNation": {
+      "IR": "Saffron Bazaar",
+      "RS": "Khums Treasury",
+      "DW": "Coffee Roastery",
+      "RV": "Basra Oil Share Office",
+      "OB": "Aid & Remittance Board",
+      "US": "Arms Export Office",
+      "GB": "City of London Trading Floor",
+      "FR": "Marché de Rungis Hub",
+      "DE": "Handelskammer Frankfurt",
+      "IL": "Tech Startup Hub",
+      "UA": "Grain Export Terminal",
+      "RU": "Gas Pipeline Station",
+      "CN": "Export Factory",
+      "KP": "Overseas Labor Bureau",
+      "IN": "IT Services Park",
+      "JP": "Electronics & Robotics Plant",
+      "KR": "Electronics Plant",
+      "PK": "Textile Mill",
+      "SA": "Oil Ministry Office",
+      "AE": "Free Trade Zone",
+      "TR": "Grand Bazaar",
+      "EG": "Suez Canal Toll House"
+    },
+    "source": "src/01-data.js:129,155-158; src/03-sim.js:2467-2469"
+  },
+  "hackerPassiveIncome": {
+    "delayStillSec": 2,
+    "payout": 6,
+    "intervalSec": 1.5,
+    "incomePerSec": 4,
+    "source": "src/03-sim.js:1079"
+  },
+  "power": {
+    "table": {
+      "make": {
+        "hq": 10,
+        "gen": 30
+      },
+      "use": {
+        "sam": 8,
+        "coast": 8,
+        "uplink": 20,
+        "radio": 5,
+        "airfield": 10
+      },
+      "plant": 20
+    },
+    "generatorCost": 500,
+    "generatorHp": 700,
+    "generatorBuildTimeSec": 8,
+    "generatorNamesByNation": {
+      "IR": "Diesel Generator Station",
+      "RS": "Mountain Power Station",
+      "DW": "Mountain Power Station",
+      "RV": "Diesel Generator Station",
+      "OB": "Power Generator",
+      "US": "Mobile Power Plant",
+      "GB": "Power Generator",
+      "FR": "Power Generator",
+      "DE": "Power Generator",
+      "IL": "Power Generator",
+      "UA": "Diesel Generator Station",
+      "RU": "Gas Turbine Station",
+      "CN": "Turbine Power Station",
+      "KP": "Hydro Power Hall",
+      "IN": "Diesel Generator Station",
+      "JP": "Power Generator",
+      "KR": "Power Generator",
+      "PK": "Diesel Generator Station",
+      "SA": "Power Generator",
+      "AE": "Power Generator",
+      "TR": "Power Generator",
+      "EG": "Power Generator"
+    },
+    "lowPowerRule": "When used > made, ALL buildings in POWER.use (sam, coast, uplink, radio, airfield) are disabled (b.dis) and minimap radar turns off; production speed is NOT slowed (src/01-data.js:161-165; src/03-sim.js:2486-2501)."
+  },
+  "superweapon": {
+    "encyclopediaCost": 2500,
+    "battleCost": 5000,
+    "battleChargeSec": 360,
+    "battleReq": "airfield",
+    "noAirBattleReq": "factory",
+    "battleBuildTimeSec": 40,
+    "encyclopediaBuildTimeSec": 20,
+    "byNation": {
+      "IR": {
+        "uplinkName": "Underground Missile City",
+        "uplinkStyle": "city",
+        "strikeName": "Qadr / Khorramshahr MIRV Strike",
+        "strikeKind": "res",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 130,
+        "salvo": {
+          "name": "Qadr / Khorramshahr MIRV Strike",
+          "charge": 130,
+          "n": 2,
+          "dmg": 520,
+          "r": 95,
+          "spread": 110,
+          "mirv": {
+            "n": 9,
+            "spread": 140,
+            "r": 58,
+            "dmg": 310
+          },
+          "cm": 1
+        }
+      },
+      "RS": {
+        "uplinkName": "Mountain Rocket Silo",
+        "uplinkStyle": "city",
+        "strikeName": "Heavy Rocket Barrage",
+        "strikeKind": "res",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "factory",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Mountain Rocket Storm",
+          "charge": 150,
+          "n": 14,
+          "dmg": 435,
+          "r": 78,
+          "spread": 230
+        }
+      },
+      "DW": {
+        "uplinkName": "Long-Range Rocket Yard",
+        "uplinkStyle": "rock",
+        "strikeName": "Heavy Rocket Barrage",
+        "strikeKind": "res",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "factory",
+        "battleChargeSec": 360,
+        "rawChargeSec": 140,
+        "salvo": {
+          "name": "Long-Range Rocket Salvo",
+          "charge": 140,
+          "n": 14,
+          "dmg": 440,
+          "r": 75,
+          "spread": 230
+        }
+      },
+      "RV": {
+        "uplinkName": "Rocket Command (Marsh Depot)",
+        "uplinkStyle": "air",
+        "strikeName": "Heavy Rocket Barrage",
+        "strikeKind": "res",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "factory",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Grad Salvo",
+          "charge": 150,
+          "n": 5,
+          "dmg": 1030,
+          "r": 85,
+          "spread": 130
+        }
+      },
+      "OB": {
+        "uplinkName": "Rocket Workshop (Coastal Strip)",
+        "uplinkStyle": "air",
+        "strikeName": "Heavy Rocket Barrage",
+        "strikeKind": "res",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "factory",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Rocket Salvo",
+          "charge": 150,
+          "n": 5,
+          "dmg": 1030,
+          "r": 85,
+          "spread": 130
+        }
+      },
+      "US": {
+        "uplinkName": "Tomahawk Launch Center",
+        "uplinkStyle": "vls",
+        "strikeName": "Tomahawk Cruise-Missile Salvo",
+        "strikeKind": "wst",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Tomahawk Salvo",
+          "charge": 150,
+          "n": 6,
+          "dmg": 580,
+          "r": 100,
+          "spread": 150,
+          "cm": 1
+        }
+      },
+      "GB": {
+        "uplinkName": "Storm Shadow Launch Center",
+        "uplinkStyle": "air",
+        "strikeName": "Storm Shadow Cruise-Missile Salvo",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Typhoon Strike",
+          "charge": 150,
+          "n": 5,
+          "dmg": 1030,
+          "r": 85,
+          "spread": 130,
+          "cm": 1
+        }
+      },
+      "FR": {
+        "uplinkName": "Force Océanique Command (SCALP)",
+        "uplinkStyle": "vls",
+        "strikeName": "SCALP Cruise-Missile Salvo",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "SCALP Salvo",
+          "charge": 150,
+          "n": 4,
+          "dmg": 980,
+          "r": 95,
+          "spread": 110,
+          "cm": 1
+        }
+      },
+      "DE": {
+        "uplinkName": "Raketenkommando Nord (Taurus)",
+        "uplinkStyle": "vls",
+        "strikeName": "Taurus Cruise-Missile Salvo",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Taurus Salvo",
+          "charge": 150,
+          "n": 4,
+          "dmg": 980,
+          "r": 95,
+          "spread": 110,
+          "cm": 1
+        }
+      },
+      "IL": {
+        "uplinkName": "Strike Air Base",
+        "uplinkStyle": "air",
+        "strikeName": "Carpet-Bombing Run",
+        "strikeKind": "wst",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 140,
+        "salvo": {
+          "name": "Air Strike",
+          "charge": 140,
+          "n": 5,
+          "dmg": 1080,
+          "r": 85,
+          "spread": 130
+        }
+      },
+      "UA": {
+        "uplinkName": "Neptune Coastal Battery",
+        "uplinkStyle": "vls",
+        "strikeName": "Neptune Cruise-Missile Salvo",
+        "strikeKind": "wst",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Neptune Missile Salvo",
+          "charge": 150,
+          "n": 3,
+          "dmg": 940,
+          "r": 110,
+          "spread": 110
+        }
+      },
+      "RU": {
+        "uplinkName": "Iskander Brigade",
+        "uplinkStyle": "tel",
+        "strikeName": "Hypersonic Thermobaric Strike",
+        "strikeKind": "eur",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 160,
+        "salvo": {
+          "name": "Iskander Strike",
+          "charge": 160,
+          "n": 2,
+          "dmg": 830,
+          "r": 150,
+          "spread": 90,
+          "hyp": 1,
+          "cm": 1
+        }
+      },
+      "CN": {
+        "uplinkName": "Rocket Force Base",
+        "uplinkStyle": "tel",
+        "strikeName": "DF-21 Cluster Ballistic Strike",
+        "strikeKind": "eur",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 170,
+        "salvo": {
+          "name": "DF-21 Cluster Strike",
+          "charge": 170,
+          "n": 1,
+          "dmg": 1180,
+          "r": 190,
+          "spread": 0,
+          "mirv": {
+            "n": 8,
+            "spread": 150,
+            "r": 60,
+            "dmg": 350
+          },
+          "hyp": 1
+        }
+      },
+      "KP": {
+        "uplinkName": "Hwasong Launch Site",
+        "uplinkStyle": "tel",
+        "strikeName": "Hwasong Cluster Strike",
+        "strikeKind": "eur",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 220,
+        "salvo": {
+          "name": "Hwasong Cluster Strike",
+          "charge": 220,
+          "n": 1,
+          "dmg": 820,
+          "r": 255,
+          "spread": 0,
+          "mirv": {
+            "n": 10,
+            "spread": 175,
+            "r": 68,
+            "dmg": 320
+          },
+          "cm": 1
+        }
+      },
+      "IN": {
+        "uplinkName": "BrahMos Launch Complex",
+        "uplinkStyle": "tel",
+        "strikeName": "BrahMos Hypersonic Salvo",
+        "strikeKind": "wst",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 155,
+        "salvo": {
+          "name": "BrahMos Salvo",
+          "charge": 155,
+          "n": 3,
+          "dmg": 960,
+          "r": 110,
+          "spread": 100,
+          "hyp": 1
+        }
+      },
+      "JP": {
+        "uplinkName": "Standoff Missile Command",
+        "uplinkStyle": "vls",
+        "strikeName": "Type 12 Cruise-Missile Salvo",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 160,
+        "salvo": {
+          "name": "Type 12 Missile Salvo",
+          "charge": 160,
+          "n": 2,
+          "dmg": 900,
+          "r": 145,
+          "spread": 80
+        }
+      },
+      "KR": {
+        "uplinkName": "Hyunmoo Missile Command",
+        "uplinkStyle": "vls",
+        "strikeName": "Hyunmoo Ballistic Strike",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 160,
+        "salvo": {
+          "name": "Hyunmoo Strike",
+          "charge": 160,
+          "n": 2,
+          "dmg": 900,
+          "r": 145,
+          "spread": 80
+        }
+      },
+      "PK": {
+        "uplinkName": "Shaheen Missile Complex",
+        "uplinkStyle": "tel",
+        "strikeName": "Shaheen MIRV Ballistic Strike",
+        "strikeKind": "mec",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 165,
+        "salvo": {
+          "name": "Shaheen MIRV Strike",
+          "charge": 165,
+          "n": 1,
+          "dmg": 1100,
+          "r": 195,
+          "spread": 0,
+          "mirv": {
+            "n": 8,
+            "spread": 145,
+            "r": 64,
+            "dmg": 370
+          }
+        }
+      },
+      "SA": {
+        "uplinkName": "Strategic Missile Force",
+        "uplinkStyle": "vls",
+        "strikeName": "Ballistic Missile Strike",
+        "strikeKind": "mec",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Royal Air Strike",
+          "charge": 150,
+          "n": 2,
+          "dmg": 900,
+          "r": 90,
+          "spread": 110,
+          "mirv": {
+            "n": 8,
+            "spread": 130,
+            "r": 54,
+            "dmg": 280
+          }
+        }
+      },
+      "AE": {
+        "uplinkName": "Precision Strike Command",
+        "uplinkStyle": "vls",
+        "strikeName": "Precision Missile Salvo",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 145,
+        "salvo": {
+          "name": "Precision Air Strike",
+          "charge": 145,
+          "n": 4,
+          "dmg": 1080,
+          "r": 90,
+          "spread": 110
+        }
+      },
+      "TR": {
+        "uplinkName": "Tayfun Missile Base",
+        "uplinkStyle": "tel",
+        "strikeName": "Tayfun Ballistic Strike",
+        "strikeKind": "mec",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 160,
+        "salvo": {
+          "name": "Tayfun Missile Strike",
+          "charge": 160,
+          "n": 2,
+          "dmg": 900,
+          "r": 145,
+          "spread": 90,
+          "hyp": 1
+        }
+      },
+      "EG": {
+        "uplinkName": "Air Strike Command",
+        "uplinkStyle": "air",
+        "strikeName": "Carpet-Bombing Run",
+        "strikeKind": "std",
+        "encyclopediaCost": 2500,
+        "battleCost": 5000,
+        "battleReq": "airfield",
+        "battleChargeSec": 360,
+        "rawChargeSec": 150,
+        "salvo": {
+          "name": "Air Strike",
+          "charge": 150,
+          "n": 5,
+          "dmg": 1030,
+          "r": 85,
+          "spread": 130
+        }
+      }
+    }
+  },
+  "asymEconomy": {
+    "blocs": {
+      "RES": {
+        "start": 8500,
+        "passive": 6,
+        "carrier": {
+          "name": "Supply Van",
+          "cost": 350,
+          "load": 200,
+          "hpMul": 0.9
+        },
+        "cashBld": {
+          "id": "stash",
+          "name": "Hidden Tunnel Stash",
+          "cost": 1400,
+          "inc": 10,
+          "max": 4,
+          "hidden": 1,
+          "hp": 480,
+          "desc": "+$10/s concealed underground income (max 4)."
+        }
+      },
+      "WST": {
+        "start": 10000,
+        "passive": 8,
+        "carrier": {
+          "name": "Cargo Heli/Truck",
+          "cost": 1000,
+          "load": 500,
+          "hpMul": 1.15
+        },
+        "cashBld": {
+          "id": "dropzone",
+          "name": "Supply Drop Zone",
+          "cost": 1800,
+          "inc": 0,
+          "burst": 1500,
+          "period": 120,
+          "max": 4,
+          "hp": 620,
+          "desc": "Drops $1,500 supply pallet every 2 min (max 4)."
+        }
+      },
+      "EUR": {
+        "start": 10000,
+        "passive": 10,
+        "carrier": {
+          "name": "Sturdy Supply Truck",
+          "cost": 600,
+          "load": 350,
+          "hpMul": 1.25
+        },
+        "cashBld": {
+          "id": "statehub",
+          "name": "State Resource Hub",
+          "cost": 1700,
+          "inc": 12,
+          "max": 4,
+          "hp": 1150,
+          "desc": "+$12/s fortified resource hub with high HP (max 4)."
+        }
+      },
+      "IND": {
+        "start": 10000,
+        "passive": 8,
+        "carrier": {
+          "name": "Smart Logistics Truck",
+          "cost": 700,
+          "load": 400,
+          "hpMul": 1.05
+        },
+        "cashBld": {
+          "id": "tradetech",
+          "name": "Trade & Tech Center",
+          "cost": 1700,
+          "inc": 12,
+          "repDisc": 0.35,
+          "max": 4,
+          "hp": 720,
+          "desc": "+$12/s income and cheaper field repairs (max 4)."
+        }
+      },
+      "MEC": {
+        "start": 10500,
+        "passive": 11,
+        "carrier": {
+          "name": "Armored Oil Convoy",
+          "cost": 800,
+          "load": 450,
+          "hpMul": 1.35
+        },
+        "cashBld": {
+          "id": "oilderrick",
+          "name": "Oil Refinery Derrick",
+          "cost": 1800,
+          "inc": 16,
+          "contested": 1,
+          "max": 4,
+          "hp": 820,
+          "desc": "+$16/s income on contested map points (max 4)."
+        }
+      }
+    },
+    "econLight": {
+      "US": [
+        1.1,
+        0.9
+      ],
+      "GB": [
+        1.1,
+        0.9
+      ],
+      "FR": [
+        1.1,
+        0.9
+      ],
+      "DE": [
+        1.1,
+        0.9
+      ],
+      "IL": [
+        1.1,
+        0.9
+      ],
+      "JP": [
+        1.1,
+        0.9
+      ],
+      "KR": [
+        1.1,
+        0.9
+      ],
+      "SA": [
+        1.1,
+        0.9
+      ],
+      "AE": [
+        1.1,
+        0.9
+      ],
+      "IR": [
+        0.75,
+        1
+      ],
+      "RS": [
+        0.75,
+        1
+      ],
+      "DW": [
+        0.75,
+        1
+      ],
+      "RV": [
+        0.75,
+        1
+      ],
+      "OB": [
+        0.75,
+        1
+      ],
+      "KP": [
+        0.75,
+        1
+      ],
+      "UA": [
+        0.75,
+        1
+      ]
+    },
+    "alliedAid": {
+      "fee": 0.1,
+      "delaySec": 4,
+      "cdSec": 3,
+      "step": 50,
+      "source": "src/03d-command.js:7,48-51"
+    },
+    "sanctions": {
+      "incomeMult": 0.8,
+      "withSmugglingMult": 0.92,
+      "smugglingTricklePerSec": 3,
+      "source": "src/03-sim.js:2465-2467"
+    },
+    "sellRefundRatio": 0.5
+  },
+  "dozerAndEngineerJobs": {
+    "logisticsCosts": {
+      "mine": 40,
+      "ckpt": 250,
+      "demo": 200,
+      "fixb": 350,
+      "pont": 300
+    },
+    "logisticsTimesSec": {
+      "mine": 1.8,
+      "ckpt": 8,
+      "demo": 4,
+      "fixb": 12,
+      "pont": 20
+    },
+    "caps": {
+      "mines": 24,
+      "checkpoints": 3,
+      "pontoons": 2,
+      "source": "src/03c-logistics.js:5-6"
+    },
+    "revetments": {
+      "aa": {
+        "id": "aa",
+        "name": "Air-Defense Nest",
+        "cost": 320,
+        "hp": 520,
+        "rng": 380,
+        "dmg": 38,
+        "rof": 1,
+        "desc": "Dug-in AA emplacement targeting drones, helicopters, and low jets."
+      },
+      "at": {
+        "id": "at",
+        "name": "Camouflaged AT Pit",
+        "cost": 320,
+        "hp": 560,
+        "rng": 300,
+        "dmg": 95,
+        "rof": 2.2,
+        "desc": "Concealed anti-tank pit firing high-penetration ambush missiles."
+      },
+      "rep": {
+        "id": "rep",
+        "name": "Forward Repair & Rearm Bay",
+        "cost": 320,
+        "hp": 600,
+        "rng": 160,
+        "dmg": 0,
+        "rof": 0,
+        "desc": "Repairs vehicles (+12 HP/s), clears criticals, and refills ammo nearby."
+      },
+      "ew": {
+        "id": "ew",
+        "name": "Mobile EW Mast",
+        "cost": 320,
+        "hp": 460,
+        "rng": 290,
+        "dmg": 0,
+        "rof": 0,
+        "desc": "Jams enemy drones and slows enemy fire/missiles inside 290 m."
+      }
+    }
+  },
+  "notes": {
+    "dualLayerWarning": "In HEAD ac5c08d Battle mode, ECON_TERR (src/01i-econdata.js + src/03m-towncap.js) is active: startingCredits=$1200, HQ stipend +$120/10s, FOB spawns HQ+Gen+Barracks+Factory (0/40 power), harvestersEnabled=false. Classic Supply Truck harvesting (updHarv, src/03-sim.js:1067-1073) remains in code for Tutorial/Campaign/noTe modes (160 base haul / 3s).",
+    "asymPassiveOverride": "When ECON_TERR is defined in Battle, asymPassiveRate() zeroes E.passive (src/03o-asym.js:178), keeping only living-leader income (CN +$3/s, SA +$4/s, RS tunnels up to +$10/s, RV buildings) and optional ASYM_ECON cashBlds."
+  }
+}

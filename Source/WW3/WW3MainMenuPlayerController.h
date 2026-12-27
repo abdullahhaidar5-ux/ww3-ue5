@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "WW3BuildChannel.h"
 #include "WW3MainMenuPlayerController.generated.h"
 
 class UWW3CommonMenuWidget;
@@ -32,6 +33,12 @@ private:
     bool bHasAuthoredVista = false;
     FVector VistaFocusBase = FVector(-14600.f, 400.f, 460.f);
     float VistaBaseYawDeg = -38.f;
+
+#if WW3_CHANNEL < 2
+    FString PendingSnapMenuPath;
+    int32 SnapMenuCountdownFrames = 0;
+    bool bSnapMenuRequested = false;
+#endif
 
     void HandleEscapePressed();
 };

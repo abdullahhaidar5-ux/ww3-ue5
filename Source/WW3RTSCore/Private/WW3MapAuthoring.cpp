@@ -1,4 +1,5 @@
 #include "WW3MapAuthoring.h"
+#include "WW3FeatureGate.h"
 #include "Components/ArrowComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
@@ -158,7 +159,17 @@ namespace
 
 bool UWW3CuratedMapConfig::ShouldUseLegacyMaps()
 {
-    return FParse::Param(FCommandLine::Get(), TEXT("WW3LegacyMaps"));
+#if WW3_CHANNEL < 2
+    return FParse::Param(FCommandLine::Get(), TEXT("WW3LegacyMaps")) && UWW3FeatureGate::IsVisible(TEXT("LegacyMaps"));
+#else
+    return false;
+#endif
+}
+
+void UWW3CuratedMapConfig::GetVisibleCuratedMaps(TArray<FWW3CuratedMapEntry>& OutMaps)
+{
+    GetCuratedMaps(OutMaps);
+    OutMaps.RemoveAll([](const FWW3CuratedMapEntry& Entry) { return !UWW3FeatureGate::IsMapVisible(Entry.Id); });
 }
 
 void UWW3CuratedMapConfig::GetCuratedMaps(TArray<FWW3CuratedMapEntry>& OutMaps)

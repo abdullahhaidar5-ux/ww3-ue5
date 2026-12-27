@@ -5,6 +5,7 @@
 #include "Styling/SlateTypes.h"
 #include "WW3HUDViewModel.h"
 #include "WW3RootMenuLayout.h"
+#include "WW3BuildChannel.h"
 #include "WW3MapAuthoring.h"
 #include "WW3CommonMenuWidget.generated.h"
 
@@ -120,6 +121,23 @@ public:
 
     /** Validates every required browser menu label from ww3_menu_schema.json is present (1:1 parity gate). */
     bool VerifyBrowserMenuParity(FString& OutReport) const;
+
+    /** Returns true when NewScreen is allowed under the active release-gate channel. */
+    bool IsScreenAllowed(EWW3MenuScreen Screen) const;
+
+    /** Shared release-gate visibility predicates used identically by Slate screen building and -WW3DumpVisibleMenu. */
+    void GetVisibleTopEntries(TArray<FName>& OutIds, bool bAssumeSaveExists = false) const;
+    void GetVisiblePlayEntries(TArray<FName>& OutIds) const;
+    void GetVisibleBattleSetupEntries(TArray<FName>& OutIds) const;
+    void GetVisibleExtrasEntries(TArray<FName>& OutIds) const;
+    void GetVisiblePauseEntries(TArray<FName>& OutIds) const;
+    void GetVisibleHotkeyFeatures(TArray<FName>& OutIds) const;
+    void GetVisibleMapIds(TArray<FString>& OutIds) const;
+
+#if WW3_CHANNEL < 2
+    /** Serializes the exact visible menu entries & maps to JSON (used by -WW3DumpVisibleMenu=). */
+    bool DumpVisibleMenuJson(const FString& OutFilePath) const;
+#endif
 
 protected:
     virtual TSharedRef<SWidget> RebuildWidget() override;

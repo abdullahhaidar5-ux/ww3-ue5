@@ -6,6 +6,7 @@
 #include "WW3TownEconomySubsystem.h"
 #include "WW3TechAndPerkSubsystem.h"
 #include "WW3TacticalHUDHelper.h"
+#include "WW3FeatureGate.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 
@@ -326,7 +327,10 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
         AddUtilBtn(TEXT("AUTO"),  UtilBtnW, PC->bShowAutoBuildPanel, FLinearColor(0.45f, 0.88f, 0.68f), TEXT("AutoBuildToggle"), TEXT("AUTO-BUILD [U]"), TEXT("Automatically maintain target counts for unit classes."));
         AddUtilBtn(TEXT("DOC"),   UtilBtnW, PC->bShowDoctrinePanel,  FLinearColor(0.96f, 0.78f, 0.24f), TEXT("DoctrineToggle"),  TEXT("DOCTRINE & TECH [M]"), TEXT("Geopolitical Bloc track, Tech Ladder, Force Commander & High-Stakes Orders."));
         AddUtilBtn(TEXT("CAM"),   UtilBtnW, PC->bGeneralsView,       FLinearColor(0.34f, 0.86f, 0.98f), TEXT("GenView"),         TEXT("GENERAL'S VIEW [SHIFT+TAB]"), TEXT("High-altitude strategic top-down theater overview."));
-        AddUtilBtn(TEXT("MAP"),   UtilBtnW, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
+        if (UWW3FeatureGate::IsVisible(TEXT("MapEditor")))
+        {
+            AddUtilBtn(TEXT("MAP"),   UtilBtnW, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
+        }
         AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), UtilBtnW, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
         AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), UtilBtnW, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
     }
@@ -365,7 +369,10 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
             RegisterClickRect(TX, TY, TBW, TBH, Act);
             TX += TBW + BtnGap;
         };
-        AddToolBtn(TEXT("SAVE"),   false, FLinearColor(0.32f, 0.92f, 0.54f), TEXT("QuickSave"),    TEXT("QUICK SAVE [F5] / LOAD [F9]"), TEXT("Save full match state to disk (press F9 anytime to restore)."));
+        if (UWW3FeatureGate::IsVisible(TEXT("SaveMatch")))
+        {
+            AddToolBtn(TEXT("SAVE"),   false, FLinearColor(0.32f, 0.92f, 0.54f), TEXT("QuickSave"),    TEXT("QUICK SAVE [F5] / LOAD [F9]"), TEXT("Save full match state to disk (press F9 anytime to restore)."));
+        }
         AddToolBtn(TEXT("MEDALS"), PC->bShowMedalsProfilePanel, FLinearColor(0.98f, 0.84f, 0.30f), TEXT("MedalsToggle"), TEXT("MEDALS & PROFILE [F3]"), TEXT("32 Achievements, 13 Team Colors, 11 Emblems & Match Statistics."));
         AddToolBtn(TEXT("ENCY"),   PC->bShowEncyclopediaPanel,  FLinearColor(0.42f, 0.78f, 0.98f), TEXT("EncyToggle"),   TEXT("ENCYCLOPEDIA [F2]"), TEXT("Inspect all 23 Nations, Commanders, Blocs, Units & Super-Units + Voice Preview."));
         AddToolBtn(PC->VisionMode == EWW3VisionMode::NightVision ? TEXT("NVG") : (PC->VisionMode == EWW3VisionMode::ThermalFLIR ? TEXT("FLIR") : TEXT("OPTIC")),
@@ -905,19 +912,28 @@ void AWW3HUD::DrawAutoBuildPanel()
 
 void AWW3HUD::DrawTestRangeConsole()
 {
-    if (!IsDevUIEnabled()) return;
+    const bool bDevUI = IsDevUIEnabled();
+    const bool bPanelVisible = UWW3FeatureGate::IsVisible(TEXT("TestRangePanel"));
+    if (!bPanelVisible && !bDevUI) return;
     AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!GM || !PC || !Canvas) return;
 
+    // Director LAB tab (1) is DevTools-only; keep player TestRangePanel on SPAWN / AI / GOD.
+    if (!bDevUI && GM->TestRangeTab == 1)
+    {
+        GM->TestRangeTab = 0;
+    }
+
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
 
-    // ---- A. TOP-CENTER DUAL-FACTION DIRECTOR BAR (Instant Blue <-> Red Command + Stage/Action + Clash!) ----
+    // ---- A. TOP-CENTER SIDE SWITCHER (+ DIRECTOR BAR when DevTools -WW3Dev is active) ----
     const FWW3FactionDef* BF = GM->GetTeamFaction(0);
     const FWW3FactionDef* RF = GM->GetTeamFaction(1);
     const float ViewportW = FMath::Max(320.f, static_cast<float>(Canvas->ClipX));
-    const float DirW = FMath::Min(608.f, FMath::Max(260.f, ViewportW - 20.f));
+    const float DesiredDirW = bDevUI ? 608.f : 249.f;
+    const float DirW = FMath::Min(DesiredDirW, FMath::Max(220.f, ViewportW - 20.f));
     const float DirH = 34.f;
     const float MaxLeftZone = FMath::Max(DirW + 20.f, ViewportW - 420.f);
     const float DirX = FMath::Max(10.f, FMath::Clamp((MaxLeftZone - DirW) * 0.5f + 10.f, 10.f, FMath::Max(10.f, ViewportW - 420.f - DirW)));
@@ -941,12 +957,15 @@ void AWW3HUD::DrawTestRangeConsole()
 
     DirBtn(116.f, *FString::Printf(TEXT("BLUE: %s"), BF ? *BF->Key.ToString() : TEXT("IR")), PC->PlayerTeam == 0, FLinearColor(0.24f, 0.78f, 0.98f), TEXT("TRCmdSide"), 0, TEXT("COMMAND BLUE FACTION [F1]"), TEXT("Take direct command of Blue units, powers, doctrine & superweapon."));
     DirBtn(116.f, *FString::Printf(TEXT("RED: %s"), RF ? *RF->Key.ToString() : TEXT("US")), PC->PlayerTeam == 1, FLinearColor(0.98f, 0.30f, 0.22f), TEXT("TRCmdSide"), 1, TEXT("COMMAND RED FACTION [F1]"), TEXT("Take direct command of Red units, powers, doctrine & superweapon."));
-    DirBtn(118.f, GM->bTestRangeStageFreeze ? TEXT("▶ ACTION! [F7]") : TEXT("STAGE [F7]"), GM->bTestRangeStageFreeze, GM->bTestRangeStageFreeze ? FLinearColor(0.28f, 0.96f, 0.46f) : FLinearColor(0.98f, 0.78f, 0.24f), TEXT("TRStage"), 0, TEXT("STAGE & CHOREOGRAPH [F7]"), TEXT("Freeze battle to position & order BOTH Blue and Red armies, then hit ACTION!"));
-    DirBtn(94.f, TEXT("CLASH!"), false, FLinearColor(0.98f, 0.42f, 0.16f), TEXT("TRForceClash"), 0, TEXT("FORCE CLASH!"), TEXT("Orders all Blue and Red combat units to charge into camera focus!"));
-    DirBtn(74.f, TEXT("ORBIT"), GM->bTestRangeAutoOrbit, FLinearColor(0.76f, 0.56f, 0.98f), TEXT("TRAutoOrbit"), 0, TEXT("CINEMATIC AUTO-ORBIT"), TEXT("Smoothly orbits the camera 360 degrees around the active battle."));
-    DirBtn(64.f, TEXT("CINE"), PC->bPhotoMode, FLinearColor(0.86f, 0.88f, 0.92f), TEXT("PhotoMode"), 0, TEXT("CINEMA CAM [F8]"), TEXT("Hide HUD for borderless live 360 cinematic viewing & photo capture."));
+    if (bDevUI)
+    {
+        DirBtn(118.f, GM->bTestRangeStageFreeze ? TEXT("▶ ACTION! [F7]") : TEXT("STAGE [F7]"), GM->bTestRangeStageFreeze, GM->bTestRangeStageFreeze ? FLinearColor(0.28f, 0.96f, 0.46f) : FLinearColor(0.98f, 0.78f, 0.24f), TEXT("TRStage"), 0, TEXT("STAGE & CHOREOGRAPH [F7]"), TEXT("Freeze battle to position & order BOTH Blue and Red armies, then hit ACTION!"));
+        DirBtn(94.f, TEXT("CLASH!"), false, FLinearColor(0.98f, 0.42f, 0.16f), TEXT("TRForceClash"), 0, TEXT("FORCE CLASH!"), TEXT("Orders all Blue and Red combat units to charge into camera focus!"));
+        DirBtn(74.f, TEXT("ORBIT"), GM->bTestRangeAutoOrbit, FLinearColor(0.76f, 0.56f, 0.98f), TEXT("TRAutoOrbit"), 0, TEXT("CINEMATIC AUTO-ORBIT"), TEXT("Smoothly orbits the camera 360 degrees around the active battle."));
+        DirBtn(64.f, TEXT("CINE"), PC->bPhotoMode, FLinearColor(0.86f, 0.88f, 0.92f), TEXT("PhotoMode"), 0, TEXT("CINEMA CAM [F8]"), TEXT("Hide HUD for borderless live 360 cinematic viewing & photo capture."));
+    }
 
-    // ---- B. LEFT 4-TAB TEST LABORATORY CONSOLE (SPAWN | LAB/CINE | ENEMY AI | GOD MODE) ----
+    // ---- B. LEFT TEST RANGE CONSOLE (SPAWN | [LAB if DevTools] | ENEMY AI | GOD MODE) ----
     const float PW = FMath::Clamp(286.f, 220.f, FMath::Max(220.f, ViewportW - 24.f));
     const float PX = FMath::Max(10.f, FMath::Clamp(14.f, 10.f, FMath::Max(10.f, ViewportW - PW - 10.f)));
     const float PY = FMath::Max(DirY + DirH + 6.f, 52.f);
@@ -957,15 +976,30 @@ void AWW3HUD::DrawTestRangeConsole()
     FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, PX, PY, PW, PH, FLinearColor(0.03f, 0.045f, 0.065f, 0.94f), FLinearColor(0.86f, 0.68f, 0.24f, 0.92f), ActiveCol, true);
 
     static const TCHAR* AINames[6] = { TEXT("PASSIVE"), TEXT("DEFEND"), TEXT("EASY"), TEXT("NORMAL"), TEXT("HARD"), TEXT("BRUTAL") };
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("TEST LAB // %s | AI:%s"), PC->PlayerTeam == 0 ? TEXT("BLUE") : TEXT("RED"), AINames[(int32)GM->TestRangeAIMode % 6]), PX + 10.f, PY + 8.f, ActiveCol, 0.72f);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("%s // %s | AI:%s"), bDevUI ? TEXT("TEST LAB") : TEXT("TEST RANGE"), PC->PlayerTeam == 0 ? TEXT("BLUE") : TEXT("RED"), AINames[(int32)GM->TestRangeAIMode % 6]), PX + 10.f, PY + 8.f, ActiveCol, 0.72f);
 
     float Y = PY + 28.f;
-    const float TabW = (PW - 32.f) / 4.f;
-    static const TCHAR* TabNames[4] = { TEXT("SPAWN"), TEXT("LAB"), TEXT("AI"), TEXT("GOD") };
-    for (int32 t = 0; t < 4; ++t)
+    if (bDevUI)
     {
-        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TabNames[t], TEXT(""), PX + 10.f + t * (TabW + 4.f), Y, TabW, 24.f, MousePos, GM->TestRangeTab == t, true, FLinearColor(0.96f, 0.78f, 0.24f));
-        RegisterClickRect(PX + 10.f + t * (TabW + 4.f), Y, TabW, 24.f, TEXT("TRTab"), t);
+        const float TabW = (PW - 32.f) / 4.f;
+        static const TCHAR* TabNames[4] = { TEXT("SPAWN"), TEXT("LAB"), TEXT("AI"), TEXT("GOD") };
+        for (int32 t = 0; t < 4; ++t)
+        {
+            FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TabNames[t], TEXT(""), PX + 10.f + t * (TabW + 4.f), Y, TabW, 24.f, MousePos, GM->TestRangeTab == t, true, FLinearColor(0.96f, 0.78f, 0.24f));
+            RegisterClickRect(PX + 10.f + t * (TabW + 4.f), Y, TabW, 24.f, TEXT("TRTab"), t);
+        }
+    }
+    else
+    {
+        const float TabW = (PW - 28.f) / 3.f;
+        static const TCHAR* PlayerTabNames[3] = { TEXT("SPAWN"), TEXT("AI"), TEXT("GOD") };
+        static const int32 PlayerTabIds[3] = { 0, 2, 3 };
+        for (int32 idx = 0; idx < 3; ++idx)
+        {
+            const int32 t = PlayerTabIds[idx];
+            FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, PlayerTabNames[idx], TEXT(""), PX + 10.f + idx * (TabW + 4.f), Y, TabW, 24.f, MousePos, GM->TestRangeTab == t, true, FLinearColor(0.96f, 0.78f, 0.24f));
+            RegisterClickRect(PX + 10.f + idx * (TabW + 4.f), Y, TabW, 24.f, TEXT("TRTab"), t);
+        }
     }
     Y += 30.f;
 
@@ -1018,7 +1052,7 @@ void AWW3HUD::DrawTestRangeConsole()
         Y += 30.f;
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, GM->bTestRangeClickToSpawn ? TEXT("CLICK-MAP ON: Left-click ground (RMB off)") : TEXT("Click ANY Blue/Red unit to command it!"), PX + 10.f, Y, FLinearColor(0.76f, 0.86f, 0.90f, 0.92f), 0.62f);
     }
-    else if (GM->TestRangeTab == 1)
+    else if (bDevUI && GM->TestRangeTab == 1)
     {
         // TAB 2: CINEMATIC BATTLE LABORATORY (Dual Control + 6 Choreographed Scenarios + Director Tools!)
         Btn(PX + 10.f, PW - 20.f, 24.f, GM->bTestRangeControlBoth ? TEXT("CLICK-ANY-FACTION: ON (BLUE+RED)") : TEXT("CLICK-ANY-FACTION: OFF (USE F1)"), GM->bTestRangeControlBoth, FLinearColor(0.32f, 0.94f, 0.56f), TEXT("TRDualToggle"), 0);

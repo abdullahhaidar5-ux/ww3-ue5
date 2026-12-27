@@ -23,6 +23,7 @@
 #include "WW3ScaleTable.h"
 #include "WW3FactionVisualRegistry.h"
 #include "WW3TheaterConfig.h"
+#include "WW3FeatureGate.h"
 #include "WW3VFXSubsystem.h"
 #include "WW3VfxDirector.h"
 #include "WW3CapturableActor.h"
@@ -309,7 +310,7 @@ bool AWW3GameMode::LoadManifest()
 {
     TArray<FString> Candidates;
     FString CmdPath;
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Manifest="), CmdPath)) Candidates.Add(CmdPath);
+    if (WW3DebugCli::Value(TEXT("WW3Manifest="), CmdPath)) Candidates.Add(CmdPath);
     Candidates.Add(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/ww3_spec_manifest.json")));
 
     FString Text;
@@ -609,10 +610,10 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
     {
         if (GI->PendingMatch.bConfigured)
         {
-            if (GI->PendingMatch.ModeIndex == 1)      MatchMode = EWW3MatchMode::TestRange;
-            else if (GI->PendingMatch.ModeIndex == 2) MatchMode = EWW3MatchMode::Mission;
-            else if (GI->PendingMatch.ModeIndex == 3) MatchMode = EWW3MatchMode::Tutorial;
-            else                                      MatchMode = EWW3MatchMode::Battle;
+            if (GI->PendingMatch.ModeIndex == 1 && UWW3FeatureGate::IsVisible(TEXT("TestRange")))      MatchMode = EWW3MatchMode::TestRange;
+            else if (GI->PendingMatch.ModeIndex == 2 && UWW3FeatureGate::IsVisible(TEXT("Missions")))  MatchMode = EWW3MatchMode::Mission;
+            else if (GI->PendingMatch.ModeIndex == 3 && UWW3FeatureGate::IsVisible(TEXT("Tutorial")))  MatchMode = EWW3MatchMode::Tutorial;
+            else                                                                                       MatchMode = EWW3MatchMode::Battle;
 
             if (Factions.Contains(GI->PendingMatch.PlayerFaction)) PlayerFaction = GI->PendingMatch.PlayerFaction;
             if (Factions.Contains(GI->PendingMatch.EnemyFaction))  EnemyFaction = GI->PendingMatch.EnemyFaction;
@@ -623,7 +624,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
             else if (!bLegacyMaps)
             {
                 TArray<FWW3CuratedMapEntry> Curated;
-                UWW3CuratedMapConfig::GetCuratedMaps(Curated);
+                UWW3CuratedMapConfig::GetVisibleCuratedMaps(Curated);
                 if (Curated.IsValidIndex(GI->PendingMatch.MapIndex))
                 {
                     const FName CuratedId = Curated[GI->PendingMatch.MapIndex].Id;
@@ -641,7 +642,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
             AIDifficulty = FMath::Clamp(GI->PendingMatch.Difficulty, 0, 3);
             SelectedConditionIndex = GI->PendingMatch.ConditionIndex;
             SelectedSeasonIndex = GI->PendingMatch.SeasonIndex;
-            SelectedPlayerCountMode = GI->PendingMatch.PlayerCountMode;
+            SelectedPlayerCountMode = UWW3FeatureGate::IsVisible(TEXT("TeamSizes")) ? GI->PendingMatch.PlayerCountMode : 0;
             MassUnitsPerSide = FMath::Clamp(GI->PendingMatch.MassUnitsPerSide, 48, 500);
             ActiveMissionIndex = FMath::Clamp(GI->PendingMatch.MissionIndex, 0, NumScriptedMissions - 1);
             bFogOfWarEnabled = GI->PendingMatch.bFogOfWar;
@@ -653,7 +654,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
     // WW3_Main starts in live match mode (L_MainMenu handles boot-to-main-menu); Esc opens Pause Menu anytime.
     bInMainMenu = false;
     int32 MenuFlag = 0;
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Menu="), MenuFlag)) bInMainMenu = (MenuFlag != 0);
+    if (WW3DebugCli::Value(TEXT("WW3Menu="), MenuFlag)) bInMainMenu = (MenuFlag != 0);
 }
 
 void AWW3GameMode::BeginPlay()
@@ -663,7 +664,7 @@ void AWW3GameMode::BeginPlay()
         || IsRunningCommandlet()
         || IsRunningDedicatedServer()
         || FParse::Param(FCommandLine::Get(), TEXT("NullRHI"))
-        || FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500"));
+        || WW3DebugCli::Param(TEXT("WW3StressTest500"));
     // Suppress noisy UE viewport warnings ("LIGHTING NEEDS TO BE REBUILT" etc.) for clean CoH3 presentation
     if (GEngine)
     {
@@ -674,7 +675,7 @@ void AWW3GameMode::BeginPlay()
     SetupEnvironment();
     SetupMatch();
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")))
+    if (WW3DebugCli::Param(TEXT("WW3StressTest500")))
     {
         if (UWorld* W = GetWorld())
         {
@@ -697,52 +698,52 @@ void AWW3GameMode::BeginPlay()
                     static_cast<unsigned long long>(Rep.ChecksumRunA));
             }
         }
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressExit")))
+        if (WW3DebugCli::Param(TEXT("WW3StressExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave2")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave2")))
     {
         RunWave2SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave3")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave3")))
     {
         RunWave3SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave4")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave4")))
     {
         RunWave4SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave5")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave5")))
     {
         RunWave5SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave6")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave6")))
     {
         RunWave6SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
@@ -1255,7 +1256,7 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     SetupEnvironment();
     SetupMatch();
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressTest500")))
+    if (WW3DebugCli::Param(TEXT("WW3StressTest500")))
     {
         if (UWorld* W = GetWorld())
         {
@@ -1278,52 +1279,52 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
                     static_cast<unsigned long long>(Rep.ChecksumRunA));
             }
         }
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3StressExit")))
+        if (WW3DebugCli::Param(TEXT("WW3StressExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave2")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave2")))
     {
         RunWave2SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave3")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave3")))
     {
         RunWave3SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave4")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave4")))
     {
         RunWave4SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave5")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave5")))
     {
         RunWave5SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
     }
 
-    if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyWave6")))
+    if (WW3DebugCli::Param(TEXT("WW3VerifyWave6")))
     {
         RunWave6SelfTest();
-        if (FParse::Param(FCommandLine::Get(), TEXT("WW3VerifyExit")))
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
         }
@@ -1412,19 +1413,19 @@ void AWW3GameMode::SetupMatch()
     };
 
     FString Pf, Ef, ModeStr;
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Faction="), Pf))
+    if (WW3DebugCli::Value(TEXT("WW3Faction="), Pf))
     {
         const FName ResolvedP = ResolveCliFactionKey(Pf);
         if (!ResolvedP.IsNone()) PlayerFaction = ResolvedP;
     }
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Enemy="), Ef))
+    if (WW3DebugCli::Value(TEXT("WW3Enemy="), Ef))
     {
         const FName ResolvedE = ResolveCliFactionKey(Ef);
         if (!ResolvedE.IsNone()) EnemyFaction = ResolvedE;
     }
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Mode="), ModeStr))
+    if (WW3DebugCli::Value(TEXT("WW3Mode="), ModeStr))
     {
-        if (ModeStr.Equals(TEXT("TestRange"), ESearchCase::IgnoreCase)) MatchMode = EWW3MatchMode::TestRange;
+        if (ModeStr.Equals(TEXT("TestRange"), ESearchCase::IgnoreCase) && UWW3FeatureGate::IsVisible(TEXT("TestRange"))) MatchMode = EWW3MatchMode::TestRange;
     }
 
     if (!Factions.Contains(PlayerFaction))
@@ -1635,7 +1636,7 @@ void AWW3GameMode::SetupMatch()
     {
         if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
         {
-            const bool bForce500 = FParse::Param(FCommandLine::Get(), TEXT("WW3Mass500"));
+            const bool bForce500 = WW3DebugCli::Param(TEXT("WW3Mass500"));
             if (bForce500)
             {
                 MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, MassUnitsPerSide, 20261225LL);

@@ -181,6 +181,7 @@ namespace
         const FString PathName = Mesh->GetPathName();
         const FString Name = Mesh->GetName();
         return PathName.Contains(TEXT("/Assets/Infantry/SM_WW3_Inf_"))
+            || PathName.Contains(TEXT("/Assets/Cycle10/SM_WW3_Inf_"))
             || Name.StartsWith(TEXT("SM_WW3_Inf_"))
             || PathName.Contains(TEXT("/Assets/Cycle1/SM_WW3_Leader_"))
             || PathName.Contains(TEXT("/Assets/Cycle9/SM_WW3_Leader_"))
@@ -455,6 +456,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bool bResolvedCycle9LeaderHD = false;
     bool bResolvedCycle9AutocannonBunkerHD = false;
     bool bResolvedCycle9MissileBatteryHD = false;
+    bool bResolvedCycle10InfantryHD = false;
+    bool bResolvedCycle10SniperHD = false;
     bIsHeavySPGHowitzer = false;
     bHasApsSystem = false;
     bIsEWVehicleUnit = false;
@@ -1078,9 +1081,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
         }
 
-        // CoH3 Infantry: standard Rifleman squads prefer articulated human GSoldierPoseCache (sol_w/e/m idle+run0..5+crouch) FIRST;
-        // Bloc Leaders resolve Cycle-9 HD SM_WW3_Leader_{West,East,Axis,Pac}_HD FIRST (graceful fallback to Cycle-1 SM_WW3_Leader_* -> SM_WW3_Inf_Commander);
-        // specialized roles (ATGM, Sniper, Engineer) use real-human kitbashed SM_WW3_Inf_* meshes FIRST!
+        // CoH3 Infantry:
+        // - Bloc Leaders resolve Cycle-9 HD SM_WW3_Leader_{West,East,Axis,Pac}_HD FIRST (graceful fallback to Cycle-1 SM_WW3_Leader_* -> SM_WW3_Inf_Commander);
+        // - All non-hero Infantry squads prefer Cycle-10 HD anatomic soldier models (/Game/Assets/Cycle10/SM_WW3_Inf_*_HD) FIRST
+        //   (graceful fallback to articulated GSoldierPoseCache sol_w/e/m or Wave-5 SM_WW3_Inf_* silhouettes when absent)!
         if (Def.Category == EWW3Category::Infantry)
         {
             const bool bIsHeroLeader = (Def.Key == TEXT("hero") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
@@ -1108,6 +1112,41 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     SeenKeys.Add(LeaderPath.ToLower());
                     SeenMeshes.Add(LeaderMesh);
                     LoadedMeshes.Add(LeaderMesh);
+                    return true;
+                }
+                return false;
+            };
+
+            auto TryLoadCycle10InfantryHD = [&]() -> bool
+            {
+                const bool bWantsATGM =
+                    KeyL == TEXT("at") || KeyL == TEXT("atgm") || KeyL == TEXT("rpg") || KeyL == TEXT("javelin") || ClsL == TEXT("at");
+                const bool bWantsSniper = !bWantsATGM && (
+                    KeyL == TEXT("sniper") || KeyL == TEXT("scout") || KeyL == TEXT("recon") || ClsL == TEXT("sniper"));
+                const bool bWantsSpecOps = !bWantsATGM && !bWantsSniper && (
+                    KeyL == TEXT("specops") || KeyL == TEXT("commando") || KeyL == TEXT("raider") || KeyL == TEXT("ranger")
+                    || KeyL == TEXT("spy") || KeyL == TEXT("sf")
+                    || NameL.Contains(TEXT("commando")) || NameL.Contains(TEXT("spec")) || NameL.Contains(TEXT("raider"))
+                    || NameL.Contains(TEXT("ranger")) || NameL.Contains(TEXT("seal")) || NameL.Contains(TEXT("spetsnaz")));
+                const bool bWantsMedic = !bWantsATGM && !bWantsSniper && !bWantsSpecOps && (
+                    KeyL == TEXT("medic") || KeyL == TEXT("eng") || KeyL == TEXT("sapper") || ClsL == TEXT("eng")
+                    || NameL.Contains(TEXT("medic")) || NameL.Contains(TEXT("eng")));
+
+                const TCHAR* Cycle10Path = TEXT("/Game/Assets/Cycle10/SM_WW3_Inf_Rifle_HD");
+                if (bWantsATGM)         Cycle10Path = TEXT("/Game/Assets/Cycle10/SM_WW3_Inf_ATGM_HD");
+                else if (bWantsSniper)  Cycle10Path = TEXT("/Game/Assets/Cycle10/SM_WW3_Inf_Sniper_HD");
+                else if (bWantsSpecOps) Cycle10Path = TEXT("/Game/Assets/Cycle10/SM_WW3_Inf_SpecOps_HD");
+                else if (bWantsMedic)   Cycle10Path = TEXT("/Game/Assets/Cycle10/SM_WW3_Inf_Medic_HD");
+
+                const FString Cycle10PathStr(Cycle10Path);
+                if (UStaticMesh* Cycle10Mesh = ResolveWave5Mesh(Cycle10PathStr))
+                {
+                    SoldierArchetypeKey = NAME_None;
+                    SeenKeys.Add(Cycle10PathStr.ToLower());
+                    SeenMeshes.Add(Cycle10Mesh);
+                    LoadedMeshes.Add(Cycle10Mesh);
+                    bResolvedCycle10InfantryHD = true;
+                    bResolvedCycle10SniperHD = bWantsSniper;
                     return true;
                 }
                 return false;
@@ -1168,20 +1207,23 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     }
                 }
             }
-            else if (InfRole == EWW3InfantryRole::Rifleman)
+            else if (!TryLoadCycle10InfantryHD())
             {
-                if (!TryLoadArticulatedSoldier())
-                {
-                    TryLoadRoleMesh(EWW3InfantryRole::Rifleman);
-                }
-            }
-            else
-            {
-                if (!TryLoadRoleMesh(InfRole))
+                if (InfRole == EWW3InfantryRole::Rifleman)
                 {
                     if (!TryLoadArticulatedSoldier())
                     {
                         TryLoadRoleMesh(EWW3InfantryRole::Rifleman);
+                    }
+                }
+                else
+                {
+                    if (!TryLoadRoleMesh(InfRole))
+                    {
+                        if (!TryLoadArticulatedSoldier())
+                        {
+                            TryLoadRoleMesh(EWW3InfantryRole::Rifleman);
+                        }
                     }
                 }
             }
@@ -1229,10 +1271,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     switch (Def.Category)
     {
         case EWW3Category::Infantry:
-            // Authoritative CoH metric scale: 178 cm infantry / 186 cm Force Commander / 205 cm Cycle 9 HD 3D Bloc Leader
+            // Authoritative CoH metric scale: 178 cm legacy infantry / 182 cm Cycle 10 HD standing / 148 cm Cycle 10 HD kneeling sniper / 186 cm Force Commander / 205 cm Cycle 9 HD 3D Bloc Leader
             TargetDim = bResolvedCycle9LeaderHD
                 ? 205.f
-                : (Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm);
+                : (bResolvedCycle10SniperHD
+                    ? 148.f
+                    : (bResolvedCycle10InfantryHD
+                        ? 182.f
+                        : (Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm)));
             bScaleByHeight = true;
             VisualRadius = Def.IsSingleModelInfantry() ? (bResolvedCycle9LeaderHD ? 92.f : 78.f) : 128.f;
             VisualHeight = TargetDim + 28.f;
@@ -1375,7 +1421,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         {
             SafeMinXY = 0.f;
             SafeMaxXY = 260.f;
-            SafeMinH  = bResolvedCycle9LeaderHD ? 195.f : 155.f;
+            SafeMinH  = bResolvedCycle9LeaderHD ? 195.f : (bResolvedCycle10SniperHD ? 138.f : 155.f);
             SafeMaxH  = 240.f;
         }
         else if (Def.Category == EWW3Category::Vehicle)
@@ -1557,9 +1603,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
         GroundClearanceBiasZ = -18.f;
     }
-    else if (bResolvedCycle9LeaderHD && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    else if ((bResolvedCycle9LeaderHD || bResolvedCycle10InfantryHD) && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
     {
-        // Cycle 9 HD 3D Bloc Leader: exact boot-bottom grounding at Min.Z = 0 so commanders stand cleanly on terrain!
+        // Cycle 9 HD 3D Bloc Leaders & Cycle 10 HD Anatomic Infantry: exact boot-bottom grounding at Min.Z = 0!
         const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
         const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
@@ -5012,12 +5058,14 @@ void AWW3Entity::FireAt(AWW3Entity* T)
         if (!BarrelFwd.IsNearlyZero()) FwdDir = BarrelFwd;
         Muzzle = TurretPivot->GetComponentLocation() + FwdDir * (VisualRadius * 0.92f) + FVector(0.f, 0.f, VisualHeight * 0.16f);
     }
+    int32 InfShooterIdx = INDEX_NONE;
     if (Def.Category == EWW3Category::Infantry && SquadPivots.Num() > 0)
     {
         const int32 AliveN = FMath::Clamp(Def.IsSingleModelInfantry() ? 1 : GetAliveSquadMembers(), 1, SquadPivots.Num());
         const int32 ShooterIdx = FMath::FloorToInt(ShotCounter) % AliveN;
         if (SquadPivots.IsValidIndex(ShooterIdx) && SquadPivots[ShooterIdx])
         {
+            InfShooterIdx = ShooterIdx;
             SoldierRecoilAlpha[ShooterIdx] = 1.f;
             const bool bShooterCrouched = bInDugout || (CurrentCover != EWW3CoverLevel::None) || IsSuppressed() || (Stance == EWW3TacticalStance::Ambush);
             const float RifleZ = IsPinned() ? 32.f : (bShooterCrouched ? 76.f : 108.f);
@@ -5067,7 +5115,23 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     const FVector EffectiveMuzzle = bIsHeavySPGHowitzer
         ? (Muzzle + FVector(0.f, 0.f, VisualHeight * 0.18f))
         : Muzzle;
-    GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    if (Def.Category == EWW3Category::Infantry)
+    {
+        // Cycle 10: Crisp rifle / ATGM muzzle flash spark at weapon barrel height (headless & FX-budget guarded)
+        if (IsAlive() && FApp::CanEverRender() && GM->ActiveFXCount < 44)
+        {
+            const bool bIsATGMInf = (Def.Key == TEXT("at") || Def.Key == TEXT("atgm") || Def.Key == TEXT("rpg") || Def.Key == TEXT("javelin")
+                || Def.Cls == TEXT("at") || WepType == TEXT("at") || WepType == TEXT("rocket") || WepType == TEXT("missile") || SplashSim > 15.f);
+            const FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
+                ? (SquadPivots[InfShooterIdx]->GetComponentLocation() + FVector(0.f, 0.f, 125.f) + FwdDir * 75.f)
+                : (GetActorLocation() + FVector(0.f, 0.f, 125.f) + GetActorForwardVector() * 75.f);
+            GM->SpawnMuzzleBlast(InfSparkPos, FwdDir, bIsATGMInf ? 0.75f : 0.35f, false);
+        }
+    }
+    else
+    {
+        GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    }
     if (bIsHeavySPGHowitzer)
     {
         // Cycle 7: Heavy 155mm SPG Howitzer high-arc fiery orange muzzle flash + proximity camera micro-shake!
@@ -5260,6 +5324,7 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     FVector Muzzle = (Def.Category == EWW3Category::Vehicle)
         ? (GetActorLocation() + FwdDir * (VisualRadius * 0.85f) + FVector(0.f, 0.f, VisualHeight * 0.62f))
         : (GetActorLocation() + FwdDir * (VisualRadius * 0.80f) + FVector(0.f, 0.f, VisualHeight * 0.56f));
+    int32 InfShooterIdx = INDEX_NONE;
     if (bHasIndependentTurret && TurretPivot)
     {
         const FVector BarrelFwd = TurretPivot->GetForwardVector().GetSafeNormal2D();
@@ -5272,6 +5337,7 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         const int32 ShooterIdx = FMath::FloorToInt(ShotCounter) % AliveN;
         if (SquadPivots.IsValidIndex(ShooterIdx) && SquadPivots[ShooterIdx])
         {
+            InfShooterIdx = ShooterIdx;
             SoldierRecoilAlpha[ShooterIdx] = 1.f;
             Muzzle = SquadPivots[ShooterIdx]->GetComponentLocation() + FwdDir * 58.f + FVector(0.f, 0.f, 100.f);
         }
@@ -5311,7 +5377,23 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     const FVector EffectiveMuzzle = bIsHeavySPGHowitzer
         ? (Muzzle + FVector(0.f, 0.f, VisualHeight * 0.18f))
         : Muzzle;
-    GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    if (Def.Category == EWW3Category::Infantry)
+    {
+        // Cycle 10: Crisp rifle / ATGM muzzle flash spark at weapon barrel height (headless & FX-budget guarded)
+        if (IsAlive() && FApp::CanEverRender() && GM->ActiveFXCount < 44)
+        {
+            const bool bIsATGMInf = (Def.Key == TEXT("at") || Def.Key == TEXT("atgm") || Def.Key == TEXT("rpg") || Def.Key == TEXT("javelin")
+                || Def.Cls == TEXT("at") || WepType == TEXT("at") || WepType == TEXT("rocket") || WepType == TEXT("missile") || SplashSim > 15.f);
+            const FVector InfSparkPos = (InfShooterIdx != INDEX_NONE && SquadPivots.IsValidIndex(InfShooterIdx) && SquadPivots[InfShooterIdx])
+                ? (SquadPivots[InfShooterIdx]->GetComponentLocation() + FVector(0.f, 0.f, 125.f) + FwdDir * 75.f)
+                : (GetActorLocation() + FVector(0.f, 0.f, 125.f) + GetActorForwardVector() * 75.f);
+            GM->SpawnMuzzleBlast(InfSparkPos, FwdDir, bIsATGMInf ? 0.75f : 0.35f, false);
+        }
+    }
+    else
+    {
+        GM->SpawnMuzzleBlast(EffectiveMuzzle, FwdDir, MuzzleBlastScale, bHeavyCannon);
+    }
     if (bIsHeavySPGHowitzer)
     {
         GM->SpawnImpactFX(EffectiveMuzzle + FwdDir * 28.f, FMath::Clamp(VisualRadius * 0.58f, 145.f, 240.f), FLinearColor(1.0f, 0.44f, 0.08f, 1.f), 0.34f);

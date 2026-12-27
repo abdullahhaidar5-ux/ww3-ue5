@@ -70,7 +70,7 @@ void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     ActiveBuiltinDeck = -1;
     bHasInitializedMusic = false;
     bHasSceneSnapshot = false;
-    bYouTubeEnabled = false;
+    bYouTubeEnabled = true;
     bBattlePaused = false;
     AmbiencePauseFade = 1.f;
     bLastAmbInMainMenu = true;
@@ -189,6 +189,7 @@ void UWW3AudioSubsystem::Deinitialize()
     FactionCatalog.Empty();
     BuiltinPools.Empty();
     BuiltinTrackById.Empty();
+    CustomYouTubeUrls.Empty();
     Super::Deinitialize();
 }
 
@@ -330,6 +331,7 @@ void UWW3AudioSubsystem::LoadSoundtrackCatalog()
 
 void UWW3AudioSubsystem::LoadSoundtrackPreferences()
 {
+    CustomYouTubeUrls.Empty();
     const FString PrefPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Config/WW3Soundtrack.json"));
     FString JsonStr;
     if (!FFileHelper::LoadFileToString(JsonStr, *PrefPath)) return;
@@ -338,9 +340,8 @@ void UWW3AudioSubsystem::LoadSoundtrackPreferences()
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonStr);
     if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) return;
 
-    bool bDyn = true;
-    // W6-003: WebBrowser/CEF retired — always force native built-in soundtrack even if legacy JSON had youtubeEnabled: true
-    bYouTubeEnabled = false;
+    bool bYt = true, bDyn = true;
+    if (Obj->TryGetBoolField(TEXT("youtubeEnabled"), bYt)) bYouTubeEnabled = bYt;
     if (Obj->TryGetBoolField(TEXT("actionMatching"), bDyn)) bActionMatching = bDyn;
     FString ModeStr;
     if (Obj->TryGetStringField(TEXT("mode"), ModeStr))
@@ -348,6 +349,24 @@ void UWW3AudioSubsystem::LoadSoundtrackPreferences()
         if (ModeStr.Equals(TEXT("orch"), ESearchCase::IgnoreCase)) SoundtrackMode = EWW3SoundtrackMode::Orchestral;
         else if (ModeStr.Equals(TEXT("cult"), ESearchCase::IgnoreCase)) SoundtrackMode = EWW3SoundtrackMode::Cultural;
         else SoundtrackMode = EWW3SoundtrackMode::Mix;
+    }
+
+    const TSharedPtr<FJsonObject>* CustomObj = nullptr;
+    if (Obj->TryGetObjectField(TEXT("customUrls"), CustomObj) && CustomObj && CustomObj->IsValid())
+    {
+        for (const auto& Pair : (*CustomObj)->Values)
+        {
+            if (Pair.Value.IsValid() && Pair.Value->Type == EJson::String)
+            {
+                const FString NormKey = NormalizeCustomSlotKey(Pair.Key);
+                const FString RawVal = Pair.Value->AsString().TrimStartAndEnd();
+                FString DummyVid, DummyList;
+                if (!NormKey.IsEmpty() && !RawVal.IsEmpty() && ParseYouTubeUrl(RawVal, DummyVid, DummyList))
+                {
+                    CustomYouTubeUrls.Add(NormKey, RawVal);
+                }
+            }
+        }
     }
 }
 
@@ -359,6 +378,22 @@ void UWW3AudioSubsystem::SaveSoundtrackPreferences() const
     const FString ModeStr = (SoundtrackMode == EWW3SoundtrackMode::Orchestral) ? TEXT("orch")
         : (SoundtrackMode == EWW3SoundtrackMode::Cultural) ? TEXT("cult") : TEXT("mix");
     Obj->SetStringField(TEXT("mode"), ModeStr);
+
+    if (CustomYouTubeUrls.Num() > 0)
+    {
+        TSharedRef<FJsonObject> CustomObj = MakeShared<FJsonObject>();
+        for (const TPair<FString, FString>& Pair : CustomYouTubeUrls)
+        {
+            if (!Pair.Key.IsEmpty() && !Pair.Value.IsEmpty())
+            {
+                CustomObj->SetStringField(Pair.Key, Pair.Value);
+            }
+        }
+        if (CustomObj->Values.Num() > 0)
+        {
+            Obj->SetObjectField(TEXT("customUrls"), CustomObj);
+        }
+    }
 
     FString OutStr;
     const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutStr);
@@ -938,7 +973,232 @@ bool UWW3AudioSubsystem::CanUseYouTube(const FString& SlotKey) const
             return false;
         }
     }
+    const FString NormSlot = NormalizeCustomSlotKey(SlotKey);
+    if (!NormSlot.IsEmpty() && NormSlot != SlotKey)
+    {
+        if (const double* NormFailedAt = FailedSlotAtSec.Find(NormSlot))
+        {
+            if ((Now - *NormFailedAt) < WW3SoundtrackConst::YTRetryCooldownSec)
+            {
+                return false;
+            }
+        }
+    }
     return true;
+}
+
+FString UWW3AudioSubsystem::NormalizeCustomSlotKey(const FString& SlotKey)
+{
+    FString Key = SlotKey.TrimStartAndEnd().ToLower();
+    if (Key.IsEmpty())
+    {
+        return FString();
+    }
+    if (Key == TEXT("shia"))
+    {
+        return TEXT("ir");
+    }
+    if (Key.StartsWith(TEXT("shia_")))
+    {
+        Key = TEXT("ir_") + Key.Mid(5);
+    }
+    if (Key.EndsWith(TEXT("_sad")))
+    {
+        Key = Key.Left(Key.Len() - 4) + TEXT("_stand");
+    }
+    else if (Key.EndsWith(TEXT("_combat")))
+    {
+        Key = Key.Left(Key.Len() - 7);
+    }
+    return Key;
+}
+
+bool UWW3AudioSubsystem::ParseYouTubeUrl(const FString& RawUrlOrId, FString& OutVideoId, FString& OutPlaylistId)
+{
+    OutVideoId.Reset();
+    OutPlaylistId.Reset();
+
+    const FString Trimmed = RawUrlOrId.TrimStartAndEnd();
+    if (Trimmed.IsEmpty())
+    {
+        return false;
+    }
+
+    auto IsIdChar = [](TCHAR C) -> bool
+    {
+        return (C >= TEXT('A') && C <= TEXT('Z'))
+            || (C >= TEXT('a') && C <= TEXT('z'))
+            || (C >= TEXT('0') && C <= TEXT('9'))
+            || C == TEXT('_')
+            || C == TEXT('-');
+    };
+    auto AllIdChars = [&IsIdChar](const FString& S) -> bool
+    {
+        for (int32 i = 0; i < S.Len(); ++i)
+        {
+            if (!IsIdChar(S[i])) return false;
+        }
+        return !S.IsEmpty();
+    };
+    auto IsValidVideoId = [&AllIdChars](const FString& S) -> bool
+    {
+        return S.Len() == 11 && AllIdChars(S);
+    };
+    auto IsValidPlaylistId = [&AllIdChars](const FString& S) -> bool
+    {
+        return S.Len() >= 6 && AllIdChars(S);
+    };
+
+    // 1. Bare 11-char video ID
+    if (IsValidVideoId(Trimmed))
+    {
+        OutVideoId = Trimmed;
+        return true;
+    }
+
+    // 2. Bare playlist ID (PL..., RD..., UU..., LL..., FL..., OLAK...)
+    const bool bHasPlaylistPrefix =
+        ((Trimmed.StartsWith(TEXT("PL")) || Trimmed.StartsWith(TEXT("RD")) ||
+          Trimmed.StartsWith(TEXT("UU")) || Trimmed.StartsWith(TEXT("LL")) ||
+          Trimmed.StartsWith(TEXT("FL"))) && Trimmed.Len() >= 10)
+        || (Trimmed.StartsWith(TEXT("OLAK")) && Trimmed.Len() >= 12);
+    if (bHasPlaylistPrefix && AllIdChars(Trimmed))
+    {
+        OutPlaylistId = Trimmed;
+        return true;
+    }
+
+    // 3. Full YouTube URL parsing
+    FString Work = Trimmed;
+    if (Work.StartsWith(TEXT("https://"), ESearchCase::IgnoreCase))
+    {
+        Work.RightChopInline(8);
+    }
+    else if (Work.StartsWith(TEXT("http://"), ESearchCase::IgnoreCase))
+    {
+        Work.RightChopInline(7);
+    }
+    else if (Work.Contains(TEXT("://")))
+    {
+        return false;
+    }
+
+    int32 HashIdx = INDEX_NONE;
+    if (Work.FindChar(TEXT('#'), HashIdx))
+    {
+        Work.LeftInline(HashIdx);
+    }
+
+    FString HostAndPath = Work;
+    FString QueryStr;
+    int32 QIdx = INDEX_NONE;
+    if (Work.FindChar(TEXT('?'), QIdx))
+    {
+        HostAndPath = Work.Left(QIdx);
+        QueryStr = Work.Mid(QIdx + 1);
+    }
+
+    FString Host = HostAndPath;
+    FString Path;
+    int32 SlashIdx = INDEX_NONE;
+    if (HostAndPath.FindChar(TEXT('/'), SlashIdx))
+    {
+        Host = HostAndPath.Left(SlashIdx);
+        Path = HostAndPath.Mid(SlashIdx);
+    }
+
+    int32 ColonIdx = INDEX_NONE;
+    if (Host.FindChar(TEXT(':'), ColonIdx))
+    {
+        Host.LeftInline(ColonIdx);
+    }
+    Host = Host.ToLower();
+
+    const bool bValidYouTubeHost =
+        Host == TEXT("youtube.com") || Host.EndsWith(TEXT(".youtube.com")) ||
+        Host == TEXT("youtube-nocookie.com") || Host.EndsWith(TEXT(".youtube-nocookie.com")) ||
+        Host == TEXT("youtu.be");
+    if (!bValidYouTubeHost)
+    {
+        return false;
+    }
+
+    FString CandidateList;
+    FString CandidateVid;
+    if (!QueryStr.IsEmpty())
+    {
+        TArray<FString> Pairs;
+        QueryStr.ParseIntoArray(Pairs, TEXT("&"), true);
+        for (const FString& Pair : Pairs)
+        {
+            int32 EqIdx = INDEX_NONE;
+            if (!Pair.FindChar(TEXT('='), EqIdx)) continue;
+            const FString ParamKey = Pair.Left(EqIdx).ToLower();
+            const FString ParamVal = Pair.Mid(EqIdx + 1);
+            if (ParamKey == TEXT("list") && CandidateList.IsEmpty())
+            {
+                CandidateList = ParamVal;
+            }
+            else if (ParamKey == TEXT("v") && CandidateVid.IsEmpty())
+            {
+                CandidateVid = ParamVal;
+            }
+        }
+    }
+
+    if (CandidateVid.IsEmpty())
+    {
+        if (Host == TEXT("youtu.be"))
+        {
+            FString Seg = Path;
+            if (Seg.StartsWith(TEXT("/"))) Seg.RightChopInline(1);
+            int32 NextSlash = INDEX_NONE;
+            if (Seg.FindChar(TEXT('/'), NextSlash)) Seg.LeftInline(NextSlash);
+            CandidateVid = Seg;
+        }
+        else
+        {
+            static const TCHAR* Prefixes[] = { TEXT("/embed/"), TEXT("/shorts/"), TEXT("/live/") };
+            for (const TCHAR* Prefix : Prefixes)
+            {
+                if (Path.StartsWith(Prefix, ESearchCase::IgnoreCase))
+                {
+                    FString Seg = Path.Mid(FCString::Strlen(Prefix));
+                    int32 NextSlash = INDEX_NONE;
+                    if (Seg.FindChar(TEXT('/'), NextSlash)) Seg.LeftInline(NextSlash);
+                    CandidateVid = Seg;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (IsValidPlaylistId(CandidateList))
+    {
+        OutPlaylistId = CandidateList;
+    }
+    if (IsValidVideoId(CandidateVid))
+    {
+        OutVideoId = CandidateVid;
+    }
+
+    return !OutVideoId.IsEmpty() || !OutPlaylistId.IsEmpty();
+}
+
+bool UWW3AudioSubsystem::TryResolveCustomYouTubeSlot(const FString& SlotKey, FString& OutVideoId, FString& OutPlaylistId) const
+{
+    OutVideoId.Reset();
+    OutPlaylistId.Reset();
+    const FString NormKey = NormalizeCustomSlotKey(SlotKey);
+    if (NormKey.IsEmpty())
+    {
+        return false;
+    }
+    if (const FString* RawUrl = CustomYouTubeUrls.Find(NormKey))
+    {
+        return ParseYouTubeUrl(*RawUrl, OutVideoId, OutPlaylistId);
+    }
+    return false;
 }
 
 TArray<FString> UWW3AudioSubsystem::BuildOrderedPlaylist(const TArray<FString>& BaseVids, EWW3SoundtrackMood ForMood, const FFactionSoundtrackConfig* FacCfg) const
@@ -1068,8 +1328,52 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
     TArray<FString> Vids;
     FString Label = MainMenuPlaylistLabel;
     bool bFilterSad = false;
+    bool bHasCustomUrl = false;
 
-    if (bForMenu || SlotKey == TEXT("gen"))
+    const FString LowerSlot = SlotKey.TrimStartAndEnd().ToLower();
+    const bool bIsSad = LowerSlot.EndsWith(TEXT("_sad")) || LowerSlot.EndsWith(TEXT("_stand"));
+    const bool bIsCalm = LowerSlot.EndsWith(TEXT("_calm"));
+    const FString NormSlot = NormalizeCustomSlotKey(LowerSlot);
+    const int32 UnderscoreIdx = NormSlot.Find(TEXT("_"));
+    const FString BasePart = (UnderscoreIdx != INDEX_NONE) ? NormSlot.Left(UnderscoreIdx) : NormSlot;
+    const bool bIsGenSlot = bForMenu || BasePart == TEXT("gen");
+
+    FString CustomVid;
+    FString CustomList;
+    if (TryResolveCustomYouTubeSlot(LowerSlot, CustomVid, CustomList))
+    {
+        bHasCustomUrl = true;
+        PlaylistId = CustomList;
+        SeedVid = CustomVid;
+        if (bIsGenSlot)
+        {
+            Label = bIsCalm ? TEXT("Main calm playlist") : MainMenuPlaylistLabel;
+        }
+        else
+        {
+            const FName FacCode(*BasePart.ToUpper());
+            const FFactionSoundtrackConfig* Cfg = GetFactionConfig(FacCode);
+            if (bIsCalm)
+            {
+                Label = FString::Printf(TEXT("%s calm playlist"), *FacCode.ToString());
+            }
+            else if (bIsSad)
+            {
+                Label = Cfg ? Cfg->StandLabel : (FacCode.ToString() + TEXT(" · Last Stand"));
+            }
+            else
+            {
+                Label = Cfg ? Cfg->Label : MainMenuPlaylistLabel;
+                bFilterSad = true;
+            }
+        }
+    }
+    else if (bIsCalm)
+    {
+        FallbackToBuiltin(TEXT("no calm url"));
+        return;
+    }
+    else if (bIsGenSlot)
     {
         PlaylistId = MainMenuPlaylistId;
         SeedVid = MainMenuSeedVid;
@@ -1077,8 +1381,7 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
     }
     else
     {
-        const bool bIsSad = SlotKey.EndsWith(TEXT("_sad"));
-        const FName FacCode(*SlotKey.Left(2).ToUpper());
+        const FName FacCode(*BasePart.ToUpper());
         const FFactionSoundtrackConfig* Cfg = GetFactionConfig(FacCode);
         if (Cfg)
         {
@@ -1128,7 +1431,9 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
         }
     }
 
-    const FString ModeSig = FString::Printf(TEXT("%s|%d|%s"), *SlotKey, (int32)SoundtrackMode, *PlaylistId);
+    const FString ModeSig = bHasCustomUrl
+        ? FString::Printf(TEXT("%s|custom|%s|%s"), *NormSlot, *PlaylistId, *SeedVid)
+        : FString::Printf(TEXT("%s|%d|%s"), *NormSlot, (int32)SoundtrackMode, *PlaylistId);
     ActivePlaylistLabel = Label;
     bYouTubeWant = true;
     bYouTubeStandby = false;
@@ -1217,6 +1522,10 @@ void UWW3AudioSubsystem::EnterPhaseMenu(bool bForceReload)
 
 void UWW3AudioSubsystem::EnterPhaseCalm(bool bFromCombatCrossfade)
 {
+    const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
+    const bool bWasCombatOrLosingYT = (Phase == EWW3SoundtrackPhase::Combat || Phase == EWW3SoundtrackPhase::Losing)
+        && bYouTubePlaying && !bYouTubeStandby;
+
     Phase = EWW3SoundtrackPhase::Calm;
     LiveMood = EWW3SoundtrackMood::Calm;
     CurrentMood = EWW3MusicMood::Calm;
@@ -1227,6 +1536,26 @@ void UWW3AudioSubsystem::EnterPhaseCalm(bool bFromCombatCrossfade)
     const FString FacKey = ActiveFaction.ToString().ToLower();
     const FFactionSoundtrackConfig* Cfg = GetFactionConfig(ActiveFaction);
     ActivePlaylistLabel = Cfg ? Cfg->Label : MainMenuPlaylistLabel;
+
+    // Prefer custom Calm YouTube URL when configured (even in Action-Matching mode, matching 09e-shia-yt.js)
+    const FString CalmSlot = FacKey + TEXT("_calm");
+    FString CustomCalmVid, CustomCalmList;
+    if (TryResolveCustomYouTubeSlot(CalmSlot, CustomCalmVid, CustomCalmList) && CanUseYouTube(CalmSlot) && EnsureYouTubeHost())
+    {
+        if (bFromCombatCrossfade && bWasCombatOrLosingYT)
+        {
+            bPendingReloadAfterFadeOut = true;
+            PendingSlotAfterFadeOut = CalmSlot;
+            bPendingSlotForMenu = false;
+            YouTubeFadeTarget = 0.05f;
+            YouTubeFadeRate = FMath::Max(0.1f, YouTubeFade) / 0.8f;
+        }
+        else
+        {
+            StartYouTubeSlot(CalmSlot, false, bBuiltinWasOn);
+        }
+        return;
+    }
 
     // Built-in calm score plays during calm base-building while YouTube rests in standby (1:1 ww3rts.pages.dev!)
     PlayBuiltinPool(TEXT("calm"), bFromCombatCrossfade ? 2.4f : 2.0f);
@@ -1580,7 +1909,7 @@ void UWW3AudioSubsystem::SetActiveFaction(FName InFactionKey)
     ActiveFaction = Upper;
     PreloadFactionVoiceSheets(ActiveFaction);
 
-    // If currently in an active battle combat/losing YouTube track, switch smoothly to the new faction's soundtrack
+    // If currently in an active battle combat/losing/custom-calm YouTube track, switch smoothly to the new faction's soundtrack
     if (Phase == EWW3SoundtrackPhase::Combat && bYouTubeWant && !bYouTubeStandby)
     {
         EnterPhaseCombat(bManualCombatLock);
@@ -1588,6 +1917,18 @@ void UWW3AudioSubsystem::SetActiveFaction(FName InFactionKey)
     else if (Phase == EWW3SoundtrackPhase::Losing && bYouTubeWant && !bYouTubeStandby)
     {
         EnterPhaseLosing();
+    }
+    else if (Phase == EWW3SoundtrackPhase::Calm && bYouTubeEnabled)
+    {
+        FString DummyVid, DummyList;
+        if (TryResolveCustomYouTubeSlot(Upper.ToString().ToLower() + TEXT("_calm"), DummyVid, DummyList) || (bYouTubeWant && !bYouTubeStandby))
+        {
+            EnterPhaseCalm(false);
+        }
+        else if (const FFactionSoundtrackConfig* Cfg = GetFactionConfig(ActiveFaction))
+        {
+            ActivePlaylistLabel = Cfg->Label;
+        }
     }
     else if (const FFactionSoundtrackConfig* Cfg = GetFactionConfig(ActiveFaction))
     {
@@ -1866,7 +2207,7 @@ void UWW3AudioSubsystem::TickIntelligentSoundtrack(float DeltaSeconds, bool bInM
                 EnterPhaseCalm(true);
             }
         }
-        else if (!bCanYTCombat)
+        else if (!bCanYTCombat && !(bYouTubeWant && bYouTubePlaying))
         {
             // Pure built-in orchestral soundtrack adaptive state machine (hot=0.35, urgent=0.48, cool=0.10, dwell=10s/28s)
             const float BuiltinDwell = SubsystemTimeSec - BuiltinPoolSinceSec;
@@ -2136,7 +2477,7 @@ void UWW3AudioSubsystem::SetSoundtrackMode(EWW3SoundtrackMode NewMode)
     FailedSlotAtSec.Remove(FacSlot);
     FailedSlotAtSec.Remove(FacSlot + TEXT("_sad"));
 
-    if (bYouTubeWant && !bYouTubeStandby && Phase != EWW3SoundtrackPhase::Menu)
+    if (bYouTubeWant && !bYouTubeStandby && Phase != EWW3SoundtrackPhase::Menu && Phase != EWW3SoundtrackPhase::Calm)
     {
         const FString TargetSlot = (Phase == EWW3SoundtrackPhase::Losing) ? (FacSlot + TEXT("_sad")) : FacSlot;
         StartYouTubeSlot(TargetSlot, false, false);
@@ -2145,29 +2486,127 @@ void UWW3AudioSubsystem::SetSoundtrackMode(EWW3SoundtrackMode NewMode)
 
 void UWW3AudioSubsystem::SetYouTubeSoundtrackEnabled(bool bEnabled)
 {
-    // W6-003: WebBrowser/CEF retired — bYouTubeEnabled is always forced false so built-in native soundtrack plays cleanly
-    (void)bEnabled;
-    const bool bWasEnabled = bYouTubeEnabled;
-    bYouTubeEnabled = false;
-    if (!bWasEnabled && !YouTubeHost.IsValid())
-    {
-        return;
-    }
+    if (bYouTubeEnabled == bEnabled) return;
+    bYouTubeEnabled = bEnabled;
     SaveSoundtrackPreferences();
 
     bYouTubeApiFailed = false;
     FailedSlotAtSec.Empty();
 
-    FallbackToBuiltin(TEXT("disabled"));
-    if (YouTubeHost.IsValid())
+    if (!bYouTubeEnabled)
     {
-        YouTubeHost->Shutdown();
-        YouTubeHost.Reset();
+        FallbackToBuiltin(TEXT("disabled"));
+        // Completely shut down CEF host when YouTube mode is disabled (zero wasted processes or overlays)
+        if (YouTubeHost.IsValid())
+        {
+            YouTubeHost->Shutdown();
+            YouTubeHost.Reset();
+        }
+        bYouTubeApiReady = false;
+        bYouTubePlayerReady = false;
+        LoadedYouTubeSlotKey.Reset();
+        LoadedYouTubeSig.Reset();
     }
-    bYouTubeApiReady = false;
-    bYouTubePlayerReady = false;
-    LoadedYouTubeSlotKey.Reset();
-    LoadedYouTubeSig.Reset();
+    else
+    {
+        if (Phase == EWW3SoundtrackPhase::Menu) EnterPhaseMenu(true);
+        else if (Phase == EWW3SoundtrackPhase::Losing) EnterPhaseLosing();
+        else if (Phase == EWW3SoundtrackPhase::Combat || !bActionMatching) EnterPhaseCombat(false);
+        else EnterPhaseCalm(false);
+    }
+}
+
+void UWW3AudioSubsystem::ReloadActiveSlotIfMatching(const FString& NormalizedSlotKey)
+{
+    if (!bYouTubeEnabled || (!bHasInitializedMusic && !bYouTubeWant && ActiveBuiltinDeck < 0))
+    {
+        return;
+    }
+
+    const FString FacKey = ActiveFaction.ToString().ToLower();
+    if (Phase == EWW3SoundtrackPhase::Menu && NormalizedSlotKey == TEXT("gen"))
+    {
+        EnterPhaseMenu(true);
+    }
+    else if (Phase == EWW3SoundtrackPhase::Calm && (NormalizedSlotKey == (FacKey + TEXT("_calm")) || NormalizedSlotKey == TEXT("gen_calm")))
+    {
+        EnterPhaseCalm(false);
+    }
+    else if (Phase == EWW3SoundtrackPhase::Combat && NormalizedSlotKey == FacKey)
+    {
+        StartYouTubeSlot(FacKey, false, false);
+    }
+    else if (Phase == EWW3SoundtrackPhase::Losing && NormalizedSlotKey == (FacKey + TEXT("_stand")))
+    {
+        StartYouTubeSlot(FacKey + TEXT("_sad"), false, false);
+    }
+}
+
+bool UWW3AudioSubsystem::SetCustomYouTubeUrl(const FString& SlotKey, const FString& RawUrlOrId)
+{
+    const FString NormKey = NormalizeCustomSlotKey(SlotKey);
+    if (NormKey.IsEmpty())
+    {
+        return false;
+    }
+
+    const FString Trimmed = RawUrlOrId.TrimStartAndEnd();
+    if (Trimmed.IsEmpty())
+    {
+        ClearCustomYouTubeUrl(NormKey);
+        return false;
+    }
+
+    FString VidId, PlaylistId;
+    if (!ParseYouTubeUrl(Trimmed, VidId, PlaylistId))
+    {
+        return false;
+    }
+
+    CustomYouTubeUrls.Add(NormKey, Trimmed);
+    FailedSlotAtSec.Remove(NormKey);
+    FailedSlotAtSec.Remove(SlotKey.TrimStartAndEnd().ToLower());
+    if (NormKey.EndsWith(TEXT("_stand")))
+    {
+        FailedSlotAtSec.Remove(NormKey.Left(NormKey.Len() - 6) + TEXT("_sad"));
+    }
+    SaveSoundtrackPreferences();
+    ReloadActiveSlotIfMatching(NormKey);
+    return true;
+}
+
+FString UWW3AudioSubsystem::GetCustomYouTubeUrl(const FString& SlotKey) const
+{
+    const FString NormKey = NormalizeCustomSlotKey(SlotKey);
+    if (NormKey.IsEmpty())
+    {
+        return FString();
+    }
+    if (const FString* Found = CustomYouTubeUrls.Find(NormKey))
+    {
+        return *Found;
+    }
+    return FString();
+}
+
+void UWW3AudioSubsystem::ClearCustomYouTubeUrl(const FString& SlotKey)
+{
+    const FString NormKey = NormalizeCustomSlotKey(SlotKey);
+    if (NormKey.IsEmpty())
+    {
+        return;
+    }
+    if (CustomYouTubeUrls.Remove(NormKey) > 0)
+    {
+        FailedSlotAtSec.Remove(NormKey);
+        FailedSlotAtSec.Remove(SlotKey.TrimStartAndEnd().ToLower());
+        if (NormKey.EndsWith(TEXT("_stand")))
+        {
+            FailedSlotAtSec.Remove(NormKey.Left(NormKey.Len() - 6) + TEXT("_sad"));
+        }
+        SaveSoundtrackPreferences();
+        ReloadActiveSlotIfMatching(NormKey);
+    }
 }
 
 void UWW3AudioSubsystem::SetActionMatchingEnabled(bool bEnabled)

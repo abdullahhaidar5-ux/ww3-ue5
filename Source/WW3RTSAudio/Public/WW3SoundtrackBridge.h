@@ -2,11 +2,18 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "HttpRouteHandle.h"
 #include "WW3SoundtrackBridge.generated.h"
 
 class UWW3AudioSubsystem;
+class SWebBrowser;
+class SWidget;
+class SBox;
+class SBorder;
+class IHttpRouter;
 
-/** Legacy UObject bridge retained as a zero-dependency stub after retiring SWebBrowser/CEF (W6-003). */
+/** UObject bound into the embedded Chromium SWebBrowser as window.ue.ww3ytbridge.
+ *  All UFUNCTION names are lowercased on the JS side by UE's WebBrowser JS bridge. */
 UCLASS()
 class WW3RTSAUDIO_API UWW3SoundtrackJSBridge : public UObject
 {
@@ -34,15 +41,16 @@ private:
     TWeakObjectPtr<UWW3AudioSubsystem> Owner;
 };
 
-/** Native-audio-only stub replacing the retired CEF SWebBrowser + loopback HTTP YouTube host (W6-003).
- *  Preserves public method signatures so callers compile unchanged while emitting zero browser/HTTP overhead. */
-class FWW3YouTubeHost
+/** Manages the loopback HTTP page + embedded CEF SWebBrowser running the YouTube IFrame Player API.
+ *  Uses a real http://127.0.0.1:<port>/yt.html origin so YouTube never triggers Error 153.
+ *  Safely no-ops in headless/commandlet/NullRHI runs. */
+class WW3RTSAUDIO_API FWW3YouTubeHost
 {
 public:
     FWW3YouTubeHost();
     ~FWW3YouTubeHost();
 
-    static constexpr bool IsNativeAudioOnly() { return true; }
+    static constexpr bool IsNativeAudioOnly() { return false; }
 
     bool Initialize(UWW3AudioSubsystem* Owner, UWW3SoundtrackJSBridge* BridgeObj);
     void Shutdown();
@@ -63,7 +71,30 @@ public:
     void SetVisibleInViewport(bool bVisible);
 
 private:
+    bool StartLoopbackServer();
+    void StopLoopbackServer();
+    FString BuildPlayerHtml() const;
+    void ExecJS(const FString& Script);
+    void UpdateContainerLayout();
+
     bool bInitialized = false;
     bool bPageLoaded = false;
+    bool bNavigatedToLoopback = false;
     bool bVideoExpanded = false;
+    bool bViewportVisible = true;
+    uint32 BoundPort = 0;
+
+    TSharedPtr<IHttpRouter> HttpRouter;
+    FHttpRouteHandle RouteHandle;
+
+    TWeakObjectPtr<UWW3AudioSubsystem> OwnerSubsystem;
+    TWeakObjectPtr<UWW3SoundtrackJSBridge> BoundBridge;
+
+    TSharedPtr<SWebBrowser> BrowserWidget;
+    TSharedPtr<SBox> FrameBox;
+    TSharedPtr<SBorder> FrameBorder;
+    TSharedPtr<SWidget> ViewportOverlay;
+
+    FString PendingLoadScript;
+    int32 LastSentVol = -1;
 };

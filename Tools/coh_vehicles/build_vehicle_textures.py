@@ -475,25 +475,26 @@ def main() -> None:
     # ------------------------------------------------------------------
     # 1. T_Veh_US_CARC_Tan — Smooth sprayed steel Desert CARC 686A matte tan (ZERO wood-grain fibers!)
     # ------------------------------------------------------------------
-    seam, rivets, edge, p_var, h_pan = make_armor_panel_maps(RES, 2, 2, rivet_rows=True, seed=7)
+    seam, rivets, edge, p_var, h_pan = make_armor_panel_maps(RES, 3, 3, rivet_rows=True, seed=7)
     n_micro = fbm(RES, (64, 128, 256), seed=131)
     n_mottle = fbm(RES, (4, 8, 16), seed=149)
-    base_tan = srgb_to_lin(np.array((0.76, 0.66, 0.49), dtype=np.float32))[None, None, :]
-    # Pure isotropic low-freq mottling + fine matte powder-coat grain (NO directional metal_plate_02 fibers!)
-    alb = base_tan * (0.91 + 0.14 * n_mottle[:, :, None]) * (0.96 + 0.08 * n_micro[:, :, None])
-    alb = alb * (0.95 + 0.07 * p_var[:, :, None]) * (1.0 - 0.30 * seam[:, :, None])
-    # Subtle chipped primer/steel edges along bolted panel seams
-    chip = smoothstep(0.70, 0.87, n_fine) * edge * 0.45
+    base_tan = srgb_to_lin(np.array((0.70, 0.63, 0.50), dtype=np.float32))[None, None, :]
+    p_var_strong = 0.88 + (p_var - 0.92) / 0.15 * 0.22
+    alb = base_tan * (0.86 + 0.24 * n_mottle[:, :, None]) * (0.94 + 0.12 * n_micro[:, :, None])
+    alb = alb * p_var_strong[:, :, None] * (1.0 - 0.56 * seam[:, :, None])
+    # Stronger chipped-steel wear & dusty mottling along armor panel seams
+    chip = smoothstep(0.60, 0.80, n_fine) * edge * 0.72
     alb = alb * (1.0 - chip[:, :, None]) + steel_chip_col * chip[:, :, None]
-    # Crisp vertical rain/grime drips limited to faint edge streaks
-    rain_d = smoothstep(0.74, 0.94, n_streak) * smoothstep(0.55, 0.95, n_mottle) * 0.12
+    grime_m = smoothstep(0.56, 0.84, n_macro) * edge * 0.36
+    alb = alb * (1.0 - grime_m[:, :, None]) + srgb_to_lin(np.array((0.26, 0.22, 0.17), dtype=np.float32))[None, None, :] * grime_m[:, :, None]
+    rain_d = smoothstep(0.66, 0.90, n_streak) * smoothstep(0.42, 0.92, n_mottle) * 0.26
     alb = alb * (1.0 - rain_d[:, :, None])
-    rough = clamp01(0.83 + 0.09 * n_mottle + 0.05 * n_micro - 0.28 * chip)
-    met = clamp01(0.03 + 0.50 * chip)
-    ao = clamp01(1.0 - 0.34 * seam + 0.06 * rivets - 0.08 * (1.0 - n_mottle))
-    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.34, dust_str=0.72, grime_str=0.40)
-    h_us = h_pan + (n_micro - 0.5) * 0.16 + (n_mottle - 0.5) * 0.12
-    nvec = height_to_normal_dx(h_us, 3.2)
+    rough = clamp01(0.84 + 0.10 * n_mottle + 0.06 * n_micro - 0.26 * chip)
+    met = clamp01(0.04 + 0.56 * chip)
+    ao = clamp01(1.0 - 0.52 * seam + 0.08 * rivets - 0.14 * (1.0 - n_mottle))
+    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.40, dust_str=0.68, grime_str=0.48)
+    h_us = h_pan * 1.35 + (n_micro - 0.5) * 0.20 + (n_mottle - 0.5) * 0.16
+    nvec = height_to_normal_dx(h_us, 4.4)
     save_pbr_set("T_Veh_US_CARC_Tan", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
@@ -520,16 +521,17 @@ def main() -> None:
     sand_c = srgb_to_lin(np.array((0.44, 0.39, 0.27), dtype=np.float32))[None, None, :] * (0.92 + 0.14 * n_mottle[:, :, None])
     camo_mask = smoothstep(0.46, 0.68, n_camo) * 0.65
     alb = olive * (1.0 - camo_mask[:, :, None]) + sand_c * camo_mask[:, :, None]
-    alb = alb * (0.95 + 0.09 * n_micro[:, :, None]) * (0.95 + 0.07 * p_var3[:, :, None]) * (1.0 - 0.28 * seam3[:, :, None])
-    rust_m = clamp01(smoothstep(0.56, 0.80, n_macro) * (0.35 + 0.65 * smoothstep(0.35, 0.85, n_camo) * edge3) + smoothstep(0.72, 0.90, n_streak) * smoothstep(0.45, 0.85, n_macro) * 0.42)
-    alb = alb * (1.0 - 0.68 * rust_m[:, :, None]) + rust_col * (0.68 * rust_m[:, :, None])
-    chip3 = smoothstep(0.66, 0.84, n_fine) * edge3 * 0.42
+    p_var3_s = 0.89 + (p_var3 - 0.92) / 0.15 * 0.20
+    alb = alb * (0.90 + 0.18 * n_micro[:, :, None]) * p_var3_s[:, :, None] * (1.0 - 0.54 * seam3[:, :, None])
+    rust_m = clamp01(smoothstep(0.52, 0.78, n_macro) * (0.40 + 0.60 * smoothstep(0.32, 0.82, n_camo) * edge3) + smoothstep(0.68, 0.88, n_streak) * smoothstep(0.42, 0.84, n_macro) * 0.48)
+    alb = alb * (1.0 - 0.70 * rust_m[:, :, None]) + rust_col * (0.70 * rust_m[:, :, None])
+    chip3 = smoothstep(0.58, 0.78, n_fine) * edge3 * 0.68
     alb = alb * (1.0 - chip3[:, :, None]) + steel_chip_col * chip3[:, :, None]
-    rough = clamp01(0.78 + 0.12 * n_mottle + 0.10 * rust_m - 0.24 * chip3)
+    rough = clamp01(0.82 + 0.12 * n_mottle + 0.08 * rust_m - 0.22 * chip3)
     met = clamp01(0.06 + 0.56 * chip3 * (1.0 - rust_m))
-    ao = clamp01(1.0 - 0.34 * seam3 + 0.05 * rivets3 - 0.14 * rust_m)
-    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.35, dust_str=0.72, grime_str=0.48)
-    nvec = height_to_normal_dx(h_pan3 + rust_m * 0.25 + (n_micro - 0.5) * 0.18, 3.2)
+    ao = clamp01(1.0 - 0.50 * seam3 + 0.07 * rivets3 - 0.18 * rust_m)
+    alb, rough, ao, met = apply_vehicle_dust(alb, rough, ao, met, n_macro, n_streak, dust_h=0.40, dust_str=0.72, grime_str=0.52)
+    nvec = height_to_normal_dx(h_pan3 * 1.3 + rust_m * 0.28 + (n_micro - 0.5) * 0.20, 4.2)
     save_pbr_set("T_Veh_OPFOR_OliveSand", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
@@ -586,17 +588,23 @@ def main() -> None:
     save_pbr_set("T_Veh_Hilux_RustRed", alb, nvec, ao, rough, met)
 
     # ------------------------------------------------------------------
-    # 7. T_Veh_Gunmetal — Dark oiled steel for barrels, DShK, ZU-23-2, M2HB, exhausts
+    # 7. T_Veh_Gunmetal — Dusty weathered steel w/ louver grille relief & exhaust soot (NOT flat black squares!)
     # ------------------------------------------------------------------
-    alb = recolor_lin(metal["alb"], (0.20, 0.20, 0.19), contrast=0.80, keep_chroma=0.12)
-    soot = smoothstep(0.40, 0.85, n_macro) * 0.38
+    uu_g = np.linspace(0.0, 1.0, RES, endpoint=False, dtype=np.float32)[None, :]
+    slat = 0.5 + 0.5 * np.cos(2.0 * math.pi * uu_g * 44.0)
+    slat_ridge = smoothstep(0.28, 0.72, slat)
+    alb = recolor_lin(metal["alb"], (0.36, 0.33, 0.29), contrast=0.72, keep_chroma=0.14)
+    alb = alb * (0.68 + 0.42 * slat_ridge[:, :, None])
+    soot = smoothstep(0.45, 0.88, n_macro) * 0.22
     alb = alb * (1.0 - soot[:, :, None])
-    dust_g = smoothstep(0.60, 0.90, n_fine) * 0.18
-    alb = alb * (1.0 - dust_g[:, :, None]) + srgb_to_lin(np.array((0.62, 0.52, 0.38)))[None, None, :] * dust_g[:, :, None]
-    rough = clamp01(0.36 + 0.24 * n_fine + 0.32 * dust_g)
-    met = clamp01(0.86 * (1.0 - dust_g * 0.85))
-    ao = clamp01(metal["ao"] * (1.0 - 0.18 * soot))
-    save_pbr_set("T_Veh_Gunmetal", alb, scale_n(metal["n"], 0.55), ao, rough, met)
+    # Collect warm desert dust inside recessed grille louvers & crevices
+    dust_g = clamp01((1.0 - slat_ridge) * 0.28 + smoothstep(0.52, 0.88, n_fine) * 0.26)
+    alb = alb * (1.0 - dust_g[:, :, None]) + srgb_to_lin(np.array((0.60, 0.54, 0.43), dtype=np.float32))[None, None, :] * dust_g[:, :, None]
+    rough = clamp01(0.56 + 0.24 * n_fine + 0.26 * dust_g)
+    met = clamp01(0.68 * (1.0 - dust_g * 0.82))
+    ao = clamp01(metal["ao"] * (0.62 + 0.38 * slat_ridge) * (1.0 - 0.14 * soot))
+    n_gun = blend_n(scale_n(metal["n"], 0.45), height_to_normal_dx(slat_ridge * 0.55, 4.0), 0.75)
+    save_pbr_set("T_Veh_Gunmetal", alb, n_gun, ao, rough, met)
 
     # ------------------------------------------------------------------
     # 8. T_Veh_TrackRubber — Bottom half: Track links (U-scrollable!); Top half: Tire tread

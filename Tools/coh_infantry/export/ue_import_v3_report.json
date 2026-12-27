@@ -1,0 +1,134 @@
+{
+  "soldiers": {
+    "SKM_Soldier_US": {
+      "origin": [
+        0.0,
+        2.09,
+        91.49
+      ],
+      "extent": [
+        55.67,
+        25.89,
+        91.49
+      ],
+      "lods": 3,
+      "slots": [
+        "[0]Mat_Inf_Top=MI_Sol_US_OCP",
+        "[1]Mat_Inf_Pants=MI_Sol_US_OCP",
+        "[2]Mat_Inf_BootsGloves=MI_Sol_BootsGloves",
+        "[3]Mat_Inf_Skin=MI_Sol_Skin",
+        "[4]Mat_Inf_Eyes=MI_Sol_Eyes",
+        "[5]Mat_Inf_Gear=MI_Sol_US_Gear",
+        "[6]Mat_Inf_Lens=MI_Sol_Lens"
+      ]
+    },
+    "SKM_Soldier_OPFOR_V0": {
+      "origin": [
+        0.0,
+        6.1,
+        90.79
+      ],
+      "extent": [
+        55.67,
+        21.88,
+        90.79
+      ],
+      "lods": 3,
+      "slots": [
+        "[0]Mat_Inf_Top=MI_Sol_OPFOR_Khaki",
+        "[1]Mat_Inf_Pants=MI_Sol_OPFOR_Uniform",
+        "[2]Mat_Inf_BootsGloves=MI_Sol_BootsGloves",
+        "[3]Mat_Inf_Skin=MI_Sol_Skin",
+        "[4]Mat_Inf_HairBeard=MI_Sol_HairBeard",
+        "[5]Mat_Inf_Eyes=MI_Sol_Eyes",
+        "[6]Mat_Inf_Headgear=MI_Sol_Keffiyeh_Red",
+        "[7]Mat_Inf_Gear=MI_Sol_OPFOR_Gear"
+      ]
+    },
+    "SKM_Soldier_OPFOR_V1": {
+      "origin": [
+        0.0,
+        6.1,
+        90.79
+      ],
+      "extent": [
+        55.67,
+        21.88,
+        90.79
+      ],
+      "lods": 3,
+      "slots": [
+        "[0]Mat_Inf_Top=MI_Sol_OPFOR_Charcoal",
+        "[1]Mat_Inf_Pants=MI_Sol_OPFOR_Uniform",
+        "[2]Mat_Inf_BootsGloves=MI_Sol_BootsGloves",
+        "[3]Mat_Inf_Skin=MI_Sol_Skin",
+        "[4]Mat_Inf_HairBeard=MI_Sol_HairBeard",
+        "[5]Mat_Inf_Eyes=MI_Sol_Eyes",
+        "[6]Mat_Inf_Headgear=MI_Sol_Keffiyeh_Black",
+        "[7]Mat_Inf_Gear=MI_Sol_US_Gear"
+      ]
+    },
+    "SKM_Soldier_OPFOR_V2": {
+      "origin": [
+        0.0,
+        6.1,
+        90.89
+      ],
+      "extent": [
+        55.67,
+        21.88,
+        90.89
+      ],
+      "lods": 3,
+      "slots": [
+        "[0]Mat_Inf_Top=MI_Sol_OPFOR_Uniform",
+        "[1]Mat_Inf_Pants=MI_Sol_OPFOR_Khaki",
+        "[2]Mat_Inf_BootsGloves=MI_Sol_BootsGloves",
+        "[3]Mat_Inf_Skin=MI_Sol_Skin",
+        "[4]Mat_Inf_HairBeard=MI_Sol_HairBeard",
+        "[5]Mat_Inf_Eyes=MI_Sol_Eyes",
+        "[6]Mat_Inf_Gear=MI_Sol_OPFOR_Gear",
+        "[7]Mat_Inf_Headgear=MI_Sol_Keffiyeh_Tan"
+      ]
+    },
+    "SKM_Soldier_OPFOR_V3": {
+      "origin": [
+        0.0,
+        6.1,
+        90.59
+      ],
+      "extent": [
+        55.67,
+        21.88,
+        90.59
+      ],
+      "lods": 3,
+      "slots": [
+        "[0]Mat_Inf_Top=MI_Sol_OPFOR_Charcoal",
+        "[1]Mat_Inf_Pants=MI_Sol_OPFOR_Khaki",
+        "[2]Mat_Inf_BootsGloves=MI_Sol_BootsGloves",
+        "[3]Mat_Inf_Skin=MI_Sol_Skin",
+        "[4]Mat_Inf_Eyes=MI_Sol_Eyes",
+        "[5]Mat_Inf_Headgear=MI_Sol_Balaclava",
+        "[6]Mat_Inf_Gear=MI_Sol_US_Gear"
+      ]
+    }
+  },
+  "anims": {
+    "AS_Rifle_Prone_Pinned": {
+      "length": 1.5
+    },
+    "AS_Rifle_Kneel_Idle": {
+      "length": 1.0
+    },
+    "AS_UAL_Crouch_Idle": {
+      "length": 2.933
+    },
+    "AS_UAL_Crouch_Fwd": {
+      "length": 2.0
+    },
+    "AS_UAL_OverhandThrow": {
+      "length": 1.333
+    }
+  }
+}

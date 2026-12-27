@@ -309,12 +309,19 @@ def main():
     report = {"soldiers": {}, "anims": {}}
     for name, rules in variants:
         skm = import_skel(f"{name}.fbx", name, skel)
-        assign_skel_mats(skm, rules)
         lods = add_lods_to_skel(skm, name)
+        # CRITICAL: assign_skel_mats MUST run AFTER add_lods_to_skel so LOD0/1/2 keep assigned MIs!
+        assign_skel_mats(skm, rules)
+        slot_dump = []
+        if skm:
+            for idx, m in enumerate(list(skm.get_editor_property("materials"))):
+                mi_obj = m.get_editor_property("material_interface")
+                slot_dump.append(f"[{idx}]{m.get_editor_property('material_slot_name')}={mi_obj.get_name() if mi_obj else 'None'}")
+            unreal.log(f"[IMP3] SLOTS {name} (lods={lods}): " + ", ".join(slot_dump))
         b = skm.get_bounds() if skm else None
         ext = [round(b.box_extent.x, 2), round(b.box_extent.y, 2), round(b.box_extent.z, 2)] if b else None
         org = [round(b.origin.x, 2), round(b.origin.y, 2), round(b.origin.z, 2)] if b else None
-        report["soldiers"][name] = {"origin": org, "extent": ext, "lods": lods}
+        report["soldiers"][name] = {"origin": org, "extent": ext, "lods": lods, "slots": slot_dump}
         unreal.log(f"[IMP3] {name}: origin={org} extent={ext} lods={lods}")
 
     # 4. Import AS_Rifle_Prone_Pinned (and re-verify existing custom/UAL anims)

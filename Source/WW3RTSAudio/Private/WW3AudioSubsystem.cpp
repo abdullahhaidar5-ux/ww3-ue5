@@ -6,7 +6,10 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundConcurrency.h"
 #include "Components/AudioComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Dom/JsonObject.h"
@@ -34,7 +37,13 @@ namespace WW3SoundtrackConst
     static constexpr float STDwellCombatSec  = 28.0f;
     static constexpr float STCrossfadeSec    = 3.0f;
 
-    static constexpr float HeatDecayPerSec   = 0.024f; // -0.006 per 250ms tick
+    static constexpr float HeatDecayPerSec        = 0.024f; // -0.006 per 250ms tick
+    static constexpr float IntensityEscalateSec   = 4.0f;   // rapid escalation on Climax / Siege strikes
+    static constexpr float IntensityDowngradeSec  = 12.0f;  // minimum dwell before downgrading intensity
+    static constexpr float YTFadeOutPauseSec      = 1.0f;   // smooth fade-out before pausing YouTube
+    static constexpr float VoiceDuckAttackPerSec  = 8.0f;   // fast smooth voice duck attack
+    static constexpr float VoiceDuckReleasePerSec = 1.8f;   // smooth voice duck release
+    static constexpr float SwellReleasePerSec     = 0.65f;  // smooth scene swell release
 }
 
 void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -45,10 +54,29 @@ void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     ScreenHeat = 0.f;
     EnergyMult = 1.f;
     VoiceDuckMult = 1.f;
+    VoiceDuckTarget = 1.f;
     VoiceDuckRemaining = 0.f;
     SwellMult = 1.f;
     SwellRemaining = 0.f;
     LastSceneSwellAtSec = -99.f;
+
+    YouTubeFade = 0.05f;
+    YouTubeFadeTarget = 0.05f;
+    YouTubeFadeRate = 0.5f;
+    bYouTubeFadingToStandby = false;
+    bYouTubeFadingOutToPause = false;
+    bPendingYouTubeShutdownAfterFade = false;
+    bYouTubeCrossfadeInPending = false;
+    bYouTubeDualDeckCrossfadePending = false;
+    bPendingReloadAfterFadeOut = false;
+
+    ActiveIntensityTier = 0;
+    IntensityTierEnteredAtSec = 0.f;
+    LastYouTubeIntensitySwapAtSec = -99.f;
+    BuiltinPitchCurrent = 1.0f;
+    LastYouTubeSyncAccum = 0.f;
+    YouTubeWatchdogAccum = 0.f;
+    SmoothedWarzoneBedGain = 0.f;
 
     ImpStrike = ImpSiege = ImpPush = ImpLoss = 0.f;
     ImpulseDecayAccum = 0.f;
@@ -113,7 +141,7 @@ void UWW3AudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UWW3AudioSubsystem::PreloadCoreAudioAssets()
 {
-    if (IsRunningCommandlet()) return;
+    if (IsRunningCommandlet() || !FApp::CanEverRender() || !GEngine || !GEngine->UseSound()) return;
 
     // Preload UI cues so clicks/alerts never hitch
     LoadSoundCached(TEXT("/Game/Audio/SFX/ui_click"));
@@ -180,6 +208,7 @@ void UWW3AudioSubsystem::Deinitialize()
     ReleaseComp(WindComponent);
     ReleaseComp(RumbleComponent);
     ReleaseComp(RainComponent);
+    ReleaseComp(WarzoneBedComp);
     ReleaseComp(ActiveVOComponent);
 
     ShutdownCombatAudioPipeline();
@@ -575,12 +604,13 @@ float UWW3AudioSubsystem::ComputeDesiredEnergy() const
 
 int32 UWW3AudioSubsystem::ComputeYouTubeTargetVolume() const
 {
-    if (MasterVolume <= 0.01f || MusicVolume <= 0.01f || bYouTubeUserPaused)
+    if (MasterVolume <= 0.01f || MusicVolume <= 0.01f || (bYouTubeUserPaused && !bYouTubeFadingOutToPause && !bYouTubeFadingToStandby))
     {
         return 0;
     }
     const float PauseDuck = bBattlePaused ? 0.35f : 1.0f;
-    const float Linear = FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * CombatDuckMult * SwellMult * EnergyMult * YouTubeFade * PauseDuck, 0.f, 1.f);
+    const float FadeGain = FMath::Sin(FMath::Clamp(YouTubeFade, 0.f, 1.f) * HALF_PI);
+    const float Linear = FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * CombatDuckMult * SwellMult * EnergyMult * FadeGain * PauseDuck, 0.f, 1.f);
     return FMath::Clamp(FMath::RoundToInt(Linear * 100.f), 0, 100);
 }
 
@@ -591,21 +621,52 @@ float UWW3AudioSubsystem::ComputeBuiltinMusicGain() const
         return 0.0001f;
     }
     const float PauseDuck = bBattlePaused ? 0.35f : 1.0f;
-    // Dynamic gain riding mirroring stTick: combat 0.86 + 0.22 * eff, calm 0.90 + 0.16 * eff
+    // 5-tier mood-responsive gain riding for built-in orchestral score
     const float Eff = FMath::Max(ScreenHeat, CombatIntensity * 0.80f);
     float DynRide = 1.0f;
     if (Phase != EWW3SoundtrackPhase::Menu && Phase != EWW3SoundtrackPhase::Victory && Phase != EWW3SoundtrackPhase::Defeat)
     {
-        DynRide = (CurrentBuiltinPool == TEXT("combat")) ? (0.86f + 0.22f * Eff) : (0.90f + 0.16f * Eff);
+        switch (LiveMood)
+        {
+            case EWW3SoundtrackMood::Climax:
+            case EWW3SoundtrackMood::Siege:    DynRide = 1.04f + 0.14f * Eff; break;
+            case EWW3SoundtrackMood::Losing:   DynRide = 0.98f + 0.12f * Eff; break;
+            case EWW3SoundtrackMood::Battle:
+            case EWW3SoundtrackMood::Push:     DynRide = 0.94f + 0.14f * Eff; break;
+            case EWW3SoundtrackMood::Skirmish: DynRide = 0.88f + 0.14f * Eff; break;
+            case EWW3SoundtrackMood::Tension:  DynRide = 0.85f + 0.12f * Eff; break;
+            case EWW3SoundtrackMood::Calm:
+            default:                           DynRide = 0.78f + 0.12f * Eff; break;
+        }
     }
     return FMath::Clamp(MasterVolume * MusicVolume * VoiceDuckMult * CombatDuckMult * SwellMult * DynRide * PauseDuck, 0.0001f, 1.25f);
 }
 
+float UWW3AudioSubsystem::ComputeDesiredBuiltinPitch() const
+{
+    if (Phase == EWW3SoundtrackPhase::Menu || Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat || !bActionMatching)
+    {
+        return 1.0f;
+    }
+    switch (LiveMood)
+    {
+        case EWW3SoundtrackMood::Climax:
+        case EWW3SoundtrackMood::Siege:    return 1.022f;
+        case EWW3SoundtrackMood::Push:
+        case EWW3SoundtrackMood::Battle:   return 1.010f;
+        case EWW3SoundtrackMood::Skirmish: return 1.000f;
+        case EWW3SoundtrackMood::Tension:  return 1.000f;
+        case EWW3SoundtrackMood::Losing:   return 0.978f;
+        case EWW3SoundtrackMood::Calm:
+        default:                           return 0.985f;
+    }
+}
+
 void UWW3AudioSubsystem::TriggerVoiceDuck(float HoldSec)
 {
-    VoiceDuckMult = 0.84f;
+    // Smooth asymmetric envelope (8.0/s down, 1.8/s up in TickIntelligentSoundtrack — NO instant snap!)
+    VoiceDuckTarget = 0.84f;
     VoiceDuckRemaining = FMath::Max(VoiceDuckRemaining, FMath::Max(0.55f, HoldSec));
-    ApplyMixVolumes();
 }
 
 void UWW3AudioSubsystem::TriggerSceneSwell(float Mult, float DurationSec)
@@ -646,6 +707,11 @@ void UWW3AudioSubsystem::ApplyAmbienceVolumes(bool bInMainMenu)
     {
         RainComponent->SetVolumeMultiplier(FMath::Max(0.0001f, BaseAmb * 0.85f));
     }
+
+    if (WarzoneBedComp && WarzoneBedComp->IsPlaying())
+    {
+        WarzoneBedComp->SetVolumeMultiplier(FMath::Max(0.0001f, SmoothedWarzoneBedGain));
+    }
 }
 
 void UWW3AudioSubsystem::ApplyMixVolumes()
@@ -655,13 +721,14 @@ void UWW3AudioSubsystem::ApplyMixVolumes()
     {
         if (IsValid(Deck.Comp.Get()) && Deck.Comp->IsPlaying())
         {
-            Deck.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, Deck.Gain * BuiltinMaster));
+            const float EqPower = FMath::Sin(FMath::Clamp(Deck.Gain, 0.f, 1.f) * HALF_PI);
+            Deck.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, EqPower * BuiltinMaster));
         }
     }
 
-    if (YouTubeHost.IsValid() && YouTubeHost->IsInitialized())
+    if (YouTubeHost.IsValid() && YouTubeHost->IsInitialized() && bYouTubePlayerReady)
     {
-        const int32 YtVol = ComputeYouTubeTargetVolume();
+        const int32 YtVol = (bYouTubeWant || bYouTubeFadingOutToPause || bYouTubeFadingToStandby) ? ComputeYouTubeTargetVolume() : 0;
         YouTubeHost->SetVolume(YtVol);
     }
 
@@ -669,36 +736,81 @@ void UWW3AudioSubsystem::ApplyMixVolumes()
 }
 
 // ============================================================================
-// Dual-Deck Built-In Orchestral Engine (1:1 ST crossfade & pre-end advance)
+// Dual-Deck Built-In Orchestral Engine (Equal-Power Crossfade & 5-Tier Moods)
 // ============================================================================
 
-const UWW3AudioSubsystem::FBuiltinTrackInfo* UWW3AudioSubsystem::PickBuiltinTrack(const FString& PoolName)
+const UWW3AudioSubsystem::FBuiltinTrackInfo* UWW3AudioSubsystem::PickBuiltinTrackForMood(const FString& PoolName, EWW3SoundtrackMood ForMood)
 {
     const TArray<FBuiltinTrackInfo>* Pool = BuiltinPools.Find(PoolName);
     if (!Pool || Pool->Num() == 0) return nullptr;
 
-    const FString LastInPool = LastTrackByPool.FindRef(PoolName);
-    TArray<int32> Candidates;
-    for (int32 i = 0; i < Pool->Num(); ++i)
+    TSet<FString> PreferredIds;
+    if (PoolName == TEXT("calm"))
     {
-        if ((*Pool)[i].Id != CurrentBuiltinTrackId && (*Pool)[i].Id != LastInPool)
+        if (ForMood == EWW3SoundtrackMood::Tension)
         {
-            Candidates.Add(i);
+            PreferredIds.Add(TEXT("calm-02"));
+            PreferredIds.Add(TEXT("calm-05"));
+        }
+        else
+        {
+            PreferredIds.Add(TEXT("calm-01"));
+            PreferredIds.Add(TEXT("calm-03"));
         }
     }
-    if (Candidates.Num() == 0)
+    else if (PoolName == TEXT("combat"))
     {
+        if (ForMood == EWW3SoundtrackMood::Losing)
+        {
+            PreferredIds.Add(TEXT("combat-09"));
+            PreferredIds.Add(TEXT("combat-11"));
+        }
+        else if (ForMood == EWW3SoundtrackMood::Climax || ForMood == EWW3SoundtrackMood::Siege)
+        {
+            PreferredIds.Add(TEXT("combat-06"));
+            PreferredIds.Add(TEXT("combat-09"));
+            PreferredIds.Add(TEXT("combat-11"));
+        }
+        else
+        {
+            PreferredIds.Add(TEXT("combat-01"));
+            PreferredIds.Add(TEXT("combat-02"));
+            PreferredIds.Add(TEXT("combat-05"));
+        }
+    }
+
+    const FString LastInPool = LastTrackByPool.FindRef(PoolName);
+    auto CollectCandidates = [&](bool bOnlyPreferred, bool bAvoidLast) -> TArray<int32>
+    {
+        TArray<int32> Out;
         for (int32 i = 0; i < Pool->Num(); ++i)
         {
-            if ((*Pool)[i].Id != CurrentBuiltinTrackId) Candidates.Add(i);
+            const FString& Id = (*Pool)[i].Id;
+            if (bOnlyPreferred && PreferredIds.Num() > 0 && !PreferredIds.Contains(Id)) continue;
+            if (Id == CurrentBuiltinTrackId) continue;
+            if (bAvoidLast && Id == LastInPool) continue;
+            Out.Add(i);
         }
-    }
-    if (Candidates.Num() == 0)
+        return Out;
+    };
+
+    TArray<int32> Candidates;
+    if (PreferredIds.Num() > 0)
     {
-        Candidates.Add(0);
+        Candidates = CollectCandidates(true, true);
+        if (Candidates.Num() == 0) Candidates = CollectCandidates(true, false);
     }
+    if (Candidates.Num() == 0) Candidates = CollectCandidates(false, true);
+    if (Candidates.Num() == 0) Candidates = CollectCandidates(false, false);
+    if (Candidates.Num() == 0) Candidates.Add(0);
+
     const int32 PickIdx = Candidates[FMath::RandRange(0, Candidates.Num() - 1)];
     return &(*Pool)[PickIdx];
+}
+
+const UWW3AudioSubsystem::FBuiltinTrackInfo* UWW3AudioSubsystem::PickBuiltinTrack(const FString& PoolName)
+{
+    return PickBuiltinTrackForMood(PoolName, LiveMood);
 }
 
 FString UWW3AudioSubsystem::FormatBuiltinTrackTitle(const FString& TrackId, const FBuiltinTrackInfo* Info)
@@ -732,8 +844,9 @@ FString UWW3AudioSubsystem::GetBuiltinPoolForCurrentPhase() const
 
 void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, const FString& PoolName, float FadeSec)
 {
+    if (IsRunningCommandlet() || !FApp::CanEverRender() || !GEngine || !GEngine->UseSound()) return;
     UWorld* W = GetWorld();
-    if (!W) return;
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
 
     USoundBase* TrackSound = LoadSoundCached(TrackInfo.AssetPath);
     if (!TrackSound) return;
@@ -748,7 +861,7 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
     const int32 NewIdx = (OldIdx == 0) ? 1 : 0;
     const bool bHadActiveOld = (BuiltinDecks.IsValidIndex(OldIdx) && BuiltinDecks[OldIdx].bActive);
 
-    // Fade out old deck smoothly
+    // Fade out old deck smoothly using equal-power (cos) curve driven by linear Gain -> 0
     if (bHadActiveOld)
     {
         BuiltinDecks[OldIdx].TargetGain = 0.f;
@@ -768,9 +881,10 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
     }
     BuiltinDecks[NewIdx].Comp = nullptr;
 
-    const float InitialGain = bHadActiveOld ? 0.02f : 0.35f;
-    const float BuiltinMaster = ComputeBuiltinMusicGain();
-    UAudioComponent* NewComp = UGameplayStatics::SpawnSound2D(W, TrackSound, FMath::Max(0.001f, InitialGain * BuiltinMaster), 1.f, 0.f, nullptr, false, false);
+    // Always start at 0.0f (equal-power sin curve) to eliminate 0.35f pop-in clicks
+    const float InitialGain = 0.0f;
+    BuiltinPitchCurrent = ComputeDesiredBuiltinPitch();
+    UAudioComponent* NewComp = UGameplayStatics::SpawnSound2D(W, TrackSound, 0.0001f, BuiltinPitchCurrent, 0.f, nullptr, false, false);
     if (!NewComp) return;
 
     if (bYouTubeUserPaused)
@@ -786,7 +900,7 @@ void UWW3AudioSubsystem::StartBuiltinTrack(const FBuiltinTrackInfo& TrackInfo, c
     D.DurationSec = FMath::Max(15.f, TrackSound->GetDuration() > 1.f ? TrackSound->GetDuration() : TrackInfo.DurationSec);
     D.Gain = InitialGain;
     D.TargetGain = 1.0f;
-    D.FadeRate = (1.0f - InitialGain) / SafeFade;
+    D.FadeRate = 1.0f / SafeFade;
     D.bActive = true;
 
     if (PoolName != CurrentBuiltinPool)
@@ -847,6 +961,14 @@ void UWW3AudioSubsystem::FadeOutBuiltinAll(float FadeSec)
 void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
 {
     const float BuiltinMaster = ComputeBuiltinMusicGain();
+    const float DesiredPitch = ComputeDesiredBuiltinPitch();
+    if (!FMath::IsNearlyEqual(BuiltinPitchCurrent, DesiredPitch, 0.001f))
+    {
+        const float PitchStep = 0.08f * DeltaSeconds;
+        BuiltinPitchCurrent = (BuiltinPitchCurrent < DesiredPitch)
+            ? FMath::Min(DesiredPitch, BuiltinPitchCurrent + PitchStep)
+            : FMath::Max(DesiredPitch, BuiltinPitchCurrent - PitchStep);
+    }
 
     for (int32 i = 0; i < BuiltinDecks.Num(); ++i)
     {
@@ -888,7 +1010,9 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
 
         if (IsValid(D.Comp.Get()) && D.Comp->IsPlaying())
         {
-            D.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, D.Gain * BuiltinMaster));
+            const float EqualPowerGain = FMath::Sin(FMath::Clamp(D.Gain, 0.f, 1.f) * HALF_PI);
+            D.Comp->SetVolumeMultiplier(FMath::Max(0.0001f, EqualPowerGain * BuiltinMaster));
+            D.Comp->SetPitchMultiplier(BuiltinPitchCurrent);
         }
         else
         {
@@ -905,10 +1029,14 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
             if (ActiveBuiltinDeck == i)
             {
                 ActiveBuiltinDeck = -1;
-                // Natural track end -> advance
+                // Natural track end -> advance cleanly.
+                // NEVER auto-jump Victory/Defeat music into EnterPhaseMenu while player is on the summary screen!
                 if (D.Pool == TEXT("victory") || D.Pool == TEXT("defeat"))
                 {
-                    EnterPhaseMenu(true);
+                    if (Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat)
+                    {
+                        PlayBuiltinPool(D.Pool, WW3SoundtrackConst::STCrossfadeSec);
+                    }
                 }
                 else if (bYouTubeStandby || !bYouTubeWant || !bYouTubePlaying)
                 {
@@ -918,14 +1046,15 @@ void UWW3AudioSubsystem::TickBuiltinDecks(float DeltaSeconds)
             continue;
         }
 
-        // Seamless pre-end crossfade 3.25s before current track finishes (matches stTick line 38661)
+        // Seamless pre-end equal-power crossfade 3.25s before current track finishes
         if (i == ActiveBuiltinDeck && D.TargetGain > 0.5f && D.DurationSec > 8.f && D.ElapsedSec >= D.DurationSec - WW3SoundtrackConst::STCrossfadeSec - 0.25f)
         {
             if (D.Pool == TEXT("victory") || D.Pool == TEXT("defeat"))
             {
-                D.TargetGain = 0.f;
-                D.FadeRate = 1.f / 2.2f;
-                EnterPhaseMenu(true);
+                if (Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat)
+                {
+                    PlayBuiltinPool(D.Pool, WW3SoundtrackConst::STCrossfadeSec);
+                }
             }
             else if (bYouTubeStandby || !bYouTubeWant || !bYouTubePlaying)
             {
@@ -1317,7 +1446,57 @@ TArray<FString> UWW3AudioSubsystem::BuildOrderedPlaylist(const TArray<FString>& 
     return Ordered;
 }
 
-void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu, bool bWithCrossfade)
+void UWW3AudioSubsystem::BeginYouTubeFadeOutToPause(float FadeSec, bool bToStandby, bool bShutdownAfter)
+{
+    bPendingReloadAfterFadeOut = false;
+    bYouTubeCrossfadeInPending = false;
+    bYouTubeDualDeckCrossfadePending = false;
+    YouTubeLoadStartedAtSec = 0.0;
+
+    if (!YouTubeHost.IsValid() || !YouTubeHost->IsInitialized() || !bYouTubePlaying)
+    {
+        bYouTubeWant = bToStandby;
+        bYouTubeStandby = bToStandby;
+        bYouTubePlaying = false;
+        bYouTubeFadingToStandby = false;
+        bYouTubeFadingOutToPause = false;
+        bPendingYouTubeShutdownAfterFade = false;
+        YouTubeFade = 0.05f;
+        YouTubeFadeTarget = 0.05f;
+        if (bToStandby)
+        {
+            YouTubeStatusStr = TEXT("standby (calm)");
+        }
+        if (YouTubeHost.IsValid())
+        {
+            if (bShutdownAfter)
+            {
+                YouTubeHost->Shutdown();
+                YouTubeHost.Reset();
+                bYouTubeApiReady = false;
+                bYouTubePlayerReady = false;
+                LoadedYouTubeSlotKey.Reset();
+                LoadedYouTubeSig.Reset();
+            }
+            else if (YouTubeHost->IsInitialized())
+            {
+                YouTubeHost->SetMuted(true);
+                YouTubeHost->Pause();
+            }
+        }
+        return;
+    }
+
+    const float SafeFade = FMath::Max(0.25f, FadeSec);
+    bYouTubeWant = bToStandby;
+    bYouTubeFadingOutToPause = true;
+    bYouTubeFadingToStandby = bToStandby;
+    bPendingYouTubeShutdownAfterFade = bShutdownAfter;
+    YouTubeFadeTarget = 0.0f;
+    YouTubeFadeRate = FMath::Max(0.05f, YouTubeFade) / SafeFade;
+}
+
+void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu, bool bWithCrossfade, bool bForceNewTrack)
 {
     if (!CanUseYouTube(SlotKey) || !EnsureYouTubeHost())
     {
@@ -1440,31 +1619,58 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
     bYouTubeWant = true;
     bYouTubeStandby = false;
     bYouTubeFadingToStandby = false;
+    bYouTubeFadingOutToPause = false;
+    bPendingYouTubeShutdownAfterFade = false;
+    bPendingReloadAfterFadeOut = false;
     bYouTubeUserPaused = false;
 
-    if (LoadedYouTubeSlotKey == SlotKey && LoadedYouTubeSig == ModeSig && bYouTubePlayerReady)
+    // 1. Same slot already loaded & playing (unless forced to escalate to a fresh climax track)
+    if (!bForceNewTrack && LoadedYouTubeSlotKey == SlotKey && LoadedYouTubeSig == ModeSig && bYouTubePlayerReady)
     {
-        bYouTubeCrossfadeInPending = (bWithCrossfade || (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive));
-        if (bYouTubeCrossfadeInPending)
+        if (bYouTubePlaying)
         {
-            YouTubeFade = 0.05f;
             YouTubeFadeTarget = 1.0f;
             YouTubeFadeRate = 1.0f / WW3SoundtrackConst::YTCrossfadeSec;
+            SyncYouTubePlaybackAndVolume(true);
+            return;
         }
-        else
-        {
-            YouTubeFade = 1.0f;
-            YouTubeFadeTarget = 1.0f;
-        }
+        // Resuming from standby/pause: keep YouTubeFade = 0.05f while buffering until State == 1 (PLAYING)
+        bYouTubeCrossfadeInPending = true;
+        bYouTubeDualDeckCrossfadePending = false;
+        YouTubeFade = 0.05f;
+        YouTubeFadeTarget = 1.0f;
+        YouTubeFadeRate = (1.0f - 0.05f) / WW3SoundtrackConst::YTCrossfadeSec;
         YouTubeLoadStartedAtSec = FPlatformTime::Seconds();
         YouTubeHost->SetMuted(false);
-        YouTubeHost->SetVolume(ComputeYouTubeTargetVolume());
+        YouTubeHost->SetVolume(ComputeYouTubeTargetVolume(), true);
         YouTubeHost->Play();
         return;
     }
 
+    // 2. Dual-Deck Zero-Dead-Air Crossfade: when active YouTube deck is already playing,
+    // preload on the standby deck (playerA <-> playerB) and execute a 2.2s equal-power sin/cos crossfade!
+    if (bYouTubePlaying && bYouTubePlayerReady && YouTubeHost.IsValid() && YouTubeHost->IsInitialized())
+    {
+        if (bForceNewTrack && bHasCustomUrl && PlaylistId.IsEmpty())
+        {
+            // Single custom video URL — do not restart the same track from 0:00
+            return;
+        }
+        LoadedYouTubeSlotKey = SlotKey;
+        LoadedYouTubeSig = ModeSig;
+        bYouTubeDualDeckCrossfadePending = true;
+        bYouTubeCrossfadeInPending = false;
+        YouTubeFadeTarget = 1.0f;
+        YouTubeFadeRate = 1.0f / WW3SoundtrackConst::YTCrossfadeSec;
+        YouTubeLoadStartedAtSec = FPlatformTime::Seconds();
+        YouTubeStatusStr = TEXT("crossfading");
+
+        YouTubeHost->CrossfadeToPlaylist(SlotKey, Vids, ComputeYouTubeTargetVolume(), WW3SoundtrackConst::YTCrossfadeSec, PlaylistId, SeedVid, bFilterSad);
+        return;
+    }
+
+    // 3. Cold-start / Built-in -> YouTube transition:
     // NEVER silence or fade out built-in orchestral music until YouTube ACTUALLY reaches State == 1 (PLAYING).
-    // If no built-in deck is currently playing, immediately start the matching orchestral pool as a seamless bed!
     if (!BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) || !BuiltinDecks[ActiveBuiltinDeck].bActive)
     {
         PlayBuiltinPool(bForMenu ? TEXT("menu") : GetBuiltinPoolForCurrentPhase(), 0.9f);
@@ -1474,15 +1680,17 @@ void UWW3AudioSubsystem::StartYouTubeSlot(const FString& SlotKey, bool bForMenu,
     LoadedYouTubeSig = ModeSig;
     bYouTubePlayerReady = false;
     bYouTubePlaying = false;
+    bYouTubeDualDeckCrossfadePending = false;
     CurrentYouTubeVid.Reset();
     CurrentYouTubeTitle.Reset();
     YouTubeStatusStr = TEXT("loading");
     YouTubeLoadStartedAtSec = FPlatformTime::Seconds();
 
+    // Hold YouTubeFade at 0.05f while buffering (!bYouTubePlaying); ramp begins ONLY once State == 1 arrives
     bYouTubeCrossfadeInPending = true;
     YouTubeFade = 0.05f;
     YouTubeFadeTarget = 1.0f;
-    YouTubeFadeRate = 1.0f / WW3SoundtrackConst::YTCrossfadeSec;
+    YouTubeFadeRate = (1.0f - 0.05f) / WW3SoundtrackConst::YTCrossfadeSec;
 
     YouTubeHost->LoadPlaylist(PlaylistId, SeedVid, Vids, ComputeYouTubeTargetVolume(), !bYouTubeUserPaused, bFilterSad);
 }
@@ -1497,6 +1705,8 @@ void UWW3AudioSubsystem::EnterPhaseMenu(bool bForceReload)
     LiveMood = EWW3SoundtrackMood::Menu;
     CurrentMood = EWW3MusicMood::Menu;
     PhaseEnteredAtSec = SubsystemTimeSec;
+    ActiveIntensityTier = 0;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
     bManualCombatLock = false;
     bPendingReloadAfterFadeOut = false;
     EnergyMult = 1.0f;
@@ -1510,28 +1720,21 @@ void UWW3AudioSubsystem::EnterPhaseMenu(bool bForceReload)
     }
     else
     {
-        bYouTubeWant = false;
-        bYouTubeStandby = false;
-        bYouTubePlaying = false;
-        if (YouTubeHost.IsValid())
-        {
-            YouTubeHost->SetMuted(true);
-            YouTubeHost->Pause();
-        }
-        PlayBuiltinPool(TEXT("menu"), 0.8f);
+        BeginYouTubeFadeOutToPause(WW3SoundtrackConst::YTFadeOutPauseSec, false, false);
+        PlayBuiltinPool(TEXT("menu"), 1.0f);
     }
 }
 
 void UWW3AudioSubsystem::EnterPhaseCalm(bool bFromCombatCrossfade)
 {
     const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
-    const bool bWasCombatOrLosingYT = (Phase == EWW3SoundtrackPhase::Combat || Phase == EWW3SoundtrackPhase::Losing)
-        && bYouTubePlaying && !bYouTubeStandby;
 
     Phase = EWW3SoundtrackPhase::Calm;
     LiveMood = EWW3SoundtrackMood::Calm;
     CurrentMood = EWW3MusicMood::Calm;
     PhaseEnteredAtSec = SubsystemTimeSec;
+    ActiveIntensityTier = 0;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
     bManualCombatLock = false;
     bPendingReloadAfterFadeOut = false;
 
@@ -1539,65 +1742,26 @@ void UWW3AudioSubsystem::EnterPhaseCalm(bool bFromCombatCrossfade)
     const FFactionSoundtrackConfig* Cfg = GetFactionConfig(ActiveFaction);
     ActivePlaylistLabel = Cfg ? Cfg->Label : MainMenuPlaylistLabel;
 
-    // Prefer custom Calm YouTube URL when configured (even in Action-Matching mode, matching 09e-shia-yt.js)
+    // Prefer custom Calm YouTube URL when configured (uses dual-deck crossfade when YT already playing)
     const FString CalmSlot = FacKey + TEXT("_calm");
     FString CustomCalmVid, CustomCalmList;
     if (TryResolveCustomYouTubeSlot(CalmSlot, CustomCalmVid, CustomCalmList) && CanUseYouTube(CalmSlot) && EnsureYouTubeHost())
     {
-        if (bFromCombatCrossfade && bWasCombatOrLosingYT)
-        {
-            bPendingReloadAfterFadeOut = true;
-            PendingSlotAfterFadeOut = CalmSlot;
-            bPendingSlotForMenu = false;
-            YouTubeFadeTarget = 0.05f;
-            YouTubeFadeRate = FMath::Max(0.1f, YouTubeFade) / 0.8f;
-        }
-        else
-        {
-            StartYouTubeSlot(CalmSlot, false, bBuiltinWasOn);
-        }
+        StartYouTubeSlot(CalmSlot, false, bBuiltinWasOn || bFromCombatCrossfade);
         return;
     }
 
-    // Built-in calm score plays during calm base-building while YouTube rests in standby (1:1 ww3rts.pages.dev!)
+    // Built-in calm score plays during calm base-building while YouTube fades smoothly into standby
     PlayBuiltinPool(TEXT("calm"), bFromCombatCrossfade ? 2.4f : 2.0f);
 
-    if (bYouTubeEnabled && bActionMatching && CanUseYouTube(FacKey))
-    {
-        bYouTubeWant = true;
-        if (bFromCombatCrossfade && bYouTubePlaying && YouTubeHost.IsValid())
-        {
-            bYouTubeFadingToStandby = true;
-            YouTubeFadeTarget = 0.0f;
-            YouTubeFadeRate = FMath::Max(0.05f, YouTubeFade) / WW3SoundtrackConst::YTCrossfadeSec;
-        }
-        else
-        {
-            bYouTubeStandby = true;
-            bYouTubePlaying = false;
-            bYouTubeFadingToStandby = false;
-            YouTubeFade = 1.0f;
-            YouTubeFadeTarget = 1.0f;
-            YouTubeStatusStr = TEXT("standby (calm)");
-            if (YouTubeHost.IsValid())
-            {
-                YouTubeHost->SetMuted(true);
-                YouTubeHost->Pause();
-            }
-        }
-    }
-    else
-    {
-        bYouTubeWant = false;
-        bYouTubeStandby = false;
-        if (YouTubeHost.IsValid()) YouTubeHost->Pause();
-    }
+    const bool bGoStandby = (bYouTubeEnabled && bActionMatching && CanUseYouTube(FacKey));
+    const float OutFadeSec = bFromCombatCrossfade ? WW3SoundtrackConst::YTCrossfadeSec : WW3SoundtrackConst::YTFadeOutPauseSec;
+    BeginYouTubeFadeOutToPause(OutFadeSec, bGoStandby, false);
 }
 
 void UWW3AudioSubsystem::EnterPhaseCombat(bool bManual)
 {
     const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
-    const bool bWasLosingYT = (Phase == EWW3SoundtrackPhase::Losing && bYouTubePlaying && !bYouTubeStandby);
 
     Phase = EWW3SoundtrackPhase::Combat;
     if (LiveMood == EWW3SoundtrackMood::Menu || LiveMood == EWW3SoundtrackMood::Calm || LiveMood == EWW3SoundtrackMood::Losing)
@@ -1606,29 +1770,19 @@ void UWW3AudioSubsystem::EnterPhaseCombat(bool bManual)
     }
     CurrentMood = EWW3MusicMood::Combat;
     PhaseEnteredAtSec = SubsystemTimeSec;
+    ActiveIntensityTier = ComputeDesiredIntensityTier();
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
     bManualCombatLock = bManual;
 
     const FString SlotKey = ActiveFaction.ToString().ToLower();
     if (CanUseYouTube(SlotKey) && EnsureYouTubeHost())
     {
-        if (bWasLosingYT)
-        {
-            // Smooth 0.6s dip before swapping from Last Stand to Combat playlist (1:1 ytEnterCombat)
-            bPendingReloadAfterFadeOut = true;
-            PendingSlotAfterFadeOut = SlotKey;
-            bPendingSlotForMenu = false;
-            YouTubeFadeTarget = 0.05f;
-            YouTubeFadeRate = FMath::Max(0.1f, YouTubeFade) / 0.6f;
-        }
-        else
-        {
-            StartYouTubeSlot(SlotKey, false, bBuiltinWasOn);
-        }
+        // Dual-deck crossfade handles Losing -> Combat seamlessly with zero dip or dead-air gap
+        StartYouTubeSlot(SlotKey, false, bBuiltinWasOn || bYouTubePlaying);
     }
     else
     {
-        bYouTubeWant = false;
-        bYouTubeStandby = false;
+        BeginYouTubeFadeOutToPause(WW3SoundtrackConst::YTFadeOutPauseSec, false, false);
         PlayBuiltinPool(TEXT("combat"), WW3SoundtrackConst::STCrossfadeSec);
     }
 }
@@ -1636,35 +1790,24 @@ void UWW3AudioSubsystem::EnterPhaseCombat(bool bManual)
 void UWW3AudioSubsystem::EnterPhaseLosing()
 {
     const bool bBuiltinWasOn = (BuiltinDecks.IsValidIndex(ActiveBuiltinDeck) && BuiltinDecks[ActiveBuiltinDeck].bActive);
-    const bool bWasCombatYT = (Phase == EWW3SoundtrackPhase::Combat && bYouTubePlaying && !bYouTubeStandby);
 
     Phase = EWW3SoundtrackPhase::Losing;
     LiveMood = EWW3SoundtrackMood::Losing;
     CurrentMood = EWW3MusicMood::Combat;
     PhaseEnteredAtSec = SubsystemTimeSec;
+    ActiveIntensityTier = 4;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
     bManualCombatLock = false;
 
     const FString SlotKey = ActiveFaction.ToString().ToLower() + TEXT("_sad");
     if (CanUseYouTube(SlotKey) && EnsureYouTubeHost())
     {
-        if (bWasCombatYT)
-        {
-            // Smooth 0.8s dip before swapping to Last Stand pool (1:1 ytEnterLosing)
-            bPendingReloadAfterFadeOut = true;
-            PendingSlotAfterFadeOut = SlotKey;
-            bPendingSlotForMenu = false;
-            YouTubeFadeTarget = 0.05f;
-            YouTubeFadeRate = FMath::Max(0.1f, YouTubeFade) / 0.8f;
-        }
-        else
-        {
-            StartYouTubeSlot(SlotKey, false, bBuiltinWasOn);
-        }
+        // Dual-deck crossfade handles Combat -> Last Stand seamlessly with zero dip or dead-air gap
+        StartYouTubeSlot(SlotKey, false, bBuiltinWasOn || bYouTubePlaying);
     }
     else
     {
-        bYouTubeWant = false;
-        bYouTubeStandby = false;
+        BeginYouTubeFadeOutToPause(WW3SoundtrackConst::YTFadeOutPauseSec, false, false);
         PlayBuiltinPool(TEXT("combat"), 2.2f);
     }
 }
@@ -1675,36 +1818,20 @@ void UWW3AudioSubsystem::EnterPhaseEnd(bool bVictory)
     LiveMood = bVictory ? EWW3SoundtrackMood::Victory : EWW3SoundtrackMood::Defeat;
     CurrentMood = bVictory ? EWW3MusicMood::Victory : EWW3MusicMood::Defeat;
     PhaseEnteredAtSec = SubsystemTimeSec;
+    ActiveIntensityTier = 0;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
     bPendingReloadAfterFadeOut = false;
 
-    bYouTubeWant = false;
-    bYouTubeStandby = false;
-    bYouTubePlaying = false;
-    if (YouTubeHost.IsValid())
-    {
-        YouTubeHost->SetMuted(true);
-        YouTubeHost->Pause();
-    }
-
+    // Smooth 1.0s fade-out before pausing YouTube (NEVER instant mute/cut!)
+    BeginYouTubeFadeOutToPause(WW3SoundtrackConst::YTFadeOutPauseSec, false, false);
     PlayBuiltinPool(bVictory ? TEXT("victory") : TEXT("defeat"), 1.5f);
 }
 
 void UWW3AudioSubsystem::FallbackToBuiltin(const FString& Reason)
 {
     UE_LOG(LogTemp, Display, TEXT("WW3_YT_FALLBACK: Reason=%s Slot=%s"), *Reason, *LoadedYouTubeSlotKey);
-    bYouTubeWant = false;
-    bYouTubeStandby = false;
-    bYouTubePlaying = false;
-    bYouTubeFadingToStandby = false;
-    bYouTubeCrossfadeInPending = false;
-    bPendingReloadAfterFadeOut = false;
-    YouTubeLoadStartedAtSec = 0.0;
     YouTubeStatusStr = FString::Printf(TEXT("fallback (%s)"), *Reason);
-    if (YouTubeHost.IsValid())
-    {
-        YouTubeHost->SetMuted(true);
-        YouTubeHost->Pause();
-    }
+    BeginYouTubeFadeOutToPause(WW3SoundtrackConst::YTFadeOutPauseSec, false, false);
 
     const FString TargetPool = GetBuiltinPoolForCurrentPhase();
     const float FadeSec = (Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat) ? 1.5f
@@ -1786,7 +1913,7 @@ void UWW3AudioSubsystem::RecomputeMoodFromScene()
     {
         NewMood = EWW3SoundtrackMood::Siege;
     }
-    else if (LastScene.ScrStrike > 0 || ImpStrike >= 0.40f || ScreenHeat >= 0.70f || (LastScene.ScrHeavy >= 4 && LastScene.ScrHit >= 4))
+    else if (LastScene.ScrStrike > 0 || ImpStrike >= 0.40f || ScreenHeat >= 0.70f || CombatIntensity >= 0.74f || (LastScene.ScrHeavy >= 4 && LastScene.ScrHit >= 4))
     {
         NewMood = EWW3SoundtrackMood::Climax;
     }
@@ -1807,6 +1934,113 @@ void UWW3AudioSubsystem::RecomputeMoodFromScene()
         NewMood = EWW3SoundtrackMood::Tension;
     }
     LiveMood = NewMood;
+}
+
+uint8 UWW3AudioSubsystem::ComputeDesiredIntensityTier() const
+{
+    if (Phase == EWW3SoundtrackPhase::Menu || Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat)
+    {
+        return 0;
+    }
+    if (Phase == EWW3SoundtrackPhase::Losing || LiveMood == EWW3SoundtrackMood::Losing)
+    {
+        return 4;
+    }
+    if (LiveMood == EWW3SoundtrackMood::Siege)
+    {
+        const bool bCriticalSiege = LastScene.bHQLow
+            || (LosingTracker.bHadHQ && LastScene.MyHQCount == 0)
+            || (LastScene.ScrMyBldHit >= 2 && CombatIntensity >= 0.65f)
+            || ImpSiege >= 0.80f;
+        return bCriticalSiege ? 4 : 3;
+    }
+    if (LiveMood == EWW3SoundtrackMood::Climax)
+    {
+        return 3;
+    }
+    if (LiveMood == EWW3SoundtrackMood::Battle || LiveMood == EWW3SoundtrackMood::Push)
+    {
+        return 2;
+    }
+    if (LiveMood == EWW3SoundtrackMood::Skirmish)
+    {
+        return 1;
+    }
+    return 0;
+}
+
+void UWW3AudioSubsystem::EvaluateIntensityTierTransitions()
+{
+    if (!bActionMatching || Phase == EWW3SoundtrackPhase::Menu || Phase == EWW3SoundtrackPhase::Victory || Phase == EWW3SoundtrackPhase::Defeat)
+    {
+        return;
+    }
+
+    const uint8 DesiredTier = ComputeDesiredIntensityTier();
+    if (DesiredTier == ActiveIntensityTier) return;
+
+    const float TierDwell = SubsystemTimeSec - IntensityTierEnteredAtSec;
+    const bool bEscalating = (DesiredTier > ActiveIntensityTier);
+    const float RequiredDwell = bEscalating
+        ? ((DesiredTier >= 3) ? WW3SoundtrackConst::IntensityEscalateSec : 6.0f)
+        : WW3SoundtrackConst::IntensityDowngradeSec;
+
+    if (TierDwell < RequiredDwell) return;
+
+    const uint8 PrevTier = ActiveIntensityTier;
+    ActiveIntensityTier = DesiredTier;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
+
+    const FString FacSlot = ActiveFaction.ToString().ToLower();
+    const bool bYouTubeAudible = bYouTubeEnabled && bYouTubeWant && bYouTubePlaying && !bYouTubeStandby && !bYouTubeFadingOutToPause && !bYouTubeFadingToStandby;
+
+    if (bYouTubeAudible)
+    {
+        if (bYouTubeDualDeckCrossfadePending) return;
+
+        // Escalate to critical Last Stand/Siege (<fac>_sad) when base/HQ is critically threatened
+        if (ActiveIntensityTier == 4 && !LoadedYouTubeSlotKey.EndsWith(TEXT("_sad")) && CanUseYouTube(FacSlot + TEXT("_sad")))
+        {
+            LastYouTubeIntensitySwapAtSec = SubsystemTimeSec;
+            StartYouTubeSlot(FacSlot + TEXT("_sad"), false, true, true);
+            return;
+        }
+
+        // Escalate from Skirmish/Battle -> Climax/Siege: dual-deck crossfade to a high-energy climax opener!
+        if (ActiveIntensityTier == 3 && PrevTier < 3 && CanUseYouTube(FacSlot) && (SubsystemTimeSec - LastYouTubeIntensitySwapAtSec >= 14.0f))
+        {
+            LastYouTubeIntensitySwapAtSec = SubsystemTimeSec;
+            TriggerSceneSwell(1.14f, 4.0f);
+            StartYouTubeSlot(FacSlot, false, true, true);
+            return;
+        }
+
+        // Downgrade out of Critical Siege back to normal combat pool when pressure subsides for >= 12s
+        if (PrevTier == 4 && ActiveIntensityTier < 4 && Phase != EWW3SoundtrackPhase::Losing &&
+            LoadedYouTubeSlotKey.EndsWith(TEXT("_sad")) && CanUseYouTube(FacSlot))
+        {
+            LastYouTubeIntensitySwapAtSec = SubsystemTimeSec;
+            StartYouTubeSlot(FacSlot, false, true, true);
+            return;
+        }
+    }
+    else
+    {
+        // Built-in orchestral mode 5-tier intensity track switching (equal-power crossfade)
+        if (ActiveIntensityTier >= 3 && PrevTier < 3)
+        {
+            if (Phase == EWW3SoundtrackPhase::Calm)
+            {
+                Phase = EWW3SoundtrackPhase::Combat;
+                PhaseEnteredAtSec = SubsystemTimeSec;
+            }
+            PlayBuiltinPool(TEXT("combat"), WW3SoundtrackConst::YTCrossfadeSec);
+        }
+        else if (PrevTier >= 3 && (ActiveIntensityTier == 1 || ActiveIntensityTier == 2) && CurrentBuiltinPool == TEXT("combat"))
+        {
+            PlayBuiltinPool(TEXT("combat"), WW3SoundtrackConst::STCrossfadeSec);
+        }
+    }
 }
 
 void UWW3AudioSubsystem::UpdateBattleScene(const FWW3BattleSceneSnapshot& Snapshot)
@@ -1954,6 +2188,9 @@ void UWW3AudioSubsystem::NotifyMatchStarted(FName PlayerFactionKey, bool bIsSand
     LastScene = FWW3BattleSceneSnapshot();
     LastScene.bIsSandbox = bIsSandbox;
     LosingTracker.Reset();
+    ActiveIntensityTier = 0;
+    IntensityTierEnteredAtSec = SubsystemTimeSec;
+    LastYouTubeIntensitySwapAtSec = -99.f;
     bManualCombatLock = false;
     LastMatchOutcome = 0;
     bHasInitializedMusic = true;
@@ -1983,6 +2220,9 @@ void UWW3AudioSubsystem::NotifyBattlePaused(bool bPaused)
         ActiveVORemaining = 0.f;
     }
 
+    // Pause/resume all looping combat UAudioComponents cleanly via SetPaused(bBattlePaused)
+    SetAllCombatLoopsPaused(bBattlePaused);
+
     // Keep battle music alive cleanly ducked to 35% (or paused only if user manually paused)
     for (FBuiltinDeck& Deck : BuiltinDecks)
     {
@@ -1998,12 +2238,12 @@ void UWW3AudioSubsystem::NotifyBattlePaused(bool bPaused)
         {
             YouTubeHost->Pause();
         }
-        else if (bYouTubeWant && !bYouTubeStandby)
+        else if ((bYouTubeWant && !bYouTubeStandby) || bYouTubeFadingOutToPause || bYouTubeFadingToStandby)
         {
             const int32 TargetVol = ComputeYouTubeTargetVolume();
             YouTubeHost->SetMuted(TargetVol <= 0);
-            YouTubeHost->SetVolume(TargetVol);
-            if (!bBattlePaused && !bYouTubePlaying)
+            YouTubeHost->SetVolume(TargetVol, true);
+            if (!bBattlePaused && !bYouTubePlaying && !bYouTubeFadingOutToPause && !bYouTubeFadingToStandby)
             {
                 YouTubeHost->Play();
             }
@@ -2020,24 +2260,42 @@ void UWW3AudioSubsystem::TickIntelligentSoundtrack(float DeltaSeconds, bool bInM
 {
     SubsystemTimeSec += DeltaSeconds;
 
-    // 1. Decay voice duck & swells cleanly
+    // 1. Smooth asymmetric voice duck envelope (8.0/s down, 1.8/s up — NO instant snaps!) & smooth swell release
     if (VoiceDuckRemaining > 0.f)
     {
         VoiceDuckRemaining -= DeltaSeconds;
         if (VoiceDuckRemaining <= 0.f)
         {
-            VoiceDuckMult = 1.0f;
-            ApplyMixVolumes();
+            VoiceDuckRemaining = 0.f;
+            VoiceDuckTarget = 1.0f;
         }
     }
+    const float DesiredVoiceDuck = (VoiceDuckRemaining > 0.f) ? VoiceDuckTarget : 1.0f;
+    if (!FMath::IsNearlyEqual(VoiceDuckMult, DesiredVoiceDuck, 0.002f))
+    {
+        const float DuckRate = (DesiredVoiceDuck < VoiceDuckMult)
+            ? WW3SoundtrackConst::VoiceDuckAttackPerSec
+            : WW3SoundtrackConst::VoiceDuckReleasePerSec;
+        VoiceDuckMult = (VoiceDuckMult < DesiredVoiceDuck)
+            ? FMath::Min(DesiredVoiceDuck, VoiceDuckMult + DuckRate * DeltaSeconds)
+            : FMath::Max(DesiredVoiceDuck, VoiceDuckMult - DuckRate * DeltaSeconds);
+        ApplyMixVolumes();
+    }
+    else if (VoiceDuckMult != DesiredVoiceDuck)
+    {
+        VoiceDuckMult = DesiredVoiceDuck;
+        ApplyMixVolumes();
+    }
+
     if (SwellRemaining > 0.f)
     {
         SwellRemaining -= DeltaSeconds;
-        if (SwellRemaining <= 0.f)
-        {
-            SwellMult = 1.0f;
-            ApplyMixVolumes();
-        }
+        if (SwellRemaining < 0.f) SwellRemaining = 0.f;
+    }
+    else if (SwellMult > 1.001f)
+    {
+        SwellMult = FMath::Max(1.0f, SwellMult - WW3SoundtrackConst::SwellReleasePerSec * DeltaSeconds);
+        ApplyMixVolumes();
     }
 
     // 2. Decay impulse accumulators (*= 0.88 every 0.5s, 1:1 ytAnalyzeScreen)
@@ -2056,29 +2314,68 @@ void UWW3AudioSubsystem::TickIntelligentSoundtrack(float DeltaSeconds, bool bInM
         DecayImp(ImpLoss);
     }
 
-    // 3. Smooth YouTube fade ramp (2.2s crossfade or 0.6-0.8s track swap dip)
-    if (!FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.005f))
+    // 3. Smooth YouTube fade ramp:
+    //    - Fade-IN ONLY ramps once bYouTubePlaying == true (stays held at 0.05f while buffering!)
+    //    - Fade-OUT always ramps smoothly down to 0.0f before pausing/muting/shutting down
+    bool bHitFadeTargetThisTick = false;
+    if (YouTubeFadeTarget > YouTubeFade)
     {
-        const float Step = YouTubeFadeRate * DeltaSeconds;
-        YouTubeFade = (YouTubeFade < YouTubeFadeTarget)
-            ? FMath::Min(YouTubeFadeTarget, YouTubeFade + Step)
-            : FMath::Max(YouTubeFadeTarget, YouTubeFade - Step);
-
-        if (FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.005f))
+        if (!bYouTubePlaying)
+        {
+            YouTubeFade = 0.05f;
+        }
+        else if (!FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.004f))
+        {
+            YouTubeFade = FMath::Min(YouTubeFadeTarget, YouTubeFade + YouTubeFadeRate * DeltaSeconds);
+            if (FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.004f))
+            {
+                YouTubeFade = YouTubeFadeTarget;
+                bHitFadeTargetThisTick = true;
+            }
+        }
+    }
+    else if (YouTubeFadeTarget < YouTubeFade)
+    {
+        if (!FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.004f))
+        {
+            YouTubeFade = FMath::Max(YouTubeFadeTarget, YouTubeFade - YouTubeFadeRate * DeltaSeconds);
+        }
+        if (FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.004f))
         {
             YouTubeFade = YouTubeFadeTarget;
-            if (bYouTubeFadingToStandby)
+            bHitFadeTargetThisTick = true;
+            if (bYouTubeFadingToStandby || bYouTubeFadingOutToPause)
             {
+                const bool bGoStandby = bYouTubeFadingToStandby;
+                const bool bShutdown = bPendingYouTubeShutdownAfterFade;
                 bYouTubeFadingToStandby = false;
-                bYouTubeStandby = true;
+                bYouTubeFadingOutToPause = false;
+                bPendingYouTubeShutdownAfterFade = false;
+                bYouTubeStandby = bGoStandby;
                 bYouTubePlaying = false;
-                YouTubeFade = 1.0f;
-                YouTubeFadeTarget = 1.0f;
-                YouTubeStatusStr = TEXT("standby (calm)");
+                YouTubeFade = 0.05f;
+                YouTubeFadeTarget = 0.05f;
+                if (bGoStandby)
+                {
+                    YouTubeStatusStr = TEXT("standby (calm)");
+                }
                 if (YouTubeHost.IsValid())
                 {
-                    YouTubeHost->SetMuted(true);
-                    YouTubeHost->Pause();
+                    if (bShutdown)
+                    {
+                        YouTubeHost->Shutdown();
+                        YouTubeHost.Reset();
+                        bYouTubeApiReady = false;
+                        bYouTubePlayerReady = false;
+                        LoadedYouTubeSlotKey.Reset();
+                        LoadedYouTubeSig.Reset();
+                    }
+                    else
+                    {
+                        YouTubeHost->SetVolume(0, true);
+                        YouTubeHost->SetMuted(true);
+                        YouTubeHost->Pause();
+                    }
                 }
             }
             else if (bPendingReloadAfterFadeOut)
@@ -2100,22 +2397,45 @@ void UWW3AudioSubsystem::TickIntelligentSoundtrack(float DeltaSeconds, bool bInM
         EnergyMult += FMath::Clamp(DesiredEnergy - EnergyMult, -MaxStep, MaxStep);
     }
 
-    // 5. Periodic volume sync to YouTube player (~4 Hz) & load timeout watchdog
+    // 5. YouTube volume sync: 20 Hz (0.05s) during active fades/ducks, 4 Hz (0.25s) steady-state
+    const bool bActiveVolumeRamp =
+        !FMath::IsNearlyEqual(YouTubeFade, YouTubeFadeTarget, 0.004f) ||
+        !FMath::IsNearlyEqual(VoiceDuckMult, DesiredVoiceDuck, 0.003f) ||
+        !FMath::IsNearlyEqual(CombatDuckMult, CombatDuckTarget, 0.004f) ||
+        FMath::Abs(DesiredEnergy - EnergyMult) > 0.006f ||
+        bYouTubeFadingToStandby || bYouTubeFadingOutToPause;
+    const float SyncCadence = bActiveVolumeRamp ? 0.05f : 0.25f;
+
     LastYouTubeSyncAccum += DeltaSeconds;
-    if (LastYouTubeSyncAccum >= 0.25f)
+    if (bHitFadeTargetThisTick || LastYouTubeSyncAccum >= SyncCadence)
     {
         LastYouTubeSyncAccum = 0.f;
-        SyncYouTubePlaybackAndVolume();
+        SyncYouTubePlaybackAndVolume(bHitFadeTargetThisTick);
+    }
 
-        // Watchdog: if YouTube fails to actually reach PLAYING (e.g., Chromium autoplay block in UNSTARTED/CUED or network fail)
-        // within 6.0s, seamlessly keep/crossfade built-in orchestral music and never hang on "Loading..."
-        if (bYouTubeWant && !bYouTubeStandby && !bYouTubePlaying && !bYouTubeUserPaused && !bBattlePaused && YouTubeLoadStartedAtSec > 0.0)
+    // Independent 4 Hz load timeout watchdog (handles both cold-start and dual-deck preload timeouts)
+    YouTubeWatchdogAccum += DeltaSeconds;
+    if (YouTubeWatchdogAccum >= 0.25f)
+    {
+        YouTubeWatchdogAccum = 0.f;
+        if (bYouTubeWant && !bYouTubeStandby && !bYouTubeUserPaused && !bBattlePaused && YouTubeLoadStartedAtSec > 0.0)
         {
             if (FPlatformTime::Seconds() - YouTubeLoadStartedAtSec > WW3SoundtrackConst::YTLoadTimeoutSec)
             {
-                FailedSlotAtSec.Add(LoadedYouTubeSlotKey, FPlatformTime::Seconds());
-                YouTubeLoadStartedAtSec = 0.0;
-                FallbackToBuiltin(TEXT("autoplay or load timeout"));
+                if (bYouTubeDualDeckCrossfadePending && bYouTubePlaying)
+                {
+                    // Standby deck failed to buffer in time — keep active deck playing uninterrupted!
+                    bYouTubeDualDeckCrossfadePending = false;
+                    YouTubeLoadStartedAtSec = 0.0;
+                    YouTubeStatusStr = TEXT("playing");
+                    UE_LOG(LogTemp, Warning, TEXT("WW3_YT: Standby deck crossfade timed out for slot=%s; keeping active deck playing."), *LoadedYouTubeSlotKey);
+                }
+                else if (!bYouTubePlaying)
+                {
+                    FailedSlotAtSec.Add(LoadedYouTubeSlotKey, FPlatformTime::Seconds());
+                    YouTubeLoadStartedAtSec = 0.0;
+                    FallbackToBuiltin(TEXT("autoplay or load timeout"));
+                }
             }
         }
     }
@@ -2234,22 +2554,24 @@ void UWW3AudioSubsystem::TickIntelligentSoundtrack(float DeltaSeconds, bool bInM
         }
 
         RecomputeMoodFromScene();
+        EvaluateIntensityTierTransitions();
     }
 
     TickBuiltinDecks(DeltaSeconds);
 }
 
-void UWW3AudioSubsystem::SyncYouTubePlaybackAndVolume()
+void UWW3AudioSubsystem::SyncYouTubePlaybackAndVolume(bool bForceVolume)
 {
     if (!YouTubeHost.IsValid() || !YouTubeHost->IsInitialized() || !bYouTubePlayerReady) return;
-    if (!bYouTubeWant || bYouTubeStandby || bYouTubeUserPaused)
+    const bool bAllowFadeAudio = bYouTubeFadingOutToPause || bYouTubeFadingToStandby;
+    if ((!bYouTubeWant && !bAllowFadeAudio) || (bYouTubeStandby && !bAllowFadeAudio) || (bYouTubeUserPaused && !bAllowFadeAudio))
     {
-        YouTubeHost->SetVolume(0);
+        YouTubeHost->SetVolume(0, true);
         return;
     }
     const int32 TargetVol = ComputeYouTubeTargetVolume();
     YouTubeHost->SetMuted(TargetVol <= 0);
-    YouTubeHost->SetVolume(TargetVol);
+    YouTubeHost->SetVolume(TargetVol, bForceVolume || TargetVol == 0);
 }
 
 // ============================================================================
@@ -2265,14 +2587,20 @@ void UWW3AudioSubsystem::HandleYouTubeApiReady()
 
 void UWW3AudioSubsystem::HandleYouTubePlayerReady()
 {
-    UE_LOG(LogTemp, Display, TEXT("WW3_YT: Player ready (Slot=%s Want=%d Paused=%d)"), *LoadedYouTubeSlotKey, bYouTubeWant ? 1 : 0, bYouTubeUserPaused ? 1 : 0);
+    UE_LOG(LogTemp, Display, TEXT("WW3_YT: Player ready (Slot=%s Want=%d Paused=%d Xfade=%d)"),
+        *LoadedYouTubeSlotKey, bYouTubeWant ? 1 : 0, bYouTubeUserPaused ? 1 : 0, bYouTubeDualDeckCrossfadePending ? 1 : 0);
     bYouTubePlayerReady = true;
-    // NOTE: Do NOT clear YouTubeLoadStartedAtSec here! Keep the 6s watchdog armed until State == 1 (PLAYING),
+    if (bYouTubeDualDeckCrossfadePending && bYouTubePlaying)
+    {
+        // Standby deck initialized while active deck is playing; JS handles silent preload + 2.2s sin/cos crossfade
+        return;
+    }
+    // NOTE: Do NOT clear YouTubeLoadStartedAtSec here! Keep watchdog armed until State == 1 (PLAYING),
     // so if Chromium autoplay blocks playback (stuck in UNSTARTED -1 or CUED 5), we fall back cleanly!
     YouTubeStatusStr = TEXT("ready");
-    if (!bYouTubeWant || bYouTubeStandby || bYouTubeUserPaused)
+    if (!bYouTubeWant || bYouTubeStandby || bYouTubeUserPaused || bYouTubeFadingOutToPause || bYouTubeFadingToStandby)
     {
-        if (YouTubeHost.IsValid())
+        if (YouTubeHost.IsValid() && !bYouTubeFadingOutToPause && !bYouTubeFadingToStandby)
         {
             YouTubeHost->SetMuted(true);
             YouTubeHost->Pause();
@@ -2282,7 +2610,7 @@ void UWW3AudioSubsystem::HandleYouTubePlayerReady()
     if (YouTubeHost.IsValid())
     {
         YouTubeHost->SetMuted(false);
-        YouTubeHost->SetVolume(ComputeYouTubeTargetVolume());
+        YouTubeHost->SetVolume(ComputeYouTubeTargetVolume(), true);
         YouTubeHost->TriggerAutoplayGesture();
         YouTubeHost->Play();
     }
@@ -2314,27 +2642,36 @@ void UWW3AudioSubsystem::HandleYouTubeStateChange(int32 State, const FString& Vi
 
     if (State == 1) // PLAYING
     {
-        if (!bYouTubeWant || bYouTubeStandby || bYouTubeUserPaused)
+        if (!bYouTubeWant || bYouTubeStandby || bYouTubeUserPaused || bYouTubeFadingOutToPause || bYouTubeFadingToStandby)
         {
-            if (YouTubeHost.IsValid()) YouTubeHost->Pause();
-            bYouTubePlaying = false;
+            if (YouTubeHost.IsValid() && !bYouTubeFadingOutToPause && !bYouTubeFadingToStandby) YouTubeHost->Pause();
+            if (!bYouTubeFadingOutToPause && !bYouTubeFadingToStandby) bYouTubePlaying = false;
             return;
         }
         bYouTubePlaying = true;
         YouTubeLoadStartedAtSec = 0.0;
         YouTubeStatusStr = TEXT("playing");
-        if (bYouTubeCrossfadeInPending)
+        if (bYouTubeDualDeckCrossfadePending)
         {
-            bYouTubeCrossfadeInPending = false;
+            // Standby deck just began its 2.2s equal-power sin/cos JS crossfade from active deck
+            bYouTubeDualDeckCrossfadePending = false;
             YouTubeFadeTarget = 1.0f;
-            YouTubeFadeRate = 1.0f / WW3SoundtrackConst::YTCrossfadeSec;
+            FadeOutBuiltinAll(0.8f);
+        }
+        else if (bYouTubeCrossfadeInPending)
+        {
+            // Built-in -> YouTube transition: reset YouTubeFade to 0.05f right as PLAYING begins and ramp up smoothly
+            bYouTubeCrossfadeInPending = false;
+            YouTubeFade = 0.05f;
+            YouTubeFadeTarget = 1.0f;
+            YouTubeFadeRate = (1.0f - 0.05f) / WW3SoundtrackConst::YTCrossfadeSec;
             FadeOutBuiltinAll(WW3SoundtrackConst::YTCrossfadeSec);
         }
-        else if (!bYouTubeFadingToStandby)
+        else if (!bYouTubeFadingToStandby && !bYouTubeFadingOutToPause)
         {
             FadeOutBuiltinAll(0.8f);
         }
-        SyncYouTubePlaybackAndVolume();
+        SyncYouTubePlaybackAndVolume(true);
         UE_LOG(LogTemp, Display, TEXT("WW3_YT_PLAYING: [%s] %s (%s)"), *LoadedYouTubeSlotKey, *CurrentYouTubeTitle, *CurrentYouTubeVid);
     }
     else if (State == 2) // PAUSED
@@ -2506,17 +2843,22 @@ void UWW3AudioSubsystem::SetYouTubeSoundtrackEnabled(bool bEnabled)
 
     if (!bYouTubeEnabled)
     {
+        // Smooth 1.0s fade-out before shutting down CEF host if YouTube was audible
+        const bool bWasAudible = bYouTubePlaying && YouTubeHost.IsValid() && YouTubeHost->IsInitialized();
         FallbackToBuiltin(TEXT("disabled"));
-        // Completely shut down CEF host when YouTube mode is disabled (zero wasted processes or overlays)
-        if (YouTubeHost.IsValid())
+        if (bWasAudible)
+        {
+            bPendingYouTubeShutdownAfterFade = true;
+        }
+        else if (YouTubeHost.IsValid())
         {
             YouTubeHost->Shutdown();
             YouTubeHost.Reset();
+            bYouTubeApiReady = false;
+            bYouTubePlayerReady = false;
+            LoadedYouTubeSlotKey.Reset();
+            LoadedYouTubeSig.Reset();
         }
-        bYouTubeApiReady = false;
-        bYouTubePlayerReady = false;
-        LoadedYouTubeSlotKey.Reset();
-        LoadedYouTubeSig.Reset();
     }
     else
     {
@@ -2765,12 +3107,13 @@ FWW3SoundtrackUIState UWW3AudioSubsystem::GetSoundtrackUIState() const
 
 void UWW3AudioSubsystem::UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bool bIsRaining)
 {
+    if (IsRunningCommandlet() || !FApp::CanEverRender() || !GEngine || !GEngine->UseSound()) return;
     UWorld* W = GetWorld();
-    if (!W) return;
+    if (!W || !W->bAllowAudioPlayback || W->IsNetMode(NM_DedicatedServer)) return;
 
     bLastAmbInMainMenu = bInMainMenu;
 
-    // Smoothly fade all ambience (Wind, Rumble, Rain) to 0.0 when battle is paused, and restore smoothly on resume
+    // Smoothly fade all ambience (Wind, Rumble, Rain, WarzoneBed) to 0.0 when battle is paused, and restore smoothly on resume
     const float TargetPauseFade = bBattlePaused ? 0.0f : 1.0f;
     if (!FMath::IsNearlyEqual(AmbiencePauseFade, TargetPauseFade, 0.002f))
     {
@@ -2782,6 +3125,19 @@ void UWW3AudioSubsystem::UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bo
     else
     {
         AmbiencePauseFade = TargetPauseFade;
+    }
+
+    // Dynamic Distant Warzone Ambience Bed target gain
+    const float WarzoneTarget = bInMainMenu
+        ? 0.f
+        : (FMath::Clamp((CombatIntensity - 0.12f) / 0.70f, 0.f, 0.55f)
+           * FMath::Clamp(MasterVolume * AmbienceVolume, 0.f, 1.f)
+           * FMath::Clamp(AmbiencePauseFade, 0.f, 1.f));
+    const float BedInterpSpeed = (WarzoneTarget > SmoothedWarzoneBedGain) ? 1.8f : 0.7f;
+    SmoothedWarzoneBedGain = FMath::FInterpTo(SmoothedWarzoneBedGain, WarzoneTarget, DeltaSeconds, BedInterpSpeed);
+    if (WarzoneTarget <= 0.f && SmoothedWarzoneBedGain < 0.001f)
+    {
+        SmoothedWarzoneBedGain = 0.f;
     }
 
     auto SetAmbPaused = [](UAudioComponent* Comp, bool bPause)
@@ -2800,6 +3156,7 @@ void UWW3AudioSubsystem::UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bo
             SetAmbPaused(WindComponent, true);
             SetAmbPaused(RumbleComponent, true);
             SetAmbPaused(RainComponent, true);
+            SetAmbPaused(WarzoneBedComp, true);
         }
         return;
     }
@@ -2808,29 +3165,51 @@ void UWW3AudioSubsystem::UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bo
     SetAmbPaused(WindComponent, false);
     SetAmbPaused(RumbleComponent, false);
     SetAmbPaused(RainComponent, false);
+    SetAmbPaused(WarzoneBedComp, false);
 
     const float BaseAmb = FMath::Clamp(MasterVolume * AmbienceVolume, 0.f, 1.f)
         * (bInMainMenu ? 0.45f : 1.f)
         * FMath::Clamp(AmbiencePauseFade, 0.f, 1.f);
 
-    if (!WindComponent || !WindComponent->IsPlaying())
+    if (BaseAmb > 0.002f)
     {
-        if (USoundBase* Wind = LoadSoundCached(TEXT("/Game/Audio/Music/wind")))
+        if (!WindComponent || !WindComponent->IsPlaying())
         {
-            WindComponent = UGameplayStatics::SpawnSound2D(W, Wind, FMath::Max(0.0001f, BaseAmb * 0.55f), 1.f, 0.f, nullptr, false, false);
+            if (USoundBase* Wind = LoadSoundCached(TEXT("/Game/Audio/Music/wind")))
+            {
+                WindComponent = UGameplayStatics::SpawnSound2D(W, Wind, FMath::Max(0.0001f, BaseAmb * 0.55f), 1.f, 0.f, nullptr, false, false);
+            }
+        }
+
+        const float RumbleVol = BaseAmb * FMath::Lerp(0.18f, 0.95f, FMath::Max(CombatIntensity, ScreenHeat));
+        if (!RumbleComponent || !RumbleComponent->IsPlaying())
+        {
+            if (USoundBase* Rmb = LoadSoundCached(TEXT("/Game/Audio/Music/rumble")))
+            {
+                RumbleComponent = UGameplayStatics::SpawnSound2D(W, Rmb, FMath::Max(0.0001f, RumbleVol), 1.f, 0.f, nullptr, false, false);
+            }
         }
     }
 
-    const float RumbleVol = BaseAmb * FMath::Lerp(0.18f, 0.95f, FMath::Max(CombatIntensity, ScreenHeat));
-    if (!RumbleComponent || !RumbleComponent->IsPlaying())
+    if (!bInMainMenu && WarzoneTarget > 0.002f)
     {
-        if (USoundBase* Rmb = LoadSoundCached(TEXT("/Game/Audio/Music/rumble")))
+        if (!WarzoneBedComp || !WarzoneBedComp->IsPlaying())
         {
-            RumbleComponent = UGameplayStatics::SpawnSound2D(W, Rmb, FMath::Max(0.0001f, RumbleVol), 1.f, 0.f, nullptr, false, false);
+            int32 DummyIdx = INDEX_NONE;
+            if (USoundBase* BedSound = PickNoRepeatSound(TEXT("Realism/WarzoneDistantBed"), DummyIdx))
+            {
+                WarzoneBedComp = UGameplayStatics::SpawnSound2D(W, BedSound, FMath::Max(0.0001f, SmoothedWarzoneBedGain), 1.f, 0.f, nullptr, false, false);
+            }
         }
     }
+    else if (bInMainMenu && WarzoneBedComp && WarzoneBedComp->IsPlaying() && SmoothedWarzoneBedGain <= 0.001f)
+    {
+        WarzoneBedComp->bAutoDestroy = true;
+        WarzoneBedComp->FadeOut(1.0f, 0.f);
+        WarzoneBedComp = nullptr;
+    }
 
-    if (bIsRaining && !bInMainMenu)
+    if (bIsRaining && !bInMainMenu && BaseAmb > 0.002f)
     {
         if (!RainComponent || !RainComponent->IsPlaying())
         {
@@ -2847,7 +3226,7 @@ void UWW3AudioSubsystem::UpdateAmbience(float DeltaSeconds, bool bInMainMenu, bo
         RainComponent = nullptr;
     }
 
-    // Consistently update all three ambience components (Wind, Rumble, Rain) every frame
+    // Consistently update all four ambience components (Wind, Rumble, Rain, WarzoneBed) every frame
     ApplyAmbienceVolumes(bInMainMenu);
 }
 
@@ -2887,6 +3266,7 @@ void UWW3AudioSubsystem::ReportCombatEvent(float Intensity)
 
 void UWW3AudioSubsystem::StartSlicedVO(const FString& SoundAssetPath, float StartSec, float DurationSec, float Volume)
 {
+    if (!CanPlayCombatAudio(false)) return;
     UWorld* W = GetWorld();
     if (!W) return;
     USoundBase* Cue = LoadSoundCached(SoundAssetPath);
@@ -2982,13 +3362,15 @@ void UWW3AudioSubsystem::PlayFactionVO(FName FactionKey, FName VoiceKind, float 
 
 void UWW3AudioSubsystem::PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc, float Volume)
 {
-    if (bBattlePaused) return;
+    if (!CanPlayCombatAudio(false)) return;
     UWorld* W = GetWorld();
     if (!W) return;
 
     // Route through the CoH/MW3 layered combat audio engine when /Game/Audio/Combat assets are present.
     const EWW3WeaponAudioClass AudioClass = MapWeaponNameToAudioClass(WeaponType, ActiveFaction);
-    const FString BodyBankKey = WeaponClassToFolder(AudioClass) + TEXT("/Body");
+    const FString BodyBankKey = (AudioClass == EWW3WeaponAudioClass::SuppressedRifle)
+        ? TEXT("Realism/GunSuppressed")
+        : (WeaponClassToFolder(AudioClass) + TEXT("/Body"));
     if (HasAnyCombatVariation(BodyBankKey))
     {
         PlayWeaponShot(AudioClass, WorldLoc, nullptr, Volume);
@@ -3037,7 +3419,7 @@ void UWW3AudioSubsystem::PlayWeaponSFX(FName WeaponType, const FVector& WorldLoc
 
 void UWW3AudioSubsystem::PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy, float Volume)
 {
-    if (bBattlePaused) return;
+    if (!CanPlayCombatAudio(false)) return;
     UWorld* W = GetWorld();
     if (!W) return;
 
@@ -3064,6 +3446,7 @@ void UWW3AudioSubsystem::PlayExplosionSFX(const FVector& WorldLoc, bool bHeavy, 
 
 void UWW3AudioSubsystem::PlayUISFX(FName CueName, float Volume)
 {
+    if (!CanPlayCombatAudio(true)) return;
     UWorld* W = GetWorld();
     if (!W) return;
     const float Gain = FMath::Clamp(Volume * MasterVolume * SFXVolume, 0.f, 1.2f);
@@ -3078,7 +3461,7 @@ void UWW3AudioSubsystem::PlayUISFX(FName CueName, float Volume)
 
 void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& WorldLoc, float Volume)
 {
-    if (bBattlePaused || EngineCooldown > 0.f) return;
+    if (!CanPlayCombatAudio(false) || EngineCooldown > 0.f) return;
     UWorld* W = GetWorld();
     if (!W) return;
     const float BaseGain = FMath::Clamp(Volume * MasterVolume * SFXVolume, 0.f, 0.6f);
@@ -3113,9 +3496,12 @@ void UWW3AudioSubsystem::PlayEnginePulse(FName VehicleKind, const FVector& World
         int32 PickedIdx = INDEX_NONE;
         if (USoundBase* NewEng = PickNoRepeatSound(EngBank, PickedIdx))
         {
-            const float DistM = FVector::Distance(WorldLoc, GetListenerLocation()) * 0.01f;
+            const float DistM = static_cast<float>(FVector::Distance(WorldLoc, GetListenerLocation())) * 0.01f;
+            USoundConcurrency* EngConc = (EngType == EWW3EngineAudioType::Heli)
+                ? AircraftEngineConcurrency.Get()
+                : VehicleEngineConcurrency.Get();
             SpawnCombatSoundAtLocation(NewEng, WorldLoc, BaseGain * SampleRandomVolumeDb(1.5f), SampleRandomPitch(0.04f),
-                ComputeDistancePriority(38.f, DistM), EngineAttenuation.Get(), EngineConcurrency.Get(), nullptr);
+                ComputeDistancePriority(38.f, DistM), EngineAttenuation.Get(), EngConc, nullptr);
             EngineCooldown = 2.4f;
             return;
         }

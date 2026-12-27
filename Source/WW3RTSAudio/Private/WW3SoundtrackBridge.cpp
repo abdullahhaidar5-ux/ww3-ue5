@@ -243,36 +243,64 @@ void FWW3YouTubeHost::StopLoopbackServer()
 
 FString FWW3YouTubeHost::BuildPlayerHtml() const
 {
-    // Exact ww3rts.pages.dev YouTube IFrame Player API harness with sad-title filtering,
-    // unavailable track auto-skipping, seed fallback, and C++ UObject callbacks.
+    // Persistent Dual-Deck YouTube IFrame Player API harness (playerA & playerB) with
+    // zero-dead-air 2.2s equal-power (sin/cos) crossfades, sad-title filtering,
+    // unavailable track auto-skipping, seed fallback, and C++ HTTP/UObject callbacks.
     FString Out = TEXT(R"HTML(<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-  #player { width: 100%; height: 100%; border: 0; display: block; background: #070a0d; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; position: relative; }
+  #playerWrap { position: relative; width: 100%; height: 100%; background: #070a0d; overflow: hidden; }
+  .yt-deck { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; z-index: 1; }
+  .yt-deck.active { opacity: 1; pointer-events: auto; z-index: 2; }
+  .yt-deck iframe { width: 100%; height: 100%; border: 0; display: block; }
 </style>
 </head>
 <body>
-<div id="player"></div>
+<div id="playerWrap">
+  <div id="playerA" class="yt-deck active"></div>
+  <div id="playerB" class="yt-deck"></div>
+</div>
 <script>
 (function () {
   'use strict';
   const SAD_RX = /حزين|حزينة|حزنه|مبكي|مبكية|بكاء|بكية|نعي|دموع|فقدك|مصيبة|لطمية حزين|مؤثر|مؤثرة|\bsad\b|\bcry(?:ing)?\b|\bweep(?:ing)?\b|\bmourn(?:ing)?\b|\blament\b|\belegy\b|\bsorrow\b|\bheartbreak\b/i;
+
+  function makeDeck(idx, elId) {
+    return {
+      idx: idx,
+      elId: elId,
+      player: null,
+      ready: false,
+      playing: false,
+      cfg: null,
+      startMuted: false,
+      pendingLoad: null,
+      prevVid: '',
+      awaitingNewPlay: false,
+      sawTransition: false,
+      loadRequestedAtMs: 0,
+      skips: 0,
+      errIdx: 0,
+      sadSkips: 0,
+      seedFallback: false,
+      endTimer: null,
+      lastAppliedVol: -1,
+      isMuted: false
+    };
+  }
+
   let apiReady = false;
-  let player = null;
-  let ready = false;
-  let curCfg = null;
-  let skips = 0;
-  let errIdx = 0;
-  let sadSkips = 0;
-  let seedFallback = false;
-  let lastVol = 50;
+  const decks = [makeDeck(0, 'playerA'), makeDeck(1, 'playerB')];
+  let activeIdx = 0;
+  let masterVol = 50;
   let muted = false;
   let pendingCfg = null;
-  let endTimer = null;
+  let xfade = null;
+  let pendingXfade = null;
 
   function sendEvt(payload) {
     try {
@@ -283,12 +311,8 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       }).catch(function () {});
     } catch (e) {}
   }
-  function notifyApiReady() {
-    sendEvt({ ev: 'api' });
-  }
-  function notifyPlayerReady() {
-    sendEvt({ ev: 'ready' });
-  }
+  function notifyApiReady() { sendEvt({ ev: 'api' }); }
+  function notifyPlayerReady() { sendEvt({ ev: 'ready' }); }
   function notifyState(st, vid, title) {
     sendEvt({ ev: 'state', st: st | 0, vid: String(vid || ''), title: String(title || '') });
   }
@@ -299,39 +323,177 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     sendEvt({ ev: 'apierr', reason: String(reason || 'unknown') });
   }
 
-  function destroyPlayer() {
-    if (endTimer) { clearTimeout(endTimer); endTimer = null; }
-    ready = false;
-    skips = 0;
-    errIdx = 0;
-    sadSkips = 0;
-    seedFallback = false;
-    if (player) {
-      try { player.mute(); player.pauseVideo(); } catch (e) {}
-      try { if (typeof player.destroy === 'function') player.destroy(); } catch (e) {}
-      player = null;
+  function setActiveDeckDom(idx) {
+    for (let i = 0; i < decks.length; i++) {
+      const el = document.getElementById(decks[i].elId);
+      if (!el) continue;
+      if (i === idx) el.classList.add('active');
+      else el.classList.remove('active');
     }
-    const host = document.getElementById('player');
-    if (host) host.innerHTML = '';
   }
 
-  function createPlayer(cfg) {
-    curCfg = cfg;
-    destroyPlayer();
+  function applyDeckAudio(deck, volInt) {
+    if (!deck || !deck.ready || !deck.player) return;
+    const v = Math.max(0, Math.min(100, volInt | 0));
+    try {
+      if (muted || v <= 0) {
+        if (!deck.isMuted || deck.lastAppliedVol !== 0) {
+          deck.player.mute();
+          deck.player.setVolume(0);
+          deck.isMuted = true;
+          deck.lastAppliedVol = 0;
+        }
+      } else {
+        if (deck.isMuted) {
+          deck.player.unMute();
+          deck.isMuted = false;
+        }
+        if (deck.lastAppliedVol !== v) {
+          deck.player.setVolume(v);
+          deck.lastAppliedVol = v;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function pauseAndMuteDeck(deck) {
+    if (!deck) return;
+    if (deck.endTimer) { clearTimeout(deck.endTimer); deck.endTimer = null; }
+    deck.playing = false;
+    deck.awaitingNewPlay = false;
+    if (!deck.ready || !deck.player) return;
+    try {
+      deck.player.mute();
+      deck.player.setVolume(0);
+      deck.player.pauseVideo();
+      deck.isMuted = true;
+      deck.lastAppliedVol = 0;
+    } catch (e) {}
+  }
+
+  function finishCrossfade(pauseOld) {
+    if (!xfade) return;
+    if (xfade.timerId) { clearInterval(xfade.timerId); xfade.timerId = null; }
+    const fromDeck = decks[xfade.fromIdx];
+    const toDeck = decks[xfade.toIdx];
+    activeIdx = xfade.toIdx;
+    xfade = null;
+    setActiveDeckDom(activeIdx);
+    if (pauseOld && fromDeck && fromDeck !== toDeck) {
+      pauseAndMuteDeck(fromDeck);
+    }
+    applyDeckAudio(toDeck, masterVol);
+  }
+
+  function stepCrossfade() {
+    if (!xfade) return;
+    const elapsed = performance.now() - xfade.startMs;
+    const t = Math.max(0, Math.min(1, elapsed / xfade.durationMs));
+    const gainIn = Math.sin(t * Math.PI * 0.5);
+    const gainOut = Math.cos(t * Math.PI * 0.5);
+    applyDeckAudio(decks[xfade.toIdx], Math.round(masterVol * gainIn));
+    applyDeckAudio(decks[xfade.fromIdx], Math.round(masterVol * gainOut));
+    if (t >= 0.5) setActiveDeckDom(xfade.toIdx);
+    if (t >= 1) {
+      finishCrossfade(true);
+    }
+  }
+
+  function beginCrossfade(fromIdx, toIdx, durationMs) {
+    if (xfade && xfade.timerId) clearInterval(xfade.timerId);
+    const dur = Math.max(250, durationMs || 2200);
+    xfade = { fromIdx: fromIdx, toIdx: toIdx, startMs: performance.now(), durationMs: dur, timerId: null };
+    applyDeckAudio(decks[toIdx], 0);
+    applyDeckAudio(decks[fromIdx], masterVol);
+    xfade.timerId = setInterval(stepCrossfade, 50);
+  }
+)HTML");
+    Out += TEXT(R"HTML(
+  function loadMediaOnExistingDeck(deck, cfg, startMuted) {
+    if (!deck || !deck.player || !deck.ready) return;
+    if (deck.endTimer) { clearTimeout(deck.endTimer); deck.endTimer = null; }
+    deck.cfg = cfg;
+    deck.startMuted = !!startMuted;
+    deck.skips = 0;
+    deck.errIdx = 0;
+    deck.sadSkips = 0;
+    deck.seedFallback = false;
+    deck.prevVid = '';
+    try {
+      const vd = deck.player.getVideoData && deck.player.getVideoData();
+      if (vd && vd.video_id) deck.prevVid = vd.video_id;
+    } catch (e) {}
+    deck.awaitingNewPlay = true;
+    deck.sawTransition = false;
+    deck.loadRequestedAtMs = performance.now();
+
+    if (deck.startMuted) {
+      try {
+        deck.player.mute();
+        deck.player.setVolume(0);
+        deck.isMuted = true;
+        deck.lastAppliedVol = 0;
+      } catch (e) {}
+    } else {
+      deck.lastAppliedVol = -1;
+      applyDeckAudio(deck, masterVol);
+    }
+
+    const vids = Array.isArray(cfg.vids) ? cfg.vids.filter(Boolean) : [];
+    try { deck.player.setLoop(true); } catch (e) {}
+    try {
+      if (cfg.list) {
+        deck.player.loadPlaylist({ list: cfg.list, listType: 'playlist', index: 0 });
+      } else if (vids.length > 1) {
+        deck.player.loadPlaylist(vids, 0);
+      } else if (vids.length === 1) {
+        deck.player.loadVideoById({ videoId: vids[0] });
+      } else if (cfg.vid) {
+        deck.player.loadVideoById({ videoId: cfg.vid });
+      }
+      if (cfg.autoPlay !== false) {
+        deck.player.playVideo();
+      }
+    } catch (e) {}
+  }
+
+  function initOrLoadDeck(deck, cfg, startMuted) {
     if (!window.YT || !window.YT.Player) {
       pendingCfg = cfg;
       return;
     }
+    if (deck.player) {
+      if (deck.ready) {
+        loadMediaOnExistingDeck(deck, cfg, startMuted);
+      } else {
+        deck.pendingLoad = { cfg: cfg, startMuted: !!startMuted };
+      }
+      return;
+    }
+
+    deck.cfg = cfg;
+    deck.startMuted = !!startMuted;
+    deck.skips = 0;
+    deck.errIdx = 0;
+    deck.sadSkips = 0;
+    deck.seedFallback = false;
+    deck.prevVid = '';
+    deck.awaitingNewPlay = true;
+    deck.sawTransition = true;
+    deck.loadRequestedAtMs = performance.now();
+
+    const host = document.getElementById(deck.elId);
+    if (!host) return;
+    host.innerHTML = '';
     const holder = document.createElement('div');
-    holder.id = 'ytFrame';
+    holder.id = deck.elId + '_frame';
     holder.style.width = '100%';
     holder.style.height = '100%';
-    document.getElementById('player').appendChild(holder);
+    host.appendChild(holder);
 
-    lastVol = Math.max(0, Math.min(100, (cfg.vol != null ? cfg.vol : 50) | 0));
     const vids = Array.isArray(cfg.vids) ? cfg.vids.filter(Boolean) : [];
     const pv = {
-      autoplay: cfg.autoPlay ? 1 : 0,
+      autoplay: cfg.autoPlay !== false ? 1 : 0,
       controls: 1,
       loop: 1,
       rel: 0,
@@ -355,12 +517,8 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       playerVars: pv,
       events: {
         onReady: function (ev) {
-          if (player && ev.target !== player) {
-            try { ev.target.mute(); ev.target.pauseVideo(); } catch (e) {}
-            return;
-          }
-          ready = true;
-          player = ev.target;
+          deck.ready = true;
+          deck.player = ev.target;
           try {
             const ifr = ev.target.getIframe && ev.target.getIframe();
             if (ifr) {
@@ -369,46 +527,97 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
             }
           } catch (e) {}
           try { ev.target.setLoop(true); } catch (e) {}
-          if (muted || lastVol <= 0) {
-            try { ev.target.mute(); } catch (e) {}
+
+          if (deck.pendingLoad) {
+            const pl = deck.pendingLoad;
+            deck.pendingLoad = null;
+            loadMediaOnExistingDeck(deck, pl.cfg, pl.startMuted);
           } else {
-            try { ev.target.unMute(); ev.target.setVolume(lastVol); } catch (e) {}
+            if (deck.startMuted || muted || masterVol <= 0) {
+              try { ev.target.mute(); ev.target.setVolume(0); deck.isMuted = true; deck.lastAppliedVol = 0; } catch (e) {}
+            } else {
+              try { ev.target.unMute(); ev.target.setVolume(masterVol); deck.isMuted = false; deck.lastAppliedVol = masterVol; } catch (e) {}
+            }
+            if (deck.cfg && deck.cfg.autoPlay !== false) {
+              try { ev.target.playVideo(); } catch (e) {}
+            }
           }
-          if (cfg.autoPlay) {
-            try { ev.target.playVideo(); } catch (e) {}
+          if (deck.idx === activeIdx || (pendingXfade && pendingXfade.toIdx === deck.idx)) {
+            notifyPlayerReady();
           }
-          notifyPlayerReady();
-        },)HTML");
+        },
+)HTML");
     Out += TEXT(R"HTML(
         onStateChange: function (ev) {
-          if (player && ev.target !== player) return;
+          if (deck.player && ev.target !== deck.player) return;
           const st = ev.data | 0;
+          const c = deck.cfg || {};
+          const cVids = Array.isArray(c.vids) ? c.vids.filter(Boolean) : [];
           let vid = '', title = '';
           try {
             const vd = ev.target.getVideoData && ev.target.getVideoData();
             if (vd) { vid = vd.video_id || ''; title = vd.title || ''; }
           } catch (e) {}
 
+          if (st === -1 || st === 3 || st === 5 || (vid && vid !== deck.prevVid)) {
+            deck.sawTransition = true;
+          }
+          deck.playing = (st === 1);
+
+          const isPendingTarget = !!(pendingXfade && pendingXfade.toIdx === deck.idx);
+          const isActiveLogical = xfade ? (xfade.toIdx === deck.idx) : (activeIdx === deck.idx);
+
           if (st === 1) {
-            if (cfg.filterSad && title && SAD_RX.test(title) && sadSkips < 8) {
-              sadSkips++;
+            if (c.filterSad && title && SAD_RX.test(title) && deck.sadSkips < 8) {
+              deck.sadSkips++;
               try { if (ev.target.nextVideo) ev.target.nextVideo(); } catch (e) {}
               return;
             }
-            sadSkips = 0;
-            skips = 0;
-            if (!muted && lastVol > 0) {
-              try { ev.target.unMute(); ev.target.setVolume(lastVol); } catch (e) {}
+            deck.sadSkips = 0;
+            deck.skips = 0;
+
+            if (isPendingTarget) {
+              const readyForSwap = deck.sawTransition || !deck.prevVid || (vid && vid !== deck.prevVid) || (performance.now() - deck.loadRequestedAtMs > 600);
+              if (!readyForSwap) return;
+              const px = pendingXfade;
+              pendingXfade = null;
+              deck.awaitingNewPlay = false;
+              deck.startMuted = false;
+              beginCrossfade(px.fromIdx, deck.idx, px.durationMs);
+              notifyState(st, vid, title);
+              return;
             }
-          } else if (st === 0) {
-            if (endTimer) clearTimeout(endTimer);
-            endTimer = setTimeout(function () {
-              if (!ready || player !== ev.target) return;
+
+            if (isActiveLogical) {
+              deck.awaitingNewPlay = false;
+              if (!xfade) {
+                deck.lastAppliedVol = -1;
+                applyDeckAudio(deck, masterVol);
+              }
+              notifyState(st, vid, title);
+            }
+            return;
+          }
+
+          if (isPendingTarget) {
+            if (st === -1 || st === 5) {
+              try { ev.target.mute(); ev.target.playVideo(); } catch (e) {}
+            }
+            return;
+          }
+
+          if (!isActiveLogical) return;
+
+          if (st === 0) {
+            if (deck.endTimer) clearTimeout(deck.endTimer);
+            deck.endTimer = setTimeout(function () {
+              if (!deck.ready || deck.player !== ev.target) return;
+              if (xfade ? (xfade.toIdx !== deck.idx) : (activeIdx !== deck.idx)) return;
               try {
-                if ((seedFallback || (!cfg.list && vids.length <= 1)) && (cfg.vid || vids[0])) {
+                if ((deck.seedFallback || (!c.list && cVids.length <= 1)) && (c.vid || cVids[0])) {
                   ev.target.seekTo(0, true);
                   ev.target.playVideo();
-                } else if (vids.length > 1 && ev.target.nextVideo) {
+                } else if (cVids.length > 1 && ev.target.nextVideo) {
                   ev.target.nextVideo();
                 } else if (ev.target.playVideoAt) {
                   ev.target.playVideoAt(0);
@@ -419,44 +628,60 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           notifyState(st, vid, title);
         },
         onError: function (ev) {
-          if (player && ev.target !== player) return;
+          if (deck.player && ev.target !== deck.player) return;
           const code = ev.data | 0;
+          const c = deck.cfg || {};
+          const cVids = Array.isArray(c.vids) ? c.vids.filter(Boolean) : [];
           let vid = '';
           try {
             const vd = ev.target.getVideoData && ev.target.getVideoData();
             if (vd) vid = vd.video_id || '';
           } catch (e) {}
+
+          const isPendingTarget = !!(pendingXfade && pendingXfade.toIdx === deck.idx);
+          const isActiveLogical = xfade ? (xfade.toIdx === deck.idx) : (activeIdx === deck.idx);
+          if (!isPendingTarget && !isActiveLogical) return;
+
           if (code === 153) {
+            if (isPendingTarget) { pendingXfade = null; pauseAndMuteDeck(deck); }
             notifyError(code, vid);
             return;
           }
-          skips++;
+          deck.skips++;
           let len = 0, cur = -1;
           try { const pl = ev.target.getPlaylist && ev.target.getPlaylist(); if (Array.isArray(pl)) len = pl.length; } catch (e) {}
           try { if (ev.target.getPlaylistIndex) { const ix = ev.target.getPlaylistIndex(); if (typeof ix === 'number') cur = ix; } } catch (e) {}
           const skipErr = (code === 5 || code === 100 || code === 101 || code === 150);
-          const hasVids = !cfg.list && vids.length > 1;
-          const maxSkips = (!cfg.list && !hasVids) ? 0 : (len > 1 ? Math.min(len, 12) : (hasVids ? Math.min(vids.length, 6) : (!cfg.vid ? 5 : 0)));
-          if (skipErr && maxSkips > 0 && skips <= maxSkips) {
-            const step = skips <= 4 ? 1 : (len > 30 ? Math.max(7, Math.floor(len / 12)) : 2);
-            const nextIdx = len > 1 ? (((cur >= 0 ? cur : errIdx) + step) % len) : skips;
-            errIdx = nextIdx;
+          const hasVids = !c.list && cVids.length > 1;
+          const maxSkips = (!c.list && !hasVids) ? 0 : (len > 1 ? Math.min(len, 12) : (hasVids ? Math.min(cVids.length, 6) : (!c.vid ? 5 : 0)));
+          if (skipErr && maxSkips > 0 && deck.skips <= maxSkips) {
+            const step = deck.skips <= 4 ? 1 : (len > 30 ? Math.max(7, Math.floor(len / 12)) : 2);
+            const nextIdx = len > 1 ? (((cur >= 0 ? cur : deck.errIdx) + step) % len) : deck.skips;
+            deck.errIdx = nextIdx;
             setTimeout(function () {
-              if (!player || player !== ev.target) return;
+              if (!deck.player || deck.player !== ev.target) return;
               try {
-                if (!muted && lastVol > 0) { ev.target.unMute(); ev.target.setVolume(lastVol); }
-                if ((len > 1 || (!cfg.vid && !hasVids)) && ev.target.playVideoAt) ev.target.playVideoAt(nextIdx);
-                else if (hasVids && ev.target.loadVideoById) ev.target.loadVideoById({ videoId: vids[skips % vids.length] });
+                if (!deck.startMuted && !muted && masterVol > 0) {
+                  ev.target.unMute();
+                  ev.target.setVolume(masterVol);
+                }
+                if ((len > 1 || (!c.vid && !hasVids)) && ev.target.playVideoAt) ev.target.playVideoAt(nextIdx);
+                else if (hasVids && ev.target.loadVideoById) ev.target.loadVideoById({ videoId: cVids[deck.skips % cVids.length] });
                 else if (ev.target.nextVideo) ev.target.nextVideo();
                 if (ev.target.playVideo) ev.target.playVideo();
               } catch (e) {}
             }, 350);
             return;
           }
-          if (cfg.vid && !seedFallback && cfg.list && ev.target && ev.target.loadVideoById) {
-            seedFallback = true;
-            skips = 0;
-            try { ev.target.loadVideoById({ videoId: cfg.vid }); return; } catch (e) {}
+          if (c.vid && !deck.seedFallback && c.list && ev.target && ev.target.loadVideoById) {
+            deck.seedFallback = true;
+            deck.skips = 0;
+            try { ev.target.loadVideoById({ videoId: c.vid }); return; } catch (e) {}
+          }
+          if (isPendingTarget) {
+            pendingXfade = null;
+            pauseAndMuteDeck(deck);
+            return;
           }
           notifyError(code, vid);
         }
@@ -467,9 +692,9 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     else if (cfg.vid) opts.videoId = cfg.vid;
 
     try {
-      player = new window.YT.Player(holder, opts);
+      deck.player = new window.YT.Player(holder, opts);
       try {
-        const ifr = (player.getIframe && player.getIframe()) || document.querySelector('#player iframe');
+        const ifr = (deck.player.getIframe && deck.player.getIframe()) || host.querySelector('iframe');
         if (ifr) {
           ifr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
           ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -479,67 +704,126 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       notifyApiError('Player init failed: ' + (e && e.message ? e.message : String(e)));
     }
   }
-
+)HTML");
+    Out += TEXT(R"HTML(
   window.onYouTubeIframeAPIReady = function () {
     apiReady = true;
     notifyApiReady();
     if (pendingCfg) {
       const c = pendingCfg;
       pendingCfg = null;
-      createPlayer(c);
+      if (c.crossfade) window.ww3YtCrossfade(c);
+      else window.ww3YtLoad(c);
     }
   };
 
-  window.ww3YtLoad = function (cfg) {
+  window.ww3YtCrossfade = function (cfg) {
+    if (cfg && cfg.vol != null) {
+      masterVol = Math.max(0, Math.min(100, cfg.vol | 0));
+    }
     if (!apiReady || !window.YT || !window.YT.Player) {
       pendingCfg = cfg;
       return;
     }
-    createPlayer(cfg);
+    if (xfade) {
+      finishCrossfade(true);
+    }
+    const activeDeck = decks[activeIdx];
+    if (!activeDeck || !activeDeck.ready || !activeDeck.playing) {
+      pendingXfade = null;
+      pauseAndMuteDeck(decks[1 - activeIdx]);
+      setActiveDeckDom(activeIdx);
+      initOrLoadDeck(activeDeck, cfg, false);
+      return;
+    }
+    const standbyIdx = 1 - activeIdx;
+    pendingXfade = {
+      fromIdx: activeIdx,
+      toIdx: standbyIdx,
+      durationMs: (cfg && cfg.xfadeMs > 0) ? cfg.xfadeMs : 2200
+    };
+    initOrLoadDeck(decks[standbyIdx], cfg, true);
   };
+
+  window.ww3YtLoad = function (cfg) {
+    if (cfg && cfg.vol != null) {
+      masterVol = Math.max(0, Math.min(100, cfg.vol | 0));
+    }
+    if (!apiReady || !window.YT || !window.YT.Player) {
+      pendingCfg = cfg;
+      return;
+    }
+    const activeDeck = decks[activeIdx];
+    if (cfg && cfg.crossfade !== false && activeDeck && activeDeck.ready && activeDeck.playing) {
+      window.ww3YtCrossfade(cfg);
+      return;
+    }
+    if (xfade) finishCrossfade(true);
+    pendingXfade = null;
+    pauseAndMuteDeck(decks[1 - activeIdx]);
+    setActiveDeckDom(activeIdx);
+    initOrLoadDeck(decks[activeIdx], cfg, false);
+  };
+
   window.ww3YtSetVolume = function (v) {
-    lastVol = Math.max(0, Math.min(100, v | 0));
-    if (!ready || !player) return;
-    try {
-      if (lastVol <= 0 || muted) { player.mute(); }
-      else { player.unMute(); player.setVolume(lastVol); }
-    } catch (e) {}
+    masterVol = Math.max(0, Math.min(100, v | 0));
+    if (xfade) {
+      stepCrossfade();
+      return;
+    }
+    applyDeckAudio(decks[activeIdx], masterVol);
   };
+
   window.ww3YtMute = function (m) {
     muted = !!m;
-    if (!ready || !player) return;
-    try {
-      if (muted || lastVol <= 0) player.mute();
-      else { player.unMute(); player.setVolume(lastVol); }
-    } catch (e) {}
+    if (xfade) {
+      stepCrossfade();
+      return;
+    }
+    applyDeckAudio(decks[activeIdx], masterVol);
   };
+
   window.ww3YtPlay = function () {
-    if (!ready || !player) return;
+    const d = decks[xfade ? xfade.toIdx : activeIdx];
+    if (!d || !d.ready || !d.player) return;
     try {
-      if (!muted && lastVol > 0) { player.unMute(); player.setVolume(lastVol); }
-      player.playVideo();
+      applyDeckAudio(d, masterVol);
+      d.player.playVideo();
     } catch (e) {}
   };
+
   window.ww3YtPause = function () {
-    if (!ready || !player) return;
-    try { player.pauseVideo(); } catch (e) {}
+    if (xfade) finishCrossfade(true);
+    pendingXfade = null;
+    pauseAndMuteDeck(decks[0]);
+    pauseAndMuteDeck(decks[1]);
   };
+
   window.ww3YtStop = function () {
     pendingCfg = null;
-    destroyPlayer();
+    if (xfade) finishCrossfade(true);
+    pendingXfade = null;
+    pauseAndMuteDeck(decks[0]);
+    pauseAndMuteDeck(decks[1]);
   };
+
   window.ww3YtNext = function () {
-    if (!ready || !player) return;
+    if (xfade) finishCrossfade(true);
+    const d = decks[activeIdx];
+    if (!d || !d.ready || !d.player) return;
     try {
-      if (!muted && lastVol > 0) { player.unMute(); player.setVolume(lastVol); }
-      player.nextVideo();
+      applyDeckAudio(d, masterVol);
+      d.player.nextVideo();
     } catch (e) {}
   };
+
   window.ww3YtPrev = function () {
-    if (!ready || !player) return;
+    if (xfade) finishCrossfade(true);
+    const d = decks[activeIdx];
+    if (!d || !d.ready || !d.player) return;
     try {
-      if (!muted && lastVol > 0) { player.unMute(); player.setVolume(lastVol); }
-      player.previousVideo();
+      applyDeckAudio(d, masterVol);
+      d.player.previousVideo();
     } catch (e) {}
   };
 
@@ -715,6 +999,7 @@ void FWW3YouTubeHost::Shutdown()
     bNavigatedToLoopback = false;
     bVideoExpanded = false;
     LastSentVol = -1;
+    LastSentMuted = -1;
 }
 
 void FWW3YouTubeHost::UpdateContainerLayout()
@@ -801,8 +1086,9 @@ void FWW3YouTubeHost::LoadPlaylist(const FString& PlaylistId, const FString& See
 
     const int32 ClampedVol = FMath::Clamp(InitialVolume, 0, 100);
     LastSentVol = ClampedVol;
+    LastSentMuted = -1;
     const FString Script = FString::Printf(
-        TEXT("window.ww3YtLoad && window.ww3YtLoad({list:'%s',vid:'%s',vids:%s,vol:%d,autoPlay:%s,filterSad:%s});"),
+        TEXT("window.ww3YtLoad && window.ww3YtLoad({list:'%s',vid:'%s',vids:%s,vol:%d,autoPlay:%s,filterSad:%s,crossfade:true,xfadeMs:2200});"),
         *EscapeJs(PlaylistId),
         *EscapeJs(SeedVideoId),
         *VidsArray,
@@ -818,11 +1104,59 @@ void FWW3YouTubeHost::LoadPlaylist(const FString& PlaylistId, const FString& See
     ExecJS(Script);
 }
 
-void FWW3YouTubeHost::SetVolume(int32 Volume0To100)
+void FWW3YouTubeHost::CrossfadeToPlaylist(const FString& SlotKey, const TArray<FString>& VideoIds, int32 TargetVolume, float CrossfadeSec, const FString& PlaylistId, const FString& SeedVideoId, bool bFilterSadTitles)
+{
+    if (!bInitialized) return;
+
+    auto EscapeJs = [](const FString& In) -> FString
+    {
+        FString Out = In;
+        Out.ReplaceInline(TEXT("\\"), TEXT("\\\\"));
+        Out.ReplaceInline(TEXT("'"), TEXT("\\'"));
+        return Out;
+    };
+
+    FString VidsArray = TEXT("[");
+    for (int32 i = 0; i < VideoIds.Num(); ++i)
+    {
+        if (i > 0) VidsArray += TEXT(",");
+        VidsArray += FString::Printf(TEXT("'%s'"), *EscapeJs(VideoIds[i]));
+    }
+    VidsArray += TEXT("]");
+
+    const FString EffectiveSeed = !SeedVideoId.IsEmpty() ? SeedVideoId : (VideoIds.Num() > 0 ? VideoIds[0] : FString());
+    const int32 ClampedVol = FMath::Clamp(TargetVolume, 0, 100);
+    const int32 XfadeMs = FMath::Clamp(FMath::RoundToInt(CrossfadeSec * 1000.f), 250, 6000);
+    LastSentVol = ClampedVol;
+    LastSentMuted = -1;
+
+    const FString Script = FString::Printf(
+        TEXT("window.ww3YtCrossfade && window.ww3YtCrossfade({slot:'%s',list:'%s',vid:'%s',vids:%s,vol:%d,autoPlay:true,filterSad:%s,crossfade:true,xfadeMs:%d});"),
+        *EscapeJs(SlotKey),
+        *EscapeJs(PlaylistId),
+        *EscapeJs(EffectiveSeed),
+        *VidsArray,
+        ClampedVol,
+        bFilterSadTitles ? TEXT("true") : TEXT("false"),
+        XfadeMs);
+
+    if (!bPageLoaded)
+    {
+        PendingLoadScript = Script;
+        return;
+    }
+    ExecJS(Script);
+}
+
+void FWW3YouTubeHost::SetVolume(int32 Volume0To100, bool bForce)
 {
     if (!bInitialized || !bPageLoaded) return;
     const int32 V = FMath::Clamp(Volume0To100, 0, 100);
     if (V == LastSentVol) return;
+    if (!bForce && LastSentVol >= 0 && V != 0 && FMath::Abs(V - LastSentVol) < 2)
+    {
+        return;
+    }
     LastSentVol = V;
     ExecJS(FString::Printf(TEXT("window.ww3YtSetVolume && window.ww3YtSetVolume(%d);"), V));
 }
@@ -830,6 +1164,9 @@ void FWW3YouTubeHost::SetVolume(int32 Volume0To100)
 void FWW3YouTubeHost::SetMuted(bool bMute)
 {
     if (!bInitialized || !bPageLoaded) return;
+    const int8 MuteVal = bMute ? 1 : 0;
+    if (MuteVal == LastSentMuted) return;
+    LastSentMuted = MuteVal;
     ExecJS(FString::Printf(TEXT("window.ww3YtMute && window.ww3YtMute(%s);"), bMute ? TEXT("true") : TEXT("false")));
 }
 
@@ -848,6 +1185,8 @@ void FWW3YouTubeHost::Pause()
 void FWW3YouTubeHost::Stop()
 {
     PendingLoadScript.Reset();
+    LastSentVol = -1;
+    LastSentMuted = -1;
     if (!bInitialized || !bPageLoaded) return;
     ExecJS(TEXT("window.ww3YtStop && window.ww3YtStop();"));
 }

@@ -3578,8 +3578,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 Self->RebuildCurrentScreenSlate();
             };
             const FString ProfileLabel = (ControlProfileIdx == 0)
-                ? TEXT("Zero Hour Classic [RMB Move / Alt+Drag]")
-                : TEXT("Modern WASD [WASD Pan / RMB Move]");
+                ? TEXT("Zero Hour Classic (A/S/G/X)")
+                : TEXT("Modern WASD (F/G/X/Z)");
             auto ToggleProfile = [](UWW3CommonMenuWidget* Self)
             {
                 Self->ControlProfileIdx = (Self->ControlProfileIdx == 0) ? 1 : 0;
@@ -3602,8 +3602,8 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
             const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
             const FString KeybindDetail = (ControlProfileIdx == 0)
-                ? TEXT("Camera: RMB Drag / Alt+Drag / Arrow Keys  |  Orders: RMB Move/Attack\nHotkeys: 0-9 Groups, Tab Subgroup, A/F Attack-Move, S/X Stop, Q/E/R Rotate")
-                : TEXT("Camera: WASD Pan / MMB Orbit / Scroll Zoom  |  Orders: RMB Move/Attack\nHotkeys: 0-9 Groups, Tab Subgroup, A/F Attack-Move, S/X Stop, Q/E/R Rotate");
+                ? TEXT("Camera: RMB Drag / Alt+Drag / Arrow Keys  |  Orders: Right-Click Orders (Default) / 2x RMB Move-Only / Ctrl+RMB Force-Fire\nHotkeys: 0-9 Groups, Tab Subgroup, [A] Atk-Move, [S] Stop, [G] Guard (2xG here), [X] Scatter")
+                : TEXT("Camera: WASD Pan / MMB Orbit / Scroll Zoom  |  Orders: Right-Click Orders (Default) / 2x RMB Move-Only / Ctrl+RMB Force-Fire\nHotkeys: 0-9 Groups, Tab Subgroup, [F] Atk-Move, [X] Stop, [G] Guard (2xG here), [Z] Scatter");
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f, 0.f, 0.f))
             [
                 SNew(SBorder)
@@ -4337,8 +4337,9 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
         AddGuideRow(TEXT("DOUBLE-CLICK / T"), TEXT("Select all visible units of the same unit type."));
         AddGuideRow(TEXT("CTRL + A"), TEXT("Select your entire combat army at once."));
         AddGuideRow(TEXT("1-9  |  CTRL + 1-9"), TEXT("Recall or assign (Ctrl) tactical control groups."));
-        AddGuideRow(TEXT("RIGHT-CLICK"), TEXT("Move, attack target, garrison cover, or capture sector/town."));
-        AddGuideRow(TEXT("RIGHT-DRAG"), TEXT("Deploy selected squads and armor along a line formation."));
+        AddGuideRow(TEXT("RIGHT-CLICK"), TEXT("Attack enemy, Attack-Move ground (attacks all on way), garrison/repair."));
+        AddGuideRow(TEXT("2x RIGHT-CLICK"), TEXT("Move-Only (bypass enemies without stopping to fight)."));
+        AddGuideRow(TEXT("RIGHT-DRAG"), TEXT("Line formation Attack-Move (or pan camera if nothing selected)."));
     }
     else if (Page == 2)
     {
@@ -4350,7 +4351,8 @@ void UWW3CommonMenuWidget::RebuildHowToPlayModalSlate()
     }
     else
     {
-        AddGuideRow(TEXT("COMBAT ORDERS"), TEXT("[F] Attack-Move   |   [G] Guard Sector   |   [X] Halt   |   [R] Retreat to HQ."));
+        AddGuideRow(TEXT("COMBAT ORDERS"), TEXT("[F] Atk-Move  [G] Guard/Escort (2xG here)  [X] Stop  [Z] Scatter  [R] Retreat."));
+        AddGuideRow(TEXT("FORCE-FIRE"), TEXT("[Ctrl+RMB] Force-fire ground or any structure/unit; RMB confirms powers."));
         AddGuideRow(TEXT("FIELD ABILITIES"), TEXT("[K] Smoke (-45% dmg)   |   [I] Dig-In (-60% dmg)   |   [L] Supply Lines."));
         AddGuideRow(TEXT("DIRECTIONAL ARMOR"), TEXT("Flanking multiplies armor damage: Side hits +20%, Rear hits +60%."));
         AddGuideRow(TEXT("COVER & SURGE"), TEXT("Cover cuts damage -35%. 100% Momentum Surge gives +12% DMG & ROF for 20s."));

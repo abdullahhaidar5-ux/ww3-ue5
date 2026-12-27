@@ -723,8 +723,9 @@ void AWW3HUD::DrawHUD()
             Rows.Add({ TEXT("DBL-CLICK / T"), TEXT("Select all visible units of the same type"), GoldTxt });
             Rows.Add({ TEXT("CTRL + A"), TEXT("Select your entire combat army"), GoldTxt });
             Rows.Add({ TEXT("1-9 | CTRL+1-9"), TEXT("Recall or assign tactical control groups"), GoldTxt });
-            Rows.Add({ TEXT("RIGHT-CLICK"), TEXT("Move, attack, garrison, or capture sector/town"), GoldTxt });
-            Rows.Add({ TEXT("RIGHT-DRAG"), TEXT("Deploy selected units in a line formation"), GoldTxt });
+            Rows.Add({ TEXT("RIGHT-CLICK"), TEXT("Attack enemy, Attack-Move ground (attacks all on way), garrison/repair"), GoldTxt });
+            Rows.Add({ TEXT("2x RIGHT-CLICK"), TEXT("Move-Only (bypass enemies without stopping to fight)"), GoldTxt });
+            Rows.Add({ TEXT("RIGHT-DRAG"), TEXT("Line formation Attack-Move (or pan camera if nothing selected)"), GoldTxt });
         }
         else if (Page == 2)
         {
@@ -736,7 +737,8 @@ void AWW3HUD::DrawHUD()
         }
         else
         {
-            Rows.Add({ TEXT("COMBAT ORDERS"), TEXT("[F] Attack-Move  [G] Guard  [X] Halt  [R] Retreat"), GoldTxt });
+            Rows.Add({ TEXT("COMBAT ORDERS"), TEXT("[F] Atk-Move  [G] Guard/Escort (2xG here)  [X] Stop  [Z] Scatter  [R] Retreat"), GoldTxt });
+            Rows.Add({ TEXT("FORCE-FIRE"), TEXT("[Ctrl+RMB] Force-fire ground or any structure/unit; RMB confirms powers"), GoldTxt });
             Rows.Add({ TEXT("FIELD TOOLS"), TEXT("[K] Smoke  [I] Dig-In  [L] Supply Lines overlay"), GoldTxt });
             Rows.Add({ TEXT("FLANK ARMOR"), TEXT("Directional armor damage: Side +20%, Rear +60%"), GoldTxt });
             Rows.Add({ TEXT("COVER & SURGE"), TEXT("Cover -35% dmg; 100% Surge -> +12% DMG/ROF for 20s"), GoldTxt });
@@ -1521,6 +1523,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("DigIn"))       PC->OrderSelectedDigIn();
             else if (R.Action == TEXT("Retreat"))     PC->RetreatSelectedUnits();
             else if (R.Action == TEXT("Stop"))        PC->StopSelectedUnits();
+            else if (R.Action == TEXT("Scatter"))     PC->ScatterSelectedUnits();
             else if (R.Action == TEXT("Leader"))      PC->ActivateLeaderAbility();
             else if (R.Action == TEXT("GenPower"))    PC->BeginGeneralPowerTargeting();
             else if (R.Action == TEXT("Superweapon")) PC->BeginSuperweaponTargeting();
@@ -1580,7 +1583,7 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
                 if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(W->GetGameInstance()))
                 {
                     GI->MouseScheme = (GI->MouseScheme == 0) ? 1 : 0;
-                    PC->ShowNotice(GI->MouseScheme == 1 ? TEXT("Mouse Scheme: CLASSIC LEFT-CLICK ORDERS") : TEXT("Mouse Scheme: STANDARD RIGHT-CLICK ORDERS"), 2.4f);
+                    PC->ShowNotice(GI->MouseScheme == 1 ? TEXT("Mouse Scheme: Classic Left-Click Orders") : TEXT("Mouse Scheme: Right-Click Orders (Default)"), 2.4f);
                 }
             }
             else if (R.Action == TEXT("Airborne"))    PC->BeginAirborneTargeting();
@@ -2857,9 +2860,11 @@ void AWW3HUD::UpdateTacticalRadarPings(AWW3GameMode* GM, AWW3PlayerController* P
             (FVector::DistSquared2D(PC->LastOrderWorld, PrevOrderWorldLoc) > 2500.f);
         if (bFreshOrder)
         {
-            const FLinearColor OrderCol = PC->bLastOrderAttack
-                ? FLinearColor(1.0f, 0.72f, 0.22f, 1.f)
-                : FLinearColor(0.24f, 0.92f, 1.0f, 1.f);
+            const FLinearColor OrderCol = PC->bLastOrderMoveOnly
+                ? FLinearColor(0.24f, 0.94f, 0.44f, 1.f)
+                : (PC->bLastOrderAttack
+                    ? FLinearColor(0.96f, 0.28f, 0.20f, 1.f)
+                    : FLinearColor(0.24f, 0.92f, 1.0f, 1.f));
             PushTacticalRadarPing(PC->LastOrderWorld, OrderCol, NowSec, PC->bLastOrderAttack ? 21.f : 18.f, false);
         }
     }
@@ -5163,6 +5168,11 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
     AWW3Entity* Primary = ResolvePrimaryDisplayEntity(PC);
     const bool bHasSel = (Primary != nullptr) || (Router && Router->GetSelectedCount() > 0);
     const FLinearColor GridBrassAccent = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
+    const bool bClassicProfile = Router && Router->GetControlProfile() == EWW3ControlProfile::ZeroHourClassic;
+    const TCHAR* AtkMoveKey = bClassicProfile ? TEXT("A") : TEXT("F");
+    const TCHAR* StopKey    = bClassicProfile ? TEXT("S") : TEXT("X");
+    const TCHAR* ScatterKey = bClassicProfile ? TEXT("X") : TEXT("Z");
+    const TCHAR* GuardKey   = TEXT("G");
 
     if (CommandGridTab == 0)
     {
@@ -5283,9 +5293,10 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
                 DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("airlift")), TEXT("UNLD"), TEXT(""), FString::Printf(TEXT("%d/%d"), Primary->CarriedUnitKeys.Num(), Primary->Def.TransportCapacity), Primary->CarriedUnitKeys.Num() > 0, false, false, 0.f, FLinearColor(0.32f, 0.90f, 0.54f, 1.f), TEXT("Unload"), 0, TEXT("UNLOAD TRANSPORT"), TEXT("Deploy carried troops/vehicles here."), 0, FString(), FString(), true, TintCombatUnits);
             }
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("smoke")), TEXT("SMOK"), TEXT("K"), Primary ? FString::Printf(TEXT("%d"), Primary->SmokeCharges) : FString(), bHasSel && (!Primary || Primary->SmokeCharges > 0), false, false, 0.f, FLinearColor(0.76f, 0.80f, 0.84f, 1.f), TEXT("PopSmoke"), 0, TEXT("DEFENSIVE SMOKE"), TEXT("Deploys smoke cloud (-45% incoming dmg, 14s)."), 0, FString(), FString(), true, TintStances);
-            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("attack_move")), TEXT("ATKM"), TEXT("F"), TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetAttackMove, false, 0.f, FLinearColor(0.96f, 0.30f, 0.22f, 1.f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE"), TEXT("Advance and engage targets along route."), 0, FString(), FString(), true, TintAbilities);
-            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("force_fire")), TEXT("FIRE"), TEXT(""), TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetForceFire, false, 0.f, FLinearColor(0.98f, 0.56f, 0.16f, 1.f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE"), TEXT("Bombard ground location or blind-fire."), 0, FString(), FString(), true, TintAbilities);
-            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("guard")), TEXT("GURD"), TEXT("G"), TEXT(""), bHasSel, Primary && Primary->bGuardOrder, false, 0.f, FLinearColor(0.36f, 0.88f, 0.52f, 1.f), TEXT("GuardArea"), 0, TEXT("GUARD SECTOR"), TEXT("Patrol and defend target area."), 0, FString(), FString(), true, TintStances);
+            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("attack_move")), TEXT("ATKM"), AtkMoveKey, TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetAttackMove, false, 0.f, FLinearColor(0.96f, 0.30f, 0.22f, 1.f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE"), TEXT("Advance and engage all enemies along route. (Default Right-Click on ground; Right-Click confirms)"), 0, FString(), FString(), true, TintAbilities);
+            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("force_fire")), TEXT("FIRE"), TEXT("^RMB"), TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetForceFire, false, 0.f, FLinearColor(0.98f, 0.56f, 0.16f, 1.f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE"), TEXT("Force-Fire ground or any unit/structure. (Ctrl + Right-Click, or Right-Click target)"), 0, FString(), FString(), true, TintAbilities);
+            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("guard")), TEXT("GURD"), GuardKey, TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetGuardArea || (Primary && Primary->bGuardOrder), false, 0.f, FLinearColor(0.36f, 0.88f, 0.52f, 1.f), TEXT("GuardArea"), 0, TEXT("GUARD SECTOR"), TEXT("Generals Guard: Right-Click area to patrol/defend, Right-Click friendly unit to escort, or double-tap G to guard here."), 0, FString(), FString(), true, TintStances);
+            DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("retreat")), TEXT("SCAT"), ScatterKey, TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.96f, 0.72f, 0.24f, 1.f), TEXT("Scatter"), 0, TEXT("SCATTER UNITS"), TEXT("Immediately disperse outward to dodge incoming barrages & missiles. (Z / 2x X)"), 0, FString(), FString(), true, TintStances);
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("repair")), TEXT("RVRP"), TEXT(""), TEXT("$320"), bHasSel && T->Funds >= 320, false, false, 0.f, FLinearColor(0.32f, 0.88f, 0.50f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::Repair, TEXT("REPAIR REVETMENT"), TEXT("+12 HP/s repair & ammo refill nearby."), 320, FString(), FString(), true, TintStances);
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("ew")), TEXT("RVEW"), TEXT(""), TEXT("$320"), bHasSel && T->Funds >= 320, false, false, 0.f, FLinearColor(0.68f, 0.54f, 0.94f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::ElectronicWarfare, TEXT("EW REVETMENT"), TEXT("Jams drones & weakens missiles -30%."), 320, FString(), FString(), true, TintStances);
             if (Primary && Primary->Def.Cls == TEXT("dozer"))
@@ -5314,14 +5325,15 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
         // TAB 2: TACTICAL STANCES & ORDERS
         DrawGridSlot(0, GetRootedCommandIcon(GM, TEXT("digin")),       TEXT("DIG"),  TEXT("I"),   TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.54f, 0.78f, 0.94f, 1.f), TEXT("DigIn"), 0, TEXT("DIG IN"), TEXT("-60% damage & -85% suppression in dugout."), 0, FString(), FString(), true, TintStances);
         DrawGridSlot(1, GetRootedCommandIcon(GM, TEXT("retreat")),     TEXT("RETR"), TEXT("R"),   TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.95f, 0.62f, 0.22f, 1.f), TEXT("Retreat"), 0, TEXT("RETREAT TO HQ"), TEXT("+32% sprint back to HQ; breaks pin."), 0, FString(), FString(), true, TintStances);
-        DrawGridSlot(2, GetRootedCommandIcon(GM, TEXT("hold")),        TEXT("HOLD"), TEXT("S/X"), TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.72f, 0.78f, 0.82f, 1.f), TEXT("Stop"), 0, TEXT("HOLD / STOP"), TEXT("Halts movement and fires at targets in range."), 0, FString(), FString(), true, TintStances);
+        DrawGridSlot(2, GetRootedCommandIcon(GM, TEXT("hold")),        TEXT("HOLD"), StopKey,    TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.72f, 0.78f, 0.82f, 1.f), TEXT("Stop"), 0, TEXT("HOLD / STOP"), TEXT("Halts movement and fires at targets in range."), 0, FString(), FString(), true, TintStances);
         DrawGridSlot(3, GetRootedCommandIcon(GM, TEXT("recon")),       TEXT("AMBH"), TEXT(""),    TEXT(""), bHasSel, Primary && Primary->Stance == EWW3TacticalStance::Ambush, false, 0.f, FLinearColor(0.95f, 0.80f, 0.24f, 1.f), TEXT("Stance"), (int32)EWW3TacticalStance::Ambush, TEXT("AMBUSH STANCE"), TEXT("+22% opening shot damage from concealment."), 0, FString(), FString(), true, TintStances);
         DrawGridSlot(4, GetRootedCommandIcon(GM, TEXT("jeep")),        TEXT("SCOT"), TEXT(""),    TEXT(""), bHasSel, Primary && Primary->Stance == EWW3TacticalStance::ShootAndScoot, false, 0.f, FLinearColor(0.46f, 0.78f, 0.94f, 1.f), TEXT("Stance"), (int32)EWW3TacticalStance::ShootAndScoot, TEXT("SHOOT & SCOOT"), TEXT("Fires salvo, pops smoke & reverses."), 0, FString(), FString(), true, TintStances);
         DrawGridSlot(5, GetRootedCommandIcon(GM, TEXT("tank")),        TEXT("ARMR"), TEXT(""),    TEXT(""), bHasSel, Primary && Primary->Stance == EWW3TacticalStance::Armored, false, 0.f, FLinearColor(0.72f, 0.78f, 0.84f, 1.f), TEXT("Stance"), (int32)EWW3TacticalStance::Armored, TEXT("ARMORED STANCE"), TEXT("Faces frontal armor toward threat (-14% dmg)."), 0, FString(), FString(), true, TintStances);
-        DrawGridSlot(6, GetRootedCommandIcon(GM, TEXT("attack_move")), TEXT("ATKM"), TEXT("F"),   TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetAttackMove, false, 0.f, FLinearColor(0.96f, 0.30f, 0.22f, 1.f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE"), TEXT("Advance and engage along route."), 0, FString(), FString(), true, TintAbilities);
-        DrawGridSlot(7, GetRootedCommandIcon(GM, TEXT("guard")),       TEXT("GURD"), TEXT("G"),   TEXT(""), bHasSel, Primary && Primary->bGuardOrder, false, 0.f, FLinearColor(0.36f, 0.88f, 0.52f, 1.f), TEXT("GuardArea"), 0, TEXT("GUARD AREA"), TEXT("Hold and patrol target zone."), 0, FString(), FString(), true, TintStances);
-        DrawGridSlot(8, GetRootedCommandIcon(GM, TEXT("force_fire")),  TEXT("FIRE"), TEXT(""),    TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetForceFire, false, 0.f, FLinearColor(0.98f, 0.56f, 0.16f, 1.f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE"), TEXT("Bombard ground or blind-fire."), 0, FString(), FString(), true, TintAbilities);
+        DrawGridSlot(6, GetRootedCommandIcon(GM, TEXT("attack_move")), TEXT("ATKM"), AtkMoveKey, TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetAttackMove, false, 0.f, FLinearColor(0.96f, 0.30f, 0.22f, 1.f), TEXT("AttackMove"), 0, TEXT("ATTACK-MOVE"), TEXT("Advance and engage all enemies along route. (Default Right-Click on ground; Right-Click confirms)"), 0, FString(), FString(), true, TintAbilities);
+        DrawGridSlot(7, GetRootedCommandIcon(GM, TEXT("guard")),       TEXT("GURD"), GuardKey,   TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetGuardArea || (Primary && Primary->bGuardOrder), false, 0.f, FLinearColor(0.36f, 0.88f, 0.52f, 1.f), TEXT("GuardArea"), 0, TEXT("GUARD AREA"), TEXT("Generals Guard: Right-Click area to patrol/defend, Right-Click friendly unit to escort, or double-tap G to guard here."), 0, FString(), FString(), true, TintStances);
+        DrawGridSlot(8, GetRootedCommandIcon(GM, TEXT("force_fire")),  TEXT("FIRE"), TEXT("^RMB"), TEXT(""), bHasSel, PC->CommandMode == EWW3CommandMode::TargetForceFire, false, 0.f, FLinearColor(0.98f, 0.56f, 0.16f, 1.f), TEXT("ForceFire"), 0, TEXT("FORCE-FIRE"), TEXT("Force-Fire ground or any unit/structure. (Ctrl + Right-Click, or Right-Click target)"), 0, FString(), FString(), true, TintAbilities);
         DrawGridSlot(9, GetRootedCommandIcon(GM, TEXT("smoke")),       TEXT("SMOK"), TEXT("K"),   TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.76f, 0.80f, 0.84f, 1.f), TEXT("PopSmoke"), 0, TEXT("DEFENSIVE SMOKE"), TEXT("Deploy smoke screen (-45% dmg, 14s)."), 0, FString(), FString(), true, TintStances);
+        DrawGridSlot(10, GetRootedCommandIcon(GM, TEXT("retreat")),    TEXT("SCAT"), ScatterKey, TEXT(""), bHasSel, false, false, 0.f, FLinearColor(0.96f, 0.72f, 0.24f, 1.f), TEXT("Scatter"), 0, TEXT("SCATTER UNITS"), TEXT("Immediately disperse outward to dodge incoming barrages & missiles. (Z / 2x X)"), 0, FString(), FString(), true, TintStances);
     }
 }
 
@@ -6162,12 +6174,16 @@ void AWW3HUD::DrawMarqueeAndMarkers()
                 const float Fade = FMath::Pow(1.f - T, 1.35f);
                 const float OuterAlpha = FMath::Min(0.34f, 0.34f * Fade);
                 const float InnerAlpha = FMath::Min(0.28f, 0.28f * Fade);
-                const FLinearColor OuterCol = PC->bLastOrderAttack
-                    ? FLinearColor(0.88f, 0.26f, 0.18f, OuterAlpha)
-                    : FLinearColor(0.86f, 0.74f, 0.32f, OuterAlpha);
-                const FLinearColor InnerCol = PC->bLastOrderAttack
-                    ? FLinearColor(0.92f, 0.58f, 0.22f, InnerAlpha)
-                    : FLinearColor(0.68f, 0.82f, 0.46f, InnerAlpha);
+                const FLinearColor OuterCol = PC->bLastOrderMoveOnly
+                    ? FLinearColor(0.24f, 0.94f, 0.44f, OuterAlpha)
+                    : (PC->bLastOrderAttack
+                        ? FLinearColor(0.96f, 0.28f, 0.20f, OuterAlpha)
+                        : FLinearColor(0.86f, 0.74f, 0.32f, OuterAlpha));
+                const FLinearColor InnerCol = PC->bLastOrderMoveOnly
+                    ? FLinearColor(0.40f, 0.98f, 0.58f, InnerAlpha)
+                    : (PC->bLastOrderAttack
+                        ? FLinearColor(0.98f, 0.58f, 0.22f, InnerAlpha)
+                        : FLinearColor(0.68f, 0.82f, 0.46f, InnerAlpha));
 
                 const float ROuter = FMath::Lerp(5.f, 15.f, FMath::Pow(T, 0.62f));
                 const float RInner = FMath::Lerp(2.5f, 7.f, T);
@@ -6185,13 +6201,13 @@ void AWW3HUD::DrawMarqueeAndMarkers()
         }
     }
 
-    // 3D-projected dotted waypoint paths & diamond pips for every selected AWW3Entity's waypoint queue
+    // 3D-projected guard zone/escort tethers & dotted waypoint paths / diamond pips for selected AWW3Entities
     for (const TWeakObjectPtr<AWW3Entity>& WPtr : PC->Selected)
     {
         AWW3Entity* E = WPtr.Get();
         if (!E || !E->IsAlive() || E->IsBuilding()) continue;
         const TArray<FWW3UnifiedWaypoint>& Wps = E->GetWaypointQueue();
-        if (Wps.Num() == 0) continue;
+        if (!E->bGuardOrder && Wps.Num() == 0) continue;
 
         auto DrawDottedSeg = [&](const FVector2D& S0, const FVector2D& S1, const FLinearColor& Col, float Thick)
         {
@@ -6214,6 +6230,69 @@ void AWW3HUD::DrawMarqueeAndMarkers()
             DrawLine(C.X - R, C.Y, C.X, C.Y - R, Col, 1.6f);
             FWW3TacticalHUDHelper::DrawRectFill(Canvas, C.X - 1.5f, C.Y - 1.5f, 3.f, 3.f, Col);
         };
+
+        if (E->bGuardOrder)
+        {
+            if (AWW3Entity* Escort = E->GuardFollowTarget.Get(); Escort && Escort->IsAlive())
+            {
+                const FLinearColor EscortTetherCol(0.26f, 0.94f, 0.78f, 0.56f);
+                const FLinearColor EscortPipCol(0.32f, 0.96f, 0.82f, 0.90f);
+                FVector2D S0, S1;
+                const bool bHasS1 = PC->ProjectWorldLocationToScreen(Escort->GetActorLocation(), S1, true);
+                if (bHasS1 && PC->ProjectWorldLocationToScreen(E->GetActorLocation(), S0, true))
+                {
+                    DrawDottedSeg(S0, S1, EscortTetherCol, 1.2f);
+                }
+                if (bHasS1)
+                {
+                    DrawDiamondPip(S1, 5.5f, EscortPipCol);
+                    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("[ESCORT]"), S1.X + 8.f, S1.Y - 7.f, EscortPipCol, 0.60f);
+                }
+            }
+            else if (!E->GuardAnchor.IsNearlyZero(1.f))
+            {
+                const FLinearColor GuardTetherCol(0.28f, 0.90f, 0.66f, 0.52f);
+                const FLinearColor GuardZoneCol(0.28f, 0.92f, 0.68f, 0.44f);
+                const FLinearColor GuardPipCol(0.34f, 0.96f, 0.72f, 0.86f);
+                FVector2D S0, S1;
+                const bool bHasS1 = PC->ProjectWorldLocationToScreen(E->GuardAnchor, S1, true);
+                if (bHasS1 && PC->ProjectWorldLocationToScreen(E->GetActorLocation(), S0, true))
+                {
+                    DrawDottedSeg(S0, S1, GuardTetherCol, 1.15f);
+                }
+                if (bHasS1)
+                {
+                    DrawDiamondPip(S1, 5.0f, GuardPipCol);
+                }
+
+                // Projected ground diamond/ring indicator showing the guarded zone radius
+                const float GuardZoneRadius = 600.f;
+                constexpr int32 ZoneSegs = 8;
+                FVector2D PrevRingPt;
+                bool bHasPrevRingPt = false;
+                for (int32 zi = 0; zi <= ZoneSegs; ++zi)
+                {
+                    const float Ang = (2.f * PI * static_cast<float>(zi % ZoneSegs)) / static_cast<float>(ZoneSegs);
+                    const FVector WorldPt = E->GuardAnchor + FVector(FMath::Cos(Ang) * GuardZoneRadius, FMath::Sin(Ang) * GuardZoneRadius, 12.f);
+                    FVector2D ScreenPt;
+                    if (PC->ProjectWorldLocationToScreen(WorldPt, ScreenPt, true))
+                    {
+                        if (bHasPrevRingPt)
+                        {
+                            DrawLine(PrevRingPt.X, PrevRingPt.Y, ScreenPt.X, ScreenPt.Y, GuardZoneCol, 1.35f);
+                        }
+                        PrevRingPt = ScreenPt;
+                        bHasPrevRingPt = true;
+                    }
+                    else
+                    {
+                        bHasPrevRingPt = false;
+                    }
+                }
+            }
+        }
+
+        if (Wps.Num() == 0) continue;
 
         FVector PrevWorld = E->GetActorLocation();
         if (E->HasMoveOrder())
@@ -6316,25 +6395,27 @@ void AWW3HUD::DrawMarqueeAndMarkers()
                 FLinearColor Col = FLinearColor::White;
                 bool bDrawCrosshair = false;
 
+                const bool bLeftConfirm = (PC->GetActiveMouseScheme() == 1);
+
                 switch (CMode)
                 {
                 case EWW3CommandCursorMode::AttackMove:
-                    Tag = TEXT("[ATTACK-MOVE]");
+                    Tag = bLeftConfirm ? TEXT("[ATTACK-MOVE: LMB]") : TEXT("[ATTACK-MOVE: RMB | LMB CANCEL]");
                     Col = FLinearColor(0.98f, 0.24f, 0.20f, 0.96f);
                     bDrawCrosshair = true;
                     break;
                 case EWW3CommandCursorMode::ForceFire:
-                    Tag = TEXT("[FORCE-FIRE]");
+                    Tag = bLeftConfirm ? TEXT("[FORCE-FIRE: LMB]") : TEXT("[FORCE-FIRE: RMB | LMB CANCEL]");
                     Col = FLinearColor(1.0f, 0.56f, 0.14f, 0.96f);
                     bDrawCrosshair = true;
                     break;
                 case EWW3CommandCursorMode::Guard:
-                    Tag = TEXT("[GUARD]");
+                    Tag = bLeftConfirm ? TEXT("[GUARD AREA/UNIT: LMB]") : TEXT("[GUARD AREA/UNIT: RMB | 2xG HERE | LMB CANCEL]");
                     Col = FLinearColor(0.24f, 0.90f, 1.0f, 0.96f);
                     bDrawCrosshair = true;
                     break;
                 case EWW3CommandCursorMode::PlaceBuilding:
-                    Tag = FString::Printf(TEXT("[BUILD ROT: %.0f°]"), PC->BuildGhostYawDeg);
+                    Tag = FString::Printf(TEXT("[BUILD LMB | R ROT %.0f° | RMB CANCEL]"), PC->BuildGhostYawDeg);
                     Col = PC->bPlacementValid ? FLinearColor(0.24f, 0.96f, 0.44f, 0.96f) : FLinearColor(0.98f, 0.24f, 0.20f, 0.96f);
                     if (!PC->bPlacementValid && !PC->PlacementFailReason.IsEmpty())
                     {
@@ -6342,7 +6423,7 @@ void AWW3HUD::DrawMarqueeAndMarkers()
                     }
                     break;
                 case EWW3CommandCursorMode::WaypointAppend:
-                    Tag = TEXT("[WAYPOINT +]");
+                    Tag = TEXT("[QUEUE WAYPOINT +RMB]");
                     Col = FLinearColor(0.74f, 0.96f, 0.34f, 0.94f);
                     break;
                 default:
@@ -6360,7 +6441,7 @@ void AWW3HUD::DrawMarqueeAndMarkers()
 
                 if (!Tag.IsEmpty())
                 {
-                    const float TagW = FMath::Max(118.f, Tag.Len() * 7.8f + 14.f);
+                    const float TagW = FMath::Max(118.f, static_cast<float>(FMath::Max(Tag.Len(), SubTag.Len())) * 7.8f + 14.f);
                     const float TagH = SubTag.IsEmpty() ? 20.f : 34.f;
                     FWW3TacticalHUDHelper::DrawRectFill(Canvas, MX + 18.f, MY - 10.f, TagW, TagH, FLinearColor(0.03f, 0.04f, 0.06f, 0.86f));
                     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Tag, MX + 23.f, MY - 7.f, Col, 0.72f);

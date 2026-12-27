@@ -1,0 +1,1371 @@
+{
+  "map_id": "yemen_aden_port",
+  "display_name": "Aden: Gulf of Aden Terminal",
+  "lat": 12.7855,
+  "lon": 45.0187,
+  "terrain_archetype": "HormuzStrait",
+  "biome": "coastal_desert",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_yemen_aden_port",
+  "town_names": [
+    "Crater",
+    "Ma'alla",
+    "Tawahi",
+    "Little Aden",
+    "Khormaksar",
+    "Al-Mansura"
+  ],
+  "districts": [
+    {
+      "name": "Crater",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6560.3,
+          "y": 2463.6,
+          "yaw": 0.0,
+          "scale_cm": 932.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5144.6,
+          "y": 2452.6,
+          "yaw": 270.0,
+          "scale_cm": 895.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3835.0,
+          "y": 2444.5,
+          "yaw": 90.0,
+          "scale_cm": 866.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6627.4,
+          "y": 3715.2,
+          "yaw": 0.0,
+          "scale_cm": 847.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5137.3,
+          "y": 3734.8,
+          "yaw": 270.0,
+          "scale_cm": 935.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3811.5,
+          "y": 3790.1,
+          "yaw": 0.0,
+          "scale_cm": 866.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4740.7,
+          "y": 1786.3,
+          "yaw": 90.0,
+          "scale_cm": 947.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5691.3,
+          "y": 1742.0,
+          "yaw": 90.0,
+          "scale_cm": 871.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4700.6,
+          "y": 4440.2,
+          "yaw": 270.0,
+          "scale_cm": 900.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Ma'alla",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3796.5,
+          "y": 2487.0,
+          "yaw": 0.0,
+          "scale_cm": 960.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5214.9,
+          "y": 2375.3,
+          "yaw": 0.0,
+          "scale_cm": 941.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6523.8,
+          "y": 2469.7,
+          "yaw": 90.0,
+          "scale_cm": 841.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3852.2,
+          "y": 3765.8,
+          "yaw": 270.0,
+          "scale_cm": 899.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5216.4,
+          "y": 3750.1,
+          "yaw": 90.0,
+          "scale_cm": 926.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6578.3,
+          "y": 3716.8,
+          "yaw": 90.0,
+          "scale_cm": 862.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5670.0,
+          "y": 1718.6,
+          "yaw": 90.0,
+          "scale_cm": 926.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4744.5,
+          "y": 1747.8,
+          "yaw": 90.0,
+          "scale_cm": 876.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Tawahi",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6636.2,
+          "y": -3762.7,
+          "yaw": 180.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5166.7,
+          "y": -3763.3,
+          "yaw": 90.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3764.1,
+          "y": -3792.3,
+          "yaw": 180.0,
+          "scale_cm": 1160.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6620.3,
+          "y": -2379.9,
+          "yaw": 0.0,
+          "scale_cm": 1027.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -5142.0,
+          "y": -2430.3,
+          "yaw": 0.0,
+          "scale_cm": 982.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -3774.0,
+          "y": -2394.9,
+          "yaw": 270.0,
+          "scale_cm": 1098.3
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Little Aden",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3761.3,
+          "y": -3777.9,
+          "yaw": 270.0,
+          "scale_cm": 1265.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5236.9,
+          "y": -3745.1,
+          "yaw": 270.0,
+          "scale_cm": 973.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6566.2,
+          "y": -3785.2,
+          "yaw": 270.0,
+          "scale_cm": 1147.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3791.8,
+          "y": -2390.3,
+          "yaw": 270.0,
+          "scale_cm": 1067.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5166.2,
+          "y": -2459.0,
+          "yaw": 270.0,
+          "scale_cm": 1187.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6621.9,
+          "y": -2359.5,
+          "yaw": 180.0,
+          "scale_cm": 949.3
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Khormaksar",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -16045.6,
+          "y": 3978.6,
+          "yaw": 0.0,
+          "scale_cm": 923.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14580.8,
+          "y": 3951.8,
+          "yaw": 90.0,
+          "scale_cm": 937.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13161.3,
+          "y": 3928.0,
+          "yaw": 90.0,
+          "scale_cm": 959.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -16045.9,
+          "y": 5256.1,
+          "yaw": 0.0,
+          "scale_cm": 848.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -14536.8,
+          "y": 5290.2,
+          "yaw": 0.0,
+          "scale_cm": 938.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -13188.8,
+          "y": 5299.8,
+          "yaw": 0.0,
+          "scale_cm": 952.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15123.2,
+          "y": 3231.4,
+          "yaw": 90.0,
+          "scale_cm": 896.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15094.3,
+          "y": 5951.7,
+          "yaw": 270.0,
+          "scale_cm": 842.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Al-Mansura",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13218.4,
+          "y": -5259.3,
+          "yaw": 270.0,
+          "scale_cm": 979.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14563.1,
+          "y": -5260.0,
+          "yaw": 90.0,
+          "scale_cm": 1010.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15910.9,
+          "y": -5322.5,
+          "yaw": 0.0,
+          "scale_cm": 919.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13233.9,
+          "y": -3876.6,
+          "yaw": 0.0,
+          "scale_cm": 980.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14572.4,
+          "y": -3911.4,
+          "yaw": 90.0,
+          "scale_cm": 949.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15937.3,
+          "y": -3920.2,
+          "yaw": 180.0,
+          "scale_cm": 934.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15064.2,
+          "y": -3226.0,
+          "yaw": 270.0,
+          "scale_cm": 940.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15118.1,
+          "y": -5961.8,
+          "yaw": 90.0,
+          "scale_cm": 942.4
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Aden Offshore Refinery Rig",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Ma'alla Container Berth",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Aden Harbour Causeway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Little Aden Refinery Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Ma'alla Container Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Khormaksar Airfield Strip",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Gold Mohur Coastal Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "oil_refinery_rig",
+  "hero_landmark_pos": [
+    -4775.3,
+    8345.2,
+    301.7
+  ],
+  "road_polylines": [
+    {
+      "name": "Aden Harbour Causeway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1273.4
+        ],
+        [
+          -15675.0,
+          1980.4
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2404.8
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2404.8
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1980.4
+        ],
+        [
+          16200.0,
+          -1273.4
+        ]
+      ]
+    },
+    {
+      "name": "Little Aden Refinery Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5785.9,
+          4142.2
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5158.0,
+          6926.7
+        ],
+        [
+          -5025.3,
+          7825.2
+        ],
+        [
+          -4020.5,
+          7501.7
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1373.4,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5864.4
+        ],
+        [
+          5200.0,
+          4636.7
+        ],
+        [
+          6656.2,
+          3726.9
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Ma'alla Container Rd Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3670.6
+        ],
+        [
+          -5200.0,
+          -4536.7
+        ],
+        [
+          -3956.2,
+          -5808.1
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Khormaksar Airfield Strip Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Gold Mohur Coastal Track Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15545.5,
+      "y": 2545.6,
+      "yaw": 210.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12944.3,
+      "y": 2015.4,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8067.0,
+      "y": 863.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5285.1,
+      "y": -5610.6,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9552.2,
+      "y": -2513.5,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5389.8,
+      "y": 984.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3079.4,
+      "y": -380.2,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4715.0,
+      "y": 62.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6952.1,
+      "y": -1417.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11918.9,
+      "y": -2703.9,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14577.1,
+      "y": -2170.9,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4820.7,
+      "y": 6045.0,
+      "yaw": 88.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2864.8,
+      "y": 6291.1,
+      "yaw": 320.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5234.9,
+      "y": 5115.1,
+      "yaw": 135.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6938.3,
+      "y": 3156.0,
+      "yaw": 331.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4864.8,
+      "y": -5401.3,
+      "yaw": 314.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6682.6,
+      "y": 1306.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6385.7,
+      "y": -1217.6,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15392.1,
+      "y": -2599.4,
+      "yaw": 210.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6125.3,
+      "y": 7895.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -7836.9,
+      "y": 3333.5,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6263.1,
+      "y": 4838.1,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4131.2,
+      "y": 4804.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -13426.2,
+      "y": 6326.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 12616.6,
+      "y": -6026.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3683.8,
+      "y": 592.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4632.3,
+      "y": -788.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13061.0,
+      "y": -2031.6,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5763.6,
+      "y": 5163.0,
+      "yaw": 68.1,
+      "scale": 1.0
+    }
+  ]
+}

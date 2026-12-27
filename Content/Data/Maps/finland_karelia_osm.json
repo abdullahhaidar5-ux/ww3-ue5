@@ -1,0 +1,1379 @@
+{
+  "map_id": "finland_karelia",
+  "display_name": "Karelia: Boreal Forest Line",
+  "lat": 61.0587,
+  "lon": 28.1887,
+  "terrain_archetype": "SuwalkiGap",
+  "biome": "boreal_taiga",
+  "has_water": false,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_finland_karelia",
+  "town_names": [
+    "Imatra",
+    "Lappeenranta",
+    "Joutseno",
+    "Nuijamaa",
+    "Parikkala",
+    "Simpele"
+  ],
+  "districts": [
+    {
+      "name": "Imatra",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6535.5,
+          "y": 2428.7,
+          "yaw": 270.0,
+          "scale_cm": 852.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5171.0,
+          "y": 2387.1,
+          "yaw": 270.0,
+          "scale_cm": 863.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3818.1,
+          "y": 2431.6,
+          "yaw": 0.0,
+          "scale_cm": 934.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6592.2,
+          "y": 3754.8,
+          "yaw": 180.0,
+          "scale_cm": 935.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5209.4,
+          "y": 3783.4,
+          "yaw": 270.0,
+          "scale_cm": 895.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3836.2,
+          "y": 3763.4,
+          "yaw": 180.0,
+          "scale_cm": 968.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4659.0,
+          "y": 4405.6,
+          "yaw": 270.0,
+          "scale_cm": 897.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5732.5,
+          "y": 1789.2,
+          "yaw": 90.0,
+          "scale_cm": 860.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Lappeenranta",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3866.3,
+          "y": 2474.5,
+          "yaw": 0.0,
+          "scale_cm": 900.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5240.3,
+          "y": 2370.5,
+          "yaw": 270.0,
+          "scale_cm": 976.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6534.7,
+          "y": 2389.5,
+          "yaw": 90.0,
+          "scale_cm": 845.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3791.9,
+          "y": 3751.1,
+          "yaw": 90.0,
+          "scale_cm": 968.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5198.6,
+          "y": 3758.9,
+          "yaw": 270.0,
+          "scale_cm": 947.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6604.3,
+          "y": 3738.7,
+          "yaw": 270.0,
+          "scale_cm": 871.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4673.0,
+          "y": 1752.2,
+          "yaw": 90.0,
+          "scale_cm": 934.1
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Joutseno",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6530.5,
+          "y": -3765.0,
+          "yaw": 180.0,
+          "scale_cm": 913.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5204.7,
+          "y": -3814.3,
+          "yaw": 90.0,
+          "scale_cm": 885.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3835.3,
+          "y": -3731.1,
+          "yaw": 0.0,
+          "scale_cm": 965.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6634.1,
+          "y": -2395.0,
+          "yaw": 180.0,
+          "scale_cm": 983.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5258.6,
+          "y": -2431.8,
+          "yaw": 0.0,
+          "scale_cm": 979.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3841.4,
+          "y": -2406.7,
+          "yaw": 270.0,
+          "scale_cm": 995.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4716.9,
+          "y": -1797.3,
+          "yaw": 270.0,
+          "scale_cm": 964.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5680.4,
+          "y": -1733.1,
+          "yaw": 270.0,
+          "scale_cm": 948.5
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Nuijamaa",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3840.5,
+          "y": -3841.9,
+          "yaw": 90.0,
+          "scale_cm": 1217.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5178.3,
+          "y": -3767.2,
+          "yaw": 270.0,
+          "scale_cm": 1078.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6556.4,
+          "y": -3747.2,
+          "yaw": 0.0,
+          "scale_cm": 1270.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3889.5,
+          "y": -2466.5,
+          "yaw": 270.0,
+          "scale_cm": 923.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5200.5,
+          "y": -2417.6,
+          "yaw": 90.0,
+          "scale_cm": 1348.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6649.6,
+          "y": -2457.5,
+          "yaw": 90.0,
+          "scale_cm": 1045.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Parikkala",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16029.0,
+          "y": 3872.6,
+          "yaw": 90.0,
+          "scale_cm": 862.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14618.5,
+          "y": 3853.2,
+          "yaw": 0.0,
+          "scale_cm": 962.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13175.1,
+          "y": 3968.0,
+          "yaw": 180.0,
+          "scale_cm": 842.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15977.8,
+          "y": 5278.6,
+          "yaw": 180.0,
+          "scale_cm": 878.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14547.8,
+          "y": 5291.8,
+          "yaw": 90.0,
+          "scale_cm": 925.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13196.5,
+          "y": 5338.9,
+          "yaw": 270.0,
+          "scale_cm": 943.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15141.9,
+          "y": 5941.0,
+          "yaw": 270.0,
+          "scale_cm": 851.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14117.8,
+          "y": 5948.4,
+          "yaw": 270.0,
+          "scale_cm": 918.5
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Simpele",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13248.7,
+          "y": -5294.9,
+          "yaw": 90.0,
+          "scale_cm": 1030.2
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14571.0,
+          "y": -5330.7,
+          "yaw": 0.0,
+          "scale_cm": 969.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15924.9,
+          "y": -5282.7,
+          "yaw": 180.0,
+          "scale_cm": 928.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13166.6,
+          "y": -3873.4,
+          "yaw": 90.0,
+          "scale_cm": 890.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14569.9,
+          "y": -3932.7,
+          "yaw": 270.0,
+          "scale_cm": 1012.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15972.1,
+          "y": -3947.7,
+          "yaw": 90.0,
+          "scale_cm": 948.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15114.8,
+          "y": -3253.8,
+          "yaw": 270.0,
+          "scale_cm": 860.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15075.1,
+          "y": -5917.0,
+          "yaw": 90.0,
+          "scale_cm": 891.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Karelian Granite Bunker",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Saimaa Relay Mast",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Valtatie 6 Boreal Highway",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Saimaa Canal Patrol Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Nuijamaa Border Track",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Karelian Timber Corridor",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Simpele Ridge Bypass",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "alpine_bunker_fort",
+  "hero_landmark_pos": [
+    -4853.0,
+    8290.9,
+    294.8
+  ],
+  "road_polylines": [
+    {
+      "name": "Valtatie 6 Boreal Highway Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1199.0
+        ],
+        [
+          -15675.0,
+          1943.2
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2409.4
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          -46.9
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          46.9
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2409.4
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1943.2
+        ],
+        [
+          16200.0,
+          -1199.0
+        ]
+      ]
+    },
+    {
+      "name": "Saimaa Canal Patrol Rd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5781.1,
+          4145.6
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5201.7,
+          6896.1
+        ],
+        [
+          -5103.0,
+          7770.9
+        ],
+        [
+          -4064.2,
+          7471.1
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1368.6,
+          6845.6
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          7043.8
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5843.5
+        ],
+        [
+          5200.0,
+          4599.5
+        ],
+        [
+          6656.2,
+          3706.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Nuijamaa Border Track Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3649.7
+        ],
+        [
+          -5200.0,
+          -4499.5
+        ],
+        [
+          -3956.2,
+          -5787.2
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -7050.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6818.8
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Karelian Timber Corridor Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Simpele Ridge Bypass Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Theater Avenue",
+      "class": "residential",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4525.9,
+          -2781.7
+        ],
+        [
+          -3563.0,
+          -2318.9
+        ],
+        [
+          -2600.0,
+          -1800.5
+        ],
+        [
+          -1733.3,
+          -1237.5
+        ],
+        [
+          -866.7,
+          -618.7
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          866.7,
+          618.7
+        ],
+        [
+          1733.3,
+          1237.5
+        ],
+        [
+          2600.0,
+          1800.5
+        ],
+        [
+          3563.0,
+          2318.9
+        ],
+        [
+          4525.9,
+          2781.7
+        ],
+        [
+          5200.0,
+          3100.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15585.8,
+      "y": 2495.8,
+      "yaw": 211.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12992.0,
+      "y": 2023.7,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8114.6,
+      "y": 877.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3503.0,
+      "y": 7840.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3618.9,
+      "y": 7329.3,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": -1825.9,
+      "y": -6072.3,
+      "yaw": 353.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5270.6,
+      "y": -5636.3,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5437.9,
+      "y": 996.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3128.2,
+      "y": -371.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -520.5,
+      "y": 407.3,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2028.8,
+      "y": -400.1,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4663.8,
+      "y": 75.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6901.5,
+      "y": -1402.8,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11865.8,
+      "y": -2696.0,
+      "yaw": 347.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14523.1,
+      "y": -2166.0,
+      "yaw": 174.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4835.6,
+      "y": 6056.5,
+      "yaw": 90.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1896.2,
+      "y": 6501.9,
+      "yaw": 357.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 625.2,
+      "y": 7333.0,
+      "yaw": 186.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2368.6,
+      "y": -1298.4,
+      "yaw": 33.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 1639.9,
+      "y": 808.3,
+      "yaw": 215.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6730.2,
+      "y": 1320.4,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -2467.6,
+      "y": -406.1,
+      "yaw": 178.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6268.8,
+      "y": 4793.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4022.0,
+      "y": 1327.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6287.3,
+      "y": 1352.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6236.4,
+      "y": 4750.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -15090.3,
+      "y": 2792.6,
+      "yaw": 31.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -963.6,
+      "y": -453.4,
+      "yaw": 182.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 1884.0,
+      "y": 450.1,
+      "yaw": 358.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4581.1,
+      "y": -775.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13006.6,
+      "y": -2030.0,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -2338.7,
+      "y": 7245.5,
+      "yaw": 357.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -12138.5,
+      "y": 4401.0,
+      "yaw": 353.4,
+      "scale": 1.0
+    }
+  ]
+}

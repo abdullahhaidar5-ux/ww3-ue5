@@ -1,0 +1,1400 @@
+{
+  "map_id": "marseille_med",
+  "display_name": "Marseille: Mediterranean Port",
+  "lat": 43.2965,
+  "lon": 5.3698,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_marseille_med",
+  "town_names": [
+    "Vieux-Port",
+    "La Joliette",
+    "Le Panier",
+    "Prado",
+    "L'Estaque",
+    "Endoume"
+  ],
+  "districts": [
+    {
+      "name": "Vieux-Port",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6617.5,
+          "y": 2426.2,
+          "yaw": 270.0,
+          "scale_cm": 931.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5142.7,
+          "y": 2452.1,
+          "yaw": 90.0,
+          "scale_cm": 974.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3787.1,
+          "y": 2486.0,
+          "yaw": 270.0,
+          "scale_cm": 922.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6562.0,
+          "y": 3718.7,
+          "yaw": 270.0,
+          "scale_cm": 917.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5262.7,
+          "y": 3744.4,
+          "yaw": 270.0,
+          "scale_cm": 961.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3808.6,
+          "y": 3748.7,
+          "yaw": 90.0,
+          "scale_cm": 865.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4744.1,
+          "y": 1760.3,
+          "yaw": 90.0,
+          "scale_cm": 942.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4729.7,
+          "y": 4476.7,
+          "yaw": 270.0,
+          "scale_cm": 915.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5702.9,
+          "y": 1799.5,
+          "yaw": 90.0,
+          "scale_cm": 948.9
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "La Joliette",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3852.5,
+          "y": 2465.0,
+          "yaw": 0.0,
+          "scale_cm": 947.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5194.3,
+          "y": 2433.7,
+          "yaw": 180.0,
+          "scale_cm": 939.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6556.4,
+          "y": 2391.7,
+          "yaw": 180.0,
+          "scale_cm": 927.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3782.5,
+          "y": 3730.3,
+          "yaw": 0.0,
+          "scale_cm": 883.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5174.4,
+          "y": 3809.9,
+          "yaw": 0.0,
+          "scale_cm": 923.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6577.7,
+          "y": 3834.5,
+          "yaw": 270.0,
+          "scale_cm": 925.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4729.5,
+          "y": 1777.9,
+          "yaw": 90.0,
+          "scale_cm": 898.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5743.4,
+          "y": 1715.3,
+          "yaw": 90.0,
+          "scale_cm": 902.1
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Le Panier",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6575.7,
+          "y": -3821.4,
+          "yaw": 270.0,
+          "scale_cm": 923.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5226.9,
+          "y": -3770.3,
+          "yaw": 180.0,
+          "scale_cm": 897.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3785.3,
+          "y": -3739.3,
+          "yaw": 90.0,
+          "scale_cm": 973.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6596.6,
+          "y": -2420.1,
+          "yaw": 0.0,
+          "scale_cm": 1032.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5195.5,
+          "y": -2384.7,
+          "yaw": 180.0,
+          "scale_cm": 900.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3812.9,
+          "y": -2354.1,
+          "yaw": 270.0,
+          "scale_cm": 1000.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5693.0,
+          "y": -1762.4,
+          "yaw": 270.0,
+          "scale_cm": 915.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4682.9,
+          "y": -1719.3,
+          "yaw": 270.0,
+          "scale_cm": 942.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Prado",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3840.0,
+          "y": -3733.0,
+          "yaw": 90.0,
+          "scale_cm": 1330.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5147.7,
+          "y": -3733.2,
+          "yaw": 0.0,
+          "scale_cm": 989.6
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6615.5,
+          "y": -3848.2,
+          "yaw": 90.0,
+          "scale_cm": 1162.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3806.0,
+          "y": -2391.8,
+          "yaw": 90.0,
+          "scale_cm": 1010.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5237.1,
+          "y": -2411.1,
+          "yaw": 90.0,
+          "scale_cm": 1311.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6633.4,
+          "y": -2412.2,
+          "yaw": 270.0,
+          "scale_cm": 958.0
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "L'Estaque",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15953.8,
+          "y": 3934.9,
+          "yaw": 0.0,
+          "scale_cm": 917.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14610.8,
+          "y": 3883.3,
+          "yaw": 90.0,
+          "scale_cm": 884.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13228.9,
+          "y": 3865.8,
+          "yaw": 180.0,
+          "scale_cm": 953.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -15936.4,
+          "y": 5264.8,
+          "yaw": 90.0,
+          "scale_cm": 847.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14649.5,
+          "y": 5211.3,
+          "yaw": 180.0,
+          "scale_cm": 841.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13235.4,
+          "y": 5329.0,
+          "yaw": 270.0,
+          "scale_cm": 890.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14088.5,
+          "y": 5970.5,
+          "yaw": 270.0,
+          "scale_cm": 915.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15129.8,
+          "y": 5962.4,
+          "yaw": 270.0,
+          "scale_cm": 839.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15091.8,
+          "y": 3222.4,
+          "yaw": 90.0,
+          "scale_cm": 900.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Endoume",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13247.8,
+          "y": -5328.7,
+          "yaw": 180.0,
+          "scale_cm": 1033.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14573.1,
+          "y": -5298.8,
+          "yaw": 270.0,
+          "scale_cm": 974.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15969.1,
+          "y": -5244.7,
+          "yaw": 0.0,
+          "scale_cm": 998.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13247.5,
+          "y": -3896.6,
+          "yaw": 180.0,
+          "scale_cm": 885.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14566.7,
+          "y": -3917.9,
+          "yaw": 270.0,
+          "scale_cm": 973.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15912.2,
+          "y": -3889.5,
+          "yaw": 180.0,
+          "scale_cm": 932.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15055.0,
+          "y": -3248.0,
+          "yaw": 270.0,
+          "scale_cm": 898.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14132.1,
+          "y": -5974.5,
+          "yaw": 90.0,
+          "scale_cm": 915.3
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Arc de Triomphe Monument",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Joliette Container Mole",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "La Canebiere Boulevard",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Corniche Kennedy Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "A55 Littoral Viaduct",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Quai de la Joliette",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Avenue du Prado",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "arc_triomphe",
+  "hero_landmark_pos": [
+    -4863.4,
+    8298.6,
+    309.9
+  ],
+  "road_polylines": [
+    {
+      "name": "La Canebiere Boulevard Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1263.1
+        ],
+        [
+          -15675.0,
+          1975.3
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2405.4
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2405.4
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1975.3
+        ],
+        [
+          16200.0,
+          -1263.1
+        ]
+      ]
+    },
+    {
+      "name": "Corniche Kennedy Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5780.4,
+          4145.1
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5207.5,
+          6900.5
+        ],
+        [
+          -5113.4,
+          7778.6
+        ],
+        [
+          -4070.0,
+          7475.5
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1367.9,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5861.5
+        ],
+        [
+          5200.0,
+          4631.5
+        ],
+        [
+          6656.2,
+          3724.0
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "A55 Littoral Viaduct Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3667.7
+        ],
+        [
+          -5200.0,
+          -4531.5
+        ],
+        [
+          -3956.2,
+          -5805.2
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Quai de la Joliette Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Avenue du Prado Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15551.2,
+      "y": 2538.8,
+      "yaw": 210.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12950.9,
+      "y": 2016.5,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8073.5,
+      "y": 865.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3513.4,
+      "y": 7848.6,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5284.6,
+      "y": -5611.5,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9551.2,
+      "y": -2513.8,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5396.4,
+      "y": 985.9,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3086.1,
+      "y": -379.0,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4708.4,
+      "y": 63.8,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6945.6,
+      "y": -1416.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11912.1,
+      "y": -2702.9,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14570.2,
+      "y": -2170.3,
+      "yaw": 174.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4837.6,
+      "y": 6057.7,
+      "yaw": 90.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2852.4,
+      "y": 6300.4,
+      "yaw": 320.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5222.3,
+      "y": 5122.8,
+      "yaw": 135.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6924.3,
+      "y": 3162.0,
+      "yaw": 331.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6689.1,
+      "y": 1308.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6379.2,
+      "y": -1215.7,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15386.1,
+      "y": -2600.0,
+      "yaw": 210.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5534.7,
+      "y": 6991.0,
+      "yaw": 83.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3067.2,
+      "y": 7031.1,
+      "yaw": 320.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 2200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -7836.9,
+      "y": 3333.5,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6338.3,
+      "y": 4780.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 3233.7,
+      "y": 1672.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4020.3,
+      "y": -4776.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6382.5,
+      "y": -4764.8,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 15776.4,
+      "y": -6246.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3690.5,
+      "y": 593.3,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4625.7,
+      "y": -786.7,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13054.0,
+      "y": -2031.4,
+      "yaw": 354.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -4247.2,
+      "y": -6022.5,
+      "yaw": 134.3,
+      "scale": 1.0
+    }
+  ]
+}

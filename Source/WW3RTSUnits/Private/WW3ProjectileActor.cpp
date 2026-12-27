@@ -245,11 +245,13 @@ AWW3ProjectileActor::AWW3ProjectileActor()
     SetRootComponent(ShellMesh);
     ShellMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     ShellMesh->SetCastShadow(false);
+    ShellMesh->SetReceivesDecals(false);
 
     RocketExhaustComp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RocketExhaustComp"));
     RocketExhaustComp->SetupAttachment(ShellMesh);
     RocketExhaustComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RocketExhaustComp->SetCastShadow(false);
+    RocketExhaustComp->SetReceivesDecals(false);
     RocketExhaustComp->SetVisibility(false);
 
     TracerLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TracerLight"));
@@ -445,13 +447,17 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
                     if (ExhaustMID)
                     {
                         const bool bIsMLRSRocket = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided);
-                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), bIsMLRSRocket
-                            ? FLinearColor(1.0f, 0.86f, 0.46f, 1.0f)
-                            : FLinearColor(1.0f, 0.78f, 0.34f, 1.0f));
-                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), bIsMLRSRocket
-                            ? FLinearColor(1.0f, 0.78f, 0.30f, 1.0f)
-                            : FLinearColor(1.0f, 0.72f, 0.26f, 1.0f));
-                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsMLRSRocket ? 12.6f : 9.8f);
+                        const FLinearColor WarmCore = bIsMLRSRocket
+                            ? FLinearColor(1.0f, 0.90f, 0.56f, 1.0f)
+                            : FLinearColor(1.0f, 0.84f, 0.44f, 1.0f);
+                        const FLinearColor WarmFlame = bIsMLRSRocket
+                            ? FLinearColor(1.0f, 0.76f, 0.28f, 1.0f)
+                            : FLinearColor(1.0f, 0.68f, 0.22f, 1.0f);
+                        ExhaustMID->SetVectorParameterValue(TEXT("Color"), WarmCore);
+                        ExhaustMID->SetVectorParameterValue(TEXT("BaseColor"), WarmCore);
+                        ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), WarmFlame);
+                        ExhaustMID->SetVectorParameterValue(TEXT("EmissiveColor"), WarmCore);
+                        ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), bIsMLRSRocket ? 14.5f : 13.0f);
                         RocketExhaustComp->SetMaterial(0, ExhaustMID);
                     }
                 }
@@ -530,10 +536,10 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
         : (0.84f + 0.32f * FMath::Abs(FMath::Sin(Elapsed * 68.f + CorkscrewPhase)));
     const bool bHeavy = (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile);
 
-    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.44f : (bIsMLRSRocket ? 0.40f : 0.38f)) * BoostMul * Flicker;
-    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.105f : (bIsMLRSRocket ? 0.10f : 0.095f)) * (0.90f + 0.16f * Flicker);
+    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.82f : (bIsMLRSRocket ? 0.76f : 0.68f)) * BoostMul * Flicker;
+    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.165f : (bIsMLRSRocket ? 0.155f : 0.140f)) * (0.90f + 0.16f * Flicker);
 
-    const FVector TailPos = Pos - DirNorm * (VisualLengthUU * 0.50f + FlameLenUU * 0.38f);
+    const FVector TailPos = Pos - DirNorm * (VisualLengthUU * 0.46f + FlameLenUU * 0.42f);
     const FQuat VelQ = DirNorm.ToOrientationQuat();
     const FQuat ExhaustRot = VelQ * ExhaustAlignQuat;
 
@@ -979,8 +985,8 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         UpdateExhaustVisuals(NextPos, DirN);
     }
 
-    // Spawn continuous soft CoH3 volumetric contrail smoke puffs every 0.045s (0.036s for MLRS corkscrew rockets) in flight!
-    if (!bRicocheted && IsPoweredOrdnance())
+    // Fallback contrail puffs ONLY when WW3VfxDirector::AttachMissilePlume is not active (prevents duplicate floating cotton blobs!)
+    if (!bRicocheted && IsPoweredOrdnance() && TrailVfxHandle <= 0)
     {
         const float ContrailStep = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided) ? 0.036f : 0.045f;
         ContrailTimer += Dt;

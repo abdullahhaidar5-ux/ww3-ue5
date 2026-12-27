@@ -2325,6 +2325,15 @@ void AWW3GameMode::ApplyMapThemeTint()
 
 void AWW3GameMode::PushTacticalAlert(const FString& Title, const FString& Detail, const FVector& WorldLoc, const FLinearColor& Accent, float Duration)
 {
+    // Suppress opening sector/territory loss toast spam during first 5s of match startup
+    if (MatchTime < 5.0f)
+    {
+        const FString TL = Title.ToLower();
+        if (TL.Contains(TEXT("sector")) || TL.Contains(TEXT("town")) || TL.Contains(TEXT("captur")) || TL.Contains(TEXT("lost")) || TL.Contains(TEXT("losing")))
+        {
+            return;
+        }
+    }
     FWW3TacticalAlert A;
     A.Title = Title;
     A.Detail = Detail;
@@ -4087,30 +4096,75 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
 
     if (bIsAuthoredMap)
     {
-        // Compact, grounded military FOB cluster around AWW3PlayerStartMarker (no 40m sprawl colliding into compound walls)
+        // Compact, grounded military FOB cluster around AWW3PlayerStartMarker with asymmetric US armored wedge vs OPFOR irregular flanking formation
+        const EWW3VisualBloc OpeningBloc = Fac ? FWW3FactionVisualRegistry::ResolveBloc(Fac->Key) : EWW3VisualBloc::WesternNATO;
+        const bool bIrregularLayout = (OpeningBloc == EWW3VisualBloc::AxisResistance || OpeningBloc == EWW3VisualBloc::EasternEurasian);
+
         SpawnOpening(TEXT("hq"), true, C);
-        SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 1400.f));
-        SpawnOpening(TEXT("gen"), true, RelOffset(-150.f, -1100.f));
+        SpawnOpening(TEXT("barracks"), true, bIrregularLayout ? RelOffset(-180.f, 1280.f) : RelOffset(0.f, 1400.f));
+        SpawnOpening(TEXT("gen"), true, bIrregularLayout ? RelOffset(160.f, -1180.f) : RelOffset(-150.f, -1100.f));
         // Replace legacy dark dozer with CoH Desert Storm light tactical vehicle (M1151_Humvee for US / Hilux_DShK for OPFOR)
         const FName OpeningSupportKey = (Fac && Fac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("inf");
-        AWW3Entity* SupportVeh = SpawnOpening(OpeningSupportKey, false, RelOffset(850.f, -1200.f));
-        AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-850.f, 850.f));
+        AWW3Entity* SupportVeh = SpawnOpening(
+            OpeningSupportKey,
+            false,
+            bIrregularLayout ? RelOffset(1220.f, -1060.f) : RelOffset(920.f, -1220.f));
+        AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, bIrregularLayout ? RelOffset(-780.f, 940.f) : RelOffset(-850.f, 850.f));
         if (Truck) Truck->JobPhase = 1;
 
-        for (int32 i = 0; i < 6; ++i)
+        if (bIrregularLayout)
         {
-            SpawnOpening(TEXT("inf"), false, RelOffset(1150.f + (i / 3) * 340.f, -440.f + (i % 3) * 440.f));
-        }
-        AWW3Entity* Tank0 = SpawnOpening(TEXT("tank"), false, RelOffset(1600.f, -620.f));
-        AWW3Entity* Tank1 = SpawnOpening(TEXT("tank"), false, RelOffset(1600.f,  680.f));
-        // Roll armor & recon forward ~8 m right after match start so fresh curving twin tread tracks appear across the sand!
-        if (MatchMode != EWW3MatchMode::TestRange)
-        {
-            if (Tank0)      Tank0->OrderMove(RelOffset(2400.f, -450.f), false);
-            if (Tank1)      Tank1->OrderMove(RelOffset(2400.f,  800.f), false);
-            if (SupportVeh && SupportVeh->Def.Category == EWW3Category::Vehicle)
+            // Asymmetric OPFOR irregular flanking cluster angled toward the compound gate
+            const FVector2D OpforInfOffsets[6] = {
+                FVector2D(1020.f, -580.f),
+                FVector2D(1320.f, -240.f),
+                FVector2D(1120.f,  180.f),
+                FVector2D(1480.f,  460.f),
+                FVector2D( 880.f,  640.f),
+                FVector2D(1560.f, -680.f)
+            };
+            for (int32 i = 0; i < 6; ++i)
             {
-                SupportVeh->OrderMove(RelOffset(1550.f, -1080.f), false);
+                SpawnOpening(TEXT("inf"), false, RelOffset(OpforInfOffsets[i].X, OpforInfOffsets[i].Y));
+            }
+            AWW3Entity* Tank0 = SpawnOpening(TEXT("tank"), false, RelOffset(1740.f, -240.f));
+            AWW3Entity* Tank1 = SpawnOpening(TEXT("tank"), false, RelOffset(1360.f,  760.f));
+            if (MatchMode != EWW3MatchMode::TestRange)
+            {
+                if (Tank0) Tank0->OrderMove(RelOffset(2520.f, -120.f), false);
+                if (Tank1) Tank1->OrderMove(RelOffset(2180.f,  640.f), false);
+                if (SupportVeh && SupportVeh->Def.Category == EWW3Category::Vehicle)
+                {
+                    SupportVeh->OrderMove(RelOffset(2040.f, -680.f), false);
+                }
+            }
+        }
+        else
+        {
+            // Organized US Coalition armored wedge + disciplined two-echelon rifle fireteam line
+            const FVector2D USInfOffsets[6] = {
+                FVector2D(1100.f, -520.f),
+                FVector2D(1100.f,    0.f),
+                FVector2D(1100.f,  520.f),
+                FVector2D(1460.f, -280.f),
+                FVector2D(1460.f,  280.f),
+                FVector2D( 820.f,  260.f)
+            };
+            for (int32 i = 0; i < 6; ++i)
+            {
+                SpawnOpening(TEXT("inf"), false, RelOffset(USInfOffsets[i].X, USInfOffsets[i].Y));
+            }
+            AWW3Entity* Tank0 = SpawnOpening(TEXT("tank"), false, RelOffset(1720.f, -560.f));
+            AWW3Entity* Tank1 = SpawnOpening(TEXT("tank"), false, RelOffset(1720.f,  560.f));
+            // Roll armor & recon forward ~8 m right after match start so fresh curving twin tread tracks appear across the sand!
+            if (MatchMode != EWW3MatchMode::TestRange)
+            {
+                if (Tank0) Tank0->OrderMove(RelOffset(2480.f, -440.f), false);
+                if (Tank1) Tank1->OrderMove(RelOffset(2480.f,  660.f), false);
+                if (SupportVeh && SupportVeh->Def.Category == EWW3Category::Vehicle)
+                {
+                    SupportVeh->OrderMove(RelOffset(1620.f, -1080.f), false);
+                }
             }
         }
 
@@ -4118,11 +4172,12 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         {
             if (Fac->Units.Contains(TEXT("at")))
             {
-                SpawnOpening(TEXT("at"), false, RelOffset(1520.f, 760.f));
+                SpawnOpening(TEXT("at"), false, bIrregularLayout ? RelOffset(1320.f, 920.f) : RelOffset(1520.f, 780.f));
             }
             if (Fac->Units.Contains(Fac->HeroUnitKey))
             {
-                if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, RelOffset(1050.f, 480.f)))
+                const FVector HeroPos = bIrregularLayout ? RelOffset(920.f, -360.f) : RelOffset(1050.f, 480.f);
+                if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, HeroPos))
                 {
                     if (!Fac->HeroName.IsEmpty()) Hero->Def.Name = Fac->HeroName;
                     Hero->Def.bLeader = true;
@@ -4736,22 +4791,25 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                 {
                     const int32 PrevOwner = LastCapturableOwners[ri];
                     LastCapturableOwners[ri] = R.OwnerTeam;
-                    if (R.OwnerTeam == 0)
+                    if (MatchTime >= 5.0f)
                     {
-                        PushTacticalAlert(TEXT("SECTOR SECURED"), R.DisplayName, R.Location, FLinearColor(0.24f, 0.94f, 0.44f, 1.f), 9.f);
-                        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                        if (R.OwnerTeam == 0)
                         {
-                            Aud->PlayUISFX(TEXT("capture"), 0.78f);
-                            Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), R.Location, -1, 0.90f);
+                            PushTacticalAlert(TEXT("SECTOR SECURED"), R.DisplayName, R.Location, FLinearColor(0.24f, 0.94f, 0.44f, 1.f), 9.f);
+                            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                            {
+                                Aud->PlayUISFX(TEXT("capture"), 0.78f);
+                                Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), R.Location, -1, 0.90f);
+                            }
                         }
-                    }
-                    else if (PrevOwner == 0)
-                    {
-                        PushTacticalAlert(TEXT("SECTOR LOST!"), R.DisplayName, R.Location, FLinearColor(0.98f, 0.24f, 0.18f, 1.f), 9.f);
-                        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                        else if (PrevOwner == 0)
                         {
-                            Aud->PlayUISFX(TEXT("alert"), 0.72f);
-                            Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), R.Location, -1, 0.90f);
+                            PushTacticalAlert(TEXT("SECTOR LOST!"), R.DisplayName, R.Location, FLinearColor(0.98f, 0.24f, 0.18f, 1.f), 9.f);
+                            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                            {
+                                Aud->PlayUISFX(TEXT("alert"), 0.72f);
+                                Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), R.Location, -1, 0.90f);
+                            }
                         }
                     }
                 }
@@ -5918,6 +5976,7 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
                     SMC->SetStaticMesh(PlaneMesh);
                     SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     SMC->SetCastShadow(false);
+                    SMC->SetReceivesDecals(false);
                     if (UMaterialInstanceDynamic* RMID = UMaterialInstanceDynamic::Create(GetTacticalRingMaterial(), RingAct))
                     {
                         RMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.56f, 0.07f, 0.06f, 0.35f));
@@ -6010,6 +6069,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
                     SMC->SetStaticMesh(PlaneMesh);
                     SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     SMC->SetCastShadow(false);
+                    SMC->SetReceivesDecals(false);
                     if (UMaterialInstanceDynamic* RMID = UMaterialInstanceDynamic::Create(GetTacticalRingMaterial(), RingAct))
                     {
                         RMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.56f, 0.07f, 0.06f, 0.35f));
@@ -6219,7 +6279,7 @@ void AWW3GameMode::SpawnContrailPuff(const FVector& Loc, float SizeUU, float Lif
     if (!W || !FApp::CanEverRender()) return;
     if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
     {
-        VfxDir->SpawnSmokePuff(Loc, FMath::Clamp(SizeUU, 75.f, 190.f), FMath::Clamp(Life, 0.90f, 2.2f), FLinearColor(0.94f, 0.95f, 0.97f, 0.85f));
+        VfxDir->SpawnSmokePuff(Loc, FMath::Clamp(SizeUU, 36.f, 95.f), FMath::Clamp(Life, 0.90f, 1.6f), FLinearColor(0.94f, 0.95f, 0.97f, 0.58f));
         return;
     }
     // Cap active contrail + FX billboard clouds cleanly so FPS stays 60+ during heavy missile salvos!
@@ -7780,9 +7840,10 @@ bool AWW3GameMode::SetAuthoredSectorOwner(FName SectorId, int32 NewOwnerTeam)
         Capturers.Emplace(NewOwnerTeam, Rec->Location);
         const int32 PrevAlerts = TacticalAlerts.Num();
         TownSys->TickTowns(10.f, Capturers);
-        if (TacticalAlerts.Num() > PrevAlerts)
+        while (TacticalAlerts.Num() > PrevAlerts)
         {
-            TacticalAlerts.SetNum(PrevAlerts);
+            // PushTacticalAlert inserts at index 0, so trim newly-prepended setup alerts from the front
+            TacticalAlerts.RemoveAt(0);
         }
         return true;
     }
@@ -8065,27 +8126,30 @@ void AWW3GameMode::HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, 
         AwardGeneralXP(NewOwnerTeam, 120, 10.f);
     }
 
-    if (NewOwnerTeam == 0)
+    if (MatchTime >= 5.0f)
     {
-        PushTacticalAlert(TEXT("TOWN CAPTURED"), Rec->DisplayName, Rec->Location, FLinearColor(0.24f, 0.94f, 0.44f, 1.f), 9.f);
-        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        if (NewOwnerTeam == 0)
         {
-            Aud->PlayUISFX(TEXT("capture"), 0.80f);
-            Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), Rec->Location, -1, 0.90f);
+            PushTacticalAlert(TEXT("TOWN CAPTURED"), Rec->DisplayName, Rec->Location, FLinearColor(0.24f, 0.94f, 0.44f, 1.f), 9.f);
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                Aud->PlayUISFX(TEXT("capture"), 0.80f);
+                Aud->PlayBarkByName(PlayerFaction, TEXT("town_taken"), Rec->Location, -1, 0.90f);
+            }
         }
-    }
-    else if (NewOwnerTeam > 0)
-    {
-        PushTacticalAlert(TEXT("TOWN LOST TO ENEMY"), Rec->DisplayName, Rec->Location, FLinearColor(0.98f, 0.24f, 0.18f, 1.f), 9.f);
-        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        else if (NewOwnerTeam > 0)
         {
-            Aud->PlayUISFX(TEXT("alert"), 0.72f);
-            Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), Rec->Location, -1, 0.90f);
+            PushTacticalAlert(TEXT("TOWN LOST TO ENEMY"), Rec->DisplayName, Rec->Location, FLinearColor(0.98f, 0.24f, 0.18f, 1.f), 9.f);
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                Aud->PlayUISFX(TEXT("alert"), 0.72f);
+                Aud->PlayBarkByName(PlayerFaction, TEXT("town_lost"), Rec->Location, -1, 0.90f);
+            }
         }
-    }
-    else
-    {
-        PushTacticalAlert(TEXT("TOWN NEUTRALIZED"), Rec->DisplayName, Rec->Location, FLinearColor(0.95f, 0.78f, 0.24f, 1.f), 8.f);
+        else
+        {
+            PushTacticalAlert(TEXT("TOWN NEUTRALIZED"), Rec->DisplayName, Rec->Location, FLinearColor(0.95f, 0.78f, 0.24f, 1.f), 8.f);
+        }
     }
 
     for (int32 i = 0; i < Teams.Num(); ++i)

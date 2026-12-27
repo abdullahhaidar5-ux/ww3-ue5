@@ -845,23 +845,8 @@ void AWW3HUD::SyncCommonMenuVisibility(bool bShouldShow)
                 AWW3GameMode* G = WeakGM.Get();
                 UWW3GameInstance* Inst = WeakGI.Get();
                 if (!G || !Inst) return;
-                FWW3SaveSlotSummary S;
-                S.SlotName = SlotName.IsEmpty() ? TEXT("QuickSave") : SlotName;
-                S.PlayerFaction = G->PlayerFaction;
-                S.EnemyFaction = G->EnemyFaction;
-                S.MapIndex = G->SelectedMapIndex;
-                S.ModeIndex = static_cast<int32>(G->MatchMode);
-                S.Difficulty = G->AIDifficulty;
-                S.MissionIndex = G->ActiveMissionIndex;
-                if (const FWW3TeamState* T0 = G->GetTeamConst(0))
-                {
-                    S.PlayerFunds = FMath::RoundToInt(T0->Funds);
-                    S.PlayerTechTier = T0->TechTier;
-                }
-                S.MatchSeconds = FMath::RoundToInt(G->MatchTime);
-                S.TimestampIso = FDateTime::UtcNow().ToIso8601();
-                S.bValid = true;
-                Inst->SaveMatchToSlot(S);
+                const FString ResolvedSlot = SlotName.IsEmpty() ? TEXT("QuickSave") : SlotName;
+                G->SaveBattleToSlot(ResolvedSlot);
             });
             CommonMenuWidget->OnControlProfileChanged.BindLambda([WeakGI, WeakW](int32 ProfileIdx)
             {

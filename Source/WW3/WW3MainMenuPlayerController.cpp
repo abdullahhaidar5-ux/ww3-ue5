@@ -221,6 +221,7 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 Inst->PendingMatch.EnemyFaction = Req.EnemyFaction;
                 Inst->PendingMatch.MapIndex = ResolvedMapIndex;
                 Inst->PendingMatch.Difficulty = Req.Difficulty;
+                Inst->PendingMatch.AIStyle = static_cast<EWW3AIStyle>(FMath::Clamp(Req.AIStyleIndex, 0, 6));
                 Inst->PendingMatch.ConditionIndex = Req.ConditionIndex;
                 Inst->PendingMatch.SeasonIndex = Req.SeasonIndex;
                 Inst->PendingMatch.PlayerCountMode = ResolvedPlayerCountMode;

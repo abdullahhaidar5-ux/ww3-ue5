@@ -307,11 +307,15 @@ if (-not $SkipRuntime) {
         # --- Release assertions ---
         $RelIds = Get-AllEntryIds $DumpRelease
         $RelMaps = @($DumpRelease.maps)
-        $RelForbidden = @("Multiplayer", "Missions", "Continue", "LoadGame", "SaveMatch", "Replays", "MapEditor", "TeamSizes")
-        $RelRequired  = @("Battle", "Tutorial", "TestRange", "Settings", "Extras", "Credits")
+        $RelForbidden = @("Multiplayer", "Missions", "Replays", "MapEditor", "TeamSizes")
+        $RelRequired  = @("Battle", "Tutorial", "TestRange", "Continue", "LoadGame", "SaveMatch", "Settings", "Extras", "Credits")
         $RelLeaked    = @($RelForbidden | Where-Object { $RelIds.Contains($_) })
         $RelMissing   = @($RelRequired  | Where-Object { -not $RelIds.Contains($_) })
-        $RelHasDS     = $RelMaps -contains "DesertStorm"
+        $RelExpectedMaps = @("DesertStorm", "dmziron", "donbas", "suwalki_gap", "khyber", "arctic", "dnipro")
+        $RelForbiddenMaps = @("strait", "taiwan", "sinai_suez_south", "crimea", "panama_canal", "gibraltar")
+        $RelMissingMaps = @($RelExpectedMaps | Where-Object { $RelMaps -notcontains $_ })
+        $RelLeakedMaps  = @($RelForbiddenMaps | Where-Object { $RelMaps -contains $_ })
+        $RelHasDS     = ($RelMissingMaps.Count -eq 0 -and $RelLeakedMaps.Count -eq 0)
         $RelChOk      = ($DumpRelease.effectiveChannel -eq "Release")
 
         Add-CheckResult -Category "Runtime" -Name "Release channel hides unfinished features" `
@@ -331,8 +335,8 @@ if (-not $SkipRuntime) {
 
         # --- Playtest assertions ---
         $PtIds = Get-AllEntryIds $DumpPlaytest
-        $PtForbidden = @("Multiplayer", "Missions", "Continue", "LoadGame", "Replays", "MapEditor")
-        $PtRequired  = @("TestRange")
+        $PtForbidden = @("Multiplayer", "Missions", "Replays", "MapEditor")
+        $PtRequired  = @("TestRange", "Continue", "LoadGame", "SaveMatch")
         $PtLeaked    = @($PtForbidden | Where-Object { $PtIds.Contains($_) })
         $PtMissing   = @($PtRequired  | Where-Object { -not $PtIds.Contains($_) })
         $PtChOk      = ($DumpPlaytest.effectiveChannel -eq "Playtest")

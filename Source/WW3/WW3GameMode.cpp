@@ -25,6 +25,8 @@
 #include "WW3FactionVisualRegistry.h"
 #include "WW3TheaterConfig.h"
 #include "WW3FeatureGate.h"
+#include "WW3MapFairnessTest.h"
+#include "WW3SaveLoadTest.h"
 #include "WW3VFXSubsystem.h"
 #include "WW3VfxDirector.h"
 #include "WW3CapturableActor.h"
@@ -1171,6 +1173,23 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
         }
     }
 
+    // Allow headless P8 map fairness runner to target any manifest map by Id directly
+    {
+        FString FairnessMapId;
+        if (WW3DebugCli::Value(TEXT("WW3FairnessMap="), FairnessMapId) && !FairnessMapId.IsEmpty())
+        {
+            const FName TargetId(*FairnessMapId.TrimStartAndEnd());
+            for (int32 mi = 0; mi < Maps.Num(); ++mi)
+            {
+                if (Maps[mi].Id == TargetId)
+                {
+                    SelectedMapIndex = mi;
+                    break;
+                }
+            }
+        }
+    }
+
     // WW3_Main starts in live match mode (L_MainMenu handles boot-to-main-menu); Esc opens Pause Menu anytime.
     bInMainMenu = false;
     int32 MenuFlag = 0;
@@ -1194,6 +1213,16 @@ void AWW3GameMode::BeginPlay()
     MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
+
+    if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()))
+    {
+        if (!GI->PendingMatch.LoadSlotName.IsEmpty())
+        {
+            const FString SlotToLoad = GI->PendingMatch.LoadSlotName;
+            GI->PendingMatch.LoadSlotName.Reset();
+            LoadBattleFromSlot(SlotToLoad);
+        }
+    }
 
     if (WW3DebugCli::Param(TEXT("WW3StressTest500")))
     {
@@ -1275,6 +1304,21 @@ void AWW3GameMode::BeginPlay()
         if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (WW3DebugCli::Param(TEXT("WW3VerifyP9")))
+    {
+        WW3RunSaveLoadRoundTripSelfTest(this);
+    }
+
+    {
+        FString FairnessMapId;
+        if (WW3DebugCli::Value(TEXT("WW3FairnessMap="), FairnessMapId) && !FairnessMapId.IsEmpty())
+        {
+            int32 FairnessTicks = 600;
+            WW3DebugCli::Value(TEXT("WW3FairnessTicks="), FairnessTicks);
+            WW3RunMapFairnessSelfTest(this, FairnessMapId.TrimStartAndEnd(), FairnessTicks);
         }
     }
 }
@@ -1784,6 +1828,16 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
+
+    if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()))
+    {
+        if (!GI->PendingMatch.LoadSlotName.IsEmpty())
+        {
+            const FString SlotToLoad = GI->PendingMatch.LoadSlotName;
+            GI->PendingMatch.LoadSlotName.Reset();
+            LoadBattleFromSlot(SlotToLoad);
+        }
+    }
 
     if (WW3DebugCli::Param(TEXT("WW3StressTest500")))
     {

@@ -409,200 +409,453 @@ def make_tooltip_bg(size: int = 256) -> np.ndarray:
     return f32_to_u8_rgba(out)
 
 
-def _blank_icon(size: int = 64):
-    y, x = np.mgrid[0:size, 0:size].astype(np.float32)
-    u = (x + 0.5) / size
-    v = (y + 0.5) / size
-    return u, v, np.zeros((size, size), dtype=np.float32)
-
-
-def _rgba_from_mask(mask: np.ndarray, rgb=(0.94, 0.94, 0.90), bg_circle=None) -> np.ndarray:
-    size = mask.shape[0]
-    out = np.zeros((size, size, 4), dtype=np.float32)
-    m = np.clip(mask, 0.0, 1.0)
-    if bg_circle is not None:
-        br, bg, bb, ba = bg_circle
-        y, x = np.mgrid[0:size, 0:size].astype(np.float32)
-        d = np.sqrt(((x + 0.5) / size - 0.5) ** 2 + ((y + 0.5) / size - 0.5) ** 2)
-        cm = 1.0 - _smoothstep(0.42, 0.46, d)
-        rim = _smoothstep(0.39, 0.42, d) * cm
-        out[..., 0] = br * (1.0 - 0.4 * rim)
-        out[..., 1] = bg * (1.0 - 0.4 * rim)
-        out[..., 2] = bb * (1.0 - 0.4 * rim)
-        out[..., 3] = cm * ba
-    # Composite glyph over bg
-    ga = m
-    out_a = ga + out[..., 3] * (1.0 - ga)
-    safe = np.maximum(out_a, 1e-6)
-    for ch, val in enumerate(rgb):
-        out[..., ch] = (val * ga + out[..., ch] * out[..., 3] * (1.0 - ga)) / safe
-    out[..., 3] = out_a
-    return f32_to_u8_rgba(out)
-
-
-def _downsample_rgba(img: np.ndarray, factor: int = 4) -> np.ndarray:
+def _downsample_rgba(img: np.ndarray, factor: int = 2) -> np.ndarray:
     h, w, c = img.shape
     return img.reshape(h // factor, factor, w // factor, factor, c).mean(axis=(1, 3))
 
 
-def make_icon_manpower(size: int = 64) -> np.ndarray:
-    """Clenched fist / CoH Manpower emblem (4x supersampled)."""
-    ss = size * 4
-    u, v, _ = _blank_icon(ss)
-    # Compact clenched fist palm + curled thumb bar + 4 tight rounded knuckles + cuff
-    palm = ((u - 0.51) ** 2 / 0.21**2 + (v - 0.49) ** 2 / 0.16**2) <= 1.0
-    palm |= (np.abs(u - 0.51) < 0.20) & (v >= 0.40) & (v <= 0.62)
-    wrist = (np.abs(u - 0.50) < 0.13) & (v >= 0.62) & (v < 0.78)
-    cuff = (np.abs(u - 0.50) < 0.155) & (v >= 0.72) & (v < 0.80)
-    m = np.maximum.reduce([palm.astype(np.float32), wrist.astype(np.float32), cuff.astype(np.float32)])
-    # Short rounded clenched knuckles across top
-    for kx, ky in [(0.365, 0.37), (0.46, 0.345), (0.555, 0.35), (0.645, 0.38)]:
-        kn = ((u - kx) ** 2 / 0.052**2 + (v - ky) ** 2 / 0.055**2) <= 1.0
-        m = np.maximum(m, kn.astype(np.float32))
-    # Dark finger groove slits & curled thumb crease across lower palm
-    for kx in (0.412, 0.507, 0.600):
-        slit = (np.abs(u - kx) < 0.014) & (v > 0.30) & (v < 0.47)
-        m = np.where(slit, 0.0, m)
-    thumb_crease = (np.abs(v - 0.515) < 0.017) & (u > 0.30) & (u < 0.56)
-    m = np.where(thumb_crease, 0.0, m)
-    img_hi = _rgba_from_mask(m, rgb=(0.95, 0.91, 0.80), bg_circle=(0.14, 0.15, 0.17, 0.94)).astype(np.float32)
-    return np.clip(np.round(_downsample_rgba(img_hi, 4)), 0, 255).astype(np.uint8)
+class _IconSDF:
+    """Lightweight analytic 2D SDF canvas in [-1, 1] x [-1, 1] (Y-up) for crisp HUD icons."""
+
+    def __init__(self, size: int):
+        self.size = size
+        coords = (np.arange(size, dtype=np.float32) + 0.5) / size * 2.0 - 1.0
+        self.x, self.y = np.meshgrid(coords, -coords)
+        self.sdf = np.full((size, size), 10.0, dtype=np.float32)
+
+    def _op(self, d: np.ndarray, mode: str = "add") -> None:
+        if mode == "add":
+            self.sdf = np.minimum(self.sdf, d)
+        elif mode == "sub":
+            self.sdf = np.maximum(self.sdf, -d)
+        elif mode == "intersect":
+            self.sdf = np.maximum(self.sdf, d)
+
+    def circle(self, cx: float, cy: float, r: float, mode: str = "add") -> None:
+        self._op(np.sqrt((self.x - cx) ** 2 + (self.y - cy) ** 2) - r, mode)
+
+    def ellipse(self, cx: float, cy: float, rx: float, ry: float, angle_deg: float = 0.0, mode: str = "add") -> None:
+        dx, dy = self.x - cx, self.y - cy
+        if angle_deg != 0.0:
+            a = math.radians(-angle_deg)
+            ca, sa = math.cos(a), math.sin(a)
+            dx, dy = dx * ca - dy * sa, dx * sa + dy * ca
+        d = (np.sqrt((dx / rx) ** 2 + (dy / ry) ** 2) - 1.0) * min(rx, ry)
+        self._op(d, mode)
+
+    def ring(self, cx: float, cy: float, r: float, thick: float, mode: str = "add") -> None:
+        self._op(np.abs(np.sqrt((self.x - cx) ** 2 + (self.y - cy) ** 2) - r) - 0.5 * thick, mode)
+
+    def rect(
+        self, cx: float, cy: float, w: float, h: float,
+        angle_deg: float = 0.0, radius: float = 0.0, mode: str = "add",
+    ) -> None:
+        dx, dy = self.x - cx, self.y - cy
+        if angle_deg != 0.0:
+            a = math.radians(-angle_deg)
+            ca, sa = math.cos(a), math.sin(a)
+            dx, dy = dx * ca - dy * sa, dx * sa + dy * ca
+        qx = np.abs(dx) - (0.5 * w - radius)
+        qy = np.abs(dy) - (0.5 * h - radius)
+        d = np.sqrt(np.maximum(qx, 0.0) ** 2 + np.maximum(qy, 0.0) ** 2) + np.minimum(np.maximum(qx, qy), 0.0) - radius
+        self._op(d, mode)
+
+    def capsule(self, x0: float, y0: float, x1: float, y1: float, r: float, mode: str = "add") -> None:
+        pax, pay = self.x - x0, self.y - y0
+        bax, bay = x1 - x0, y1 - y0
+        h = np.clip((pax * bax + pay * bay) / max(bax * bax + bay * bay, 1e-8), 0.0, 1.0)
+        self._op(np.sqrt((pax - bax * h) ** 2 + (pay - bay * h) ** 2) - r, mode)
+
+    def poly(self, pts, mode: str = "add") -> None:
+        n = len(pts)
+        d2 = np.full_like(self.x, 1e9)
+        s = np.ones_like(self.x)
+        for i in range(n):
+            ax, ay = pts[i]
+            bx, by = pts[(i + 1) % n]
+            ex, ey = bx - ax, by - ay
+            wx, wy = self.x - ax, self.y - ay
+            t = np.clip((wx * ex + wy * ey) / max(ex * ex + ey * ey, 1e-8), 0.0, 1.0)
+            px, py = wx - ex * t, wy - ey * t
+            d2 = np.minimum(d2, px * px + py * py)
+            c1 = self.y >= ay
+            c2 = self.y < by
+            c3 = ex * wy > ey * wx
+            flip = (c1 & c2 & c3) | ((~c1) & (~c2) & (~c3))
+            s = np.where(flip, -s, s)
+        self._op(s * np.sqrt(d2), mode)
+
+    def star(self, cx: float, cy: float, r_outer: float, r_inner: float, n_pts: int = 5, angle_deg: float = 90.0, mode: str = "add") -> None:
+        pts = []
+        for i in range(n_pts * 2):
+            ang = math.radians(angle_deg + i * (180.0 / n_pts))
+            r = r_outer if i % 2 == 0 else r_inner
+            pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+        self.poly(pts, mode=mode)
 
 
-def make_icon_munitions(size: int = 64) -> np.ndarray:
-    """Three vertical artillery/rifle cartridges (4x supersampled CoH Munitions)."""
-    ss = size * 4
-    u, v, m = _blank_icon(ss)
-    for cx in (0.31, 0.50, 0.69):
-        body = (np.abs(u - cx) < 0.058) & (v > 0.40) & (v < 0.74)
-        neck = (np.abs(u - cx) < 0.042) & (v > 0.33) & (v <= 0.41)
-        # Smooth ogive bullet tip
-        t = np.clip((v - 0.18) / 0.16, 0.0, 1.0)
-        tip = (v >= 0.18) & (v <= 0.34) & (np.abs(u - cx) <= 0.042 * np.sqrt(t))
-        rim = (np.abs(u - cx) < 0.068) & (v >= 0.73) & (v < 0.79)
-        groove = (np.abs(u - cx) < 0.060) & (v >= 0.71) & (v < 0.732)
-        part = np.maximum.reduce([body.astype(np.float32), neck.astype(np.float32), tip.astype(np.float32), rim.astype(np.float32)])
-        part = np.where(groove, 0.0, part)
-        m = np.maximum(m, part)
-    img_hi = _rgba_from_mask(m, rgb=(0.95, 0.56, 0.24), bg_circle=(0.15, 0.13, 0.12, 0.94)).astype(np.float32)
-    return np.clip(np.round(_downsample_rgba(img_hi, 4)), 0, 255).astype(np.uint8)
+def _shade_glyph_rgb(
+    c: _IconSDF,
+    top_rgb: tuple[float, float, float],
+    bot_rgb: tuple[float, float, float],
+    extra_spec: np.ndarray | None = None,
+) -> np.ndarray:
+    """Compute crisp vertical metallic gradient + top-left 3D edge bevel for an SDF glyph."""
+    vg = np.clip(0.5 + 0.55 * c.y, 0.0, 1.0)[..., None]
+    top_a = np.array(top_rgb, dtype=np.float32)
+    bot_a = np.array(bot_rgb, dtype=np.float32)
+    rgb = bot_a * (1.0 - vg) + top_a * vg
+
+    gy_g, gx_g = np.gradient(c.sdf)
+    gn = np.sqrt(gx_g * gx_g + gy_g * gy_g) + 1e-6
+    nx, ny = gx_g / gn, -gy_g / gn
+    ndotl = nx * (-0.55) + ny * 0.83
+    bevel_band = np.clip(1.0 - np.abs(c.sdf + 0.030) / 0.045, 0.0, 1.0)
+    rgb = rgb + np.clip(ndotl, 0.0, 1.0)[..., None] * bevel_band[..., None] * 0.16
+    rgb = rgb * (1.0 - np.clip(-ndotl, 0.0, 1.0)[..., None] * bevel_band[..., None] * 0.22)
+    if extra_spec is not None:
+        rgb = rgb + extra_spec[..., None]
+    return np.clip(rgb, 0.0, 1.0)
 
 
-def make_icon_fuel(size: int = 64) -> np.ndarray:
-    """Fuel / diesel power droplet (4x supersampled CoH Fuel)."""
-    ss = size * 4
-    u, v, m = _blank_icon(ss)
-    drop_circle = ((u - 0.50) ** 2 + (v - 0.58) ** 2) <= 0.21**2
-    cone = (v >= 0.19) & (v <= 0.55) & (np.abs(u - 0.50) <= 0.21 * ((v - 0.19) / 0.36))
-    m = np.maximum(drop_circle.astype(np.float32), cone.astype(np.float32))
-    spec = ((u - 0.43) ** 2 + (v - 0.56) ** 2) <= 0.052**2
-    m = np.where(spec, 0.32, m)
-    img_hi = _rgba_from_mask(m, rgb=(0.40, 0.78, 0.94), bg_circle=(0.12, 0.15, 0.18, 0.94)).astype(np.float32)
-    return np.clip(np.round(_downsample_rgba(img_hi, 4)), 0, 255).astype(np.uint8)
+def _render_outlined_glyph(
+    c: _IconSDF,
+    top_rgb: tuple[float, float, float],
+    bot_rgb: tuple[float, float, float],
+    outline_w: float = 0.085,
+    extra_spec: np.ndarray | None = None,
+    ss_factor: int = 2,
+) -> np.ndarray:
+    """Render a transparent-background icon with bold dark charcoal outline & metallic bevel."""
+    ss = c.size
+    aa = 2.2 / ss
+    d = c.sdf
+
+    # Soft dark drop shadow
+    sh = max(2, int(round(4.0 * ss / 256)))
+    d_sh = np.roll(np.roll(d, sh, axis=0), sh // 2, axis=1)
+    d_sh[:sh, :] = 1.0
+    d_sh[:, : sh // 2] = 1.0
+    sh_a = (1.0 - _smoothstep(outline_w * 0.5, outline_w + 0.12, d_sh)) * 0.55
+
+    out_a = np.clip(0.5 - (d - outline_w) / aa, 0.0, 1.0)
+    fg_a = np.clip(0.5 - d / aa, 0.0, 1.0)
+
+    fg_rgb = _shade_glyph_rgb(c, top_rgb, bot_rgb, extra_spec=extra_spec)
+    dark_col = np.array([0.04, 0.045, 0.055], dtype=np.float32)
+
+    # Premultiplied-safe composite: shadow -> dark outline -> metallic foreground
+    out = np.zeros((ss, ss, 4), dtype=np.float32)
+    # Shadow layer
+    out[..., :3] = dark_col * sh_a[..., None]
+    out[..., 3] = sh_a
+    # Dark outline layer
+    inv_o = 1.0 - out_a
+    out[..., :3] = dark_col * out_a[..., None] + out[..., :3] * inv_o[..., None]
+    out[..., 3] = out_a + out[..., 3] * inv_o
+    # Foreground metallic glyph
+    inv_f = 1.0 - fg_a
+    out[..., :3] = fg_rgb * fg_a[..., None] + out[..., :3] * inv_f[..., None]
+    out[..., 3] = fg_a + out[..., 3] * inv_f
+
+    # Unpremultiply before downsample? Better: downsample premultiplied, then unpremultiply!
+    ds = _downsample_rgba(out, ss_factor)
+    a_ds = np.clip(ds[..., 3:4], 0.0, 1.0)
+    rgb_ds = np.where(a_ds > 1e-4, ds[..., :3] / np.maximum(a_ds, 1e-4), 0.0)
+    final = np.concatenate([np.clip(rgb_ds, 0.0, 1.0), a_ds], axis=-1)
+    return f32_to_u8_rgba(final)
 
 
-def make_icon_pop(size: int = 64) -> np.ndarray:
-    """Tactical helmet / squad population emblem (4x supersampled)."""
-    ss = size * 4
-    u, v, m = _blank_icon(ss)
-    dome = (((u - 0.50) ** 2 / 0.27**2 + (v - 0.48) ** 2 / 0.22**2) <= 1.0) & (v <= 0.55)
-    brim = (np.abs(u - 0.50) < 0.31) & (v > 0.51) & (v < 0.58)
-    strap = (np.abs(np.abs(u - 0.50) - 0.14) < 0.028) & (v >= 0.57) & (v < 0.73)
-    chin = (np.abs(u - 0.50) < 0.15) & (v >= 0.69) & (v < 0.75)
-    m = np.maximum.reduce([dome.astype(np.float32), brim.astype(np.float32), strap.astype(np.float32), chin.astype(np.float32)])
-    img_hi = _rgba_from_mask(m, rgb=(0.88, 0.91, 0.93), bg_circle=(0.13, 0.15, 0.17, 0.94)).astype(np.float32)
-    return np.clip(np.round(_downsample_rgba(img_hi, 4)), 0, 255).astype(np.uint8)
+def _render_medallion_icon(
+    c: _IconSDF,
+    glyph_top: tuple[float, float, float],
+    glyph_bot: tuple[float, float, float],
+    disc_top: tuple[float, float, float],
+    disc_bot: tuple[float, float, float],
+    rim_rgb: tuple[float, float, float],
+    outline_w: float = 0.068,
+    extra_spec: np.ndarray | None = None,
+    ss_factor: int = 2,
+) -> np.ndarray:
+    """Render a crisp dark-outlined circular resource medallion with sculpted metallic glyph."""
+    ss = c.size
+    aa = 2.2 / ss
+    rad = np.sqrt(c.x * c.x + c.y * c.y)
+
+    # Outer disc silhouette (r = 0.96)
+    disc_a = np.clip(0.5 - (rad - 0.96) / aa, 0.0, 1.0)
+    dark_outer = np.clip(0.5 - (rad - 0.96) / aa, 0.0, 1.0) * np.clip(0.5 + (rad - 0.87) / aa, 0.0, 1.0)
+    rim_ring = np.clip(0.5 - (rad - 0.87) / aa, 0.0, 1.0) * np.clip(0.5 + (rad - 0.80) / aa, 0.0, 1.0)
+
+    vg = np.clip(0.5 + 0.5 * c.y, 0.0, 1.0)[..., None]
+    dt = np.array(disc_top, dtype=np.float32)
+    db = np.array(disc_bot, dtype=np.float32)
+    rm = np.array(rim_rgb, dtype=np.float32)
+
+    # Concave gunmetal interior with subtle radial core boost behind glyph
+    core = np.clip(1.0 - rad / 0.82, 0.0, 1.0) ** 1.8
+    bg = db * (1.0 - vg) + dt * vg + rm * (0.16 * core)[..., None]
+
+    # Top-left metallic highlight on rim ring
+    top_lt = np.clip(-0.45 * c.x + 0.78 * c.y + 0.35, 0.35, 1.15)[..., None]
+    bg = bg * (1.0 - rim_ring[..., None]) + np.clip(rm * top_lt, 0.0, 1.0) * rim_ring[..., None]
+    dark_col = np.array([0.035, 0.04, 0.048], dtype=np.float32)
+    bg = bg * (1.0 - dark_outer[..., None]) + dark_col * dark_outer[..., None]
+
+    # Glyph drop shadow + bold dark outline + sculpted foreground
+    d = c.sdf
+    sh = max(2, int(round(5.0 * ss / 256)))
+    d_sh = np.roll(np.roll(d, sh, axis=0), sh // 2, axis=1)
+    d_sh[:sh, :] = 1.0
+    d_sh[:, : sh // 2] = 1.0
+    sh_m = (1.0 - _smoothstep(0.0, 0.14, d_sh)) * 0.72
+    bg = bg * (1.0 - sh_m[..., None])
+
+    out_m = np.clip(0.5 - (d - outline_w) / aa, 0.0, 1.0)
+    bg = bg * (1.0 - 0.96 * out_m[..., None]) + dark_col * (0.96 * out_m[..., None])
+
+    fg_m = np.clip(0.5 - d / aa, 0.0, 1.0)
+    fg_rgb = _shade_glyph_rgb(c, glyph_top, glyph_bot, extra_spec=extra_spec)
+    rgb = bg * (1.0 - fg_m[..., None]) + fg_rgb * fg_m[..., None]
+
+    # Premultiply by disc alpha, downsample, unpremultiply
+    out = np.zeros((ss, ss, 4), dtype=np.float32)
+    out[..., :3] = rgb * disc_a[..., None]
+    out[..., 3] = disc_a
+    ds = _downsample_rgba(out, ss_factor)
+    a_ds = np.clip(ds[..., 3:4], 0.0, 1.0)
+    rgb_ds = np.where(a_ds > 1e-4, ds[..., :3] / np.maximum(a_ds, 1e-4), 0.0)
+    final = np.concatenate([np.clip(rgb_ds, 0.0, 1.0), a_ds], axis=-1)
+    return f32_to_u8_rgba(final)
 
 
-def make_icon_tab_build(size: int = 48) -> np.ndarray:
-    """Hammer/wrench build icon."""
-    u, v, m = _blank_icon(size)
-    # Angled hammer handle + head
-    du = u - 0.50
-    dv = v - 0.50
-    rot_u = du * 0.707 - dv * 0.707
-    rot_v = du * 0.707 + dv * 0.707
-    handle = (np.abs(rot_u) < 0.065) & (rot_v > -0.18) & (rot_v < 0.34)
-    head = (np.abs(rot_u) < 0.22) & (rot_v > -0.32) & (rot_v < -0.14)
-    m = np.maximum(handle.astype(np.float32), head.astype(np.float32))
-    return _rgba_from_mask(m, rgb=(0.94, 0.88, 0.72))
-
-
-def make_icon_tab_abilities(size: int = 48) -> np.ndarray:
-    """Target crosshair / ordnance abilities icon."""
-    u, v, m = _blank_icon(size)
-    d = np.sqrt((u - 0.50) ** 2 + (v - 0.50) ** 2)
-    ring = (d > 0.22) & (d < 0.31)
-    dot = d < 0.08
-    ch = ((np.abs(u - 0.50) < 0.038) & (np.abs(v - 0.50) > 0.14) & (np.abs(v - 0.50) < 0.42)) | (
-        (np.abs(v - 0.50) < 0.038) & (np.abs(u - 0.50) > 0.14) & (np.abs(u - 0.50) < 0.42)
+def make_icon_manpower(size: int = 128) -> np.ndarray:
+    """Crisp bright ivory-gold clenched fist on dark-outlined disc (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Compact clenched fist palm + wrist + cuff
+    c.rect(0.02, -0.04, 0.76, 0.44, radius=0.12)
+    c.rect(0.00, -0.40, 0.44, 0.34, radius=0.05)
+    c.rect(0.00, -0.56, 0.56, 0.16, radius=0.04)
+    # 4 sculpted rounded knuckles across top
+    for kx, ky in ((-0.26, 0.25), (-0.08, 0.30), (0.10, 0.29), (0.27, 0.22)):
+        c.ellipse(kx, ky, 0.105, 0.125)
+    # Crisp dark finger divider grooves
+    for kx in (-0.17, 0.01, 0.19):
+        c.capsule(kx, 0.10, kx, 0.44, 0.024, mode="sub")
+    # Tucked thumb crease across lower-left palm
+    c.capsule(-0.38, -0.02, 0.14, -0.02, 0.032, mode="sub")
+    c.capsule(0.14, -0.02, 0.14, -0.18, 0.028, mode="sub")
+    return _render_medallion_icon(
+        c,
+        glyph_top=(1.00, 0.96, 0.80),
+        glyph_bot=(0.88, 0.74, 0.42),
+        disc_top=(0.20, 0.18, 0.13),
+        disc_bot=(0.08, 0.07, 0.05),
+        rim_rgb=(0.86, 0.72, 0.36),
     )
-    m = np.maximum.reduce([ring.astype(np.float32), dot.astype(np.float32), ch.astype(np.float32)])
-    return _rgba_from_mask(m, rgb=(0.96, 0.62, 0.30))
 
 
-def make_icon_tab_stances(size: int = 48) -> np.ndarray:
-    """Defensive shield stance icon."""
-    u, v, m = _blank_icon(size)
-    upper = (np.abs(u - 0.50) < 0.27) & (v >= 0.18) & (v < 0.52)
-    lower = (v >= 0.52) & (v <= 0.82) & (np.abs(u - 0.50) <= 0.27 * (1.0 - (v - 0.52) / 0.32))
-    m = np.maximum(upper.astype(np.float32), lower.astype(np.float32))
-    # Inner chevron cut for crispness
-    cut = (np.abs(u - 0.50) < 0.05) & (v > 0.32) & (v < 0.66)
-    m = np.where(cut, 0.25, m)
-    return _rgba_from_mask(m, rgb=(0.82, 0.90, 0.96))
+def make_icon_munitions(size: int = 128) -> np.ndarray:
+    """Three crisp bright amber-brass artillery shells on dark-outlined disc (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    for cx in (-0.37, 0.0, 0.37):
+        # Shell casing body
+        c.rect(cx, -0.14, 0.21, 0.62, radius=0.02)
+        # Neck + tapered artillery projectile nose
+        c.poly([
+            (cx - 0.105, 0.14),
+            (cx - 0.075, 0.34),
+            (cx, 0.58),
+            (cx + 0.075, 0.34),
+            (cx + 0.105, 0.14),
+        ])
+        # Base rim + crisp extractor groove cutout
+        c.rect(cx, -0.51, 0.24, 0.11, radius=0.02)
+        c.rect(cx, -0.43, 0.26, 0.042, mode="sub")
+    # Subtle brass vertical specular streak on each shell
+    spec = np.zeros_like(c.x)
+    for cx in (-0.37, 0.0, 0.37):
+        spec = np.maximum(spec, np.exp(-((c.x - (cx - 0.035)) / 0.028) ** 2) * (c.y > -0.42) * (c.y < 0.36) * 0.22)
+    return _render_medallion_icon(
+        c,
+        glyph_top=(1.00, 0.82, 0.34),
+        glyph_bot=(0.90, 0.44, 0.10),
+        disc_top=(0.23, 0.14, 0.08),
+        disc_bot=(0.09, 0.05, 0.03),
+        rim_rgb=(0.96, 0.60, 0.18),
+        outline_w=0.055,
+        extra_spec=spec,
+    )
 
 
-def make_alert_icon(size: int = 64) -> np.ndarray:
-    """CoH yellow round event alert medallion with dark exclamation mark (4x supersampled)."""
-    ss = size * 4
-    u, v, _ = _blank_icon(ss)
-    d = np.sqrt((u - 0.50) ** 2 + (v - 0.50) ** 2)
-    outer = 1.0 - _smoothstep(0.43, 0.46, d)
-    inner = 1.0 - _smoothstep(0.37, 0.39, d)
-    grad = np.clip(1.0 - (v - 0.15) * 1.15, 0.0, 1.0)
+def make_icon_fuel(size: int = 128) -> np.ndarray:
+    """Crisp bright sky-blue fuel droplet on dark-outlined disc (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Exact C1-tangent teardrop: circular lobe (cy=-0.18, r=0.41) + exact tangent cone to tip y=0.64
+    cy, r, y_tip = -0.18, 0.41, 0.64
+    dy_t = (r * r) / (y_tip - cy)
+    x_t = math.sqrt(max(r * r - dy_t * dy_t, 1e-6))
+    y_t = cy + dy_t
+    c.circle(0.0, cy, r)
+    c.poly([(-x_t, y_t), (0.0, y_tip), (x_t, y_t), (0.0, cy)])
+    # Bright curved cyan-white specular crescent on upper-left of droplet
+    d_hl = np.abs(np.sqrt((c.x + 0.04) ** 2 + (c.y + 0.16) ** 2) - 0.24)
+    hl_ang = (c.x < -0.10) & (c.y > -0.35) & (c.y < 0.03)
+    spec = np.clip(1.0 - d_hl / 0.052, 0.0, 1.0) * hl_ang.astype(np.float32) * 0.55
+    return _render_medallion_icon(
+        c,
+        glyph_top=(0.56, 0.92, 1.00),
+        glyph_bot=(0.14, 0.58, 0.94),
+        disc_top=(0.09, 0.18, 0.27),
+        disc_bot=(0.04, 0.08, 0.13),
+        rim_rgb=(0.34, 0.80, 1.00),
+        extra_spec=spec,
+    )
+
+
+def make_icon_pop(size: int = 128) -> np.ndarray:
+    """Crisp bright white modern tactical combat helmet on dark-outlined disc (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Swept modern Kevlar combat helmet dome (facing right)
+    c.ellipse(-0.02, 0.04, 0.54, 0.46)
+    # Trim lower half cleanly + rear neck guard flare + front brow visor
+    c.rect(0.0, -0.36, 1.40, 0.62, mode="sub")
+    c.poly([
+        (-0.56, -0.06), (-0.54, 0.14), (0.46, 0.10),
+        (0.58, -0.05), (0.24, -0.07), (0.14, -0.22),
+        (-0.34, -0.22), (-0.52, -0.14),
+    ])
+    # Ear-cut recess for modern FAST/ACH tactical helmet silhouette
+    c.ellipse(0.08, -0.16, 0.15, 0.11, mode="sub")
+    # Crisp chinstrap loop
+    c.capsule(0.08, -0.12, 0.24, -0.46, 0.048)
+    c.capsule(-0.18, -0.14, 0.14, -0.46, 0.048)
+    c.capsule(0.14, -0.46, 0.24, -0.46, 0.048)
+    # Subtle helmet band line
+    c.rect(-0.04, 0.08, 0.94, 0.048, angle_deg=-4.0, mode="sub")
+    return _render_medallion_icon(
+        c,
+        glyph_top=(0.98, 0.99, 1.00),
+        glyph_bot=(0.76, 0.82, 0.88),
+        disc_top=(0.14, 0.18, 0.23),
+        disc_bot=(0.06, 0.08, 0.11),
+        rim_rgb=(0.74, 0.82, 0.90),
+    )
+
+
+def make_icon_tab_build(size: int = 128) -> np.ndarray:
+    """Crisp crossed tactical hammer & open-end wrench with bold dark outline (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Diagonal open-end wrench (bottom-left to top-right)
+    c.capsule(-0.54, -0.54, 0.36, 0.36, 0.11)
+    c.circle(0.42, 0.42, 0.29)
+    c.rect(0.57, 0.57, 0.34, 0.20, angle_deg=45.0, mode="sub")
+    c.circle(-0.56, -0.56, 0.14)
+    c.circle(-0.56, -0.56, 0.062, mode="sub")
+    # Crossed heavy construction hammer (bottom-right to top-left)
+    c.capsule(0.54, -0.54, -0.34, 0.34, 0.10)
+    # Heavy beveled hammer head perpendicular to handle
+    c.rect(-0.36, 0.36, 0.58, 0.26, angle_deg=45.0, radius=0.05)
+    return _render_outlined_glyph(
+        c,
+        top_rgb=(1.00, 0.95, 0.74),
+        bot_rgb=(0.88, 0.66, 0.28),
+        outline_w=0.090,
+    )
+
+
+def make_icon_tab_abilities(size: int = 128) -> np.ndarray:
+    """Crisp tactical crosshair reticle & command star with bold dark outline (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Bold outer targeting ring
+    c.ring(0.0, 0.0, 0.56, 0.14)
+    # 4 crisp cardinal crosshair bars
+    c.rect(0.0, 0.62, 0.13, 0.42, radius=0.03)
+    c.rect(0.0, -0.62, 0.13, 0.42, radius=0.03)
+    c.rect(0.62, 0.0, 0.42, 0.13, radius=0.03)
+    c.rect(-0.62, 0.0, 0.42, 0.13, radius=0.03)
+    # Sharp central 4-point strike star
+    c.star(0.0, 0.0, 0.30, 0.12, n_pts=4, angle_deg=45.0)
+    return _render_outlined_glyph(
+        c,
+        top_rgb=(1.00, 0.86, 0.36),
+        bot_rgb=(0.94, 0.44, 0.12),
+        outline_w=0.085,
+    )
+
+
+def make_icon_tab_stances(size: int = 128) -> np.ndarray:
+    """Crisp sculpted armored tactical shield with bold dark outline (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    # Classic bold armored heater shield silhouette
+    c.poly([
+        (-0.62, 0.70), (0.0, 0.80), (0.62, 0.70),
+        (0.62, 0.06), (0.44, -0.38), (0.0, -0.80),
+        (-0.44, -0.38), (-0.62, 0.06),
+    ])
+    # Recessed inner heraldic chevron cutout for instant silhouette detail
+    c.capsule(-0.30, -0.02, 0.0, 0.26, 0.075, mode="sub")
+    c.capsule(0.0, 0.26, 0.30, -0.02, 0.075, mode="sub")
+    # Subtle vertical half-shield metallic split shading (bright left, cool steel right)
+    half_spec = np.where(c.x < 0.0, 0.10, -0.08).astype(np.float32)
+    return _render_outlined_glyph(
+        c,
+        top_rgb=(0.95, 0.99, 1.00),
+        bot_rgb=(0.60, 0.78, 0.94),
+        outline_w=0.090,
+        extra_spec=half_spec,
+    )
+
+
+def make_alert_icon(size: int = 128) -> np.ndarray:
+    """Crisp CoH golden warning medallion with bold dark exclamation mark (2x supersampled)."""
+    ss = size * 2
+    c = _IconSDF(ss)
+    aa = 2.2 / ss
+    rad = np.sqrt(c.x * c.x + c.y * c.y)
+
+    outer_a = np.clip(0.5 - (rad - 0.94) / aa, 0.0, 1.0)
+    dark_rim = np.clip(0.5 + (rad - 0.80) / aa, 0.0, 1.0)
+    inner_hi = np.clip(1.0 - np.abs(rad - 0.74) / 0.04, 0.0, 1.0) * np.clip(c.y + 0.3, 0.0, 1.0)
+
+    vg = np.clip(0.5 + 0.55 * c.y, 0.0, 1.0)[..., None]
+    gold_top = np.array([1.00, 0.92, 0.30], dtype=np.float32)
+    gold_bot = np.array([0.92, 0.58, 0.05], dtype=np.float32)
+    col = gold_bot * (1.0 - vg) + gold_top * vg + 0.18 * inner_hi[..., None]
+
+    dark = np.array([0.05, 0.04, 0.02], dtype=np.float32)
+    col = col * (1.0 - dark_rim[..., None]) + dark * dark_rim[..., None]
+
+    # Tapered bold exclamation mark SDF
+    exc = _IconSDF(ss)
+    exc.poly([(-0.13, 0.56), (0.13, 0.56), (0.09, -0.14), (-0.09, -0.14)])
+    exc.circle(0.0, -0.42, 0.135)
+    exc_m = np.clip(0.5 - exc.sdf / aa, 0.0, 1.0)
+    col = col * (1.0 - exc_m[..., None]) + dark * exc_m[..., None]
 
     out = np.zeros((ss, ss, 4), dtype=np.float32)
-    r = np.where(inner > 0.5, 0.94 + 0.06 * grad, 0.10)
-    g = np.where(inner > 0.5, 0.70 + 0.20 * grad, 0.08)
-    b = np.where(inner > 0.5, 0.10 + 0.06 * grad, 0.04)
-
-    stem = (np.abs(u - 0.50) < 0.062) & (v > 0.22) & (v < 0.58)
-    dot = ((u - 0.50) ** 2 + (v - 0.70) ** 2) <= 0.068**2
-    exc = stem | dot
-    r = np.where(exc, 0.09, r)
-    g = np.where(exc, 0.07, g)
-    b = np.where(exc, 0.03, b)
-
-    out[..., 0] = r
-    out[..., 1] = g
-    out[..., 2] = b
-    out[..., 3] = outer
-    return np.clip(np.round(_downsample_rgba(out * 255.0, 4)), 0, 255).astype(np.uint8)
+    out[..., :3] = np.clip(col, 0.0, 1.0) * outer_a[..., None]
+    out[..., 3] = outer_a
+    ds = _downsample_rgba(out, 2)
+    a_ds = np.clip(ds[..., 3:4], 0.0, 1.0)
+    rgb_ds = np.where(a_ds > 1e-4, ds[..., :3] / np.maximum(a_ds, 1e-4), 0.0)
+    return f32_to_u8_rgba(np.concatenate([np.clip(rgb_ds, 0.0, 1.0), a_ds], axis=-1))
 
 
-def make_star_vp(size: int = 64) -> np.ndarray:
-    """Clean 5-pointed tactical star badge for VP / Town icons (4x supersampled, upright)."""
-    ss = size * 4
-    u, v, _ = _blank_icon(ss)
-    dx = u - 0.50
-    dy = 0.52 - v
-    r = np.sqrt(dx * dx + dy * dy)
-    ang = np.arctan2(dx, dy)  # 0 straight up
-    sector = ((ang % (2.0 * math.pi / 5.0)) + (2.0 * math.pi / 5.0)) % (2.0 * math.pi / 5.0)
-    half_sec = math.pi / 5.0
-    a = np.abs(sector - half_sec)
-    a = half_sec - a  # 0 at tip, half_sec at valley
-    r_out, r_in = 0.43, 0.18
-    x0, y0 = 0.0, r_out
-    x1, y1 = math.sin(half_sec) * r_in, math.cos(half_sec) * r_in
-    vx, vy = x1 - x0, y1 - y0
-    rx, ry = np.sin(a), np.cos(a)
-    denom = rx * vy - ry * vx
-    s = np.where(np.abs(denom) > 1e-6, (x0 * vy - y0 * vx) / np.where(np.abs(denom) > 1e-6, denom, 1.0), r_out)
-    mask = 1.0 - _smoothstep(s - 0.015, s + 0.015, r)
-    img_hi = _rgba_from_mask(mask, rgb=(0.98, 0.96, 0.86)).astype(np.float32)
-    return np.clip(np.round(_downsample_rgba(img_hi, 4)), 0, 255).astype(np.uint8)
+def make_star_vp(size: int = 128) -> np.ndarray:
+    """Crisp faceted 5-pointed military Victory Star with bold dark outline (2x supersampled)."""
+    c = _IconSDF(size * 2)
+    c.star(0.0, -0.04, 0.84, 0.35, n_pts=5, angle_deg=90.0)
+    # 3D military medal facets: alternating bright & shaded halves along each of the 5 points
+    ang = (np.degrees(np.arctan2(c.x, c.y + 0.04)) + 360.0) % 72.0
+    facet_spec = np.where(ang < 36.0, 0.14, -0.14).astype(np.float32)
+    return _render_outlined_glyph(
+        c,
+        top_rgb=(1.00, 0.96, 0.74),
+        bot_rgb=(0.90, 0.68, 0.22),
+        outline_w=0.088,
+        extra_spec=facet_spec,
+    )
 
 
 def main() -> None:
@@ -616,15 +869,15 @@ def main() -> None:
         "T_Coh_BtnHover.png": make_button(128, "hover"),
         "T_Coh_BtnPressed.png": make_button(128, "pressed"),
         "T_Coh_TooltipBg.png": make_tooltip_bg(256),
-        "T_Coh_Icon_Manpower.png": make_icon_manpower(64),
-        "T_Coh_Icon_Munitions.png": make_icon_munitions(64),
-        "T_Coh_Icon_Fuel.png": make_icon_fuel(64),
-        "T_Coh_Icon_Pop.png": make_icon_pop(64),
-        "T_Coh_Icon_TabBuild.png": make_icon_tab_build(48),
-        "T_Coh_Icon_TabAbilities.png": make_icon_tab_abilities(48),
-        "T_Coh_Icon_TabStances.png": make_icon_tab_stances(48),
-        "T_Coh_AlertIcon.png": make_alert_icon(64),
-        "T_Coh_StarVP.png": make_star_vp(64),
+        "T_Coh_Icon_Manpower.png": make_icon_manpower(128),
+        "T_Coh_Icon_Munitions.png": make_icon_munitions(128),
+        "T_Coh_Icon_Fuel.png": make_icon_fuel(128),
+        "T_Coh_Icon_Pop.png": make_icon_pop(128),
+        "T_Coh_Icon_TabBuild.png": make_icon_tab_build(128),
+        "T_Coh_Icon_TabAbilities.png": make_icon_tab_abilities(128),
+        "T_Coh_Icon_TabStances.png": make_icon_tab_stances(128),
+        "T_Coh_AlertIcon.png": make_alert_icon(128),
+        "T_Coh_StarVP.png": make_star_vp(128),
     }
     for name, img in assets.items():
         path = os.path.join(OUT_DIR, name)

@@ -1,0 +1,418 @@
+{
+  "status": "OK",
+  "out_dir": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons",
+  "total_icons": 68,
+  "resolution": "256x256",
+  "contact_sheet": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\_contact_sheet_hud_size.png",
+  "elapsed_sec": 6.89,
+  "icons": [
+    {
+      "key": "hq",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_hq.png",
+      "bytes": 52559
+    },
+    {
+      "key": "gen",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_gen.png",
+      "bytes": 58429
+    },
+    {
+      "key": "barracks",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_barracks.png",
+      "bytes": 55660
+    },
+    {
+      "key": "factory",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_factory.png",
+      "bytes": 57463
+    },
+    {
+      "key": "airfield",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_airfield.png",
+      "bytes": 54992
+    },
+    {
+      "key": "turret",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_turret.png",
+      "bytes": 55234
+    },
+    {
+      "key": "sam",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_sam.png",
+      "bytes": 62273
+    },
+    {
+      "key": "radar",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_radar.png",
+      "bytes": 69508
+    },
+    {
+      "key": "depot",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_depot.png",
+      "bytes": 55112
+    },
+    {
+      "key": "econ",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_econ.png",
+      "bytes": 59141
+    },
+    {
+      "key": "shipyard",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_shipyard.png",
+      "bytes": 57122
+    },
+    {
+      "key": "uplink",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_uplink.png",
+      "bytes": 74109
+    },
+    {
+      "key": "fort",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_fort.png",
+      "bytes": 50086
+    },
+    {
+      "key": "tunnel",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_tunnel.png",
+      "bytes": 64342
+    },
+    {
+      "key": "coast",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_coast.png",
+      "bytes": 64210
+    },
+    {
+      "key": "radio",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_radio.png",
+      "bytes": 70813
+    },
+    {
+      "key": "upgrade",
+      "category": "building",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_upgrade.png",
+      "bytes": 66419
+    },
+    {
+      "key": "dozer",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_dozer.png",
+      "bytes": 57723
+    },
+    {
+      "key": "harv",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_harv.png",
+      "bytes": 59539
+    },
+    {
+      "key": "ammot",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_ammot.png",
+      "bytes": 63612
+    },
+    {
+      "key": "tank",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_tank.png",
+      "bytes": 59773
+    },
+    {
+      "key": "ifv",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_ifv.png",
+      "bytes": 55283
+    },
+    {
+      "key": "jeep",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_jeep.png",
+      "bytes": 61451
+    },
+    {
+      "key": "raidlead",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_raidlead.png",
+      "bytes": 62045
+    },
+    {
+      "key": "arty",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_arty.png",
+      "bytes": 63329
+    },
+    {
+      "key": "aa",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_aa.png",
+      "bytes": 62125
+    },
+    {
+      "key": "ew",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_ew.png",
+      "bytes": 67055
+    },
+    {
+      "key": "idome",
+      "category": "vehicle",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_idome.png",
+      "bytes": 67587
+    },
+    {
+      "key": "inf",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_inf.png",
+      "bytes": 67419
+    },
+    {
+      "key": "at",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_at.png",
+      "bytes": 64689
+    },
+    {
+      "key": "atgm",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_atgm.png",
+      "bytes": 68463
+    },
+    {
+      "key": "sniper",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_sniper.png",
+      "bytes": 69899
+    },
+    {
+      "key": "mortar",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_mortar.png",
+      "bytes": 68949
+    },
+    {
+      "key": "recon",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_recon.png",
+      "bytes": 72840
+    },
+    {
+      "key": "medic",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_medic.png",
+      "bytes": 53506
+    },
+    {
+      "key": "eng",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_eng.png",
+      "bytes": 66720
+    },
+    {
+      "key": "sapper",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_sapper.png",
+      "bytes": 65676
+    },
+    {
+      "key": "guer",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_guer.png",
+      "bytes": 61786
+    },
+    {
+      "key": "spy",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_spy.png",
+      "bytes": 60645
+    },
+    {
+      "key": "officer",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_officer.png",
+      "bytes": 63123
+    },
+    {
+      "key": "hero",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_hero.png",
+      "bytes": 67635
+    },
+    {
+      "key": "leader",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_leader.png",
+      "bytes": 66321
+    },
+    {
+      "key": "squad",
+      "category": "infantry",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_squad.png",
+      "bytes": 60715
+    },
+    {
+      "key": "drone",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_drone.png",
+      "bytes": 70274
+    },
+    {
+      "key": "tb2",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_tb2.png",
+      "bytes": 66928
+    },
+    {
+      "key": "fpvt",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_fpvt.png",
+      "bytes": 76014
+    },
+    {
+      "key": "heli",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_heli.png",
+      "bytes": 61586
+    },
+    {
+      "key": "jet",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_jet.png",
+      "bytes": 60996
+    },
+    {
+      "key": "airlift",
+      "category": "air",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_airlift.png",
+      "bytes": 63459
+    },
+    {
+      "key": "boat",
+      "category": "naval",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_boat.png",
+      "bytes": 55857
+    },
+    {
+      "key": "ship",
+      "category": "naval",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_ship.png",
+      "bytes": 56599
+    },
+    {
+      "key": "carrier",
+      "category": "naval",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_carrier.png",
+      "bytes": 57551
+    },
+    {
+      "key": "sub",
+      "category": "naval",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_sub.png",
+      "bytes": 59029
+    },
+    {
+      "key": "barrage",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_barrage.png",
+      "bytes": 80482
+    },
+    {
+      "key": "strike",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_strike.png",
+      "bytes": 84417
+    },
+    {
+      "key": "nuke",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_nuke.png",
+      "bytes": 72844
+    },
+    {
+      "key": "digin",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_digin.png",
+      "bytes": 65702
+    },
+    {
+      "key": "retreat",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_retreat.png",
+      "bytes": 68249
+    },
+    {
+      "key": "hold",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_hold.png",
+      "bytes": 63329
+    },
+    {
+      "key": "attack_move",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_attack_move.png",
+      "bytes": 75976
+    },
+    {
+      "key": "force_fire",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_force_fire.png",
+      "bytes": 82722
+    },
+    {
+      "key": "guard",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_guard.png",
+      "bytes": 64801
+    },
+    {
+      "key": "smoke",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_smoke.png",
+      "bytes": 62457
+    },
+    {
+      "key": "repair",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_repair.png",
+      "bytes": 71587
+    },
+    {
+      "key": "sell",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_sell.png",
+      "bytes": 75299
+    },
+    {
+      "key": "rally",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_rally.png",
+      "bytes": 73151
+    },
+    {
+      "key": "perk",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_perk.png",
+      "bytes": 76408
+    },
+    {
+      "key": "power",
+      "category": "command",
+      "path": "C:\\WW3_Worktrees\\lane-ui-icons\\Tools\\coh_ui\\cmd_icons\\T_Cmd_power.png",
+      "bytes": 78240
+    }
+  ]
+}

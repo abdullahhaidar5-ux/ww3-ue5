@@ -1276,11 +1276,11 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                     GEngine->GameViewport->GetViewportSize(ViewSize);
                     if (ViewSize.X > 100.f)
                     {
-                        if (ViewSize.X <= 1366.f) return FOptionalSize(bWideScreen ? 512.f : 444.f);
-                        if (ViewSize.X >= 2560.f) return FOptionalSize(bWideScreen ? 580.f : 510.f);
+                        if (ViewSize.X <= 1366.f) return FOptionalSize(bWideScreen ? 536.f : 468.f);
+                        if (ViewSize.X >= 2560.f) return FOptionalSize(bWideScreen ? 600.f : 530.f);
                     }
                 }
-                return FOptionalSize(bWideScreen ? 540.f : 470.f);
+                return FOptionalSize(bWideScreen ? 566.f : 496.f);
             })
             [
                 SNew(SBorder)
@@ -1579,7 +1579,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeOptionRow(const FString& Label, co
                     .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
                 ]
             ]
-            + SHorizontalBox::Slot().FillWidth(0.60f).VAlign(VAlign_Center).HAlign(HAlign_Center).Padding(FMargin(4.f, 0.f))
+            + SHorizontalBox::Slot().FillWidth(0.60f).VAlign(VAlign_Center).HAlign(HAlign_Fill).Padding(FMargin(4.f, 0.f))
             [
                 SNew(STextBlock)
                 .Text(FText::FromString(ValueText))
@@ -1932,7 +1932,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             InitButtonStyles();
             return SNew(SButton)
                 .ButtonStyle(bRed ? &DangerBtnStyle : &SecondaryBtnStyle)
-                .ContentPadding(FMargin(6.f, 8.f))
+                .ContentPadding(FMargin(4.f, 8.f))
                 .HAlign(HAlign_Center)
                 .VAlign(VAlign_Center)
                 .OnClicked(Click)
@@ -1949,19 +1949,19 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))
         [
             SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            + SHorizontalBox::Slot().FillWidth(1.22f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Settings"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Settings); return FReply::Handled(); }))
             ]
-            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            + SHorizontalBox::Slot().FillWidth(0.98f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Extras"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Extras); return FReply::Handled(); }))
             ]
-            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            + SHorizontalBox::Slot().FillWidth(1.08f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Credits"), FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) Self->NavigateToScreen(EWW3MenuScreen::Credits); return FReply::Handled(); }))
             ]
-            + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+            + SHorizontalBox::Slot().FillWidth(0.82f).Padding(FMargin(2.f))
             [
                 MakeUtilityBtn(TEXT("Quit"), FOnClicked::CreateLambda([WeakThis]()
                 {
@@ -2155,7 +2155,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f)
             [
-                MakeMatchupCard(TEXT("PLAYER COMMAND"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
+                MakeMatchupCard(TEXT("PLAYER"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(5.f, 0.f))
             [

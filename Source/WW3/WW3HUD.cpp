@@ -19,6 +19,7 @@
 #include "WW3CommonMenuWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/DecalComponent.h"
+#include "Components/SceneComponent.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -187,7 +188,7 @@ void AWW3HUD::UpdateAutoWorldTexts(AWW3GameMode* GM, AWW3PlayerController* PC, f
         if (bPinnedNow && !bWasPinned)
         {
             LastSeenPinnedIds.Add(Id);
-            PushWorldText(E->GetActorLocation() + FVector(0.f, 0.f, E->GetTopZ() + 54.f),
+            PushWorldText(E->GetActorLocation() + FVector(0.f, 0.f, E->GetTopZ() + 88.f),
                 FText::FromString(TEXT("Pinned!")), VividPinRed, 2.1f);
         }
         else if (!bPinnedNow && bWasPinned)
@@ -1557,12 +1558,13 @@ void AWW3HUD::DrawUnitBars()
             FWW3CohHudDraw::DrawRepairWrenchIcon(Canvas, WrenchX, WrenchY, 14.f, WrenchPulse);
         }
 
-        // Bold CoH suppression / pinned alert badge + crimson shield directly above the squad badge
+        // Bold CoH suppression / pinned alert badge + crimson shield lifted cleanly above the squad NATO shield
         const EWW3SuppressionState SupSt = E->GetSuppressionState();
         bool bHasAboveTag = false;
         if (!E->IsBuilding() && SupSt != EWW3SuppressionState::None)
         {
-            FWW3CohHudDraw::DrawSuppressionAlertBadge(Canvas, Proj.X, Proj.Y - (EffVet > 0 ? 52.f : 44.f), SupSt, 1.0f, true, 1.0f);
+            const float BadgeS = ActiveCohLayout.Scale;
+            FWW3CohHudDraw::DrawSuppressionAlertBadge(Canvas, Proj.X, Proj.Y - (EffVet > 0 ? 52.f : 44.f) - 14.f * BadgeS, SupSt, 1.0f, true, 1.0f);
             bHasAboveTag = true;
         }
         else if (!E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle && E->VehicleCritsMask != 0)
@@ -3749,7 +3751,7 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
         FString DoctrineHeader;
         if (FacCode == TEXT("US") || FacCode == TEXT("USA") || FacCode == TEXT("COALITION"))
         {
-            DoctrineHeader = TEXT("US CENTRAL COMMAND // COMBINED ARMS");
+            DoctrineHeader = TEXT("US CENTCOM // COMBINED ARMS");
         }
         else if (FacCode == TEXT("IR") || FacCode == TEXT("IRN") || FacCode == TEXT("OPFOR") || FacCode == TEXT("RS"))
         {
@@ -4837,15 +4839,8 @@ void AWW3HUD::DrawWorldTerritoryBorders()
         return;
     }
 
-    // Collect HQ / Barracks / starting base apron positions for strict 2600 cm exclusion
+    // Collect ONLY alive HQ / Barracks building footprints for tight 1450 cm exclusion (keeps 04/05 HQ clean while rendering contested midfield borders!)
     TArray<FVector, TInlineAllocator<12>> ExclusionLocs;
-    for (TActorIterator<AWW3PlayerStartMarker> It(W); It; ++It)
-    {
-        if (const AWW3PlayerStartMarker* Marker = *It; IsValid(Marker))
-        {
-            ExclusionLocs.Add(Marker->GetActorLocation());
-        }
-    }
     for (const AWW3Entity* E : GM->Entities)
     {
         if (E && E->IsAlive() && E->IsBuilding() &&
@@ -4887,14 +4882,35 @@ void AWW3HUD::DrawWorldTerritoryBorders()
     }
     CachedFrontlineSig = Sig;
 
+    // Ensure AWW3HUD is unhidden (AHUD defaults to SetHidden(true)!) and owns a registered RootComponent so UE5 renders pooled deferred decals!
+    if (IsHidden())
+    {
+        SetActorHiddenInGame(false);
+    }
+    USceneComponent* FrontlineRoot = GetRootComponent();
+    if (!IsValid(FrontlineRoot))
+    {
+        FrontlineRoot = NewObject<USceneComponent>(this, TEXT("FrontlineRoot"));
+        if (FrontlineRoot)
+        {
+            FrontlineRoot->SetMobility(EComponentMobility::Movable);
+            SetRootComponent(FrontlineRoot);
+            FrontlineRoot->RegisterComponent();
+        }
+    }
+    else if (!FrontlineRoot->IsRegistered())
+    {
+        FrontlineRoot->RegisterComponent();
+    }
+
     const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
-    constexpr float HQExclusionRadiusUU = 2600.f;
+    constexpr float HQExclusionRadiusUU = 1450.f;
     constexpr float InsetUU = 65.f;
-    constexpr float StepUU = 520.f;
-    constexpr float DashUU = 310.f;
-    constexpr float HalfWidthUU = 34.f;
-    constexpr float ParallelOffsetUU = 42.f;
-    constexpr int32 MaxFrontlineDecals = 360;
+    constexpr float StepUU = 460.f;
+    constexpr float DashUU = 340.f;
+    constexpr float HalfWidthUU = 42.f;
+    constexpr float ParallelOffsetUU = 58.f;
+    constexpr int32 MaxFrontlineDecals = 480;
 
     auto PointToSegDist2D = [](const FVector& P, const FVector& A, const FVector& B) -> float
     {
@@ -4911,11 +4927,11 @@ void AWW3HUD::DrawWorldTerritoryBorders()
 
     auto PlaceDecalDash = [&](const FVector& P0, const FVector& P1, UMaterialInterface* Mat)
     {
-        if (!IsValid(Mat) || UsedDecals >= MaxFrontlineDecals) return;
+        if (!IsValid(Mat) || !IsValid(FrontlineRoot) || UsedDecals >= MaxFrontlineDecals) return;
         const float SegLen = FVector::Dist2D(P0, P1);
         if (SegLen < 40.f) return;
 
-        // Strictly exclude any dash passing within 2600 cm of any HQ / Barracks / Start_Team apron
+        // Strictly exclude any dash passing within 1450 cm of an alive HQ / Barracks building
         for (const FVector& ExLoc : ExclusionLocs)
         {
             if (PointToSegDist2D(ExLoc, P0, P1) < HQExclusionRadiusUU)
@@ -4957,8 +4973,10 @@ void AWW3HUD::DrawWorldTerritoryBorders()
             DC->SetUsingAbsoluteLocation(true);
             DC->SetUsingAbsoluteRotation(true);
             DC->SetUsingAbsoluteScale(true);
-            DC->SetFadeScreenSize(0.0004f);
-            DC->SortOrder = 2;
+            DC->SetupAttachment(FrontlineRoot);
+            DC->SetHiddenInGame(false);
+            DC->SetFadeScreenSize(0.0001f);
+            DC->SortOrder = 3;
             DC->RegisterComponent();
             if (UsedDecals < FrontlineDecalPool.Num())
             {
@@ -4969,10 +4987,17 @@ void AWW3HUD::DrawWorldTerritoryBorders()
                 FrontlineDecalPool.Add(DC);
             }
         }
+        else if (!DC->IsRegistered())
+        {
+            DC->SetupAttachment(FrontlineRoot);
+            DC->RegisterComponent();
+        }
 
         DC->SetDecalMaterial(Mat);
-        DC->DecalSize = FVector(280.f, HalfWidthUU, HalfSegLen);
-        DC->SortOrder = 2;
+        DC->DecalSize = FVector(320.f, HalfWidthUU, HalfSegLen);
+        DC->SortOrder = 3;
+        DC->SetFadeScreenSize(0.0001f);
+        DC->SetHiddenInGame(false);
         DC->SetWorldLocationAndRotation(FVector(MidXY.X, MidXY.Y, GroundZ), FRotator(-90.f, YawDeg, 0.f));
         DC->SetVisibility(true);
         DC->MarkRenderStateDirty();
@@ -5083,7 +5108,7 @@ void AWW3HUD::DrawWorldTerritoryBorders()
                 }
             };
 
-            // Parallel blue + red bands offset cleanly by +/- 42 cm perpendicular to the border edge
+            // Parallel blue + red bands offset cleanly by +/- 58 cm perpendicular to the border edge
             EmitDashedBand(InnerMat, -ParallelOffsetUU, 0.f);
             EmitDashedBand(OuterMat, +ParallelOffsetUU, 40.f);
         }
@@ -5097,6 +5122,9 @@ void AWW3HUD::DrawWorldTerritoryBorders()
             DC->SetVisibility(false);
         }
     }
+
+    UE_LOG(LogTemp, Display, TEXT("[WW3Frontline] Built %d terrain frontline decals (BlueMat=%d RedMat=%d)"),
+        UsedDecals, (FrontlineBlueMat != nullptr) ? 1 : 0, (FrontlineRedMat != nullptr) ? 1 : 0);
 }
 
 void AWW3HUD::DrawWorldCoverHints()
@@ -5126,12 +5154,15 @@ void AWW3HUD::DrawWorldCoverHints()
     const float MaxDrawY = ActiveCohLayout.BottomBarRect.Y - 8.f;
     const float S = ActiveCohLayout.Scale;
 
-    // 1. CoH Ground Cover Indicator Dots along walls/sandbags for selected friendly infantry or infantry actively in cover
+    // 1. Crisp 4-5 dot CoH Directional Ground Cover Pip Strips along walls/sandbags for selected friendly infantry or infantry in cover
     if (GM->bIsAuthoredMap)
     {
-        constexpr float SquadCoverRadiusSq = 450.f * 450.f;
+        constexpr float SquadCoverRadiusSq = 620.f * 620.f;
         constexpr float MaxCamDistSq = 16000.f * 16000.f;
-        constexpr int32 MaxSquadClusters = 8;
+        constexpr float DotSpacingUU = 62.f;
+        constexpr float SideOffsetUU = 42.f;
+        constexpr float GroundLiftUU = 10.f;
+        constexpr int32 MaxSquadClusters = 14;
 
         TSet<uint64> DrawnCoverBuckets;
         int32 ClustersDrawn = 0;
@@ -5161,7 +5192,8 @@ void AWW3HUD::DrawWorldCoverHints()
             for (const AWW3CoverHint* Hint : CoverHints)
             {
                 const FVector HLoc = Hint->GetActorLocation();
-                const FVector HTangent = Hint->GetActorRightVector().GetSafeNormal2D();
+                FVector HTangent = Hint->GetActorRightVector().GetSafeNormal2D();
+                if (HTangent.IsNearlyZero()) HTangent = FVector::RightVector;
                 const float HHalfLen = FMath::Max(60.f, Hint->LengthUU * 0.5f);
                 const float ProjAlong = FMath::Clamp(FVector::DotProduct(ELoc - HLoc, HTangent), -HHalfLen, HHalfLen);
                 const FVector ClosestPt = HLoc + HTangent * ProjAlong;
@@ -5176,34 +5208,39 @@ void AWW3HUD::DrawWorldCoverHints()
             }
             if (!BestHint) continue;
 
-            const int32 BucketIdx = FMath::RoundToInt(BestAlong / 320.f);
-            const uint64 BucketKey = (static_cast<uint64>(BestHint->GetUniqueID()) << 16) ^ static_cast<uint64>(BucketIdx + 1024);
-            if (DrawnCoverBuckets.Contains(BucketKey)) continue;
-            DrawnCoverBuckets.Add(BucketKey);
-
             const FVector HintLoc = BestHint->GetActorLocation();
-            const FVector Tangent = BestHint->GetActorRightVector().GetSafeNormal2D();
-            FVector CoverN = BestHint->GetCoverNormal();
-            if (BestHint->bBothSides && FVector::DotProduct((ELoc - BestClosestPt).GetSafeNormal2D(), CoverN) < 0.f)
+            FVector Tangent = BestHint->GetActorRightVector().GetSafeNormal2D();
+            if (Tangent.IsNearlyZero()) Tangent = FVector::RightVector;
+            FVector CoverN = BestHint->GetCoverNormal().GetSafeNormal2D();
+            if (CoverN.IsNearlyZero()) CoverN = FVector(-Tangent.Y, Tangent.X, 0.f);
+            const FVector ToSquad2D(ELoc.X - BestClosestPt.X, ELoc.Y - BestClosestPt.Y, 0.f);
+            if (ToSquad2D.SizeSquared2D() > 1.f && FVector::DotProduct(ToSquad2D, CoverN) < 0.f)
             {
                 CoverN = -CoverN;
             }
 
             const float HalfLen = FMath::Max(60.f, BestHint->LengthUU * 0.5f);
-            const float SpanHalf = FMath::Min(HalfLen, 165.f);
+            const int32 NumDots = (BestHint->LengthUU >= 360.f) ? 5 : 4;
+            const float IdealSpanHalf = 0.5f * static_cast<float>(NumDots - 1) * DotSpacingUU;
+            const float SpanHalf = FMath::Min(HalfLen, IdealSpanHalf);
             const float CenterAlong = (HalfLen > SpanHalf)
                 ? FMath::Clamp(BestAlong, -HalfLen + SpanHalf, HalfLen - SpanHalf)
                 : 0.f;
-            const int32 NumDots = FMath::Clamp(FMath::RoundToInt((SpanHalf * 2.f) / 85.f) + 1, 3, 5);
+
+            const int32 BucketIdx = FMath::RoundToInt(CenterAlong / 260.f);
+            const uint64 BucketKey = (static_cast<uint64>(BestHint->GetUniqueID()) << 16) ^ static_cast<uint64>(BucketIdx + 1024);
+            if (DrawnCoverBuckets.Contains(BucketKey)) continue;
+            DrawnCoverBuckets.Add(BucketKey);
+
             const bool bHeavy = (BestHint->CoverLevel == EWW3CoverLevel::Heavy);
 
             bool bAnyDotVisible = false;
             for (int32 d = 0; d < NumDots; ++d)
             {
-                const float Frac = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
+                const float Frac = static_cast<float>(d) / static_cast<float>(NumDots - 1);
                 const float Along = CenterAlong + (Frac - 0.5f) * 2.f * SpanHalf;
-                FVector Pt = HintLoc + Tangent * Along + CoverN * 48.f;
-                Pt.Z = (PathSys ? PathSys->SampleTerrainHeightZ(Pt, true) : ELoc.Z) + 8.f;
+                FVector Pt = HintLoc + Tangent * Along + CoverN * SideOffsetUU;
+                Pt.Z = (PathSys ? PathSys->SampleTerrainHeightZ(Pt, true) : ELoc.Z) + GroundLiftUU;
                 if (FVector::DotProduct(Pt - CamLoc, CamFwd) < 160.f) continue;
 
                 FVector2D SP;

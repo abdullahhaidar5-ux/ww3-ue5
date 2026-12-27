@@ -114,6 +114,16 @@ public:
     static void DrawTexturePortrait(UCanvas* Canvas, UTexture2D* Tex, float X, float Y, float W, float H,
                                     const FLinearColor& FrameAccent, float Alpha = 1.f);
 
+    /** Beveled brushed-brass Commander Portrait Frame with chamfered corner L-brackets,
+     *  inner metallic rim, and (when Leader Ability [E] is ready) subtle warm-gold perimeter
+     *  breathing glow + bottom-right LDR RDY emerald/gold status dot.
+     *  Renders strictly inside [X, X+W] x [Y, Y+H] with zero rect expansion. */
+    static void DrawCommanderPortraitFrame(UCanvas* Canvas, UTexture2D* PortraitTex,
+                                           float X, float Y, float W, float H,
+                                           const FLinearColor& FactionAccent,
+                                           bool bLeaderReady, float Pulse01 = 0.f,
+                                           bool bShowReadyLabel = true, float Alpha = 1.f);
+
     static void DrawIconCard(UCanvas* Canvas, UTexture2D* IconTex, float X, float Y, float W, float H,
                              const FLinearColor& FrameAccent, UTexture2D* CornerFlagTex = nullptr,
                              const FString& FallbackCode = FString());

@@ -87,7 +87,9 @@ private:
     float FloatingBarTopY = 530.f;
     float ControlGroupBarTopY = 530.f;
     float TopCenterBannerY = 58.f;
+    float MenuVistaTimeSec = 0.f;
     void SyncCommonMenuVisibility(bool bShouldShow);
+    void UpdateAuthoredMenuVistaCamera(AWW3GameMode* GM, AWW3PlayerController* PC, float Dt);
     UTexture2D* GetRootedMinimapTexture(AWW3GameMode* GM, const FString& AssetPath);
     UTexture2D* GetRootedWorldMapTexture(AWW3GameMode* GM);
     UTexture2D* GetRootedPortraitTexture(AWW3GameMode* GM, FName FactionKey, const FString& PortraitPath);
@@ -211,6 +213,8 @@ private:
     void DrawTacticalKillfeed();
     void DrawControlGroupBar();
     void DrawSupplyLineOverlay();
+    void DrawWorldTerritoryBorders();
+    void DrawWorldCoverHints();
     void DrawCapturableBadges();
     void DrawTownBadges();
     void DrawUnitBars();

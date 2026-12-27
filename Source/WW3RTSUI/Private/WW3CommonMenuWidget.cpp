@@ -1,9 +1,12 @@
 #include "WW3CommonMenuWidget.h"
 #include "WW3AudioSubsystem.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -66,6 +69,41 @@ namespace WW3MenuStyle
         B.OutlineSettings.CornerRadii = FVector4(2.f, 2.f, 2.f, 2.f);
         B.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
         return B;
+    }
+
+    static bool IsMenuDevUIEnabled()
+    {
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3Dev")))
+        {
+            return true;
+        }
+        if (const IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("ww3.DevUI")))
+        {
+            return CVar->GetInt() != 0;
+        }
+        return false;
+    }
+
+    /** Formats long faction display strings cleanly for compact dropdown rows without mid-word clipping. */
+    static FString FormatCompactFactionLabel(const FString& RawLabel)
+    {
+        FString Out = RawLabel.TrimStartAndEnd();
+        int32 SlashIdx = INDEX_NONE;
+        if (Out.FindChar(TEXT('/'), SlashIdx))
+        {
+            const FString LeftPart = Out.Left(SlashIdx).TrimEnd();
+            FString RightPart = Out.Mid(SlashIdx + 1).TrimStartAndEnd();
+            int32 SpaceIdx = INDEX_NONE;
+            if (RightPart.Len() > 10 && RightPart.FindChar(TEXT(' '), SpaceIdx) && SpaceIdx > 0)
+            {
+                RightPart = RightPart.Left(SpaceIdx);
+            }
+            if (!LeftPart.IsEmpty() && !RightPart.IsEmpty())
+            {
+                return FString::Printf(TEXT("%s - %s"), *LeftPart, *RightPart);
+            }
+        }
+        return Out;
     }
 }
 
@@ -728,7 +766,15 @@ void UWW3CommonMenuWidget::ConfigureMenuData(
             Meta.Name = Label;
             Meta.Region = Entry.Region.IsEmpty() ? TEXT("Global") : Entry.Region;
             Meta.Theme = Entry.Region.Contains(TEXT("Mideast"), ESearchCase::IgnoreCase) ? TEXT("desert") : TEXT("combined");
-            Meta.Tag = FString::Printf(TEXT("AUTHORED %dP LEVEL  |  %s"), FMath::Max(2, Entry.Players), *Entry.LevelPath);
+            if (Entry.Id == FName(TEXT("desert_storm")) || Label.Contains(TEXT("Desert Storm"), ESearchCase::IgnoreCase))
+            {
+                Meta.Tag = TEXT("PERSIAN GULF // FORTIFIED COMPOUND, OASIS & REFINERY");
+            }
+            else
+            {
+                Meta.Tag = FString::Printf(TEXT("%s // %dP TACTICAL COMBINED-ARMS SECTOR"),
+                    *Meta.Region.ToUpper(), FMath::Max(2, Entry.Players));
+            }
             Meta.bHasWater = false;
             CuratedMapMetaCache.Add(MoveTemp(Meta));
         }
@@ -1258,13 +1304,17 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                 ]
             ]
         ]
-        // Compact ww3rts.pages.dev Soundtrack Control Strip (top-right on Main Menu & Pause Menu)
+        // Compact ww3rts.pages.dev Soundtrack Control Strip (dev UI only — hidden on clean player menu unless -WW3Dev / ww3.DevUI 1)
         + SOverlay::Slot()
         .HAlign(HAlign_Right)
         .VAlign(VAlign_Top)
         .Padding(FMargin(0.f, 16.f, 16.f, 0.f))
         [
             SNew(SBorder)
+            .Visibility_Lambda([]()
+            {
+                return WW3MenuStyle::IsMenuDevUIEnabled() ? EVisibility::Visible : EVisibility::Collapsed;
+            })
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(FLinearColor(0.88f, 0.72f, 0.28f, 0.72f))
             .Padding(FMargin(1.5f))
@@ -1517,16 +1567,21 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
 {
     InitButtonStyles();
     const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    const FString CompactValue = WW3MenuStyle::FormatCompactFactionLabel(ValueText);
     return SNew(SBox)
         .Padding(FMargin(0.f, 3.f))
         [
             SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(0.36f).VAlign(VAlign_Center)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
-                SNew(STextBlock)
-                .Text(FText::FromString(Label))
-                .Font(WW3MenuStyle::Font(12, true))
-                .ColorAndOpacity(WW3MenuStyle::MutedText)
+                SNew(SBox)
+                .WidthOverride(74.f)
+                [
+                    SNew(STextBlock)
+                    .Text(FText::FromString(Label))
+                    .Font(WW3MenuStyle::Font(12, true))
+                    .ColorAndOpacity(WW3MenuStyle::MutedText)
+                ]
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(4.f, 0.f))
             [
@@ -1554,11 +1609,13 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
                     SNew(STextBlock).Text(FText::FromString(TEXT("<"))).Font(WW3MenuStyle::Font(12, true)).ColorAndOpacity(WW3MenuStyle::GoldAccent)
                 ]
             ]
-            + SHorizontalBox::Slot().FillWidth(0.64f).VAlign(VAlign_Center).HAlign(HAlign_Center)
+            + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).HAlign(HAlign_Fill).Padding(FMargin(4.f, 0.f))
             [
                 SNew(STextBlock)
-                .Text(FText::FromString(ValueText))
+                .Text(FText::FromString(CompactValue))
                 .Font(WW3MenuStyle::Font(11, true))
+                .Justification(ETextJustify::Center)
+                .AutoWrapText(true)
                 .ColorAndOpacity(WW3MenuStyle::CrispWhite)
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(4.f, 0.f))
@@ -1745,12 +1802,13 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             ];
         }
 
+        const bool bDevUI = WW3MenuStyle::IsMenuDevUIEnabled();
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeMenuButton(TEXT("Skirmish / Play"),
                 bUseLegacyMaps
-                    ? FString::Printf(TEXT("22 Nations, %d Maps, Missions & Test Range"), TheaterCount)
-                    : FString::Printf(TEXT("22 Nations, %d Curated %s, Missions & Test Range"), TheaterCount, TheaterCount == 1 ? TEXT("Map") : TEXT("Maps")),
+                    ? FString::Printf(TEXT("22 Nations, %d Maps%s"), TheaterCount, bDevUI ? TEXT(", Missions & Test Range") : TEXT(" & Tactical Missions"))
+                    : FString::Printf(TEXT("22 Nations, %d Curated %s%s"), TheaterCount, TheaterCount == 1 ? TEXT("Map") : TEXT("Maps"), bDevUI ? TEXT(", Missions & Test Range") : TEXT(" & Tactical Missions")),
                 true, FOnClicked::CreateLambda([WeakThis]()
             {
                 if (UWW3CommonMenuWidget* Self = WeakThis.Get())
@@ -1791,17 +1849,21 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 return FReply::Handled();
             }))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()
-        [
-            MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([WeakThis]()
-            {
-                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+        // Test Range button stays dev-only (-WW3Dev / ww3.DevUI 1); EWW3MenuScreen::TestRange & VerifyBrowserMenuParity stay 100% intact.
+        if (bDevUI)
+        {
+            DynamicPanelBox->AddSlot().AutoHeight()
+            [
+                MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
-                    Self->NavigateToScreen(EWW3MenuScreen::TestRange);
-                }
-                return FReply::Handled();
-            }))
-        ];
+                    if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                    {
+                        Self->NavigateToScreen(EWW3MenuScreen::TestRange);
+                    }
+                    return FReply::Handled();
+                }))
+            ];
+        }
 
         // Clean utility row: Settings · Extras · Credits · Quit (compact centered labels, zero clipping!)
         auto MakeUtilityBtn = [&](const FString& Txt, FOnClicked Click, bool bRed = false) -> TSharedRef<SWidget>
@@ -2048,9 +2110,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
             FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
 
-        // Dynamic Global Theater Regional Filter Pill Bar + Live Theater Counter
-        static const TCHAR* FilterLabels[6] = { TEXT("ALL"), TEXT("CONFLICT"), TEXT("EUROPE"), TEXT("MIDEAST"), TEXT("PACIFIC"), TEXT("FUN / URBAN") };
-        static const float FilterWeights[6] = { 0.65f, 1.10f, 0.95f, 1.05f, 1.00f, 1.35f };
+        // Dynamic Global Theater Regional Filter Pill Bar + Live Theater Counter (compact abbreviations for zero clipping at 720p..4K)
+        static const TCHAR* FilterLabels[6] = { TEXT("ALL"), TEXT("CONFLICT"), TEXT("EU"), TEXT("MIDEAST"), TEXT("PAC"), TEXT("URBAN") };
+        static const float FilterWeights[6] = { 0.72f, 1.28f, 0.68f, 1.18f, 0.78f, 1.04f };
 
         TSharedRef<SHorizontalBox> FilterPillRow = SNew(SHorizontalBox);
         for (int32 fi = 0; fi < 6; ++fi)
@@ -2062,7 +2124,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             [
                 SNew(SButton)
                 .ButtonStyle(bActiveTab ? &PrimaryBtnStyle : &SecondaryBtnStyle)
-                .ContentPadding(FMargin(2.f, 4.f))
+                .ContentPadding(FMargin(3.f, 4.f))
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
                 .OnClicked(FOnClicked::CreateLambda([WeakThis, fi]()
                 {
                     if (UWW3CommonMenuWidget* Self = WeakThis.Get())

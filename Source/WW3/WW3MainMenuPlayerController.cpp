@@ -3,9 +3,11 @@
 #include "WW3GameInstance.h"
 #include "WW3.h"
 #include "WW3FX.h"
+#include "WW3MapAuthoring.h"
 #include "WW3CommonMenuWidget.h"
 #include "WW3AudioSubsystem.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -47,19 +49,76 @@ void AWW3MainMenuPlayerController::BeginPlay()
         return;
     }
 
+    UWorld* W = GetWorld();
+
+    // Detect authored theater sectors (e.g. L_DesertStorm) to frame a wide cinematic low-angle desert vista (24..28 deg, arm 4200 cm)
+    bHasAuthoredVista = false;
+    if (W)
+    {
+        bool bFoundCompound = false;
+        bool bFoundOasis = false;
+        FVector CompoundLoc = FVector::ZeroVector;
+        FVector OasisLoc = FVector::ZeroVector;
+        for (TActorIterator<AWW3SectorVolume> It(W); It; ++It)
+        {
+            const AWW3SectorVolume* Vol = *It;
+            if (!IsValid(Vol)) continue;
+            bHasAuthoredVista = true;
+            const FString IdL = Vol->SectorId.ToString().ToLower();
+            const FString NameL = Vol->DisplayName.ToLower();
+            if (!bFoundCompound && (IdL.Contains(TEXT("compound")) || NameL.Contains(TEXT("compound")) || Vol->InitialOwnerTeam == 0))
+            {
+                CompoundLoc = Vol->GetActorLocation();
+                bFoundCompound = true;
+            }
+            if (!bFoundOasis && (IdL.Contains(TEXT("oasis")) || NameL.Contains(TEXT("oasis"))))
+            {
+                OasisLoc = Vol->GetActorLocation();
+                bFoundOasis = true;
+            }
+        }
+        if (bFoundCompound)
+        {
+            VistaFocusBase = CompoundLoc + FVector(900.f, -550.f, 110.f);
+            if (bFoundOasis)
+            {
+                const FVector ToOasis = OasisLoc - CompoundLoc;
+                VistaBaseYawDeg = FMath::RadiansToDegrees(FMath::Atan2(ToOasis.Y, ToOasis.X)) + 8.f;
+            }
+        }
+        else if (W->GetMapName().Contains(TEXT("DesertStorm"), ESearchCase::IgnoreCase))
+        {
+            bHasAuthoredVista = true;
+            VistaFocusBase = FVector(-14600.f, 400.f, 460.f);
+            VistaBaseYawDeg = -38.f;
+        }
+    }
+
     if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
     {
-        Cam->SetActorLocation(FVector(360.f, -120.f, 95.f));
-        if (Cam->Arm)
+        if (bHasAuthoredVista)
         {
-            Cam->Arm->TargetArmLength = 1920.f;
-            Cam->Arm->SetRelativeRotation(FRotator(-26.f, 0.f, 0.f));
+            Cam->SetActorLocation(VistaFocusBase);
+            Cam->SetActorRotation(FRotator(0.f, VistaBaseYawDeg, 0.f));
+            if (Cam->Arm)
+            {
+                Cam->Arm->TargetArmLength = 4200.f;
+                Cam->Arm->SetRelativeRotation(FRotator(-26.f, 0.f, 0.f));
+            }
         }
-        Cam->SetActorRotation(FRotator(0.f, 20.f, 0.f));
+        else
+        {
+            Cam->SetActorLocation(FVector(360.f, -120.f, 95.f));
+            if (Cam->Arm)
+            {
+                Cam->Arm->TargetArmLength = 2100.f;
+                Cam->Arm->SetRelativeRotation(FRotator(-25.5f, 0.f, 0.f));
+            }
+            Cam->SetActorRotation(FRotator(0.f, 20.f, 0.f));
+        }
         SetViewTarget(Cam);
     }
 
-    UWorld* W = GetWorld();
     AWW3MainMenuGameMode* GM = W ? W->GetAuthGameMode<AWW3MainMenuGameMode>() : nullptr;
     UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance());
 
@@ -269,26 +328,45 @@ void AWW3MainMenuPlayerController::Tick(float DeltaSeconds)
         }
     }
 
-    // Smooth slow cinematic camera drift over L_MainMenu diorama (ground-level 22..32 deg framing vehicles/soldiers/structures)
+    // Smooth slow cinematic low-angle camera drift (24..28 deg pitch)
     if (AWW3CameraPawn* Cam = Cast<AWW3CameraPawn>(GetPawn()))
     {
         DioramaTimeSec += FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
-        DioramaOrbitDeg = 18.f + FMath::Sin(DioramaTimeSec * 0.085f) * 24.f;
-        const float DriftYawRad = FMath::DegreesToRadians(DioramaOrbitDeg);
-        const float PitchDeg = -(26.5f + FMath::Sin(DioramaTimeSec * 0.11f + 0.65f) * 4.2f); // 22.3..30.7 deg
-        const float ArmLen = 1920.f + FMath::Cos(DioramaTimeSec * 0.07f) * 110.f;
-
-        const FVector TargetLoc(
-            340.f + FMath::Cos(DriftYawRad) * 260.f,
-            -80.f + FMath::Sin(DriftYawRad) * 210.f,
-            95.f + FMath::Sin(DioramaTimeSec * 0.14f) * 14.f);
-
-        Cam->SetActorLocation(TargetLoc);
-        Cam->SetActorRotation(FRotator(0.f, DioramaOrbitDeg + 8.f, 0.f));
-        if (Cam->Arm)
+        if (bHasAuthoredVista)
         {
-            Cam->Arm->TargetArmLength = ArmLen;
-            Cam->Arm->SetRelativeRotation(FRotator(PitchDeg, 0.f, 0.f));
+            const float YawDeg = VistaBaseYawDeg + FMath::Sin(DioramaTimeSec * 0.065f) * 7.5f;
+            const float PitchDeg = -(26.0f + FMath::Sin(DioramaTimeSec * 0.095f + 0.4f) * 1.8f); // 24.2..27.8 deg
+            const float ArmLen = 4200.f + FMath::Cos(DioramaTimeSec * 0.075f) * 120.f;
+            const float DriftRad = FMath::DegreesToRadians(YawDeg);
+            const FVector TargetLoc = VistaFocusBase + FVector(FMath::Cos(DriftRad) * 160.f, FMath::Sin(DriftRad) * 160.f, 0.f);
+
+            Cam->SetActorLocation(TargetLoc);
+            Cam->SetActorRotation(FRotator(0.f, YawDeg, 0.f));
+            if (Cam->Arm)
+            {
+                Cam->Arm->TargetArmLength = ArmLen;
+                Cam->Arm->SetRelativeRotation(FRotator(PitchDeg, 0.f, 0.f));
+            }
+        }
+        else
+        {
+            DioramaOrbitDeg = 18.f + FMath::Sin(DioramaTimeSec * 0.085f) * 20.f;
+            const float DriftYawRad = FMath::DegreesToRadians(DioramaOrbitDeg);
+            const float PitchDeg = -(25.8f + FMath::Sin(DioramaTimeSec * 0.11f + 0.65f) * 1.9f); // 23.9..27.7 deg
+            const float ArmLen = 2100.f + FMath::Cos(DioramaTimeSec * 0.07f) * 110.f;
+
+            const FVector TargetLoc(
+                340.f + FMath::Cos(DriftYawRad) * 260.f,
+                -80.f + FMath::Sin(DriftYawRad) * 210.f,
+                95.f + FMath::Sin(DioramaTimeSec * 0.14f) * 14.f);
+
+            Cam->SetActorLocation(TargetLoc);
+            Cam->SetActorRotation(FRotator(0.f, DioramaOrbitDeg + 8.f, 0.f));
+            if (Cam->Arm)
+            {
+                Cam->Arm->TargetArmLength = ArmLen;
+                Cam->Arm->SetRelativeRotation(FRotator(PitchDeg, 0.f, 0.f));
+            }
         }
     }
 }

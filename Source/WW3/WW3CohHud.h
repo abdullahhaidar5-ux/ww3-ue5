@@ -192,6 +192,20 @@ public:
                                      const FVector2D& MousePos, const FString& Glyph,
                                      bool bActive, const FLinearColor& ActiveColor, float Scale);
 
+    /** Draws text with a crisp multi-pass solid black outline (for CoH world callouts like Pinned! and +XP). */
+    static void DrawOutlinedText(UCanvas* Canvas, const FString& Text, float X, float Y,
+                                 const FLinearColor& Color, float Scale = 1.f,
+                                 bool bLarge = false, bool bCentered = false, float OutlinePx = 2.f);
+
+    /** Draws CoH crimson/amber suppression shield + bold 2px black-outlined Pinned! / Suppressed callout. */
+    static void DrawSuppressionAlertBadge(UCanvas* Canvas, float CenterX, float TopY,
+                                          EWW3SuppressionState State, float Scale = 1.f,
+                                          bool bDrawLabel = true, float Alpha = 1.f);
+
+    /** Draws bold high-contrast geometric NATO military symbol centered inside a squad shield. */
+    static void DrawNatoRoleSymbol(UCanvas* Canvas, float CX, float CY, float HalfW, float HalfH,
+                                   const FString& RoleGlyph, bool bHero, bool bBuilding);
+
     /** Constant-screen-size CoH world squad badge: small faction shield with rank chevrons + thin health pips. */
     static void DrawCoHSquadBadge(UCanvas* Canvas, float AnchorX, float AnchorY,
                                   bool bFriendly, bool bHero, bool bBuilding,

@@ -101,6 +101,13 @@ public:
     static void DrawSegmentedBar(UCanvas* Canvas, float X, float Y, float W, float H, float Ratio01,
                                  const FLinearColor& FillColor, const FLinearColor& BgColor, int32 Segments = 0);
 
+    /** Illuminated Zero Hour / Modern Warfare Strategic Strike charge progress gauge:
+     *  recessed tactical dark track with 4 quarter-ticks (25/50/75/100%), luminous horizontal gradient fill
+     *  (steel-cyan < 50% -> warm amber 50-99% -> pulsing crimson-gold at 100% ready), and crisp leading edge bloom.
+     *  Renders strictly inside [X, X+W] x [Y, Y+H] with zero rect expansion across 720p..4K. */
+    static void DrawStrikeChargeGauge(UCanvas* Canvas, float X, float Y, float W, float H,
+                                      float Charge01, bool bReady, float Pulse01 = 0.f);
+
     /** CoH3 / MW chamfered dark-gunmetal telemetry micro-gauge with brass/cyan/green fill & value readout. */
     static void DrawStatMicroBar(UCanvas* Canvas, float X, float Y, float W, float H,
                                  const FString& Label, float Value01, const FString& ValueText,
@@ -134,6 +141,10 @@ public:
     static void DrawCoverBadge(UCanvas* Canvas, float CenterX, float TopY, EWW3CoverLevel Cover);
     static void DrawSuppressionBadge(UCanvas* Canvas, float CenterX, float TopY, EWW3SuppressionState State);
     static void DrawVetStars(UCanvas* Canvas, float LeftX, float TopY, int32 VetRank, float Scale = 1.f);
+    /** Razor-sharp world-space stacked vector gold veteran chevron pips (^, ^^, ^^^ in brushed gold
+     *  with dark 1px backing outline), right-aligned at RightX immediately to the left of a unit's
+     *  overhead health bar. Zero heap/GC allocations; returns total horizontal width consumed. */
+    static float DrawWorldVetChevrons(UCanvas* Canvas, float RightX, float CenterY, int32 VetRank, float Scale = 1.f);
     static float MeasureVetRankBadgePillWidth(UCanvas* Canvas, int32 VetRank, float Scale = 1.f);
     static float DrawVetRankBadgePill(UCanvas* Canvas, float RightX, float TopY, int32 VetRank, float Scale = 1.f);
     static void DrawAmmoDots(UCanvas* Canvas, float LeftX, float TopY, float Width, float AmmoRatio01, bool bInSupply);

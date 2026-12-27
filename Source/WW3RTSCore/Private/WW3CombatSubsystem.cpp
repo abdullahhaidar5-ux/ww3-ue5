@@ -167,16 +167,11 @@ bool UWW3CombatSubsystem::FindBestCoverPosition(const FVector& FromLoc, const FV
 
 float UWW3CombatSubsystem::GetCoverDamageMultiplier(EWW3CoverLevel Cover, FName WeaponType)
 {
-    // Heavy HE / artillery / flame partially bypass light cover (CoH3 realism)
-    const bool bBypass = (WeaponType == TEXT("arty") || WeaponType == TEXT("flame") || WeaponType == TEXT("he"));
-    switch (Cover)
-    {
-        case EWW3CoverLevel::Light:    return bBypass ? 0.90f : 0.72f;
-        case EWW3CoverLevel::Heavy:    return bBypass ? 0.78f : 0.48f;
-        case EWW3CoverLevel::Dugout:   return bBypass ? 0.65f : 0.40f;
-        case EWW3CoverLevel::Garrison: return bBypass ? 0.70f : 0.35f;
-        default:                       return 1.00f;
-    }
+    // Heavy HE / artillery / splash weapons partially bypass cover
+    const bool bBypass = (WeaponType == TEXT("arty") || WeaponType == TEXT("flame") || WeaponType == TEXT("he") ||
+                          WeaponType == TEXT("shell") || WeaponType == TEXT("missile") || WeaponType == TEXT("bomb") ||
+                          WeaponType == TEXT("bb") || WeaponType == TEXT("boom"));
+    return WW3CombatRules::GetCoverDamageMultiplier(Cover, bBypass);
 }
 
 float UWW3CombatSubsystem::GetCoverSuppressionMultiplier(EWW3CoverLevel Cover)
@@ -191,31 +186,30 @@ float UWW3CombatSubsystem::GetCoverSuppressionMultiplier(EWW3CoverLevel Cover)
     }
 }
 
+float UWW3CombatSubsystem::GetDirectionalArmorMultiplier(const FVector& TargetForward, const FVector& ShotTravelDir, bool bHeavyArmor, bool bHullDown, uint8* OutFacing)
+{
+    return WW3CombatRules::ComputeDirectionalArmorMult(TargetForward, ShotTravelDir, bHeavyArmor, bHullDown, OutFacing);
+}
+
 EWW3SuppressionState UWW3CombatSubsystem::ClassifySuppression(float Suppression01)
 {
-    if (Suppression01 >= PinnedThreshold)     return EWW3SuppressionState::Pinned;
-    if (Suppression01 >= SuppressedThreshold) return EWW3SuppressionState::Suppressed;
-    return EWW3SuppressionState::None;
+    return WW3CombatRules::ClassifySuppression(Suppression01);
 }
 
 float UWW3CombatSubsystem::GetSuppressionSpeedMultiplier(EWW3SuppressionState State)
 {
-    switch (State)
-    {
-        case EWW3SuppressionState::Pinned:     return 0.12f;
-        case EWW3SuppressionState::Suppressed: return 0.52f;
-        default:                               return 1.00f;
-    }
+    return WW3CombatRules::GetSuppressionSpeedMultiplier(State);
 }
 
 float UWW3CombatSubsystem::GetSuppressionFireRateMultiplier(EWW3SuppressionState State)
 {
-    switch (State)
-    {
-        case EWW3SuppressionState::Pinned:     return 0.35f;
-        case EWW3SuppressionState::Suppressed: return 0.68f;
-        default:                               return 1.00f;
-    }
+    const float CooldownMult = WW3CombatRules::GetSuppressionCooldownMultiplier(State);
+    return (CooldownMult > 0.f) ? (1.0f / CooldownMult) : 1.0f;
+}
+
+float UWW3CombatSubsystem::GetSuppressionDamageTakenMultiplier(float Suppression01)
+{
+    return WW3CombatRules::GetSuppressionDamageTakenMultiplier(Suppression01);
 }
 
 float UWW3CombatSubsystem::GetWeaponSuppressionImpulse(FName WeaponType, float BaseDamage)

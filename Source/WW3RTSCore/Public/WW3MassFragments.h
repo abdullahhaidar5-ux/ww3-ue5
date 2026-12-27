@@ -147,6 +147,7 @@ struct WW3RTSCORE_API FWW3TransformFragment : public FMassFragment
     int32 Yaw4096 = 0;
     int32 TurretYaw4096 = 0;
     int32 MaxSpeedMmPerSec = 4500;
+    uint32 LastMoveTick = 0; // 1-based sim tick when unit last displaced (0 = never moved)
     float YawDeg = 0.f;
     float TurretYawDeg = 0.f;
     float RadiusUU = 55.f;
@@ -163,11 +164,13 @@ struct WW3RTSCORE_API FWW3HealthFragment : public FMassFragment
 
     float HP = 150.f;
     float MaxHP = 150.f;
-    float FrontArmorMult = 1.0f;  // < 45 deg impact arc
-    float SideArmorMult  = 1.50f; // 45..135 deg flanking arc
-    float RearArmorMult  = 2.25f; // > 135 deg rear penetration arc
+    float FrontArmorMult = 1.0f;  // Front arc multiplier
+    float SideArmorMult  = 1.20f; // Flanking side arc multiplier
+    float RearArmorMult  = 1.60f; // Rear penetration arc multiplier
     uint8 ArmorClass = 0;         // 0=Inf, 1=Light, 2=Heavy, 3=Air
     uint8 bAlive = 1;
+    uint8 bAbandoned = 0;         // 1 = crew bailed out (can be re-crewed)
+    uint8 CritFlags = 0;          // EWW3VehicleCritFlag bitmask
 };
 
 /** Combat stats, staggered targeting cadence, ammo supply, and ballistic fire state. */

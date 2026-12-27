@@ -200,6 +200,22 @@ namespace
         }
         return A * 0.5f;
     }
+
+    /** Shared crisp font + scale resolver so MeasureCrispSmallText and DrawCrispSmallText stay 100% in sync. */
+    FORCEINLINE void ResolveCrispFontAndScale(float InScale, UFont*& OutFont, float& OutEffScale)
+    {
+        // Prefer UE's smooth anti-aliased MediumFont (Roboto) instead of jagged legacy SmallFont bitmap
+        OutFont = GEngine ? GEngine->GetMediumFont() : nullptr;
+        if (OutFont)
+        {
+            OutEffScale = FMath::Clamp(InScale * 0.84f, 0.70f, 1.56f);
+        }
+        else
+        {
+            OutFont = GEngine ? GEngine->GetSmallFont() : nullptr;
+            OutEffScale = FMath::Clamp(InScale, 0.90f, 1.85f);
+        }
+    }
 }
 
 FWW3CohHudLayout FWW3CohHudLayout::Compute(float ClipX, float ClipY)
@@ -799,34 +815,47 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
             FLinearColor(CatR * 0.94f, CatG * 0.94f, CatB * 0.94f, bEnabled ? 0.86f : 0.38f));
     }
 
-    // Full-bleed unit/ability icon (84-90% of button box, centered cleanly — corner badges overlay cleanly on top!)
+    // Full-bleed HD 256x256 unit/ability icon cleanly at full vibrant contrast (never blown out > 1.18x; 0.62 when locked)
     const float IconPad = FMath::Max(2.f, FMath::RoundToFloat(2.5f * S));
     if (IsTextureReadyForCanvas(IconTex))
     {
         const float IconDim = FMath::Max(8.f, FMath::Min(W - IconPad * 2.f, H - IconPad * 2.f));
         const float IconX = X + (W - IconDim) * 0.5f;
         const float IconY = Y + (H - IconDim) * 0.5f;
-        const FLinearColor IconTint = bEnabled
-            ? (bHasCatTint
-                ? FLinearColor(IconCategoryTint.R * 1.38f, IconCategoryTint.G * 1.38f, IconCategoryTint.B * 1.38f, 1.0f)
-                : FLinearColor(1.48f, 1.44f, 1.36f, 1.0f))
-            : (bHasCatTint
-                ? FLinearColor(IconCategoryTint.R * 0.68f, IconCategoryTint.G * 0.68f, IconCategoryTint.B * 0.68f, 0.92f)
-                : FLinearColor(0.68f, 0.67f, 0.64f, 0.92f));
+        const float HoverLift = (bEnabled && bHover) ? 0.05f : 0.0f;
+        FLinearColor IconTint;
+        if (bEnabled)
+        {
+            if (bHasCatTint)
+            {
+                const float ModR = FMath::Lerp(1.0f, FMath::Clamp(IconCategoryTint.R, 0.82f, 1.08f), 0.30f);
+                const float ModG = FMath::Lerp(1.0f, FMath::Clamp(IconCategoryTint.G, 0.82f, 1.08f), 0.30f);
+                const float ModB = FMath::Lerp(1.0f, FMath::Clamp(IconCategoryTint.B, 0.82f, 1.08f), 0.30f);
+                IconTint = FLinearColor(
+                    FMath::Min(1.18f, (1.12f + HoverLift) * ModR),
+                    FMath::Min(1.16f, (1.10f + HoverLift) * ModG),
+                    FMath::Min(1.14f, (1.08f + HoverLift) * ModB),
+                    1.0f);
+            }
+            else
+            {
+                IconTint = FLinearColor(1.12f + HoverLift, 1.10f + HoverLift, 1.08f + HoverLift, 1.0f);
+            }
+        }
+        else
+        {
+            IconTint = FLinearColor(0.62f, 0.62f, 0.60f, 0.94f);
+        }
         DrawTex(Canvas, IconTex, IconX, IconY, IconDim, IconDim, IconTint);
     }
     else if (!FallbackLabel.IsEmpty())
     {
-        const float FScale = FMath::Clamp(0.84f * S, 0.80f, 1.24f);
+        const float FScale = FMath::Clamp(0.86f * S, 0.80f, 1.24f);
         const FString Short = TruncateCrispSmallText(Canvas, FallbackLabel.ToUpper(), W - 6.f, FScale);
         const FVector2D Sz = MeasureCrispSmallText(Canvas, Short, FScale);
         const FLinearColor TxtCol = bEnabled
-            ? (bHasCatTint
-                ? FLinearColor(FMath::Clamp(IconCategoryTint.R * 0.92f, 0.25f, 1.f),
-                               FMath::Clamp(IconCategoryTint.G * 0.92f, 0.25f, 1.f),
-                               FMath::Clamp(IconCategoryTint.B * 0.92f, 0.25f, 1.f), 1.0f)
-                : CohSRGB(0xF0, 0xEC, 0xE0, 0.98f))
-            : FLinearColor(0.68f, 0.68f, 0.66f, 0.90f);
+            ? CohSRGB(0xFA, 0xF8, 0xF0, 1.0f)
+            : FLinearColor(0.74f, 0.74f, 0.72f, 0.94f);
         DrawCrispSmallText(Canvas, Short, X + W * 0.5f, Y + (H - Sz.Y) * 0.5f, TxtCol, FScale, true, true);
     }
 
@@ -874,53 +903,53 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, RimBot, 1.9f);
     }
 
-    // Compact top-left hotkey pill overlaid cleanly on corner of full-bleed icon
+    // Compact top-left hotkey pill overlaid cleanly on corner of full-bleed icon (bright gold #FFE47A on rgba(8,10,14,0.92))
     if (!Hotkey.IsEmpty())
     {
-        const float HkScale = FMath::Clamp(0.84f * S, 0.80f, 1.18f);
+        const float HkScale = FMath::Clamp(0.82f * S, 0.78f, 1.16f);
         const FVector2D HkSz = MeasureCrispSmallText(Canvas, Hotkey, HkScale);
         const float MaxHkW = LockTag.IsEmpty() ? (W - 4.f) : (W * 0.46f);
-        const float BoxW = FMath::Min(MaxHkW, HkSz.X + 4.f);
-        const float BoxH = FMath::Min(H * 0.34f, FMath::Max(11.f, HkSz.Y + 1.f));
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, BoxW, BoxH, CohSRGB(10, 12, 16, 0.84f));
+        const float BoxW = FMath::Min(MaxHkW, HkSz.X + 5.f);
+        const float BoxH = FMath::Min(H * 0.33f, FMath::Max(12.f, HkSz.Y + 1.f));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, BoxW, BoxH, CohSRGB(8, 10, 14, 0.92f));
         DrawCrispSmallText(Canvas, Hotkey, X + 2.f + BoxW * 0.5f, Y + 2.f + (BoxH - HkSz.Y) * 0.5f,
-            CohSRGB(0xFA, 0xDF, 0x7A, 1.0f), HkScale, true, true);
+            CohSRGB(0xFF, 0xE4, 0x7A, 1.0f), HkScale, true, true);
     }
 
-    // Compact top-right tech-lock corner pill (T2 / T3) overlaid cleanly on corner of full-bleed icon
+    // Compact top-right tech-lock corner pill (T2 / T3: bright coral-white #FF8C78 on dark crimson rgba(42,8,8,0.94) + #E05242 rim)
     if (!LockTag.IsEmpty())
     {
-        const float LScale = FMath::Clamp(0.82f * S, 0.80f, 1.14f);
+        const float LScale = FMath::Clamp(0.80f * S, 0.76f, 1.12f);
         const FVector2D LSz = MeasureCrispSmallText(Canvas, LockTag, LScale);
-        const float PillW = FMath::Min(W * 0.48f, LSz.X + 4.f);
-        const float PillH = FMath::Min(H * 0.34f, FMath::Max(11.f, LSz.Y + 1.f));
+        const float PillW = FMath::Min(W * 0.48f, LSz.X + 5.f);
+        const float PillH = FMath::Min(H * 0.33f, FMath::Max(12.f, LSz.Y + 1.f));
         const float PillX = X + W - PillW - 2.f;
         const float PillY = Y + 2.f;
-        const FLinearColor PillBg = CohSRGB(22, 5, 5, 0.88f);
-        const FLinearColor PillRim = CohSRGB(0xB8, 0x3C, 0x30, 0.96f);
+        const FLinearColor PillBg = CohSRGB(42, 8, 8, 0.94f);
+        const FLinearColor PillRim = CohSRGB(0xE0, 0x52, 0x42, 0.98f);
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, PillY, PillW, PillH, PillBg);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY, PillX + PillW, PillY, PillRim, 1.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY + PillH, PillX + PillW, PillY + PillH, PillRim, 1.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY, PillX, PillY + PillH, PillRim, 1.0f);
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX + PillW, PillY, PillX + PillW, PillY + PillH, PillRim, 1.0f);
         DrawCrispSmallText(Canvas, LockTag, PillX + PillW * 0.5f, PillY + (PillH - LSz.Y) * 0.5f,
-            CohSRGB(0xFF, 0x72, 0x60, 1.0f), LScale, true, true);
+            CohSRGB(0xFF, 0x8C, 0x78, 1.0f), LScale, true, true);
     }
 
-    // Compact bottom-right price / cooldown pill (tight fit to text so full-bleed icon shines cleanly behind it!)
+    // Compact bottom-right price / status pill (#FAF8F0 affordable, #FF9470 locked/unaffordable/SILO on rgba(8,10,14,0.92))
     if (!BottomTag.IsEmpty())
     {
-        const float BtScale = FMath::Clamp(0.84f * S, 0.80f, 1.18f);
+        const float BtScale = FMath::Clamp(0.82f * S, 0.78f, 1.16f);
         const FString SafeTag = TruncateCrispSmallText(Canvas, BottomTag, FMath::Max(18.f, W - 8.f), BtScale);
         const FVector2D BtSz = MeasureCrispSmallText(Canvas, SafeTag, BtScale);
         const float PillW = FMath::Min(W - 4.f, BtSz.X + 6.f);
-        const float BarH = FMath::Min(H * 0.32f, FMath::Max(11.f, BtSz.Y + 1.f));
+        const float BarH = FMath::Min(H * 0.33f, FMath::Max(12.f, BtSz.Y + 1.f));
         const float PillX = X + W - 2.f - PillW;
         const float BY = Y + H - BarH - 2.f;
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, BY, PillW, BarH, CohSRGB(10, 12, 16, 0.84f));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, BY, PillW, BarH, CohSRGB(8, 10, 14, 0.92f));
         const FLinearColor TagCol = (CooldownFrac01 > 0.005f)
-            ? CohSRGB(0xFF, 0xD2, 0x4C, 1.0f)
-            : (bEnabled ? CohSRGB(0xF0, 0xEC, 0xE0, 1.0f) : CohSRGB(0xFF, 0x72, 0x60, 1.0f));
+            ? CohSRGB(0xFF, 0xE0, 0x66, 1.0f)
+            : (bEnabled ? CohSRGB(0xFA, 0xF8, 0xF0, 1.0f) : CohSRGB(0xFF, 0x94, 0x70, 1.0f));
         DrawCrispSmallText(Canvas, SafeTag, PillX + PillW * 0.5f, BY + (BarH - BtSz.Y) * 0.5f, TagCol, BtScale, true, true);
     }
 
@@ -931,11 +960,11 @@ void FWW3CohHudDraw::DrawCrispSmallText(UCanvas* Canvas, const FString& Text, fl
                                         const FLinearColor& Color, float Scale, bool bCentered, bool bBoldShadow)
 {
     if (!Canvas || Text.IsEmpty() || Color.A <= 0.01f) return;
-    UFont* Font = GEngine ? GEngine->GetSmallFont() : nullptr;
-    if (!Font && GEngine) Font = GEngine->GetMediumFont();
+    UFont* Font = nullptr;
+    float EffScale = 1.f;
+    ResolveCrispFontAndScale(Scale, Font, EffScale);
     if (!Font) return;
 
-    const float EffScale = FMath::Clamp(Scale, 0.80f, 1.85f);
     const float RX = FMath::RoundToFloat(X);
     const float RY = FMath::RoundToFloat(Y);
     const FText Txt = FText::FromString(Text);
@@ -968,9 +997,9 @@ void FWW3CohHudDraw::DrawCrispSmallText(UCanvas* Canvas, const FString& Text, fl
 FVector2D FWW3CohHudDraw::MeasureCrispSmallText(UCanvas* Canvas, const FString& Text, float Scale)
 {
     if (!Canvas || Text.IsEmpty()) return FVector2D::ZeroVector;
-    UFont* Font = GEngine ? GEngine->GetSmallFont() : nullptr;
-    if (!Font && GEngine) Font = GEngine->GetMediumFont();
-    const float EffScale = FMath::Clamp(Scale, 0.80f, 1.85f);
+    UFont* Font = nullptr;
+    float EffScale = 1.f;
+    ResolveCrispFontAndScale(Scale, Font, EffScale);
     if (!Font) return FVector2D(Text.Len() * 6.5f * EffScale, 12.f * EffScale);
 
     float XL = 0.f, YL = 0.f;
@@ -1055,49 +1084,48 @@ void FWW3CohHudDraw::DrawCohTooltip(UCanvas* Canvas, const FWW3CohHudTexSet& Tex
     if (!Canvas || W <= 20.f || H <= 20.f) return;
     const float S = FMath::Clamp(Scale, 0.72f, 2.0f);
 
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 3.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.55f));
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 3.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.65f));
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X, Y, W, H, CohSRGB(10, 12, 16, 0.97f));
     if (IsTextureReadyForCanvas(Tex.TooltipBg))
     {
-        DrawTex(Canvas, Tex.TooltipBg, X, Y, W, H, FLinearColor(1.f, 1.f, 1.f, 0.97f));
+        DrawTex(Canvas, Tex.TooltipBg, X, Y, W, H, FLinearColor(0.75f, 0.76f, 0.78f, 0.35f));
     }
-    else
-    {
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X, Y, W, H, CohBtnSlateLocked());
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X + W, Y, CohWeatheredBrassCol(), 1.8f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y + H, X + W, Y + H, CohInnerDividerCol(), 1.2f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X, Y + H, CohInnerDividerCol(), 1.2f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, CohInnerDividerCol(), 1.2f);
-    }
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, 2.2f, CohWeatheredBrassCol());
+    const FLinearColor BrassTop = CohSRGB(0xD8, 0xB4, 0x52, 0.98f);
+    const FLinearColor SteelRim = CohSRGB(0x52, 0x5A, 0x64, 0.95f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X + W, Y, BrassTop, 1.8f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y + H, X + W, Y + H, SteelRim, 1.2f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X, Y + H, SteelRim, 1.2f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, SteelRim, 1.2f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, 2.5f, BrassTop);
 
-    const float PadX = FMath::RoundToFloat(10.f * S);
+    const float PadX = FMath::RoundToFloat(11.f * S);
     const float InnerW = FMath::Max(40.f, W - PadX * 2.f);
-    float CurY = Y + FMath::RoundToFloat(6.f * S);
+    float CurY = Y + FMath::RoundToFloat(7.f * S);
 
-    const float TScale = FMath::Clamp(0.76f * S, 0.58f, 1.45f);
+    const float TScale = FMath::Clamp(0.88f * S, 0.70f, 1.58f);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Title, InnerW, TScale),
         X + PadX, CurY, Accent, TScale);
-    CurY += FMath::RoundToFloat(18.f * S);
+    CurY += FMath::RoundToFloat(21.f * S);
 
     if (!CostHotkeyLine.IsEmpty())
     {
-        const float MScale = FMath::Clamp(0.64f * S, 0.50f, 1.25f);
+        const float MScale = FMath::Clamp(0.78f * S, 0.62f, 1.38f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, CostHotkeyLine, InnerW, MScale),
-            X + PadX, CurY, FLinearColor(0.98f, 0.86f, 0.36f, 0.98f), MScale);
-        CurY += FMath::RoundToFloat(15.f * S);
+            X + PadX, CurY, CohSRGB(0xFF, 0xE4, 0x7A, 1.0f), MScale);
+        CurY += FMath::RoundToFloat(18.f * S);
     }
 
-    const float DScale = FMath::Clamp(0.64f * S, 0.50f, 1.20f);
+    const float DScale = FMath::Clamp(0.76f * S, 0.60f, 1.34f);
     if (!Desc1.IsEmpty())
     {
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Desc1, InnerW, DScale),
-            X + PadX, CurY, FLinearColor(0.90f, 0.91f, 0.88f, 0.96f), DScale);
-        CurY += FMath::RoundToFloat(15.f * S);
+            X + PadX, CurY, CohSRGB(0xF5, 0xF3, 0xEB, 1.0f), DScale);
+        CurY += FMath::RoundToFloat(17.f * S);
     }
-    if (!Desc2.IsEmpty() && CurY + 12.f * S <= Y + H)
+    if (!Desc2.IsEmpty() && CurY + 13.f * S <= Y + H)
     {
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Desc2, InnerW, DScale),
-            X + PadX, CurY, FLinearColor(0.74f, 0.78f, 0.80f, 0.90f), DScale);
+            X + PadX, CurY, CohSRGB(0xDC, 0xE2, 0xE8, 0.96f), DScale);
     }
 }
 
@@ -2087,11 +2115,13 @@ bool FWW3CohHudDraw::DrawEventNotificationRow(UCanvas* Canvas, float X, float Y,
     const float S = FMath::Clamp(Scale, 0.72f, 2.0f);
 
     FWW3TacticalHUDHelper::DrawRectFill(Canvas, X, Y, W, H,
-        FLinearColor(0.05f, 0.055f, 0.065f, (bHover ? 0.90f : 0.72f) * Alpha01));
-    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X, Y, 2.5f, H, FLinearColor(Accent.R, Accent.G, Accent.B, Alpha01));
+        CohSRGB(14, 17, 22, (bHover ? 0.94f : 0.84f) * Alpha01));
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X + W, Y, CohSRGB(64, 72, 82, 0.65f * Alpha01), 1.f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y + H, X + W, Y + H, CohSRGB(12, 14, 18, 0.85f * Alpha01), 1.f);
+    FWW3TacticalHUDHelper::DrawRectFill(Canvas, X, Y, 3.0f, H, FLinearColor(Accent.R, Accent.G, Accent.B, Alpha01));
 
     const float IconDim = FMath::Clamp(H - 6.f * S, 14.f, 36.f);
-    const float IconX = X + 5.f * S;
+    const float IconX = X + 5.5f * S;
     const float IconY = Y + (H - IconDim) * 0.5f;
     if (IsTextureReadyForCanvas(Tex.AlertIcon))
     {
@@ -2100,17 +2130,18 @@ bool FWW3CohHudDraw::DrawEventNotificationRow(UCanvas* Canvas, float X, float Y,
     else
     {
         DrawFilledCircle(Canvas, IconX + IconDim * 0.5f, IconY + IconDim * 0.5f, IconDim * 0.46f,
-            FLinearColor(0.95f, 0.78f, 0.16f, Alpha01), 16);
+            FLinearColor(0.98f, 0.80f, 0.18f, Alpha01), 16);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("!"), IconX + IconDim * 0.5f, IconY + 1.f,
-            FLinearColor(0.08f, 0.06f, 0.02f, Alpha01), FMath::Clamp(0.66f * S, 0.48f, 1.1f), false, true);
+            FLinearColor(0.06f, 0.04f, 0.02f, Alpha01), FMath::Clamp(0.74f * S, 0.56f, 1.2f), false, true);
     }
 
     const float TxtX = IconX + IconDim + 6.f * S;
     const float TxtMaxW = FMath::Max(20.f, (X + W - 6.f * S) - TxtX);
-    const float FScale = FMath::Clamp(0.66f * S, 0.50f, 1.25f);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
-        FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Headline, TxtMaxW, FScale),
-        TxtX, Y + (H - 13.f * FScale) * 0.44f,
-        FLinearColor(0.98f, 0.94f, 0.80f, Alpha01), FScale);
+    const float FScale = FMath::Clamp(0.76f * S, 0.60f, 1.35f);
+    const FString UpperHeadline = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Headline.ToUpper(), TxtMaxW, FScale);
+    const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, UpperHeadline, FScale);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, UpperHeadline,
+        TxtX, Y + FMath::Max(1.f, (H - TxtSz.Y) * 0.46f),
+        CohSRGB(0xFA, 0xF6, 0xE8, Alpha01), FScale);
     return bHover;
 }

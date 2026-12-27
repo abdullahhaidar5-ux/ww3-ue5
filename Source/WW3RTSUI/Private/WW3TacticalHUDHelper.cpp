@@ -30,10 +30,12 @@ void FWW3TacticalHUDHelper::DrawTextStyled(UCanvas* Canvas, const FString& Text,
     if (!Font && GEngine) Font = GEngine->GetSmallFont();
     if (!Font) return;
 
-    FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Color);
+    const float RX = FMath::RoundToFloat(X);
+    const float RY = FMath::RoundToFloat(Y);
+    FCanvasTextItem Item(FVector2D(RX, RY), FText::FromString(Text), Font, Color);
     Item.Scale = FVector2D(Scale, Scale);
     Item.bCentreX = bCentered;
-    Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.92f), FVector2D(1.f, 1.f));
+    Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.96f), FVector2D(1.f, 1.f));
     Canvas->DrawItem(Item);
 }
 
@@ -1766,12 +1768,12 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     const bool bHasValidIcon = IsValid(IconTex) && IconTex->GetResource() != nullptr;
     const bool bHasMetaRow = !SubLabel.IsEmpty() || !RightMetaBadge.IsEmpty();
     const FLinearColor SubColorResolved = !bEnabled
-        ? FLinearColor(0.56f, 0.58f, 0.62f, 0.88f)
+        ? (bHighlighted ? FLinearColor(0.56f, 0.96f, 0.68f, 1.f) : FLinearColor(0.84f, 0.86f, 0.90f, 0.95f))
         : (SubLabel.StartsWith(TEXT("$"))
-            ? FLinearColor(0.98f, 0.84f, 0.30f, 1.f)
-            : (SubLabel.Contains(TEXT("READY")) || SubLabel.Contains(TEXT("LAUNCH")) || SubLabel.Contains(TEXT("ACTIVE"))
-                ? FLinearColor(0.30f, 0.94f, 0.54f, 1.f)
-                : FLinearColor(0.76f, 0.84f, 0.88f, 0.96f)));
+            ? FLinearColor(1.00f, 0.88f, 0.42f, 1.f)
+            : (SubLabel.Contains(TEXT("READY")) || SubLabel.Contains(TEXT("LAUNCH")) || SubLabel.Contains(TEXT("ACTIVE")) || SubLabel.Contains(TEXT("UNLOCKED"))
+                ? FLinearColor(0.46f, 0.98f, 0.62f, 1.f)
+                : FLinearColor(0.88f, 0.92f, 0.96f, 1.f)));
 
     auto DrawCornerPill = [&](const FString& Tag, float PillX, float PillY, float PillH, const FLinearColor& RimCol, const FLinearColor& TextCol, float Scale) -> float
     {
@@ -1875,62 +1877,131 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
     auto DrawMetaRow = [&](float RowX, float RowY, float RowW, float RowH, float BaseScale)
     {
         if (!bHasMetaRow || RowW <= 8.f) return;
-        const float MetaScale = FMath::Clamp(BaseScale, 0.46f, 0.64f);
+        const float MetaScale = FMath::Clamp(BaseScale, 0.58f, 0.74f);
         const float RightW = RightMetaBadge.IsEmpty() ? 0.f : MeasureText(Canvas, RightMetaBadge, MetaScale).X;
         const float LeftAvailW = FMath::Max(8.f, RowW - (RightW > 0.f ? (RightW + 4.f) : 0.f));
 
         if (!SubLabel.IsEmpty())
         {
             const FString CleanSub = TruncateToWidth(Canvas, SubLabel, LeftAvailW, MetaScale);
-            const float SubY = RowY + FMath::Max(0.f, (RowH - MeasureText(Canvas, CleanSub, MetaScale).Y) * 0.4f);
+            const float SubY = RowY + FMath::Max(0.f, (RowH - MeasureText(Canvas, CleanSub, MetaScale).Y) * 0.42f);
             DrawTextStyled(Canvas, CleanSub, RowX, SubY, SubColorResolved, MetaScale, false, false);
         }
         if (!RightMetaBadge.IsEmpty())
         {
             const FString CleanRight = TruncateToWidth(Canvas, RightMetaBadge, FMath::Max(16.f, RowW * 0.52f), MetaScale);
             const FVector2D RSz = MeasureText(Canvas, CleanRight, MetaScale);
-            const FLinearColor RCol = bEnabled ? RightMetaColor : FLinearColor(RightMetaColor.R * 0.65f, RightMetaColor.G * 0.65f, RightMetaColor.B * 0.65f, 0.78f);
+            const FLinearColor RCol = bEnabled ? RightMetaColor : FLinearColor(RightMetaColor.R * 0.80f, RightMetaColor.G * 0.80f, RightMetaColor.B * 0.80f, 0.90f);
             const float RX = RowX + RowW - RSz.X;
-            const float RY = RowY + FMath::Max(0.f, (RowH - RSz.Y) * 0.4f);
+            const float RY = RowY + FMath::Max(0.f, (RowH - RSz.Y) * 0.42f);
             DrawTextStyled(Canvas, CleanRight, RX, RY, RCol, MetaScale, false, false);
         }
     };
 
     // =========================================================================
-    // MODE 1 & 2 UNIFIED: ICON-TOP AAA COMMAND CARD (H >= 32px — 720p/900p/1080p/1440p/4K)
-    // Icon is ALWAYS compact & centered-top (18x18 when H < 48px, 22x22+ when H >= 48px)
-    // with the label drawn cleanly centered underneath across the FULL button width
-    // (never squeezing icon + text side-by-side in narrow <= 80px grid cells!).
+    // MODE 0: WIDE HORIZONTAL ICON-LEFT CARD (Doctrine / Tech Ladder / Pop-up rows)
+    // Crisp square icon on left + bold high-contrast 2-line typography on right!
     // =========================================================================
-    if (bHasValidIcon && H >= 32.f)
+    if (bHasValidIcon && H >= 32.f && W >= H * 2.2f)
     {
-        const bool bCompactCard = (H < 48.f);
-        const float MetaH = bHasMetaRow
-            ? (bCompactCard ? FMath::Clamp(H * 0.24f, 9.5f, 11.5f) : FMath::Clamp(H * 0.21f, 11.5f, 16.f))
-            : 0.f;
-        const float TitleH = bCompactCard
-            ? FMath::Clamp(H * 0.27f, 10.5f, 13.f)
-            : FMath::Clamp(H * 0.23f, 12.f, 18.f);
-        const float IconZoneH = FMath::Max(16.f, H - TitleH - MetaH - (bCompactCard ? 1.5f : 3.f));
-        const float IconDim = bCompactCard
-            ? FMath::Min(18.f, FMath::Max(12.f, IconZoneH - 2.f))
-            : FMath::Clamp(IconZoneH - 4.f, 22.f, 28.f);
-        const float PadSock = bCompactCard ? 2.f : 4.f;
-        const float SockDim = IconDim + PadSock;
-        const float SockX = X + (W - SockDim) * 0.5f;
-        const float SockY = Y + (bCompactCard ? 1.f : 2.f) + FMath::Max(0.f, (IconZoneH - SockDim) * 0.5f);
-
-        // Recessed dark icon socket frame
-        DrawRectFill(Canvas, SockX, SockY, SockDim, SockDim, FLinearColor(0.025f, 0.036f, 0.050f, 0.95f));
-        const FLinearColor SockRim = bActiveLook ? FLinearColor(Border.R, Border.G, Border.B, 0.78f) : FLinearColor(0.20f, 0.26f, 0.32f, 0.82f);
+        const float SockDim = FMath::Clamp(H - 8.f, 24.f, 44.f);
+        const float SockX = X + 5.f;
+        const float SockY = Y + (H - SockDim) * 0.5f;
+        DrawRectFill(Canvas, SockX, SockY, SockDim, SockDim, FLinearColor(0.018f, 0.024f, 0.034f, 0.96f));
+        const FLinearColor SockRim = bActiveLook ? FLinearColor(Border.R, Border.G, Border.B, 0.92f) : FLinearColor(0.32f, 0.38f, 0.44f, 0.88f);
         DrawLine2D(Canvas, SockX, SockY, SockX + SockDim, SockY, SockRim, 1.f);
         DrawLine2D(Canvas, SockX + SockDim, SockY, SockX + SockDim, SockY + SockDim, SockRim, 1.f);
         DrawLine2D(Canvas, SockX + SockDim, SockY + SockDim, SockX, SockY + SockDim, SockRim, 1.f);
         DrawLine2D(Canvas, SockX, SockY + SockDim, SockX, SockY, SockRim, 1.f);
 
-        const FLinearColor IconTint = bEnabled
-            ? (bHover ? FLinearColor(1.f, 1.f, 1.f, 1.f) : FLinearColor(0.92f, 0.95f, 0.94f, 0.98f))
-            : FLinearColor(0.45f, 0.48f, 0.52f, 0.68f);
+        const FLinearColor IconTint = (bEnabled || bHighlighted)
+            ? (bHover ? FLinearColor(1.14f, 1.12f, 1.08f, 1.f) : FLinearColor(1.06f, 1.04f, 1.00f, 1.f))
+            : FLinearColor(0.62f, 0.64f, 0.68f, 0.90f);
+        FCanvasTileItem IconTile(FVector2D(SockX + 2.f, SockY + 2.f), IconTex->GetResource(), FVector2D(SockDim - 4.f, SockDim - 4.f), IconTint);
+        IconTile.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(IconTile);
+
+        float RightReserve = 6.f;
+        const FString CornerTag = !LockTierTag.IsEmpty() ? LockTierTag : HotkeyBadge;
+        if (!CornerTag.IsEmpty())
+        {
+            const bool bIsLock = !LockTierTag.IsEmpty();
+            const float PillScale = 0.64f;
+            const float BW = FMath::Clamp(MeasureText(Canvas, CornerTag, PillScale).X + 8.f, 18.f, 40.f);
+            DrawCornerPill(CornerTag, X + W - BW - 4.f, Y + 3.f, 15.f,
+                bIsLock ? FLinearColor(0.96f, 0.34f, 0.26f, 0.98f) : Strip,
+                bIsLock ? FLinearColor(1.0f, 0.72f, 0.62f, 1.f) : FLinearColor(1.0f, 0.90f, 0.48f, 1.f),
+                PillScale);
+            RightReserve = BW + 10.f;
+        }
+
+        const float TextX = SockX + SockDim + 8.f;
+        const float TitleAvailW = FMath::Max(24.f, (X + W - RightReserve) - TextX);
+        const float SubAvailW = FMath::Max(24.f, (X + W - 8.f) - TextX);
+        const float TitleScale = FMath::Clamp(H / 54.f, 0.74f, 0.88f);
+        const float SubScale = FMath::Clamp(H / 62.f, 0.66f, 0.78f);
+        const FLinearColor TxtCol = (bEnabled || bHighlighted)
+            ? FLinearColor(0.97f, 0.96f, 0.92f, 1.f)
+            : FLinearColor(0.80f, 0.83f, 0.86f, 0.96f);
+
+        const FString CleanLbl = TruncateToWidth(Canvas, Label, TitleAvailW, TitleScale);
+        const FVector2D LblSz = MeasureText(Canvas, CleanLbl, TitleScale);
+        if (bHasMetaRow && !SubLabel.IsEmpty() && !bShowPowerCooldown)
+        {
+            const FString CleanSub = TruncateToWidth(Canvas, SubLabel, SubAvailW, SubScale);
+            const FVector2D SubSz = MeasureText(Canvas, CleanSub, SubScale);
+            const float LineGap = 2.f;
+            const float TotalH = LblSz.Y + LineGap + SubSz.Y;
+            const float TopY = Y + FMath::Max(2.f, (H - TotalH) * 0.46f);
+            DrawTextStyled(Canvas, CleanLbl, TextX, TopY, TxtCol, TitleScale, false, false);
+            DrawTextStyled(Canvas, CleanSub, TextX, TopY + LblSz.Y + LineGap, SubColorResolved, SubScale, false, false);
+        }
+        else
+        {
+            DrawTextStyled(Canvas, CleanLbl, TextX, Y + FMath::Max(2.f, (H - LblSz.Y) * 0.46f), TxtCol, TitleScale, false, false);
+        }
+
+        if (!bEnabled && !bHighlighted && !bShowPowerCooldown)
+        {
+            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.01f, 0.014f, 0.02f, 0.16f));
+        }
+        DrawPowerCooldownOverlay(true, SockX + SockDim * 0.5f, SockY + SockDim * 0.5f, X + W - RightReserve);
+        DrawReadyPulseOverlay();
+        return bHover;
+    }
+
+    // =========================================================================
+    // MODE 1 & 2 UNIFIED: ICON-TOP AAA COMMAND CARD (H >= 32px — 720p/900p/1080p/1440p/4K)
+    // =========================================================================
+    if (bHasValidIcon && H >= 32.f)
+    {
+        const bool bCompactCard = (H < 48.f);
+        const float MetaH = bHasMetaRow
+            ? (bCompactCard ? FMath::Clamp(H * 0.28f, 11.f, 13.5f) : FMath::Clamp(H * 0.25f, 13.f, 18.f))
+            : 0.f;
+        const float TitleH = bCompactCard
+            ? FMath::Clamp(H * 0.30f, 12.f, 15.f)
+            : FMath::Clamp(H * 0.27f, 14.f, 20.f);
+        const float IconZoneH = FMath::Max(14.f, H - TitleH - MetaH - (bCompactCard ? 1.5f : 2.5f));
+        const float IconDim = bCompactCard
+            ? FMath::Min(18.f, FMath::Max(12.f, IconZoneH - 1.f))
+            : FMath::Clamp(IconZoneH - 3.f, 18.f, 26.f);
+        const float PadSock = bCompactCard ? 2.f : 3.f;
+        const float SockDim = IconDim + PadSock;
+        const float SockX = X + (W - SockDim) * 0.5f;
+        const float SockY = Y + (bCompactCard ? 1.f : 2.f) + FMath::Max(0.f, (IconZoneH - SockDim) * 0.5f);
+
+        // Recessed dark icon socket frame
+        DrawRectFill(Canvas, SockX, SockY, SockDim, SockDim, FLinearColor(0.020f, 0.030f, 0.044f, 0.96f));
+        const FLinearColor SockRim = bActiveLook ? FLinearColor(Border.R, Border.G, Border.B, 0.84f) : FLinearColor(0.24f, 0.30f, 0.36f, 0.86f);
+        DrawLine2D(Canvas, SockX, SockY, SockX + SockDim, SockY, SockRim, 1.f);
+        DrawLine2D(Canvas, SockX + SockDim, SockY, SockX + SockDim, SockY + SockDim, SockRim, 1.f);
+        DrawLine2D(Canvas, SockX + SockDim, SockY + SockDim, SockX, SockY + SockDim, SockRim, 1.f);
+        DrawLine2D(Canvas, SockX, SockY + SockDim, SockX, SockY, SockRim, 1.f);
+
+        const FLinearColor IconTint = (bEnabled || bHighlighted)
+            ? (bHover ? FLinearColor(1.14f, 1.12f, 1.08f, 1.f) : FLinearColor(1.06f, 1.04f, 1.00f, 1.f))
+            : FLinearColor(0.62f, 0.64f, 0.68f, 0.88f);
         const float HalfPad = PadSock * 0.5f;
         FCanvasTileItem IconTile(FVector2D(SockX + HalfPad, SockY + HalfPad), IconTex->GetResource(), FVector2D(IconDim, IconDim), IconTint);
         IconTile.BlendMode = SE_BLEND_Translucent;
@@ -1943,11 +2014,11 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
 
         // Centered Full-Width Title Strip cleanly below icon socket, strictly above metadata row!
         const float TitleY = Y + H - MetaH - TitleH;
-        DrawRectFill(Canvas, X + 2.5f, TitleY, W - 3.5f, TitleH, FLinearColor(0.024f, 0.034f, 0.048f, 0.86f));
-        const FLinearColor TxtCol = bEnabled ? FLinearColor(0.96f, 0.97f, 0.94f, 1.f) : FLinearColor(0.54f, 0.57f, 0.62f, 0.90f);
+        DrawRectFill(Canvas, X + 2.5f, TitleY, W - 3.5f, TitleH, FLinearColor(0.018f, 0.026f, 0.038f, 0.92f));
+        const FLinearColor TxtCol = (bEnabled || bHighlighted) ? FLinearColor(0.97f, 0.96f, 0.92f, 1.f) : FLinearColor(0.78f, 0.81f, 0.85f, 0.95f);
         const float TitleScale = bCompactCard
-            ? FMath::Clamp(H / 82.f, 0.46f, 0.56f)
-            : FMath::Clamp(H / 92.f, 0.54f, 0.72f);
+            ? FMath::Clamp(H / 64.f, 0.62f, 0.72f)
+            : FMath::Clamp(H / 72.f, 0.66f, 0.78f);
         const FString CleanLbl = TruncateToWidth(Canvas, Label, FMath::Max(16.f, W - 6.f), TitleScale);
         const float LblH = MeasureText(Canvas, CleanLbl, TitleScale).Y;
         DrawTextStyled(Canvas, CleanLbl, X + W * 0.5f + 0.5f, TitleY + FMath::Max(0.f, (TitleH - LblH) * 0.42f), TxtCol, TitleScale, false, true);
@@ -1956,29 +2027,29 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
         if (bHasMetaRow)
         {
             const float MetaY = Y + H - MetaH;
-            DrawRectFill(Canvas, X + 2.5f, MetaY, W - 3.5f, MetaH - 0.5f, FLinearColor(0.018f, 0.024f, 0.035f, 0.92f));
-            DrawLine2D(Canvas, X + 3.f, MetaY, X + W - 1.f, MetaY, FLinearColor(0.20f, 0.25f, 0.30f, 0.65f), 0.8f);
+            DrawRectFill(Canvas, X + 2.5f, MetaY, W - 3.5f, MetaH - 0.5f, FLinearColor(0.014f, 0.020f, 0.030f, 0.95f));
+            DrawLine2D(Canvas, X + 3.f, MetaY, X + W - 1.f, MetaY, FLinearColor(0.24f, 0.29f, 0.34f, 0.72f), 0.8f);
             if (!bShowPowerCooldown)
             {
-                const float MetaScale = bCompactCard ? FMath::Clamp(H / 88.f, 0.44f, 0.50f) : FMath::Clamp(H / 106.f, 0.48f, 0.60f);
+                const float MetaScale = bCompactCard ? FMath::Clamp(H / 72.f, 0.58f, 0.66f) : FMath::Clamp(H / 82.f, 0.62f, 0.72f);
                 DrawMetaRow(X + 4.f, MetaY, W - 7.f, MetaH - 0.5f, MetaScale);
             }
         }
 
-        // Disabled dark veil (drawn before LockTierTag & Power Cooldown overlay so pills & readout pop crisply)
-        if (!bEnabled && !bShowPowerCooldown)
+        // Light disabled veil (keeps locked card text crisp and readable)
+        if (!bEnabled && !bHighlighted && !bShowPowerCooldown)
         {
-            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.012f, 0.016f, 0.024f, 0.30f));
+            DrawRectFill(Canvas, X + 1.f, Y + 1.f, W - 2.f, H - 2.f, FLinearColor(0.010f, 0.014f, 0.020f, 0.18f));
         }
 
         // Top-left Lock/Tier tag ([T2]/[T3]) cleanly in corner flanking the centered-top icon
-        const float CornerPillH = bCompactCard ? 10.f : 11.5f;
-        const float CornerPillScale = bCompactCard ? 0.44f : 0.50f;
+        const float CornerPillH = bCompactCard ? 12.f : 13.5f;
+        const float CornerPillScale = bCompactCard ? 0.54f : 0.60f;
         float HotkeyLeftX = X + W - 3.f;
         if (!HotkeyBadge.IsEmpty())
         {
-            const float HKScale = bCompactCard ? 0.46f : 0.52f;
-            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 5.f, 13.f, 26.f);
+            const float HKScale = bCompactCard ? 0.56f : 0.62f;
+            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 6.f, 14.f, 28.f);
             HotkeyLeftX = X + W - HKW - 3.5f;
         }
 
@@ -1987,15 +2058,15 @@ bool FWW3TacticalHUDHelper::DrawTacticalButton(UCanvas* Canvas, const FString& L
 
         if (!LockTierTag.IsEmpty())
         {
-            DrawCornerPill(LockTierTag, X + 3.5f, Y + 1.5f, CornerPillH, FLinearColor(0.96f, 0.32f, 0.24f, 0.96f), FLinearColor(1.0f, 0.56f, 0.42f, 1.f), CornerPillScale);
+            DrawCornerPill(LockTierTag, X + 3.5f, Y + 1.5f, CornerPillH, FLinearColor(0.96f, 0.34f, 0.26f, 0.98f), FLinearColor(1.0f, 0.70f, 0.60f, 1.f), CornerPillScale);
         }
 
         // Top-right Hotkey Tag pill flanking the centered-top icon
         if (!HotkeyBadge.IsEmpty())
         {
-            const float HKScale = bCompactCard ? 0.46f : 0.52f;
-            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 5.f, 13.f, 26.f);
-            DrawCornerPill(HotkeyBadge, X + W - HKW - 2.f, Y + 1.5f, CornerPillH, Strip, FLinearColor(0.98f, 0.88f, 0.50f, 1.f), HKScale);
+            const float HKScale = bCompactCard ? 0.56f : 0.62f;
+            const float HKW = FMath::Clamp(MeasureText(Canvas, HotkeyBadge, HKScale).X + 6.f, 14.f, 28.f);
+            DrawCornerPill(HotkeyBadge, X + W - HKW - 2.f, Y + 1.5f, CornerPillH, Strip, FLinearColor(1.0f, 0.90f, 0.48f, 1.f), HKScale);
         }
         return bHover;
     }
@@ -2235,62 +2306,72 @@ bool FWW3TacticalHUDHelper::DrawIncomingMissileBanner(UCanvas* Canvas, float X, 
     const float P = FMath::Clamp(Pulse01, 0.f, 1.f);
     const bool bHover = (MousePos.X >= X && MousePos.X <= X + W && MousePos.Y >= Y && MousePos.Y <= Y + H);
 
-    // Pulsing crimson-amber MW tactical warning plate
-    const FLinearColor Bg(
-        FMath::Lerp(0.18f, 0.34f, P),
-        FMath::Lerp(0.03f, 0.07f, P),
-        0.025f,
+    // Sleek CoH dark gunmetal (#140A0A @ 94%) + vivid crimson 2px border + bold bright white-gold text
+    const FLinearColor DarkBase = FLinearColor::FromSRGBColor(FColor(0x14, 0x0A, 0x0A, 255));
+    const FLinearColor DarkPeak = FLinearColor::FromSRGBColor(FColor(0x24, 0x0C, 0x0C, 255));
+    FLinearColor Bg(
+        FMath::Lerp(DarkBase.R, DarkPeak.R, P),
+        FMath::Lerp(DarkBase.G, DarkPeak.G, P),
+        FMath::Lerp(DarkBase.B, DarkPeak.B, P),
         bHover ? 0.98f : 0.94f);
+    const FLinearColor CrimsonBase = FLinearColor::FromSRGBColor(FColor(0xE0, 0x24, 0x20, 255));
+    const FLinearColor CrimsonBright = FLinearColor::FromSRGBColor(FColor(0xFF, 0x44, 0x36, 255));
     const FLinearColor BorderCol(
-        1.0f,
-        FMath::Lerp(0.20f, 0.66f, P),
-        FMath::Lerp(0.14f, 0.16f, P),
+        FMath::Lerp(CrimsonBase.R, CrimsonBright.R, P),
+        FMath::Lerp(CrimsonBase.G, CrimsonBright.G, P),
+        FMath::Lerp(CrimsonBase.B, CrimsonBright.B, P),
         1.0f);
-    const FLinearColor AmberCol(1.0f, 0.80f, 0.24f, 1.0f);
+    const FLinearColor GoldCol = FLinearColor::FromSRGBColor(FColor(0xFF, 0xDF, 0x6E, 255));
 
-    DrawRectFill(Canvas, X + 2.f, Y + 3.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.52f));
+    DrawRectFill(Canvas, X + 2.f, Y + 3.f, W, H, FLinearColor(0.f, 0.f, 0.f, 0.62f));
     DrawRectFill(Canvas, X, Y, W, H, Bg);
-    // Subtle hazard sheen + dual crimson-amber side rails
-    DrawRectFill(Canvas, X + 2.f, Y + 1.f, W - 4.f, FMath::Max(2.f, H * 0.30f), FLinearColor(1.f, 0.68f, 0.24f, 0.08f + 0.08f * P));
-    DrawRectFill(Canvas, X, Y, 4.5f, H, BorderCol);
-    DrawRectFill(Canvas, X + W - 4.5f, Y, 4.5f, H, BorderCol);
+    // Subtle dark crimson metallic top highlight + vivid 2px crimson perimeter & side warning bars
+    DrawRectFill(Canvas, X + 2.f, Y + 2.f, W - 4.f, FMath::Max(2.f, H * 0.26f), FLinearColor(0.85f, 0.14f, 0.12f, 0.06f + 0.06f * P));
+    DrawRectFill(Canvas, X, Y, 4.f, H, BorderCol);
+    DrawRectFill(Canvas, X + W - 4.f, Y, 4.f, H, BorderCol);
     DrawRectFill(Canvas, X, Y, W, 2.f, BorderCol);
     DrawRectFill(Canvas, X, Y + H - 2.f, W, 2.f, BorderCol);
 
-    // Hazard corner brackets
-    const float Brk = FMath::Clamp(H * 0.32f, 6.f, 11.f);
-    DrawLine2D(Canvas, X, Y, X + Brk, Y, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X, Y, X, Y + Brk, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X + W, Y, X + W - Brk, Y, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X + W, Y, X + W, Y + Brk, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X, Y + H, X + Brk, Y + H, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X, Y + H, X, Y + H - Brk, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X + W, Y + H, X + W - Brk, Y + H, AmberCol, 2.2f);
-    DrawLine2D(Canvas, X + W, Y + H, X + W, Y + H - Brk, AmberCol, 2.2f);
+    // Crisp gold hazard corner brackets
+    const float Brk = FMath::Clamp(H * 0.30f, 6.f, 11.f);
+    DrawLine2D(Canvas, X, Y, X + Brk, Y, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X, Y, X, Y + Brk, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X + W, Y, X + W - Brk, Y, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X + W, Y, X + W, Y + Brk, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X, Y + H, X + Brk, Y + H, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X, Y + H, X, Y + H - Brk, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X + W, Y + H, X + W - Brk, Y + H, GoldCol, 2.0f);
+    DrawLine2D(Canvas, X + W, Y + H, X + W, Y + H - Brk, GoldCol, 2.0f);
 
     // Optional compact threat count badge on right edge when multiple missiles are inbound
     float RightReserve = 12.f;
-    const float FontScale = FMath::Clamp(H / 34.f, 0.54f, 0.94f);
+    const float FontScale = FMath::Clamp(H / 30.f, 0.64f, 1.02f);
     if (ThreatCount > 1)
     {
         const FString CntTxt = FString::Printf(TEXT("x%d"), ThreatCount);
-        const float BadgeScale = FMath::Clamp(FontScale * 0.88f, 0.48f, 0.84f);
+        const float BadgeScale = FMath::Clamp(FontScale * 0.90f, 0.58f, 0.90f);
         const FVector2D CntSz = MeasureText(Canvas, CntTxt, BadgeScale);
-        const float BW = CntSz.X + 8.f;
-        const float BH = FMath::Max(12.f, H - 8.f);
+        const float BW = CntSz.X + 10.f;
+        const float BH = FMath::Max(14.f, H - 8.f);
         const float BX = X + W - BW - 8.f;
         const float BY = Y + (H - BH) * 0.5f;
-        DrawRectFill(Canvas, BX, BY, BW, BH, FLinearColor(0.06f, 0.02f, 0.02f, 0.95f));
-        DrawLine2D(Canvas, BX, BY, BX + BW, BY, AmberCol, 1.2f);
-        DrawLine2D(Canvas, BX, BY + BH, BX + BW, BY + BH, AmberCol, 1.2f);
-        DrawTextStyled(Canvas, CntTxt, BX + BW * 0.5f, BY + FMath::Max(0.f, (BH - CntSz.Y) * 0.40f), AmberCol, BadgeScale, false, true);
-        RightReserve = BW + 14.f;
+        DrawRectFill(Canvas, BX, BY, BW, BH, FLinearColor(0.02f, 0.01f, 0.01f, 0.96f));
+        DrawLine2D(Canvas, BX, BY, BX + BW, BY, GoldCol, 1.2f);
+        DrawLine2D(Canvas, BX, BY + BH, BX + BW, BY + BH, GoldCol, 1.2f);
+        DrawTextStyled(Canvas, CntTxt, BX + BW * 0.5f, BY + FMath::Max(0.f, (BH - CntSz.Y) * 0.42f), GoldCol, BadgeScale, false, true);
+        RightReserve = BW + 16.f;
     }
 
     const float AvailW = FMath::Max(60.f, W - RightReserve - 12.f);
-    const FString CleanText = TruncateToWidth(Canvas, BannerText, AvailW, FontScale);
+    const FString CleanText = TruncateToWidth(Canvas, BannerText.ToUpper(), AvailW, FontScale);
     const float TxtH = MeasureText(Canvas, CleanText, FontScale).Y;
-    const FLinearColor TxtCol = FLinearColor(1.0f, FMath::Lerp(0.84f, 0.98f, P), FMath::Lerp(0.36f, 0.72f, P), 1.0f);
+    const FLinearColor WhiteGoldBase = FLinearColor::FromSRGBColor(FColor(0xFF, 0xF0, 0xBE, 255));
+    const FLinearColor WhiteGoldPeak = FLinearColor::FromSRGBColor(FColor(0xFF, 0xFA, 0xE6, 255));
+    const FLinearColor TxtCol(
+        FMath::Lerp(WhiteGoldBase.R, WhiteGoldPeak.R, P),
+        FMath::Lerp(WhiteGoldBase.G, WhiteGoldPeak.G, P),
+        FMath::Lerp(WhiteGoldBase.B, WhiteGoldPeak.B, P),
+        1.0f);
     const float CenterX = X + (W - (RightReserve - 12.f)) * 0.5f;
     DrawTextStyled(Canvas, CleanText, CenterX, Y + FMath::Max(1.f, (H - TxtH) * 0.45f), TxtCol, FontScale, false, true);
     return bHover;
@@ -2504,38 +2585,38 @@ void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3Ta
     if (!Canvas) return;
 
     const float S = FMath::Clamp(HudScale, 0.72f, 1.45f);
-    const float IdealW = FMath::RoundToFloat(620.f * S);
-    const float IdealH = FMath::RoundToFloat(310.f * S);
-    const float BoardW = FMath::Clamp(IdealW, FMath::Min(540.f, Canvas->ClipX - 24.f), FMath::Max(320.f, Canvas->ClipX - 24.f));
-    const float BoardH = FMath::Clamp(IdealH, FMath::Min(278.f, Canvas->ClipY - 24.f), FMath::Max(220.f, Canvas->ClipY - 24.f));
+    const float IdealW = FMath::RoundToFloat(690.f * S);
+    const float IdealH = FMath::RoundToFloat(344.f * S);
+    const float BoardW = FMath::Clamp(IdealW, FMath::Min(580.f, Canvas->ClipX - 24.f), FMath::Max(320.f, Canvas->ClipX - 24.f));
+    const float BoardH = FMath::Clamp(IdealH, FMath::Min(304.f, Canvas->ClipY - 24.f), FMath::Max(220.f, Canvas->ClipY - 24.f));
     const float BX = FMath::RoundToFloat((Canvas->ClipX - BoardW) * 0.5f);
     const float BY = FMath::Clamp(FMath::RoundToFloat((Canvas->ClipY - BoardH) * 0.46f), 12.f, FMath::Max(12.f, Canvas->ClipY - BoardH - 12.f));
-    const float SB = FMath::Clamp(BoardH / 310.f, 0.78f, 1.48f);
+    const float SB = FMath::Clamp(BoardH / 344.f, 0.80f, 1.48f);
 
-    const FLinearColor BrassCol(0.94f, 0.78f, 0.30f, 1.f);
-    const FLinearColor SlateBorder(0.34f, 0.42f, 0.48f, 0.92f);
+    const FLinearColor BrassCol(0.98f, 0.84f, 0.34f, 1.f);
+    const FLinearColor SlateBorder(0.46f, 0.52f, 0.58f, 0.95f);
 
     // Subtle dark tactical backdrop scrim (translucent so live battlefield stays readable underneath)
-    DrawRectFill(Canvas, 0.f, 0.f, Canvas->ClipX, Canvas->ClipY, FLinearColor(0.008f, 0.012f, 0.018f, 0.30f));
+    DrawRectFill(Canvas, 0.f, 0.f, Canvas->ClipX, Canvas->ClipY, FLinearColor(0.008f, 0.012f, 0.018f, 0.36f));
 
-    // Main Modern Warfare / Zero Hour translucent gunmetal bevel panel
+    // Main Modern Warfare / Zero Hour dark gunmetal bevel panel
     DrawBevelPanel(Canvas, BX, BY, BoardW, BoardH,
-        FLinearColor(0.022f, 0.032f, 0.046f, 0.93f),
+        FLinearColor(0.016f, 0.022f, 0.032f, 0.96f),
         SlateBorder,
         BrassCol, true);
 
     // =========================================================================
     // 1. HEADER BAR: Theater Name, Match Clock, Weather/Time, and Mode
     // =========================================================================
-    const float PadX = FMath::RoundToFloat(12.f * SB);
-    const float HdrH = FMath::RoundToFloat(42.f * SB);
-    DrawRectFill(Canvas, BX + 2.f, BY + 2.5f, BoardW - 4.f, HdrH, FLinearColor(0.038f, 0.054f, 0.076f, 0.94f));
-    DrawLine2D(Canvas, BX + 3.f, BY + HdrH + 2.5f, BX + BoardW - 3.f, BY + HdrH + 2.5f, FLinearColor(0.28f, 0.36f, 0.44f, 0.85f), 1.f);
+    const float PadX = FMath::RoundToFloat(14.f * SB);
+    const float HdrH = FMath::RoundToFloat(48.f * SB);
+    DrawRectFill(Canvas, BX + 2.f, BY + 2.5f, BoardW - 4.f, HdrH, FLinearColor(0.028f, 0.040f, 0.056f, 0.96f));
+    DrawLine2D(Canvas, BX + 3.f, BY + HdrH + 2.5f, BX + BoardW - 3.f, BY + HdrH + 2.5f, FLinearColor(0.36f, 0.44f, 0.52f, 0.90f), 1.f);
 
     // Right-to-left header pills on top row so Theater Name never collides
-    const float PillScale = FMath::Clamp(0.58f * SB, 0.48f, 0.88f);
-    const float PillH = FMath::Clamp(16.f * SB, 13.f, 24.f);
-    const float TopRowY = BY + 5.f * SB;
+    const float PillScale = FMath::Clamp(0.68f * SB, 0.58f, 0.96f);
+    const float PillH = FMath::Clamp(19.f * SB, 15.f, 26.f);
+    const float TopRowY = BY + 6.f * SB;
     float HdrRightX = BX + BoardW - PadX;
 
     auto DrawHdrPill = [&](const FString& Txt, const FLinearColor& Fill, const FLinearColor& Rim, const FLinearColor& TxtCol)
@@ -2563,24 +2644,24 @@ void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3Ta
         FLinearColor(0.76f, 0.95f, 1.0f, 1.f));
 
     // Left Theater Name + brass chevron accent
-    const float TitleScale = FMath::Clamp(0.82f * SB, 0.66f, 1.20f);
+    const float TitleScale = FMath::Clamp(0.94f * SB, 0.76f, 1.32f);
     const float TheaterX = BX + PadX;
     DrawRectFill(Canvas, TheaterX, TopRowY + 2.f * SB, 3.5f, PillH - 3.f * SB, BrassCol);
     const FString TheaterTitle = TruncateToWidth(Canvas,
         (Data.TheaterName.IsEmpty() ? TEXT("TACTICAL THEATER") : Data.TheaterName.ToUpper()),
         FMath::Max(80.f, HdrRightX - (TheaterX + 10.f * SB)), TitleScale);
-    DrawTextStyled(Canvas, TheaterTitle, TheaterX + 8.f * SB, TopRowY - 0.5f, FLinearColor(0.97f, 0.97f, 0.93f, 1.f), TitleScale, false, false);
+    DrawTextStyled(Canvas, TheaterTitle, TheaterX + 8.f * SB, TopRowY - 1.f, FLinearColor(0.98f, 0.97f, 0.94f, 1.f), TitleScale, false, false);
 
     // Sub-header row: Weather/Time left + Sector Score summary right
-    const float SubScale = FMath::Clamp(0.58f * SB, 0.48f, 0.86f);
-    const float SubRowY = BY + 25.f * SB;
+    const float SubScale = FMath::Clamp(0.68f * SB, 0.56f, 0.94f);
+    const float SubRowY = BY + 28.f * SB;
     const FString WxStr = Data.WeatherTimeText.IsEmpty() ? TEXT("CLEAR  |  10:00 HRS") : Data.WeatherTimeText;
     const FString VpSum = FString::Printf(TEXT("VP SECTORS  %d - %d  (%d TOTAL)"),
         Data.Player.VictoryPoints, Data.Enemy.VictoryPoints, FMath::Max(1, Data.Player.TotalVictoryPoints));
     const FVector2D VpSz = MeasureText(Canvas, VpSum, SubScale);
     const float WxMaxW = FMath::Max(80.f, (BoardW - PadX * 2.f) - VpSz.X - 12.f * SB);
-    DrawTextStyled(Canvas, TruncateToWidth(Canvas, WxStr, WxMaxW, SubScale), TheaterX + 8.f * SB, SubRowY, FLinearColor(0.64f, 0.86f, 0.94f, 0.95f), SubScale, false, false);
-    DrawTextStyled(Canvas, VpSum, BX + BoardW - PadX - VpSz.X, SubRowY, FLinearColor(0.84f, 0.88f, 0.84f, 0.92f), SubScale, false, false);
+    DrawTextStyled(Canvas, TruncateToWidth(Canvas, WxStr, WxMaxW, SubScale), TheaterX + 8.f * SB, SubRowY, FLinearColor(0.76f, 0.94f, 1.00f, 1.f), SubScale, false, false);
+    DrawTextStyled(Canvas, VpSum, BX + BoardW - PadX - VpSz.X, SubRowY, FLinearColor(0.94f, 0.96f, 0.94f, 1.f), SubScale, false, false);
 
     // =========================================================================
     // 2. SIDE-BY-SIDE PLAYER VS ENEMY COMMANDER CARDS
@@ -2633,23 +2714,23 @@ void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3Ta
             DrawTextStyled(Canvas, Code, FlagX + FlagW * 0.5f, FlagY + 0.5f, FLinearColor(0.98f, 0.98f, 0.95f, 1.f), FMath::Clamp(0.46f * SB, 0.38f, 0.68f), false, true);
         }
 
-        const float TagScale = FMath::Clamp(0.52f * SB, 0.44f, 0.78f);
-        const float FacScale = FMath::Clamp(0.76f * SB, 0.60f, 1.12f);
-        const float CmdScale = FMath::Clamp(0.58f * SB, 0.48f, 0.86f);
+        const float TagScale = FMath::Clamp(0.62f * SB, 0.52f, 0.86f);
+        const float FacScale = FMath::Clamp(0.86f * SB, 0.70f, 1.22f);
+        const float CmdScale = FMath::Clamp(0.68f * SB, 0.56f, 0.94f);
         const float UpperTextW = FMath::Max(40.f, (FlagX - 5.f * SB) - InfoX);
 
         const FString SideLabel = C.SideTag.IsEmpty() ? (bIsPlayer ? TEXT("ALLIED COMMAND") : TEXT("HOSTILE COMMAND")) : C.SideTag;
         DrawTextStyled(Canvas, TruncateToWidth(Canvas, SideLabel.ToUpper(), UpperTextW, TagScale), InfoX, PortY - 1.f, SideCol, TagScale, false, false);
 
         const FString FacLabel = C.FactionName.IsEmpty() ? C.FactionCode : C.FactionName.ToUpper();
-        DrawTextStyled(Canvas, TruncateToWidth(Canvas, FacLabel, InfoW, FacScale), InfoX, PortY + 14.f * SB, FLinearColor(0.97f, 0.97f, 0.94f, 1.f), FacScale, false, false);
+        DrawTextStyled(Canvas, TruncateToWidth(Canvas, FacLabel, InfoW, FacScale), InfoX, PortY + 14.f * SB, FLinearColor(0.98f, 0.97f, 0.94f, 1.f), FacScale, false, false);
 
         const FString CmdrLabel = C.CommanderName.IsEmpty() ? TEXT("FIELD COMMANDER") : C.CommanderName;
-        DrawTextStyled(Canvas, TruncateToWidth(Canvas, CmdrLabel, InfoW, CmdScale), InfoX, PortY + 32.f * SB, BrassCol, CmdScale, false, false);
+        DrawTextStyled(Canvas, TruncateToWidth(Canvas, CmdrLabel, InfoW, CmdScale), InfoX, PortY + 33.f * SB, BrassCol, CmdScale, false, false);
 
         if (!C.CommanderTitle.IsEmpty())
         {
-            DrawTextStyled(Canvas, TruncateToWidth(Canvas, C.CommanderTitle, InfoW, TagScale), InfoX, PortY + 45.f * SB, FLinearColor(0.68f, 0.78f, 0.82f, 0.90f), TagScale, false, false);
+            DrawTextStyled(Canvas, TruncateToWidth(Canvas, C.CommanderTitle, InfoW, TagScale), InfoX, PortY + 48.f * SB, FLinearColor(0.84f, 0.90f, 0.94f, 0.98f), TagScale, false, false);
         }
 
         // Divider below portrait header
@@ -2675,15 +2756,15 @@ void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3Ta
             DrawLine2D(Canvas, TX, TY, TX + CellW, TY, FLinearColor(0.20f, 0.26f, 0.32f, 0.75f), 0.8f);
             DrawLine2D(Canvas, TX, TY + CellH, TX + CellW, TY + CellH, FLinearColor(0.14f, 0.18f, 0.24f, 0.70f), 0.8f);
 
-            const float LblS = FMath::Clamp(0.54f * SB, 0.46f, 0.82f);
-            const float ValS = FMath::Clamp(0.68f * SB, 0.56f, 1.02f);
+            const float LblS = FMath::Clamp(0.64f * SB, 0.54f, 0.90f);
+            const float ValS = FMath::Clamp(0.78f * SB, 0.64f, 1.10f);
             const FString CleanVal = TruncateToWidth(Canvas, Val, CellW * 0.54f, ValS);
             const FVector2D ValSz = MeasureText(Canvas, CleanVal, ValS);
             const float LblAvail = FMath::Max(16.f, CellW - ValSz.X - 12.f * SB);
             const FString CleanLbl = TruncateToWidth(Canvas, Lbl, LblAvail, LblS);
             const float LblH = MeasureText(Canvas, CleanLbl, LblS).Y;
 
-            DrawTextStyled(Canvas, CleanLbl, TX + 5.f * SB, TY + FMath::Max(0.5f, (CellH - LblH) * 0.46f), FLinearColor(0.66f, 0.75f, 0.80f, 0.94f), LblS, false, false);
+            DrawTextStyled(Canvas, CleanLbl, TX + 5.f * SB, TY + FMath::Max(0.5f, (CellH - LblH) * 0.46f), FLinearColor(0.84f, 0.89f, 0.92f, 1.00f), LblS, false, false);
             DrawTextStyled(Canvas, CleanVal, TX + CellW - 5.f * SB - ValSz.X, TY + FMath::Max(0.5f, (CellH - ValSz.Y) * 0.44f), ValCol, ValS, false, false);
         };
 
@@ -2724,10 +2805,10 @@ void FWW3TacticalHUDHelper::DrawTacticalScoreboard(UCanvas* Canvas, const FWW3Ta
     // 3. BOTTOM HINT BAR: HOLD [TAB] TACTICAL OVERVIEW
     // =========================================================================
     const float FootY = BY + BoardH - FooterH;
-    DrawLine2D(Canvas, BX + PadX, FootY, BX + BoardW - PadX, FootY, FLinearColor(0.24f, 0.32f, 0.38f, 0.65f), 0.9f);
-    const float HintScale = FMath::Clamp(0.56f * SB, 0.46f, 0.82f);
-    const FString HintText(TEXT("HOLD [TAB] TACTICAL OVERVIEW"));
+    DrawLine2D(Canvas, BX + PadX, FootY, BX + BoardW - PadX, FootY, FLinearColor(0.32f, 0.40f, 0.48f, 0.75f), 0.9f);
+    const float HintScale = FMath::Clamp(0.66f * SB, 0.54f, 0.90f);
+    const FString HintText(TEXT("HOLD [TAB] TACTICAL OVERVIEW  |  [M] TECH TREE & DOCTRINE"));
     const float HintH = MeasureText(Canvas, HintText, HintScale).Y;
     DrawTextStyled(Canvas, HintText, BX + BoardW * 0.5f, FootY + FMath::Max(1.f, (FooterH - HintH) * 0.46f),
-        FLinearColor(0.76f, 0.82f, 0.84f, 0.86f), HintScale, false, true);
+        FLinearColor(0.88f, 0.92f, 0.94f, 0.96f), HintScale, false, true);
 }

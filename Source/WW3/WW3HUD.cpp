@@ -1521,17 +1521,7 @@ void AWW3HUD::DrawUnitBars()
                 bHasAboveTag = true;
             }
         }
-
-        // Show unit name only when selected (keeps world uncluttered like CoH MW3)
-        if (E->bSelected)
-        {
-            const bool bHasSuppression = !E->IsBuilding() && SupSt != EWW3SuppressionState::None;
-            const float NameOffsetY = bHasSuppression
-                ? (EffVet > 0 ? 68.f : 60.f)
-                : (bHasAboveTag ? (EffVet > 0 ? 50.f : 42.f) : (EffVet > 0 ? 34.f : 30.f));
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, E->Def.Name, Proj.X, Proj.Y - NameOffsetY,
-                FLinearColor(0.98f, 0.95f, 0.84f, 1.f), 0.64f, false, true);
-        }
+        (void)bHasAboveTag;
     }
 }
 
@@ -1657,6 +1647,175 @@ int32 AWW3HUD::ClassifyUnitTacticalRole(const FWW3EntityDef& Def)
     return 0;
 }
 
+AWW3Entity* AWW3HUD::ResolvePrimaryDisplayEntity(const AWW3PlayerController* PC)
+{
+    if (!PC) return nullptr;
+
+    // CoH military display priority for multi-select:
+    // MBT / Heavy Tank > IFV / APC > Infantry Squad > Recon / Jeep / Technical > Artillery / Support > Building
+    auto ScoreEntity = [&](const AWW3Entity* E) -> float
+    {
+        if (!E || !E->IsAlive()) return -1e9f;
+
+        float Score = (E->Team == PC->PlayerTeam) ? 10000.f : 0.f;
+        const FString KeyL = E->Def.Key.ToString().ToLower();
+        const FString NameL = E->Def.Name.ToLower();
+        const FString Combined = KeyL + TEXT(" ") + NameL;
+
+        if (E->IsBuilding())
+        {
+            Score += 100.f;
+        }
+        else if (E->Def.Category == EWW3Category::Vehicle)
+        {
+            const bool bIsLightRecon =
+                KeyL == TEXT("jeep") || KeyL == TEXT("recon") || KeyL == TEXT("aa") || KeyL == TEXT("ew") ||
+                Combined.Contains(TEXT("humvee")) || Combined.Contains(TEXT("hmmwv")) || Combined.Contains(TEXT("m1151")) ||
+                Combined.Contains(TEXT("hilux")) || Combined.Contains(TEXT("dshk")) || Combined.Contains(TEXT("zu-23")) ||
+                Combined.Contains(TEXT("zu23")) || Combined.Contains(TEXT("technical")) || Combined.Contains(TEXT("recon patrol")) ||
+                Combined.Contains(TEXT("scout")) || Combined.Contains(TEXT("buggy"));
+
+            const bool bIsSupportVeh =
+                E->Def.bNoAttack || KeyL == TEXT("dozer") || KeyL == TEXT("harv") ||
+                KeyL == TEXT("ammot") || KeyL == TEXT("truck") || KeyL == TEXT("supply") ||
+                Combined.Contains(TEXT("dozer")) || Combined.Contains(TEXT("harv")) || Combined.Contains(TEXT("supply"));
+
+            const bool bIsArtyVeh =
+                KeyL == TEXT("arty") || KeyL == TEXT("mlrs") || KeyL == TEXT("spg") || KeyL == TEXT("mortar") ||
+                KeyL == TEXT("scud") || KeyL == TEXT("himars") ||
+                Combined.Contains(TEXT("artillery")) || Combined.Contains(TEXT("mlrs")) ||
+                Combined.Contains(TEXT("howitzer")) || Combined.Contains(TEXT("himars")) || Combined.Contains(TEXT("grad"));
+
+            const bool bIsIfvApc =
+                KeyL == TEXT("ifv") || KeyL == TEXT("apc") || KeyL == TEXT("raidlead") ||
+                Combined.Contains(TEXT("bradley")) || Combined.Contains(TEXT("m2a3")) || Combined.Contains(TEXT("m2a2")) ||
+                Combined.Contains(TEXT("lav")) || Combined.Contains(TEXT("stryker")) ||
+                Combined.Contains(TEXT("bmp")) || Combined.Contains(TEXT("btr"));
+
+            const bool bIsMbt =
+                !bIsLightRecon && !bIsSupportVeh && !bIsArtyVeh && !bIsIfvApc &&
+                (KeyL == TEXT("tank") || KeyL == TEXT("super_tank") ||
+                 Combined.Contains(TEXT("abrams")) || Combined.Contains(TEXT("m1a2")) || Combined.Contains(TEXT("m1a1")) ||
+                 Combined.Contains(TEXT("t-72")) || Combined.Contains(TEXT("t72")) || Combined.Contains(TEXT("t-80")) ||
+                 Combined.Contains(TEXT("t-90")) || Combined.Contains(TEXT("t-55")) || Combined.Contains(TEXT("t55")) ||
+                 Combined.Contains(TEXT("t-62")) || Combined.Contains(TEXT("karrar")) || Combined.Contains(TEXT("zulfiqar")) ||
+                 Combined.Contains(TEXT("leopard")) || Combined.Contains(TEXT("merkava")) || Combined.Contains(TEXT("mbt")) ||
+                 Combined.Contains(TEXT("tank")));
+
+            if (bIsMbt)               Score += 600.f;
+            else if (bIsIfvApc)       Score += 500.f;
+            else if (bIsLightRecon)   Score += 300.f;
+            else if (bIsArtyVeh)      Score += 220.f;
+            else if (bIsSupportVeh)   Score += 160.f;
+            else                      Score += 350.f;
+        }
+        else if (E->Def.Category == EWW3Category::Infantry)
+        {
+            const bool bCombatInf = !E->Def.bNoAttack && E->Def.Weapon.Damage > 0.f && !E->Def.bSpy;
+            Score += bCombatInf ? 400.f : 260.f;
+        }
+        else if (E->Def.Category == EWW3Category::Aircraft || E->Def.Category == EWW3Category::Naval)
+        {
+            Score += 240.f;
+        }
+        else
+        {
+            Score += 180.f;
+        }
+
+        // Tie-breaker: prefer higher-cost, heavier combat units within the same class
+        Score += FMath::Clamp(static_cast<float>(E->Def.CostFunds) * 0.02f, 0.f, 60.f);
+        Score += FMath::Clamp(E->MaxHealth * 0.004f, 0.f, 25.f);
+        Score += E->GetHealthRatio() * 2.f;
+        return Score;
+    };
+
+    AWW3Entity* Best = nullptr;
+    float BestScore = -1e9f;
+    for (const TWeakObjectPtr<AWW3Entity>& WeakE : PC->Selected)
+    {
+        if (AWW3Entity* E = WeakE.Get())
+        {
+            if (!E->IsAlive()) continue;
+            const float S = ScoreEntity(E);
+            if (!Best || S > BestScore)
+            {
+                Best = E;
+                BestScore = S;
+            }
+        }
+    }
+    return Best ? Best : PC->GetPrimarySelectedEntity();
+}
+
+FString AWW3HUD::ClassifyArmorDisplayLabel(const AWW3Entity* E)
+{
+    if (!E) return TEXT("LT");
+
+    const FString KeyL = E->Def.Key.ToString().ToLower();
+    const FString NameL = E->Def.Name.ToLower();
+    const FString Combined = KeyL + TEXT(" ") + NameL;
+
+    if (E->IsBuilding())
+    {
+        const bool bHeavyBld =
+            KeyL == TEXT("hq") || KeyL == TEXT("fort") || KeyL == TEXT("uplink") || KeyL == TEXT("factory") ||
+            E->Def.bMountainFortress || E->MaxHealth >= 1400.f ||
+            Combined.Contains(TEXT("fortress")) || Combined.Contains(TEXT("bunker")) || Combined.Contains(TEXT("command"));
+        return bHeavyBld ? TEXT("HVY") : TEXT("MED");
+    }
+
+    if (E->Def.Category == EWW3Category::Infantry || E->Def.Category == EWW3Category::Aircraft)
+    {
+        return TEXT("LT");
+    }
+
+    if (E->Def.Category == EWW3Category::Naval)
+    {
+        if (KeyL == TEXT("carrier") || KeyL == TEXT("ship") || E->Def.bAircraftCarrier) return TEXT("HVY");
+        if (KeyL == TEXT("sub") || E->Def.bSubmarine) return TEXT("MED");
+        return TEXT("LT");
+    }
+
+    // Vehicle classification:
+    // HVY ONLY for MBTs / SuperTanks; MED for IFVs / APCs / Artillery; LT for Humvees / Technicals / Jeeps / Drones
+    if (KeyL == TEXT("jeep") || KeyL == TEXT("recon") || KeyL == TEXT("truck") || KeyL == TEXT("harv") ||
+        KeyL == TEXT("ammot") || KeyL == TEXT("supply") || KeyL == TEXT("ew") || KeyL == TEXT("drone") ||
+        KeyL == TEXT("fpvt") || KeyL == TEXT("fpv") ||
+        Combined.Contains(TEXT("humvee")) || Combined.Contains(TEXT("hmmwv")) || Combined.Contains(TEXT("m1151")) ||
+        Combined.Contains(TEXT("hilux")) || Combined.Contains(TEXT("dshk")) || Combined.Contains(TEXT("zu-23")) ||
+        Combined.Contains(TEXT("zu23")) || Combined.Contains(TEXT("technical")) || Combined.Contains(TEXT("recon patrol")) ||
+        Combined.Contains(TEXT("drone")) || Combined.Contains(TEXT("scout")) || Combined.Contains(TEXT("buggy")))
+    {
+        return TEXT("LT");
+    }
+
+    if (KeyL == TEXT("tank") || KeyL == TEXT("super_tank") ||
+        Combined.Contains(TEXT("abrams")) || Combined.Contains(TEXT("m1a2")) || Combined.Contains(TEXT("m1a1")) ||
+        Combined.Contains(TEXT("t-72")) || Combined.Contains(TEXT("t72")) || Combined.Contains(TEXT("t-80")) ||
+        Combined.Contains(TEXT("t-90")) || Combined.Contains(TEXT("t-55")) || Combined.Contains(TEXT("t55")) ||
+        Combined.Contains(TEXT("t-62")) || Combined.Contains(TEXT("karrar")) || Combined.Contains(TEXT("zulfiqar")) ||
+        Combined.Contains(TEXT("leopard")) || Combined.Contains(TEXT("merkava")) || Combined.Contains(TEXT("challenger")) ||
+        Combined.Contains(TEXT("mbt")) || Combined.Contains(TEXT("tank")))
+    {
+        return TEXT("HVY");
+    }
+
+    if (KeyL == TEXT("ifv") || KeyL == TEXT("apc") || KeyL == TEXT("arty") || KeyL == TEXT("mlrs") ||
+        KeyL == TEXT("spg") || KeyL == TEXT("aa") || KeyL == TEXT("dozer") || KeyL == TEXT("raidlead") ||
+        KeyL == TEXT("idome") ||
+        Combined.Contains(TEXT("bradley")) || Combined.Contains(TEXT("m2a3")) || Combined.Contains(TEXT("m2a2")) ||
+        Combined.Contains(TEXT("lav")) || Combined.Contains(TEXT("stryker")) || Combined.Contains(TEXT("bmp")) ||
+        Combined.Contains(TEXT("btr")) || Combined.Contains(TEXT("artillery")) || Combined.Contains(TEXT("mlrs")) ||
+        Combined.Contains(TEXT("howitzer")) || Combined.Contains(TEXT("himars")) || Combined.Contains(TEXT("grad")) ||
+        Combined.Contains(TEXT("shilka")))
+    {
+        return TEXT("MED");
+    }
+
+    return (E->MaxHealth >= 600.f) ? TEXT("HVY") : ((E->MaxHealth >= 360.f) ? TEXT("MED") : TEXT("LT"));
+}
+
 void AWW3HUD::DrawTopBar()
 {
     UWorld* W = GetWorld();
@@ -1677,7 +1836,7 @@ void AWW3HUD::DrawTopBar()
     TopCenterBannerY = FMath::Max(TopCenterBannerY, Y0 + BarH + FMath::RoundToFloat(6.f * S));
 
     RegisterPanelBlocker(X0, Y0, BarW, BarH);
-    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, X0, Y0, BarW, BarH, Tex, false, 0.96f);
+    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, X0, Y0, BarW, BarH, Tex, true, 0.96f);
 
     const int32 PlyCaps = Terr ? Terr->CountCapturablesOwned(PC->PlayerTeam) : 0;
     const int32 EneCaps = Terr ? Terr->CountCapturablesOwned(1 - PC->PlayerTeam) : 0;
@@ -1708,10 +1867,11 @@ void AWW3HUD::DrawTopBar()
     {
         EneFlag = GetRootedFlagTexture(GM, TEXT("US"));
     }
-    const FLinearColor PlyCol(0.22f, 0.58f, 0.96f, 1.f);
-    const FLinearColor EneCol(0.90f, 0.26f, 0.20f, 1.f);
+    const FLinearColor PlyCol(0.28f, 0.54f, 0.84f, 1.f);
+    const FLinearColor EneCol(0.84f, 0.26f, 0.20f, 1.f);
+    const FLinearColor FlagSteelRim = FLinearColor::FromSRGBColor(FColor(0x6A, 0x71, 0x78, 255));
 
-    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, PlyFlag, X0 + Pad, FlagY, FlagW, FlagH, PlyCol);
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, PlyFlag, X0 + Pad, FlagY, FlagW, FlagH, FlagSteelRim);
     if (!PlyFlag)
     {
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PlyFlagKey.ToString().Left(2).ToUpper(),
@@ -1719,7 +1879,7 @@ void AWW3HUD::DrawTopBar()
     }
 
     const float EneFlagX = X0 + BarW - Pad - FlagW;
-    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, EneFlag, EneFlagX, FlagY, FlagW, FlagH, EneCol);
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, EneFlag, EneFlagX, FlagY, FlagW, FlagH, FlagSteelRim);
     if (!EneFlag)
     {
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, EneFlagKey.ToString().Left(2).ToUpper(),
@@ -1890,10 +2050,10 @@ void AWW3HUD::DrawStatusToast()
 
     const float TY = TopCenterBannerY;
     RegisterPanelBlocker(XBox, TY, WBox, ToastH);
-    FWW3TacticalHUDHelper::DrawBevelPanel(Canvas, XBox, TY, WBox, ToastH,
-        FLinearColor(0.04f, 0.06f, 0.08f, 0.92f), FLinearColor(0.36f, 0.42f, 0.46f, 0.8f),
-        FLinearColor(0.96f, 0.78f, 0.24f, 0.95f), false);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PC->StatusMessage, XBox + WBox * 0.5f, TY + 4.f, FLinearColor(1.f, 0.90f, 0.46f, 1.f), 0.74f, false, true);
+    const FWW3CohHudTexSet ToastTex = FWW3CohHudDraw::ResolveTextures(CachedCohTextures, MissingCohTextureKeys);
+    const FLinearColor BrassAccent = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
+    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, XBox, TY, WBox, ToastH, ToastTex, false, 0.95f, BrassAccent);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, PC->StatusMessage, XBox + WBox * 0.5f, TY + 4.f, FLinearColor(0.95f, 0.88f, 0.64f, 1.f), 0.72f, false, true);
     TopCenterBannerY += ToastH + 6.f;
 }
 
@@ -3114,11 +3274,10 @@ void AWW3HUD::DrawBottomConsole()
 
     const FWW3CohHudTexSet Tex = FWW3CohHudDraw::ResolveTextures(CachedCohTextures, MissingCohTextureKeys);
 
-    // Continuous heavy dark gunmetal bottom dock plate spanning full viewport width
+    // Continuous heavy dark cast-gunmetal bottom dock plate spanning full viewport width
     const FVector4& BR = ActiveCohLayout.BottomBarRect;
     RegisterPanelBlocker(BR.X, BR.Y, BR.Z, BR.W);
-    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, BR.X, BR.Y, BR.Z, BR.W, Tex, true, 0.92f,
-        FLinearColor(0.36f, 0.39f, 0.42f, 0.65f));
+    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, BR.X, BR.Y, BR.Z, BR.W, Tex, true, 0.92f);
 
     DrawCohResourceStack(Tex);
     DrawCohCallInStrip(Tex);
@@ -3268,7 +3427,7 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
 
-    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, R.X, R.Y, R.Z, R.W, Tex, false, 0.96f);
+    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, R.X, R.Y, R.Z, R.W, Tex, true, 0.96f);
 
     const float Pad = FMath::RoundToFloat(4.f * S);
     const float Gap = FMath::Max(2.f, FMath::RoundToFloat(3.f * S));
@@ -3277,9 +3436,10 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
     const float FlagW = FMath::RoundToFloat(SlotH * 1.15f);
     const float SlotY = R.Y + Pad;
 
-    // Faction flag crest on the left of the call-in strip
+    // Faction flag crest on the left of the call-in strip (machined steel bezel, zero cyan)
     UTexture2D* FlagTex = GetRootedFlagTexture(GM, F->Key);
-    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, FlagTex, R.X + Pad, SlotY, FlagW, SlotH, F->Color);
+    const FLinearColor SteelRimCol = FLinearColor::FromSRGBColor(FColor(0x6A, 0x71, 0x78, 255));
+    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, FlagTex, R.X + Pad, SlotY, FlagW, SlotH, SteelRimCol);
     if (!FlagTex)
     {
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, F->Key.ToString().Left(2).ToUpper(),
@@ -3421,8 +3581,79 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
                 TEXT("Upgrade"), ui, TEXT("upgrade"), Upg.CostFunds,
                 Upg.Description.Left(92),
                 bCanUpg ? FString() : FString::Printf(TEXT("Need $%d Funds"), Upg.CostFunds),
-                !bCanUpg, FLinearColor(0.54f, 0.78f, 0.96f, 1.f));
+                !bCanUpg, FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255)));
             break;
+        }
+    }
+
+    // Sleek riveted gunmetal Theater / Doctrine Header Plate filling the middle-right span between Slot 9 and STAT/PAUS/MENU
+    const float PlateX = SX + Gap;
+    const float PlateW = (MaxSX - Gap) - PlateX;
+    if (PlateW >= 78.f * S && SlotH >= 22.f)
+    {
+        const FLinearColor PlateFill = FLinearColor::FromSRGBColor(FColor(0x14, 0x17, 0x1A, 245));
+        const FLinearColor BrassCol  = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
+        const FLinearColor BrassHi   = FLinearColor::FromSRGBColor(FColor(0xC8, 0xB2, 0x7A, 255));
+        const FLinearColor SubCol    = FLinearColor::FromSRGBColor(FColor(0x88, 0x8F, 0x96, 235));
+        const FLinearColor GrooveCol = FLinearColor::FromSRGBColor(FColor(0x09, 0x0B, 0x0D, 255));
+        const FLinearColor RivetCol  = FLinearColor::FromSRGBColor(FColor(0x52, 0x58, 0x5E, 235));
+
+        FWW3CohHudDraw::DrawInsetBox(Canvas, PlateX, SlotY, PlateW, SlotH, PlateFill);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PlateX + 2.f, SlotY + 1.5f, FMath::Max(1.f, PlateW - 4.f), 1.5f, BrassCol);
+
+        // Four subtle stamped corner rivets on the nameplate
+        const float RR = FMath::Clamp(2.2f * S, 1.6f, 3.6f);
+        const float RO = FMath::Max(4.5f, RR * 2.2f);
+        const FVector2D PRivs[4] = {
+            FVector2D(PlateX + RO, SlotY + RO),
+            FVector2D(PlateX + PlateW - RO, SlotY + RO),
+            FVector2D(PlateX + RO, SlotY + SlotH - RO),
+            FVector2D(PlateX + PlateW - RO, SlotY + SlotH - RO)
+        };
+        for (const FVector2D& PR : PRivs)
+        {
+            FWW3CohHudDraw::DrawFilledCircle(Canvas, PR.X + 0.4f, PR.Y + 0.5f, RR + 0.6f, GrooveCol, 10);
+            FWW3CohHudDraw::DrawFilledCircle(Canvas, PR.X, PR.Y, RR, RivetCol, 10);
+        }
+
+        const FString FacCode = F->Key.ToString().ToUpper().TrimStartAndEnd();
+        FString DoctrineHeader;
+        if (FacCode == TEXT("US") || FacCode == TEXT("USA") || FacCode == TEXT("COALITION"))
+        {
+            DoctrineHeader = TEXT("US CENTRAL COMMAND // COMBINED ARMS");
+        }
+        else if (FacCode == TEXT("IR") || FacCode == TEXT("IRN") || FacCode == TEXT("OPFOR") || FacCode == TEXT("RS"))
+        {
+            DoctrineHeader = TEXT("OPFOR VANGUARD // ASYMMETRIC");
+        }
+        else
+        {
+            const TCHAR* BlocTag = TEXT("COMBINED ARMS");
+            switch (F->Bloc)
+            {
+            case EWW3GeopoliticalBloc::AxisOfResistance: BlocTag = TEXT("ASYMMETRIC"); break;
+            case EWW3GeopoliticalBloc::Eurasian:         BlocTag = TEXT("ARMORED SPEARHEAD"); break;
+            case EWW3GeopoliticalBloc::IndoPacific:      BlocTag = TEXT("JOINT STRIKE"); break;
+            default:                                     BlocTag = TEXT("COMBINED ARMS"); break;
+            }
+            DoctrineHeader = FString::Printf(TEXT("%s COMMAND // %s"), *F->Name.ToUpper(), BlocTag);
+        }
+
+        const UWW3TechAndPerkSubsystem* TechSys = W->GetSubsystem<UWW3TechAndPerkSubsystem>();
+        const int32 CurTier = TechSys ? TechSys->GetTeamTechTier(PC->PlayerTeam) : FMath::Clamp(T->TechTier, 1, 3);
+        const FString SubHeader = FString::Printf(TEXT("THEATER: %s  |  DOCTRINE TIER T%d"),
+            *GM->GetActiveMapDisplayName().ToUpper(), CurTier);
+
+        const float TxtMaxW = FMath::Max(32.f, PlateW - 22.f * S);
+        const float HScale = FMath::Clamp(0.60f * S, 0.46f, 1.15f);
+        const float SubScale = FMath::Clamp(0.50f * S, 0.40f, 0.96f);
+        const float PlateCX = PlateX + PlateW * 0.5f;
+        const FString SafeHead = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, DoctrineHeader, TxtMaxW, HScale);
+        const FString SafeSub  = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, SubHeader, TxtMaxW, SubScale);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SafeHead, PlateCX, SlotY + SlotH * 0.16f, BrassHi, HScale, false, true);
+        if (SlotH >= 30.f * S)
+        {
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SafeSub, PlateCX, SlotY + SlotH * 0.54f, SubCol, SubScale, false, true);
         }
     }
 }
@@ -3442,7 +3673,8 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
     float MX = 0.f, MY = 0.f; PC->GetMousePosition(MX, MY);
     const FVector2D MousePos(MX, MY);
 
-    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, R.X, R.Y, R.Z, R.W, Tex, true, 0.98f, F->Color);
+    FWW3CohHudDraw::DrawGunmetalPanel(Canvas, R.X, R.Y, R.Z, R.W, Tex, true, 0.98f);
+    const FLinearColor BrassAccent = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
 
     const float Pad = FMath::RoundToFloat(7.f * S);
     const float Gap = FMath::RoundToFloat(7.f * S);
@@ -3456,7 +3688,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
     const float InfoX = TableX + TableW + Gap;
     const float InfoW = FMath::Max(80.f, (R.X + R.Z - Pad) - InfoX);
 
-    AWW3Entity* Primary = PC->GetPrimarySelectedEntity();
+    AWW3Entity* Primary = ResolvePrimaryDisplayEntity(PC);
     UWW3CommandRouterSubsystem* Router = W->GetSubsystem<UWW3CommandRouterSubsystem>();
     UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
     const FWW3TownRecord* SelTown = (TownSys && SelectedTownId != INDEX_NONE) ? TownSys->GetTown(SelectedTownId) : nullptr;
@@ -3506,7 +3738,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
         FWW3CohHudDraw::DrawInsetBox(Canvas, PortX, PortY, PortDim, InnerH, FLinearColor(0.025f, 0.028f, 0.034f, 0.98f));
         if (bIsHero && IsTextureReadyForCanvas(CommanderPort))
         {
-            FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(Canvas, CommanderPort, PortX, PortY, PortDim, InnerH, F->Color, bLeaderReady, 0.5f + 0.5f * FMath::Sin(RealSec * 3.4f), false);
+            FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(Canvas, CommanderPort, PortX, PortY, PortDim, InnerH, BrassAccent, bLeaderReady, 0.5f + 0.5f * FMath::Sin(RealSec * 3.4f), false);
         }
         else
         {
@@ -3522,11 +3754,11 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                 const float IW = FMath::Max(8.f, PortDim - 4.f);
                 const float IH = FMath::Max(8.f, InnerH - 4.f);
                 FWW3CohHudDraw::DrawTex(Canvas, UnitPort, IX, IY, IW, IH, FLinearColor::White);
-                // Subtle top glass sheen + bottom dark contrast band + crisp steel-brass rim
+                // Subtle top glass sheen + bottom dark contrast band + crisp weathered brass/steel rim
                 FWW3TacticalHUDHelper::DrawRectFill(Canvas, IX, IY, IW, FMath::Max(2.f, IH * 0.14f), FLinearColor(1.f, 0.96f, 0.88f, 0.05f));
                 FWW3TacticalHUDHelper::DrawRectFill(Canvas, IX, IY + IH * 0.76f, IW, IH * 0.24f, FLinearColor(0.01f, 0.014f, 0.02f, 0.42f));
-                FWW3TacticalHUDHelper::DrawRectFill(Canvas, IX, IY, IW, 2.f, F->Color);
-                const FLinearColor RimCol(0.56f, 0.52f, 0.36f, 0.90f);
+                FWW3TacticalHUDHelper::DrawRectFill(Canvas, IX, IY, IW, 1.8f, BrassAccent);
+                const FLinearColor RimCol = FLinearColor::FromSRGBColor(FColor(0x6A, 0x71, 0x78, 235));
                 FWW3TacticalHUDHelper::DrawLine2D(Canvas, IX, IY, IX + IW, IY, RimCol, 1.f);
                 FWW3TacticalHUDHelper::DrawLine2D(Canvas, IX + IW, IY, IX + IW, IY + IH, RimCol, 1.f);
                 FWW3TacticalHUDHelper::DrawLine2D(Canvas, IX + IW, IY + IH, IX, IY + IH, RimCol, 1.f);
@@ -3539,13 +3771,13 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                     const float FH = FMath::RoundToFloat(FW * 0.62f);
                     const float FX = IX + IW - FW - 3.f;
                     const float FY = IY + IH - FH - 3.f;
-                    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, ReadyFlag, FX, FY, FW, FH, FLinearColor(0.72f, 0.64f, 0.34f, 0.95f));
+                    FWW3TacticalHUDHelper::DrawTexturePortrait(Canvas, ReadyFlag, FX, FY, FW, FH, BrassAccent);
                 }
             }
             else
             {
                 UTexture2D* UnitIcon = GetRootedCommandIcon(GM, Primary->Def.Key, Primary->Def.Category);
-                FWW3TacticalHUDHelper::DrawIconCard(Canvas, IsTextureReadyForCanvas(UnitIcon) ? UnitIcon : nullptr, PortX + 2.f, PortY + 2.f, PortDim - 4.f, InnerH - 4.f, F->Color, ReadyFlag, F->Key.ToString());
+                FWW3TacticalHUDHelper::DrawIconCard(Canvas, IsTextureReadyForCanvas(UnitIcon) ? UnitIcon : nullptr, PortX + 2.f, PortY + 2.f, PortDim - 4.f, InnerH - 4.f, BrassAccent, ReadyFlag, F->Key.ToString());
             }
         }
 
@@ -3565,14 +3797,10 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             }
         }
 
-        // 4-row kill/stat table
+        // 4-row kill/stat table (true armor classification: HVY ONLY for MBTs/SuperTanks/Heavy Buildings, MED for IFVs/APCs/Arty, LT for Humvees/Technicals/Infantry/Drones)
         const float Cool = FMath::Max(0.15f, Primary->Def.Weapon.CooldownSec);
         const float Dps = (Primary->Def.bNoAttack || Primary->Def.Weapon.Damage <= 0.f) ? 0.f : (Primary->Def.Weapon.Damage / Cool);
-        const FString ArmLow = Primary->Def.Armor.ToString().ToLower();
-        FString ArmLbl = TEXT("LT");
-        if (Primary->IsBuilding()) ArmLbl = TEXT("BLDG");
-        else if (ArmLow.Contains(TEXT("heavy")) || ArmLow.Contains(TEXT("super")) || ArmLow.Contains(TEXT("tank"))) ArmLbl = TEXT("HVY");
-        else if (ArmLow.Contains(TEXT("med")) || ArmLow.Contains(TEXT("armor")) || ArmLow.Contains(TEXT("veh"))) ArmLbl = TEXT("MED");
+        const FString ArmLbl = ClassifyArmorDisplayLabel(Primary);
         const FString RngStr = (Primary->Def.bNoAttack || Primary->Def.Weapon.Damage <= 0.f) ? FString(TEXT("--")) : FString::Printf(TEXT("%.0fm"), Primary->Def.Weapon.Range);
         const FString MorStr = Primary->IsBuilding()
             ? FString::Printf(TEXT("%.0f%%"), T->Morale)
@@ -3581,7 +3809,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
         DrawStatTable4(
             TEXT("KILLS"), FString::Printf(TEXT("%d"), Primary->KillCount), FLinearColor(0.95f, 0.78f, 0.26f, 1.f),
             TEXT("DPS"),   (Dps > 0.1f) ? FString::Printf(TEXT("%.0f"), Dps) : FString(TEXT("0")), FLinearColor(0.92f, 0.44f, 0.26f, 1.f),
-            TEXT("ARMOR"), ArmLbl, FLinearColor(0.56f, 0.78f, 0.94f, 1.f),
+            TEXT("ARMOR"), ArmLbl, FLinearColor::FromSRGBColor(FColor(0x88, 0x92, 0x9A, 255)),
             Primary->IsBuilding() ? TEXT("MOR") : (Primary->IsPinned() ? TEXT("SUPP") : TEXT("MOR")), MorStr,
             (!Primary->IsBuilding() && Primary->IsPinned()) ? FLinearColor(0.98f, 0.24f, 0.18f, 1.f) : FLinearColor(0.32f, 0.88f, 0.50f, 1.f));
 
@@ -3684,11 +3912,14 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
 
         const float BadgesY = MetaY + 16.f * S;
         const float BadgesH = FMath::Max(20.f, (PortY + InnerH) - BadgesY);
+        const float BadgeDim = FMath::Clamp(BadgesH - 2.f * S, 26.f, 56.f);
+        float SummaryStartX = InfoX;
 
         if (Primary->IsBuilding() && !Primary->bConstructed)
         {
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("CONSTRUCTING %.0f%%"), Primary->BuildProgress * 100.f), InfoX, BadgesY, FLinearColor(0.96f, 0.78f, 0.24f, 1.f), MScale);
             FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, InfoX, BadgesY + 14.f * S, FMath::Min(InfoW, 280.f * S), 8.f * S, Primary->BuildProgress, FLinearColor(0.96f, 0.74f, 0.18f, 1.f), FLinearColor(0.06f, 0.07f, 0.09f, 0.95f), 8);
+            SummaryStartX = InfoX + InfoW; // construction bar occupies this row
         }
         else if (Primary->IsBuilding() && Primary->Queue.Num() > 0)
         {
@@ -3696,6 +3927,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             const int32 ShowQ = FMath::Min(Primary->Queue.Num(), 6);
             const float QGap = FMath::Max(3.f, 4.f * S);
             const float QDim = FMath::Clamp(BadgesH - 4.f * S, 24.f, 56.f);
+            float QXEnd = InfoX;
             for (int32 qi = 0; qi < ShowQ; ++qi)
             {
                 const FWW3ProductionItem& QI = Primary->Queue[qi];
@@ -3706,7 +3938,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                 const float Prog = (qi == 0) ? (1.f - FMath::Clamp(QI.Remaining / FMath::Max(0.1f, QI.Total), 0.f, 1.f)) : 0.f;
                 if (FWW3CohHudDraw::DrawCohButton(Canvas, QX, BadgesY, QDim, QDim, MousePos, Tex, IsTextureReadyForCanvas(QIc) ? QIc : nullptr,
                                                   QI.UnitKey.ToString().Left(3), TEXT("X"), qi == 0 ? FString::Printf(TEXT("%.0f%%"), Prog * 100.f) : FString(),
-                                                  true, qi == 0, false, 0.f, FLinearColor(0.86f, 0.70f, 0.28f, 1.f), S * 0.85f))
+                                                  true, qi == 0, false, 0.f, BrassAccent, S * 0.85f))
                 {
                     const int32 RefundEst = QDef ? FMath::RoundToInt(QDef->CostFunds * F->CostMod) : 0;
                     HoverTooltipTitle = FString::Printf(TEXT("CANCEL %s"), QDef ? *QDef->Name.ToUpper() : *QI.UnitKey.ToString().ToUpper());
@@ -3715,7 +3947,9 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                     LastHoveredButtonRect = FVector4(QX, BadgesY, QDim, QDim);
                 }
                 RegisterClickRect(QX, BadgesY, QDim, QDim, TEXT("ProdQueueCancel"), qi);
+                QXEnd = QX + QDim;
             }
+            SummaryStartX = QXEnd + 8.f * S;
         }
         else
         {
@@ -3752,16 +3986,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
             }
             static const TCHAR* RoleLabels[6] = { TEXT("INF"), TEXT("ARM"), TEXT("ART"), TEXT("AIR"), TEXT("NAV"), TEXT("SUP") };
             static const FName RoleIcons[6] = { TEXT("inf"), TEXT("tank"), TEXT("arty"), TEXT("jet"), TEXT("ship"), TEXT("dozer") };
-            static const FLinearColor RoleCols[6] = {
-                FLinearColor(0.28f, 0.62f, 0.96f, 1.f),
-                FLinearColor(0.86f, 0.68f, 0.28f, 1.f),
-                FLinearColor(0.94f, 0.46f, 0.24f, 1.f),
-                FLinearColor(0.56f, 0.80f, 0.96f, 1.f),
-                FLinearColor(0.32f, 0.66f, 0.86f, 1.f),
-                FLinearColor(0.46f, 0.86f, 0.56f, 1.f)
-            };
 
-            const float BadgeDim = FMath::Clamp(BadgesH - 2.f * S, 26.f, 56.f);
             const float BGap = FMath::Max(4.f, 5.f * S);
             float BX = InfoX;
             int32 BadgesDrawn = 0;
@@ -3773,13 +3998,13 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                     if (BX + BadgeDim > InfoX + InfoW) break;
                     UTexture2D* RIc = GetRootedCommandIcon(GM, RoleIcons[ri], EWW3Category::Infantry);
                     if (FWW3CohHudDraw::DrawCohButton(Canvas, BX, BadgesY, BadgeDim, BadgeDim, MousePos, Tex, IsTextureReadyForCanvas(RIc) ? RIc : nullptr,
-                                                      RoleLabels[ri], FString(), FString::Printf(TEXT("%d"), RoleCounts[ri]), true, ri == ClassifyUnitTacticalRole(Primary->Def), false, 0.f, RoleCols[ri], S * 0.85f))
+                                                      RoleLabels[ri], FString(), FString::Printf(TEXT("%d"), RoleCounts[ri]), true, ri == ClassifyUnitTacticalRole(Primary->Def), false, 0.f, BrassAccent, S * 0.85f))
                     {
                         HoverTooltipTitle = FString::Printf(TEXT("%s SQUADS: %d"), RoleLabels[ri], RoleCounts[ri]);
                         HoverTooltipLine1 = (Router && Router->GetDistinctSubgroupCount() > 1)
                             ? FString::Printf(TEXT("Active Subgroup [TAB]: %s"), *Router->GetActiveSubgroupKey().ToString().ToUpper())
                             : FString(TEXT("Ctrl+1..9 assign control group."));
-                        HoverTooltipAccent = RoleCols[ri];
+                        HoverTooltipAccent = BrassAccent;
                         LastHoveredButtonRect = FVector4(BX, BadgesY, BadgeDim, BadgeDim);
                     }
                     BX += BadgeDim + BGap;
@@ -3791,8 +4016,120 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
                 // Single selected unit / building badge showing model count
                 UTexture2D* PIc = GetRootedCommandIcon(GM, Primary->Def.Key, Primary->Def.Category);
                 FWW3CohHudDraw::DrawCohButton(Canvas, InfoX, BadgesY, BadgeDim, BadgeDim, MousePos, Tex, IsTextureReadyForCanvas(PIc) ? PIc : nullptr,
-                    Primary->Def.Key.ToString().Left(3), FString(), FString::Printf(TEXT("%d"), AliveModels), true, true, false, 0.f, F->Color, S * 0.85f);
+                    Primary->Def.Key.ToString().Left(3), FString(), FString::Printf(TEXT("%d"), AliveModels), true, true, false, 0.f, BrassAccent, S * 0.85f);
+                BX = InfoX + BadgeDim + BGap;
             }
+            SummaryStartX = BX + 4.f * S;
+        }
+
+        // Fill remaining right-side Selection Card span with crisp Unit Role / Weapon Loadout & Tactical Stance plate (eliminates empty black void!)
+        const float SummaryW = (InfoX + InfoW) - SummaryStartX;
+        if (SummaryW >= 120.f * S && BadgeDim >= 24.f)
+        {
+            const FString KeyL = Primary->Def.Key.ToString().ToLower();
+            const FString NameL = Primary->Def.Name.ToLower();
+            const FString Comb = KeyL + TEXT(" ") + NameL;
+            const FString FacCode = (Primary->FactionKey.IsNone() ? F->Key : Primary->FactionKey).ToString().ToUpper();
+            const bool bWestUnit = (FacCode == TEXT("US") || FacCode == TEXT("USA") || FacCode == TEXT("GB") || FacCode == TEXT("DE") || FacCode == TEXT("FR") || FacCode == TEXT("IL") || FacCode == TEXT("COALITION"));
+
+            FString LoadoutLine;
+            if (Primary->IsBuilding())
+            {
+                if (KeyL == TEXT("hq"))            LoadoutLine = TEXT("THEATER COMMAND HUB  |  SUPPLY & TECH");
+                else if (KeyL == TEXT("barracks")) LoadoutLine = TEXT("INFANTRY TRAINING DEPOT  |  FIRETEAM RALLY");
+                else if (KeyL == TEXT("factory"))  LoadoutLine = TEXT("ARMORED MOTOR POOL  |  HEAVY PRODUCTION");
+                else if (KeyL == TEXT("airfield")) LoadoutLine = TEXT("TACTICAL AIRBASE  |  CLOSE AIR SUPPORT");
+                else if (KeyL == TEXT("gen"))      LoadoutLine = TEXT("DIESEL POWER PLANT  |  GRID STABILITY");
+                else if (KeyL == TEXT("turret") || KeyL == TEXT("sam")) LoadoutLine = TEXT("FORTIFIED EMPLACEMENT  |  SECTOR DEFENSE");
+                else                               LoadoutLine = TEXT("FORWARD OPERATIONS STRUCTURE  |  GARRISON");
+            }
+            else if (Primary->Def.Category == EWW3Category::Vehicle)
+            {
+                if (Comb.Contains(TEXT("abrams")) || Comb.Contains(TEXT("m1a2")) || Comb.Contains(TEXT("m1a1")))
+                    LoadoutLine = TEXT("120MM M256 SMOOTHBORE  |  COAX 7.62MM");
+                else if (Comb.Contains(TEXT("karrar")) || Comb.Contains(TEXT("t-72")) || Comb.Contains(TEXT("t72")) || Comb.Contains(TEXT("t-80")) || Comb.Contains(TEXT("t-90")))
+                    LoadoutLine = TEXT("125MM 2A46 SMOOTHBORE  |  ERA COMPOSITE");
+                else if (Comb.Contains(TEXT("t-55")) || Comb.Contains(TEXT("t55")) || Comb.Contains(TEXT("zulfiqar")))
+                    LoadoutLine = TEXT("100MM D-10T CANNON  |  ARMORED SPEARHEAD");
+                else if (Comb.Contains(TEXT("bradley")) || Comb.Contains(TEXT("m2a3")))
+                    LoadoutLine = TEXT("25MM M242 BUSHMASTER  |  TOW ATGM");
+                else if (Comb.Contains(TEXT("bmp")) || Comb.Contains(TEXT("btr")) || Comb.Contains(TEXT("lav")) || Comb.Contains(TEXT("stryker")))
+                    LoadoutLine = TEXT("30MM AUTOCANNON  |  MECH SUPPORT");
+                else if (Comb.Contains(TEXT("humvee")) || Comb.Contains(TEXT("m1151")) || (KeyL == TEXT("jeep") && bWestUnit))
+                    LoadoutLine = TEXT(".50 CAL M2HB HMG  |  LIGHT RECON PATROL");
+                else if (Comb.Contains(TEXT("hilux")) || Comb.Contains(TEXT("dshk")) || Comb.Contains(TEXT("zu-23")) || KeyL == TEXT("jeep"))
+                    LoadoutLine = TEXT("12.7MM DSHK / ZU-23  |  FAST RAID TECHNICAL");
+                else if (KeyL == TEXT("arty") || KeyL == TEXT("mlrs") || Comb.Contains(TEXT("artillery")))
+                    LoadoutLine = TEXT("155MM INDIRECT BATTERY  |  COUNTER-BATTERY");
+                else if (KeyL == TEXT("tank") || KeyL == TEXT("super_tank"))
+                    LoadoutLine = TEXT("MAIN BATTLE CANNON  |  HEAVY ARMOR");
+                else
+                    LoadoutLine = TEXT("TACTICAL MOTORIZED UNIT  |  FIELD SUPPORT");
+            }
+            else if (Primary->Def.Category == EWW3Category::Infantry)
+            {
+                if (bIsHero)                             LoadoutLine = TEXT("FORCE COMMANDER  |  BATTLEFIELD MORALE AURA");
+                else if (KeyL == TEXT("at") || KeyL == TEXT("atgm")) LoadoutLine = TEXT("ANTI-ARMOR LAUNCHER  |  TANK HUNTER TEAM");
+                else if (KeyL == TEXT("sniper"))         LoadoutLine = TEXT("LONG-RANGE MARKSMAN  |  OVERWATCH RECON");
+                else if (bWestUnit)                      LoadoutLine = TEXT("M4A1 CARBINE / M249 SAW  |  RIFLE SQUAD");
+                else                                     LoadoutLine = TEXT("AK-74 / PKM / RPG-7  |  ASSAULT FIRETEAM");
+            }
+            else if (Primary->Def.Category == EWW3Category::Aircraft)
+            {
+                LoadoutLine = TEXT("CLOSE AIR SUPPORT  |  PRECISION ORDNANCE");
+            }
+            else
+            {
+                LoadoutLine = TEXT("COMBINED ARMS ELEMENT  |  COMBAT READY");
+            }
+
+            const TCHAR* StanceStr = TEXT("STANDARD");
+            switch (Primary->Stance)
+            {
+            case EWW3TacticalStance::Ambush:        StanceStr = TEXT("AMBUSH"); break;
+            case EWW3TacticalStance::ShootAndScoot: StanceStr = TEXT("SHOOT & SCOOT"); break;
+            case EWW3TacticalStance::Armored:       StanceStr = TEXT("ARMORED"); break;
+            case EWW3TacticalStance::PullBack:      StanceStr = TEXT("FALL BACK"); break;
+            default:                                StanceStr = TEXT("STANDARD"); break;
+            }
+
+            FString StatusLine;
+            if (Primary->IsBuilding())
+            {
+                StatusLine = (Primary->Queue.Num() > 0)
+                    ? FString::Printf(TEXT("INTEGRITY %.0f%%  |  TRAINING QUEUE: %d ACTIVE"), HpR * 100.f, Primary->Queue.Num())
+                    : FString::Printf(TEXT("INTEGRITY %.0f%%  |  RALLY READY  |  STANDBY"), HpR * 100.f);
+            }
+            else if (Primary->Def.Category == EWW3Category::Vehicle)
+            {
+                const TCHAR* CrewState = (Primary->VehicleCritsMask != 0) ? TEXT("SYSTEM DAMAGE") : TEXT("CREW READY");
+                StatusLine = FString::Printf(TEXT("FRONT ARMOR %.0f%%  |  STANCE: %s  |  %s"), HpR * 100.f, StanceStr, CrewState);
+            }
+            else
+            {
+                const TCHAR* Readiness = Primary->IsPinned() ? TEXT("PINNED!") : (Primary->IsSuppressed() ? TEXT("SUPPRESSED") : TEXT("SQUAD READY"));
+                const TCHAR* CovTxt = TEXT("OPEN");
+                if (Primary->CoverState == EWW3CombatCoverState::Heavy || Primary->CurrentCover == EWW3CoverLevel::Heavy) CovTxt = TEXT("HEAVY");
+                else if (Primary->CoverState == EWW3CombatCoverState::Dugout)   CovTxt = TEXT("DUG IN");
+                else if (Primary->CoverState == EWW3CombatCoverState::Garrison) CovTxt = TEXT("GARRISON");
+                else if (Primary->CoverState == EWW3CombatCoverState::Light || Primary->CurrentCover == EWW3CoverLevel::Light) CovTxt = TEXT("LIGHT");
+                StatusLine = FString::Printf(TEXT("COVER: %s  |  STANCE: %s  |  %s"), CovTxt, StanceStr, Readiness);
+            }
+
+            FWW3CohHudDraw::DrawInsetBox(Canvas, SummaryStartX, BadgesY, SummaryW, BadgeDim,
+                FLinearColor::FromSRGBColor(FColor(0x12, 0x15, 0x18, 238)));
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, SummaryStartX + 1.5f, BadgesY + 2.f, 2.5f * S, FMath::Max(4.f, BadgeDim - 4.f), BrassAccent);
+
+            const float SumPadX = SummaryStartX + 9.f * S;
+            const float SumTextW = FMath::Max(40.f, SummaryW - 14.f * S);
+            const float L1Scale = FMath::Clamp(0.58f * S, 0.45f, 1.12f);
+            const float L2Scale = FMath::Clamp(0.52f * S, 0.42f, 1.00f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
+                FWW3TacticalHUDHelper::TruncateToWidth(Canvas, LoadoutLine, SumTextW, L1Scale),
+                SumPadX, BadgesY + BadgeDim * 0.14f, FLinearColor::FromSRGBColor(FColor(0xC8, 0xB2, 0x7A, 250)), L1Scale);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
+                FWW3TacticalHUDHelper::TruncateToWidth(Canvas, StatusLine, SumTextW, L2Scale),
+                SumPadX, BadgesY + BadgeDim * 0.54f, FLinearColor::FromSRGBColor(FColor(0x9E, 0xA4, 0xAA, 235)), L2Scale);
         }
     }
     else if (SelTown)
@@ -3840,7 +4177,7 @@ void AWW3HUD::DrawCohSelectionCard(const FWW3CohHudTexSet& Tex)
     {
         // Idle Commander Overview Dossier
         FWW3TacticalHUDHelper::DrawCommanderPortraitFrame(Canvas, IsTextureReadyForCanvas(CommanderPort) ? CommanderPort : nullptr,
-            PortX, PortY, PortDim, InnerH, F->Color, bLeaderReady, 0.5f + 0.5f * FMath::Sin(RealSec * 3.4f), false);
+            PortX, PortY, PortDim, InnerH, BrassAccent, bLeaderReady, 0.5f + 0.5f * FMath::Sin(RealSec * 3.4f), false);
 
         DrawStatTable4(
             TEXT("KILLS"), FString::Printf(TEXT("%d"), T->Kills), FLinearColor(0.95f, 0.78f, 0.26f, 1.f),
@@ -3950,8 +4287,9 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
         RegisterClickRect(CX, CY, CW, CH, Action, Param);
     };
 
-    AWW3Entity* Primary = PC->GetPrimarySelectedEntity();
+    AWW3Entity* Primary = ResolvePrimaryDisplayEntity(PC);
     const bool bHasSel = (Primary != nullptr) || (Router && Router->GetSelectedCount() > 0);
+    const FLinearColor GridBrassAccent = FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 255));
 
     if (CommandGridTab == 0)
     {
@@ -3995,7 +4333,7 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
                 else if (T->Funds < Cost) Warn = FString::Printf(TEXT("Need $%d more"), Cost - FMath::FloorToInt(T->Funds));
 
                 DrawGridSlot(SlotIdx, GetRootedCommandIcon(GM, UK, U->Category), UK.ToString().Left(4), Hk, FString::Printf(TEXT("$%d"), Cost),
-                    bCan, false, false, 0.f, bTechOk ? F->Color : FLinearColor(0.92f, 0.34f, 0.24f, 1.f),
+                    bCan, false, false, 0.f, bTechOk ? GridBrassAccent : FLinearColor(0.92f, 0.34f, 0.24f, 1.f),
                     TEXT("Slot"), i, FString::Printf(TEXT("TRAIN %s"), *U->Name.ToUpper()),
                     FString::Printf(TEXT("HP %.0f  |  POP %d  |  Shift+Click queues x5"), U->HP, PopCost), Cost, LockTag, Warn, true);
 
@@ -4336,32 +4674,73 @@ void AWW3HUD::DrawWorldTerritoryBorders()
     };
 
     constexpr float InsetUU = 85.f;
-    constexpr float DashUU = 250.f;
-    constexpr float GapUU = 175.f;
+    constexpr float DashUU = 260.f;
+    constexpr float GapUU = 180.f;
     constexpr float MaxWorldDistSq = 28000.f * 28000.f;
+    constexpr float HQExclusionRadiusUU = 2800.f;
+
+    // Collect HQ / starting base positions so we NEVER draw rigid CAD sector borders slicing straight across starting HQ troops
+    TArray<FVector, TInlineAllocator<4>> HQLocs;
+    for (const AWW3Entity* E : GM->Entities)
+    {
+        if (E && E->IsAlive() && E->IsBuilding() && E->Def.Key == TEXT("hq"))
+        {
+            HQLocs.Add(E->GetActorLocation());
+        }
+    }
+    if (HQLocs.Num() == 0)
+    {
+        for (TActorIterator<AWW3PlayerStartMarker> It(W); It; ++It)
+        {
+            if (const AWW3PlayerStartMarker* M = *It; IsValid(M))
+            {
+                HQLocs.Add(M->GetActorLocation());
+            }
+        }
+    }
+
+    FVector MapSectorCentroid = FVector::ZeroVector;
+    for (const FWW3CohSectorPoly& SPoly : CachedSectorPolys)
+    {
+        MapSectorCentroid += SPoly.CenterWorld;
+    }
+    MapSectorCentroid /= static_cast<float>(FMath::Max(1, CachedSectorPolys.Num()));
+
+    auto PointToSegDist2D = [](const FVector& P, const FVector& A, const FVector& B) -> float
+    {
+        const FVector2D AB(B.X - A.X, B.Y - A.Y);
+        const float LenSq = AB.SizeSquared();
+        if (LenSq < 1e-3f) return FVector::Dist2D(P, A);
+        const float T = FMath::Clamp(FVector2D::DotProduct(FVector2D(P.X - A.X, P.Y - A.Y), AB) / LenSq, 0.f, 1.f);
+        const FVector2D Closest(A.X + AB.X * T, A.Y + AB.Y * T);
+        return FVector2D::Distance(FVector2D(P.X, P.Y), Closest);
+    };
 
     for (const FWW3CohSectorPoly& Sec : CachedSectorPolys)
     {
         const int32 N = Sec.WorldVerts.Num();
         if (N < 3) continue;
 
-        FLinearColor BaseCol(0.92f, 0.90f, 0.82f, 1.f); // Neutral off-white
-        float BaseAlpha = 0.72f;
+        // Muted weathered CoH frontline tactical colors (zero bright neon cyan!)
+        FLinearColor BaseCol(0.80f, 0.78f, 0.72f, 1.f); // Dusty off-white neutral
+        float BaseAlpha = 0.45f;
         if (Sec.bRazed)
         {
-            BaseCol = FLinearColor(0.55f, 0.56f, 0.58f, 1.f);
-            BaseAlpha = 0.55f;
+            BaseCol = FLinearColor(0.48f, 0.49f, 0.50f, 1.f);
+            BaseAlpha = 0.40f;
         }
         else if (Sec.OwnerTeam == PC->PlayerTeam)
         {
-            BaseCol = FLinearColor(0.18f, 0.58f, 0.98f, 1.f); // CoH Allied blue
-            BaseAlpha = 0.88f;
+            BaseCol = FLinearColor(0.32f, 0.56f, 0.84f, 1.f); // Muted weathered tactical blue
+            BaseAlpha = 0.62f;
         }
         else if (Sec.OwnerTeam >= 0)
         {
-            BaseCol = FLinearColor(0.94f, 0.24f, 0.18f, 1.f); // CoH Hostile red
-            BaseAlpha = 0.88f;
+            BaseCol = FLinearColor(0.82f, 0.26f, 0.22f, 1.f); // Muted tactical crimson
+            BaseAlpha = 0.62f;
         }
+
+        const bool bHomeHqSector = (!Sec.bVictoryPoint && Sec.OwnerTeam >= 0);
 
         // Inset polygon slightly inward toward sector center so adjacent Allied/Hostile sectors form CoH's signature parallel blue+red frontline
         TArray<FVector, TInlineAllocator<12>> InsetVerts;
@@ -4382,12 +4761,49 @@ void AWW3HUD::DrawWorldTerritoryBorders()
             const float EdgeLen = FVector::Dist2D(V0, V1);
             if (EdgeLen < 40.f) continue;
 
+            // Skip any home-HQ / base edge cutting near starting troops or facing outward away from midfield
+            bool bSkipEdge = false;
+            for (const FVector& HQLoc : HQLocs)
+            {
+                if (PointToSegDist2D(HQLoc, V0, V1) < HQExclusionRadiusUU)
+                {
+                    bSkipEdge = true;
+                    break;
+                }
+            }
+            if (bSkipEdge) continue;
+
+            const FVector EdgeMid = (V0 + V1) * 0.5f;
+            if (bHomeHqSector)
+            {
+                const FVector OutFromSec = (EdgeMid - Sec.CenterWorld).GetSafeNormal2D();
+                const FVector ToMidfield = (MapSectorCentroid - Sec.CenterWorld).GetSafeNormal2D();
+                if (FVector::DotProduct(OutFromSec, ToMidfield) < 0.15f)
+                {
+                    continue;
+                }
+            }
+
+            // Deterministic gentle terrain-following organic curve wobble (+/- 180 cm, vanishing smoothly at corners!)
             const FVector EdgeDir = (V1 - V0) / EdgeLen;
+            const FVector EdgePerp(-EdgeDir.Y, EdgeDir.X, 0.f);
+            const float Phase = FMath::Fmod((V0.X + V1.X) * 0.00073f + (V0.Y + V1.Y) * 0.00117f, 2.f * PI);
+            const float WobbleScale = FMath::Min(1.f, EdgeLen / 2200.f);
+            auto EvalOrganicPoint = [&](float U) -> FVector
+            {
+                const float ClampedU = FMath::Clamp(U, 0.f, 1.f);
+                const float Env = FMath::Sin(PI * ClampedU);
+                const float Perturb = Env * WobbleScale *
+                    (132.f * FMath::Sin(2.f * PI * ClampedU * 1.5f + Phase) +
+                      48.f * FMath::Sin(2.f * PI * ClampedU * 3.5f - Phase * 0.7f));
+                return FMath::Lerp(V0, V1, ClampedU) + EdgePerp * Perturb;
+            };
+
             for (float Pos = 0.f; Pos < EdgeLen; Pos += (DashUU + GapUU))
             {
                 const float EndPos = FMath::Min(EdgeLen, Pos + DashUU);
-                FVector P0 = V0 + EdgeDir * Pos;
-                FVector P1 = V0 + EdgeDir * EndPos;
+                FVector P0 = EvalOrganicPoint(Pos / EdgeLen);
+                FVector P1 = EvalOrganicPoint(EndPos / EdgeLen);
 
                 const FVector Mid = (P0 + P1) * 0.5f;
                 const float DistSq = FVector::DistSquared(Mid, CamLoc);
@@ -4425,9 +4841,9 @@ void AWW3HUD::DrawWorldTerritoryBorders()
                 const float FarFade = FMath::Clamp(1.f - (Dist - 11000.f) / 16000.f, 0.24f, 1.f);
                 const float Alpha = BaseAlpha * FarFade;
 
-                // Subtle dark backing stroke + crisp CoH dashed border stroke
-                DrawLine(S0.X, S0.Y + 0.8f, S1.X, S1.Y + 0.8f, FLinearColor(0.02f, 0.03f, 0.04f, Alpha * 0.44f), 3.4f);
-                DrawLine(S0.X, S0.Y, S1.X, S1.Y, FLinearColor(BaseCol.R, BaseCol.G, BaseCol.B, Alpha), 2.1f);
+                // Crisp dark-outline alternating tactical dash stroke
+                DrawLine(S0.X, S0.Y + 0.8f, S1.X, S1.Y + 0.8f, FLinearColor(0.02f, 0.024f, 0.03f, Alpha * 0.60f), 3.2f);
+                DrawLine(S0.X, S0.Y, S1.X, S1.Y, FLinearColor(BaseCol.R, BaseCol.G, BaseCol.B, Alpha), 1.85f);
             }
         }
     }
@@ -4439,38 +4855,55 @@ void AWW3HUD::DrawWorldCoverHints()
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!W || !PC || !Canvas || PC->Selected.Num() == 0) return;
 
-    // Only show CoH prop cover-snap dots & shield pips when player infantry are selected
-    TArray<FVector, TInlineAllocator<8>> Anchors;
+    // Require at least one alive friendly infantry squad selected
+    bool bHasSelectedInfantry = false;
     for (const TWeakObjectPtr<AWW3Entity>& WeakE : PC->Selected)
     {
         if (const AWW3Entity* E = WeakE.Get())
         {
             if (E->IsAlive() && E->Team == PC->PlayerTeam && !E->IsBuilding() && E->Def.Category == EWW3Category::Infantry)
             {
-                if (Anchors.Num() < 6)
-                {
-                    Anchors.Add(E->GetActorLocation());
-                }
+                bHasSelectedInfantry = true;
+                break;
             }
         }
     }
-    if (Anchors.Num() == 0) return;
+    if (!bHasSelectedInfantry) return;
 
-    // Also include cursor ground point (when cursor is over the playable battlefield, not over HUD)
+    // Strictly contextual cover-snap dots: ONLY when mouse cursor hovers over the battlefield within 700 cm of a cover hint
+    // (or right-mouse is held to place a move order) — NEVER ambiently plastered across walls/tanks during combat or -WW3Playtest!
     float MX = 0.f, MY = 0.f;
-    if (PC->GetMousePosition(MX, MY) && !IsPointOverHUD(FVector2D(MX, MY)) && MY < ActiveCohLayout.BottomBarRect.Y)
+    if (!PC->GetMousePosition(MX, MY)) return;
+    if (MX <= 2.f || MY <= 2.f || MX >= Canvas->ClipX - 2.f || MY >= ActiveCohLayout.BottomBarRect.Y - 2.f) return;
+    const FVector2D MousePos(MX, MY);
+    if (IsPointOverHUD(MousePos)) return;
+
+    if (LastCoverCursorPos.X < 0.f)
     {
-        FVector RayOrig, RayDir;
-        if (PC->DeprojectMousePositionToWorld(RayOrig, RayDir))
-        {
-            FHitResult Hit;
-            FCollisionQueryParams Params(SCENE_QUERY_STAT(WW3CoverCursor), false);
-            if (W->LineTraceSingleByChannel(Hit, RayOrig, RayOrig + RayDir * 60000.f, ECC_Visibility, Params))
-            {
-                Anchors.Add(Hit.ImpactPoint);
-            }
-        }
+        LastCoverCursorPos = MousePos;
     }
+    else if (FVector2D::DistSquared(MousePos, LastCoverCursorPos) > 16.f)
+    {
+        bUserMovedCursor = true;
+        LastCoverCursorPos = MousePos;
+    }
+
+    static const bool bPlaytestMode = FParse::Param(FCommandLine::Get(), TEXT("WW3Playtest"));
+    const bool bRmbHeld = PC->IsInputKeyDown(EKeys::RightMouseButton);
+    if (bPlaytestMode && !bRmbHeld && !bUserMovedCursor)
+    {
+        return;
+    }
+
+    FVector RayOrig, RayDir;
+    if (!PC->DeprojectMousePositionToWorld(RayOrig, RayDir)) return;
+    FHitResult Hit;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(WW3CoverCursor), false);
+    if (!W->LineTraceSingleByChannel(Hit, RayOrig, RayOrig + RayDir * 60000.f, ECC_Visibility, Params))
+    {
+        return;
+    }
+    const FVector CursorWorld = Hit.ImpactPoint;
 
     FVector CamLoc = FVector::ZeroVector;
     FRotator CamRot = FRotator::ZeroRotator;
@@ -4478,86 +4911,82 @@ void AWW3HUD::DrawWorldCoverHints()
     const FVector CamFwd = CamRot.Vector();
     const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
     const float MaxDrawY = ActiveCohLayout.BottomBarRect.Y - 8.f;
-    constexpr float QueryRadiusSq = 2500.f * 2500.f; // 25 m
+    constexpr float HoverRadiusSq = 700.f * 700.f; // Strictly 700 cm (7 m) around hovered cursor
 
+    const AWW3CoverHint* BestHint = nullptr;
+    float BestDistSq = HoverRadiusSq;
     for (TActorIterator<AWW3CoverHint> It(W); It; ++It)
     {
         const AWW3CoverHint* Hint = *It;
         if (!IsValid(Hint) || Hint->CoverLevel == EWW3CoverLevel::None) continue;
-
-        const FVector HintLoc = Hint->GetActorLocation();
-        float BestDistSq = TNumericLimits<float>::Max();
-        FVector NearestAnchor = Anchors[0];
-        for (const FVector& Anc : Anchors)
+        const float DSq = FVector::DistSquared2D(Hint->GetActorLocation(), CursorWorld);
+        if (DSq <= BestDistSq)
         {
-            const float DSq = FVector::DistSquared2D(HintLoc, Anc);
-            if (DSq < BestDistSq)
-            {
-                BestDistSq = DSq;
-                NearestAnchor = Anc;
-            }
+            BestDistSq = DSq;
+            BestHint = Hint;
         }
-        if (BestDistSq > QueryRadiusSq) continue;
+    }
+    if (!BestHint) return;
 
-        FVector CoverN = Hint->GetCoverNormal();
-        if (Hint->bBothSides)
+    const FVector HintLoc = BestHint->GetActorLocation();
+    FVector CoverN = BestHint->GetCoverNormal();
+    if (BestHint->bBothSides)
+    {
+        const FVector ToCursor = (CursorWorld - HintLoc).GetSafeNormal2D();
+        if (FVector::DotProduct(ToCursor, CoverN) < 0.f)
         {
-            const FVector ToAnc = (NearestAnchor - HintLoc).GetSafeNormal2D();
-            if (FVector::DotProduct(ToAnc, CoverN) < 0.f)
-            {
-                CoverN = -CoverN;
-            }
+            CoverN = -CoverN;
         }
-        const FVector Tangent = Hint->GetActorRightVector().GetSafeNormal2D();
-        const float HalfLen = FMath::Max(60.f, Hint->LengthUU * 0.5f);
-        const int32 NumDots = FMath::Clamp(FMath::RoundToInt(Hint->LengthUU / 160.f), 3, 9);
+    }
+    const FVector Tangent = BestHint->GetActorRightVector().GetSafeNormal2D();
+    const float HalfLen = FMath::Max(60.f, BestHint->LengthUU * 0.5f);
+    const int32 NumDots = FMath::Clamp(FMath::RoundToInt(BestHint->LengthUU / 160.f), 3, 9);
 
-        const bool bHeavy = (Hint->CoverLevel == EWW3CoverLevel::Heavy);
-        const FLinearColor DotFill = bHeavy
-            ? FLinearColor(0.18f, 0.88f, 0.36f, 0.94f)  // CoH Heavy cover green
-            : FLinearColor(0.96f, 0.78f, 0.16f, 0.94f); // CoH Light cover amber-yellow
-        const FLinearColor DotCore = bHeavy
-            ? FLinearColor(0.74f, 1.00f, 0.80f, 0.95f)
-            : FLinearColor(1.00f, 0.94f, 0.62f, 0.95f);
-        const FLinearColor DarkRim(0.02f, 0.03f, 0.03f, 0.92f);
+    const bool bHeavy = (BestHint->CoverLevel == EWW3CoverLevel::Heavy);
+    const FLinearColor DotFill = bHeavy
+        ? FLinearColor(0.18f, 0.88f, 0.36f, 0.94f)  // CoH Heavy cover green
+        : FLinearColor(0.96f, 0.78f, 0.16f, 0.94f); // CoH Light cover amber-yellow
+    const FLinearColor DotCore = bHeavy
+        ? FLinearColor(0.74f, 1.00f, 0.80f, 0.95f)
+        : FLinearColor(1.00f, 0.94f, 0.62f, 0.95f);
+    const FLinearColor DarkRim(0.02f, 0.03f, 0.03f, 0.92f);
 
-        const int32 MidIdx = NumDots / 2;
-        bool bHasMidScreen = false;
-        FVector2D MidScreen = FVector2D::ZeroVector;
+    const int32 MidIdx = NumDots / 2;
+    bool bHasMidScreen = false;
+    FVector2D MidScreen = FVector2D::ZeroVector;
 
-        for (int32 d = 0; d < NumDots; ++d)
+    for (int32 d = 0; d < NumDots; ++d)
+    {
+        const float T = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
+        const float Along = (T - 0.5f) * 2.f * HalfLen;
+        FVector Pt = HintLoc + Tangent * Along + CoverN * 48.f;
+        if (PathSys)
         {
-            const float T = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
-            const float Along = (T - 0.5f) * 2.f * HalfLen;
-            FVector Pt = HintLoc + Tangent * Along + CoverN * 48.f;
-            if (PathSys)
-            {
-                Pt.Z = PathSys->SampleTerrainHeightZ(Pt, true) + 12.f;
-            }
-            if (FVector::DotProduct(Pt - CamLoc, CamFwd) < 160.f) continue;
-
-            FVector2D SP;
-            if (!PC->ProjectWorldLocationToScreen(Pt, SP, true)) continue;
-            if (SP.X < 10.f || SP.X > Canvas->ClipX - 10.f || SP.Y < 10.f || SP.Y > MaxDrawY) continue;
-
-            // Crisp CoH cover-snap pip circle on the ground
-            FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 5.2f, DarkRim, 14);
-            FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 3.8f, DotFill, 14);
-            FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 1.5f, DotCore, 10);
-
-            if (d == MidIdx)
-            {
-                bHasMidScreen = true;
-                MidScreen = SP;
-            }
+            Pt.Z = PathSys->SampleTerrainHeightZ(Pt, true) + 12.f;
         }
+        if (FVector::DotProduct(Pt - CamLoc, CamFwd) < 160.f) continue;
 
-        // Crisp directional cover shield pip above the cover line midpoint (matches ref1)
-        if (bHasMidScreen)
+        FVector2D SP;
+        if (!PC->ProjectWorldLocationToScreen(Pt, SP, true)) continue;
+        if (SP.X < 10.f || SP.X > Canvas->ClipX - 10.f || SP.Y < 10.f || SP.Y > MaxDrawY) continue;
+
+        // Crisp CoH cover-snap pip circle on the ground
+        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 5.2f, DarkRim, 14);
+        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 3.8f, DotFill, 14);
+        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 1.5f, DotCore, 10);
+
+        if (d == MidIdx)
         {
-            FWW3CohHudDraw::DrawCoverShieldIcon(Canvas, MidScreen.X, MidScreen.Y - 19.f, 13.f,
-                bHeavy ? EWW3CombatCoverState::Heavy : EWW3CombatCoverState::Light, false);
+            bHasMidScreen = true;
+            MidScreen = SP;
         }
+    }
+
+    // Crisp directional cover shield pip above the hovered cover line midpoint (matches ref1)
+    if (bHasMidScreen)
+    {
+        FWW3CohHudDraw::DrawCoverShieldIcon(Canvas, MidScreen.X, MidScreen.Y - 19.f, 13.f,
+            bHeavy ? EWW3CombatCoverState::Heavy : EWW3CombatCoverState::Light, false);
     }
 }
 

@@ -117,6 +117,8 @@ private:
     TMap<uint32, int32> LastSeenEntityVetRank;
     TSet<uint32> LastSeenPinnedIds;
     FVector4 LastHoveredButtonRect = FVector4(0.f, 0.f, 0.f, 0.f);
+    FVector2D LastCoverCursorPos = FVector2D(-1.f, -1.f);
+    bool bUserMovedCursor = false;
 
     struct FWW3AirborneMissileInfo
     {
@@ -255,6 +257,8 @@ private:
     int32 ComputeLiveDefconLevel(const AWW3GameMode* GM, const AWW3PlayerController* PC, int32 CurTechTier,
                                  int32& OutHostileMissiles, int32& OutCombinedCasualties) const;
     static int32 ClassifyUnitTacticalRole(const FWW3EntityDef& Def);
+    static AWW3Entity* ResolvePrimaryDisplayEntity(const AWW3PlayerController* PC);
+    static FString ClassifyArmorDisplayLabel(const AWW3Entity* E);
     void RegisterClickRect(float X, float Y, float W, float H, FName Action, int32 Param = 0, const FVector& WorldTarget = FVector::ZeroVector, FName Payload = NAME_None);
     void RegisterPanelBlocker(float X, float Y, float W, float H);
 };

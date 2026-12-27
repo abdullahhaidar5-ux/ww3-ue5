@@ -46,6 +46,32 @@ void AWW3HUD::DrawFloatingCombatTexts()
         return false;
     };
 
+    // Track placed combat callout centers so simultaneous texts stagger vertically (+18px within 60px) and NEVER collide!
+    TArray<FVector2D, TInlineAllocator<32>> PlacedCenters;
+    const float BadgeClearanceY = 26.f * S;
+    const float StaggerHorizPx = 60.f * S;
+    const float StaggerStepY = 18.f * S;
+
+    auto ResolveStaggeredCenterY = [&](float CenterX, float BaseY, float MinVertGap) -> float
+    {
+        float Y = BaseY;
+        for (int32 Pass = 0; Pass < 6; ++Pass)
+        {
+            bool bCollided = false;
+            for (const FVector2D& Existing : PlacedCenters)
+            {
+                if (FMath::Abs(CenterX - Existing.X) < StaggerHorizPx && FMath::Abs(Y - Existing.Y) < MinVertGap)
+                {
+                    Y = Existing.Y - MinVertGap;
+                    bCollided = true;
+                    break;
+                }
+            }
+            if (!bCollided) break;
+        }
+        return Y;
+    };
+
     for (const FWW3FloatingCombatText& FT : GM->FloatingTexts)
     {
         FVector2D SP;
@@ -54,24 +80,28 @@ void AWW3HUD::DrawFloatingCombatTexts()
             continue;
         }
 
+        const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
+        const float FloatDriftY = -(1.f - Alpha) * 14.f * S;
+        const bool bIsPinnedText = FT.Text.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
         const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, FT.Text, TextScale);
         const float TextW = FMath::Max(24.f, TxtSz.X);
         const float TextH = FMath::Max(14.f, TxtSz.Y);
+        const float MinGap = bIsPinnedText ? FMath::Max(StaggerStepY, 26.f * S) : StaggerStepY;
+        const float CenterY = ResolveStaggeredCenterY(SP.X, SP.Y - BadgeClearanceY + FloatDriftY, MinGap);
         const float DrawX = SP.X - TextW * 0.5f;
-        const float DrawY = SP.Y - TextH * 0.5f;
+        const float DrawY = CenterY - TextH * 0.5f;
 
         if (DrawX < 6.f || DrawX + TextW > Canvas->ClipX - 6.f ||
             DrawY < 6.f || DrawY + TextH > Canvas->ClipY - 6.f)
         {
             continue;
         }
-        if (IsBoxObstructed(FVector4(DrawX - 3.f, DrawY - 2.f, TextW + 6.f, TextH + 4.f)))
+        if (IsBoxObstructed(FVector4(DrawX - 3.f, DrawY - 2.f, TextW + 6.f, TextH + (bIsPinnedText ? 22.f : 4.f))))
         {
             continue;
         }
 
-        const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
-        const bool bIsPinnedText = FT.Text.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
+        PlacedCenters.Emplace(SP.X, CenterY);
         if (bIsPinnedText)
         {
             FWW3CohHudDraw::DrawSuppressionAlertBadge(Canvas, SP.X, DrawY - 4.f * S, EWW3SuppressionState::Pinned,
@@ -101,8 +131,10 @@ void AWW3HUD::DrawFloatingCombatTexts()
         const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, Str, LScale);
         const float TextW = FMath::Max(24.f, TxtSz.X);
         const float TextH = FMath::Max(14.f, TxtSz.Y);
+        const float MinGap = bIsPinnedText ? FMath::Max(StaggerStepY, 26.f * S) : StaggerStepY;
+        const float CenterY = ResolveStaggeredCenterY(SP.X, SP.Y - BadgeClearanceY + DriftY, MinGap);
         const float DrawX = SP.X - TextW * 0.5f;
-        const float DrawY = SP.Y - TextH * 0.5f + DriftY;
+        const float DrawY = CenterY - TextH * 0.5f;
 
         if (DrawX < 6.f || DrawX + TextW > Canvas->ClipX - 6.f ||
             DrawY < 6.f || DrawY + TextH > Canvas->ClipY - 6.f)
@@ -114,6 +146,7 @@ void AWW3HUD::DrawFloatingCombatTexts()
             continue;
         }
 
+        PlacedCenters.Emplace(SP.X, CenterY);
         const float Alpha = (Progress > 0.65f) ? FMath::Clamp((1.f - Progress) / 0.35f, 0.f, 1.f) : 1.f;
         if (bIsPinnedText)
         {

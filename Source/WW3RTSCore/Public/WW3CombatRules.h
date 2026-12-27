@@ -327,6 +327,10 @@ namespace WW3CombatRules
 
     FORCEINLINE int32 GetClassAmmoCap(FName Cls, FName WeaponType, float CooldownSec, FName BlocCode, int32 ExplicitOverride = 0)
     {
+        if (WeaponType == TEXT("boom"))
+        {
+            return 1;
+        }
         if (ExplicitOverride > 0)
         {
             return ExplicitOverride;

@@ -14,6 +14,7 @@ class AWW3CoverPropActor;
 class UStaticMeshComponent;
 class USkeletalMeshComponent;
 class UPointLightComponent;
+class UAudioComponent;
 class UMaterialInstanceDynamic;
 
 /** CoH3 Hyper-Realistic Battlefield Unit or Building:
@@ -103,6 +104,11 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Turret") float TurretYawDeg = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Turret") float TurretTurnRateDegSec = 115.f;
 
+    // --- Wave 3 Track 2: Kamikaze Drone & Realistic Aircraft Flight State
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Aircraft") bool bKamikazeDiving = false;
+    bool bKamikazeDiveSoundPlayed = false;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> DroneBuzzAudioComp = nullptr;
+
     // --- orders
     void OrderMove(const FVector& Dest, bool bAttackMove = false);
     void QueueWaypointOrder(EWW3MassOrderType OrderType, const FVector& TargetLoc, AWW3Entity* TargetEntity = nullptr);
@@ -155,6 +161,9 @@ public:
     FVector2D GetVelocity2D() const { return CurrentVel2D; }
 
     bool IsBuilding() const { return Def.IsBuilding(); }
+    bool IsSuicideDrone() const;
+    bool IsFPVDrone() const;
+    void BeginCarrierLaunchLiftOff(float StartWorldZ);
     bool IsHeroUnit() const
     {
         return Def.Category == EWW3Category::Infantry
@@ -344,6 +353,8 @@ private:
     bool bHasDroneOrbitCenter = false;
     bool bIsLoiteringMunition = false;
     float DroneDiveAltitudeOffset = 0.f;
+    float JetBreakawayTimer = 0.f;
+    float JetOrbitTurnSign = 1.f;
 
     // --- Zero-alloc per-tick scratch & cached unit subtype
     TArray<FWW3NavAgentState> NeighborsScratch;
@@ -374,6 +385,8 @@ private:
     void SyncGarrisonVisibility(bool bHiddenInGarrison);
     void UpdateEngineAudioLoop();
     void DetachEngineAudioLoop();
+    void StopDroneBuzzAudio();
+    void DetonateKamikaze(const FVector& ImpactLoc, AWW3Entity* DirectTarget);
     void UpdateDeathCollapse(float Dt);
 
     void BuildVisuals(const FWW3FactionDef& Faction);

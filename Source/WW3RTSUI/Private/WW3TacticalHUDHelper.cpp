@@ -193,6 +193,250 @@ float FWW3TacticalHUDHelper::DrawTacticalBadgePill(UCanvas* Canvas, float RightX
     return PillW;
 }
 
+float FWW3TacticalHUDHelper::MeasureDefconPillWidth(UCanvas* Canvas, int32 DefconLevel, float Scale)
+{
+    if (!Canvas) return 0.f;
+    static const FString Labels[5] = {
+        TEXT("DEFCON 1"), TEXT("DEFCON 2"), TEXT("DEFCON 3"), TEXT("DEFCON 4"), TEXT("DEFCON 5")
+    };
+    const int32 Level = FMath::Clamp(DefconLevel, 1, 5);
+    const float S = FMath::Clamp(Scale, 0.66f, 1.85f);
+    const float TextScale = FMath::Clamp(0.46f * S, 0.38f, 0.80f);
+    const float TxtW = MeasureText(Canvas, Labels[Level - 1], TextScale).X;
+    const float DotDim = FMath::Clamp(FMath::RoundToFloat(3.5f * S), 2.5f, 6.5f);
+    const float PadL = FMath::RoundToFloat(4.5f * S);
+    const float DotGap = FMath::RoundToFloat(3.f * S);
+    const float PadR = FMath::RoundToFloat(4.f * S);
+    return FMath::CeilToFloat(PadL + DotDim + DotGap + TxtW + PadR);
+}
+
+float FWW3TacticalHUDHelper::DrawDefconPill(UCanvas* Canvas, float RightX, float TopY, int32 DefconLevel,
+                                            float Pulse01, float Scale, float* OutHeight)
+{
+    if (!Canvas) return 0.f;
+
+    static const FString Labels[5] = {
+        TEXT("DEFCON 1"), TEXT("DEFCON 2"), TEXT("DEFCON 3"), TEXT("DEFCON 4"), TEXT("DEFCON 5")
+    };
+    const int32 Level = FMath::Clamp(DefconLevel, 1, 5);
+    const FString& Label = Labels[Level - 1];
+
+    const float S = FMath::Clamp(Scale, 0.66f, 1.85f);
+    const float P = FMath::Clamp(Pulse01, 0.f, 1.f);
+    const float TextScale = FMath::Clamp(0.46f * S, 0.38f, 0.80f);
+    const FVector2D TxtSz = MeasureText(Canvas, Label, TextScale);
+    const float PillH = FMath::Clamp(FMath::RoundToFloat(13.f * S), 10.5f, 24.f);
+    const float DotDim = FMath::Clamp(FMath::RoundToFloat(3.5f * S), 2.5f, 6.5f);
+    const float PadL = FMath::RoundToFloat(4.5f * S);
+    const float DotGap = FMath::RoundToFloat(3.f * S);
+    const float PadR = FMath::RoundToFloat(4.f * S);
+    const float PillW = FMath::CeilToFloat(PadL + DotDim + DotGap + TxtSz.X + PadR);
+
+    if (OutHeight)
+    {
+        *OutHeight = PillH;
+    }
+
+    const float X = RightX - PillW;
+    const float Y = TopY;
+
+    // Color-coded escalation ramp: DEFCON 5 cool slate-cyan -> 4 tactical emerald -> 3 amber -> 2 orange-red -> 1 pulsing crimson
+    FLinearColor FillCol(0.028f, 0.064f, 0.088f, 0.96f);
+    FLinearColor BorderCol(0.34f, 0.78f, 0.94f, 0.90f);
+    FLinearColor TextCol(0.66f, 0.92f, 1.00f, 1.00f);
+    FLinearColor DotCol(0.36f, 0.86f, 0.98f, 1.00f);
+
+    switch (Level)
+    {
+    case 5:
+        FillCol   = FLinearColor(0.028f, 0.064f, 0.088f, 0.96f);
+        BorderCol = FLinearColor(0.34f, 0.78f, 0.94f, 0.90f);
+        TextCol   = FLinearColor(0.68f, 0.92f, 1.00f, 1.00f);
+        DotCol    = FLinearColor(0.36f, 0.86f, 0.98f, 0.96f);
+        break;
+    case 4:
+        FillCol   = FLinearColor(0.026f, 0.072f, 0.056f, 0.96f);
+        BorderCol = FLinearColor(0.26f, 0.82f, 0.52f, 0.92f);
+        TextCol   = FLinearColor(0.60f, 0.96f, 0.76f, 1.00f);
+        DotCol    = FLinearColor(0.28f, 0.92f, 0.54f, 0.98f);
+        break;
+    case 3:
+        FillCol   = FLinearColor(0.135f, 0.092f, 0.020f, 0.96f);
+        BorderCol = FLinearColor(0.96f, 0.72f, 0.18f, 0.95f);
+        TextCol   = FLinearColor(1.00f, 0.88f, 0.42f, 1.00f);
+        DotCol    = FLinearColor(1.00f, 0.76f, 0.18f, 1.00f);
+        break;
+    case 2:
+        FillCol   = FLinearColor(0.175f + 0.045f * P, 0.056f, 0.022f, 0.97f);
+        BorderCol = FLinearColor(0.98f, 0.42f + 0.12f * P, 0.16f, 0.96f);
+        TextCol   = FLinearColor(1.00f, 0.70f + 0.10f * P, 0.42f, 1.00f);
+        DotCol    = FLinearColor(1.00f, 0.46f + 0.24f * P, 0.18f, 1.00f);
+        break;
+    case 1:
+    default:
+        FillCol   = FLinearColor(0.20f + 0.16f * P, 0.026f + 0.024f * P, 0.030f, 0.98f);
+        BorderCol = FLinearColor(1.00f, 0.16f + 0.22f * P, 0.16f + 0.10f * P, 1.00f);
+        TextCol   = FLinearColor(1.00f, 0.84f + 0.16f * P, 0.78f + 0.16f * P, 1.00f);
+        DotCol    = FLinearColor(1.00f, 0.22f + 0.74f * P, 0.22f + 0.62f * P, 1.00f);
+        break;
+    }
+
+    // Recessed 1px drop shadow + tinted dark slate body + subtle top metallic sheen (strictly inside [X, X+PillW] x [Y, Y+PillH])
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, PillW, PillH, FLinearColor(0.f, 0.f, 0.f, 0.44f));
+    DrawRectFill(Canvas, X, Y, PillW, PillH, FillCol);
+    const float SheenAlpha = (Level == 1) ? (0.10f + 0.10f * P) : 0.075f;
+    DrawRectFill(Canvas, X + 1.f, Y + 1.f, FMath::Max(1.f, PillW - 2.f), FMath::Max(1.5f, PillH * 0.36f),
+        FLinearColor(1.f, (Level <= 2) ? 0.86f : 1.f, (Level <= 2) ? 0.78f : 1.f, SheenAlpha));
+
+    // Crisp 2px left status rail + 4-sided border
+    DrawRectFill(Canvas, X, Y, 2.f, PillH, BorderCol);
+    const FLinearColor BottomRim(BorderCol.R * 0.72f, BorderCol.G * 0.72f, BorderCol.B * 0.72f, BorderCol.A * 0.88f);
+    DrawLine2D(Canvas, X, Y, X + PillW, Y, BorderCol, 1.0f);
+    DrawLine2D(Canvas, X + PillW, Y, X + PillW, Y + PillH, BorderCol, 0.9f);
+    DrawLine2D(Canvas, X + PillW, Y + PillH, X, Y + PillH, BottomRim, 0.9f);
+    DrawLine2D(Canvas, X, Y + PillH, X, Y, BorderCol, 0.9f);
+
+    // Illuminated LED readiness pip
+    const float DotX = X + PadL;
+    const float DotY = Y + (PillH - DotDim) * 0.5f;
+    DrawRectFill(Canvas, DotX - 0.5f, DotY - 0.5f, DotDim + 1.f, DotDim + 1.f, FLinearColor(0.02f, 0.02f, 0.03f, 0.75f));
+    DrawRectFill(Canvas, DotX, DotY, DotDim, DotDim, DotCol);
+
+    // Crisp DEFCON level text
+    const float TxtX = DotX + DotDim + DotGap;
+    const float TxtY = Y + FMath::Max(0.f, (PillH - TxtSz.Y) * 0.42f);
+    DrawTextStyled(Canvas, Label, TxtX, TxtY, TextCol, TextScale, false, false);
+    return PillW;
+}
+
+float FWW3TacticalHUDHelper::DrawBattlegroupRoleChips(UCanvas* Canvas, float X, float Y, float MaxW, float H,
+                                                      const int32* RoleCounts, int32 TotalSelected, float Scale)
+{
+    if (!Canvas || !RoleCounts || MaxW <= 24.f || H <= 7.f) return 0.f;
+
+    // Collect & sort active roles descending by count using zero heap allocations (stack-only arrays)
+    int32 OrderedRoles[6];
+    int32 ActiveCount = 0;
+    for (int32 r = 0; r < 6; ++r)
+    {
+        if (RoleCounts[r] > 0)
+        {
+            OrderedRoles[ActiveCount++] = r;
+        }
+    }
+    if (ActiveCount == 0) return 0.f;
+
+    for (int32 i = 1; i < ActiveCount; ++i)
+    {
+        const int32 KeyRole = OrderedRoles[i];
+        const int32 KeyCnt = RoleCounts[KeyRole];
+        int32 j = i - 1;
+        while (j >= 0 && RoleCounts[OrderedRoles[j]] < KeyCnt)
+        {
+            OrderedRoles[j + 1] = OrderedRoles[j];
+            --j;
+        }
+        OrderedRoles[j + 1] = KeyRole;
+    }
+
+    struct FRoleChipStyle
+    {
+        const TCHAR* Tag;
+        FLinearColor Fill;
+        FLinearColor Border;
+        FLinearColor Text;
+    };
+    static const FRoleChipStyle Styles[6] = {
+        // 0: INF (Tactical Emerald-Olive)
+        { TEXT("INF"),  FLinearColor(0.030f, 0.072f, 0.050f, 0.96f), FLinearColor(0.28f, 0.80f, 0.46f, 0.90f), FLinearColor(0.64f, 0.96f, 0.74f, 1.00f) },
+        // 1: ARM (Heavy Brass-Gold)
+        { TEXT("ARM"),  FLinearColor(0.088f, 0.068f, 0.022f, 0.96f), FLinearColor(0.88f, 0.70f, 0.26f, 0.92f), FLinearColor(0.98f, 0.88f, 0.46f, 1.00f) },
+        // 2: ARTY (Ordnance Amber-Orange)
+        { TEXT("ARTY"), FLinearColor(0.110f, 0.052f, 0.018f, 0.96f), FLinearColor(0.96f, 0.50f, 0.18f, 0.92f), FLinearColor(1.00f, 0.74f, 0.42f, 1.00f) },
+        // 3: AIR (Sky Tactical Cyan)
+        { TEXT("AIR"),  FLinearColor(0.024f, 0.066f, 0.094f, 0.96f), FLinearColor(0.30f, 0.82f, 0.98f, 0.92f), FLinearColor(0.68f, 0.94f, 1.00f, 1.00f) },
+        // 4: NAV (Deep Cobalt-Teal)
+        { TEXT("NAV"),  FLinearColor(0.022f, 0.050f, 0.094f, 0.96f), FLinearColor(0.30f, 0.62f, 0.96f, 0.92f), FLinearColor(0.64f, 0.84f, 1.00f, 1.00f) },
+        // 5: SUP (Logistics Steel-Violet)
+        { TEXT("SUP"),  FLinearColor(0.062f, 0.050f, 0.086f, 0.96f), FLinearColor(0.68f, 0.56f, 0.90f, 0.90f), FLinearColor(0.86f, 0.78f, 0.98f, 1.00f) }
+    };
+
+    const float S = FMath::Clamp(Scale, 0.70f, 1.48f);
+    const float ChipH = FMath::Clamp(H, 10.f, 20.f);
+    const float TextScale = FMath::Clamp(0.47f * S, 0.40f, 0.72f);
+    const float ChipGap = FMath::Clamp(FMath::RoundToFloat(3.5f * S), 2.5f, 6.f);
+    const float PadL = FMath::RoundToFloat(4.5f * S);
+    const float PadR = FMath::RoundToFloat(3.5f * S);
+    const float RightLimit = X + MaxW;
+    float CurX = X;
+
+    auto DrawSingleChip = [&](const FString& Txt, const FLinearColor& Fill, const FLinearColor& Border, const FLinearColor& TxtCol, float ChipW, const FVector2D& TxtSz)
+    {
+        DrawRectFill(Canvas, CurX + 1.f, Y + 1.f, ChipW, ChipH, FLinearColor(0.f, 0.f, 0.f, 0.36f));
+        DrawRectFill(Canvas, CurX, Y, ChipW, ChipH, Fill);
+        DrawRectFill(Canvas, CurX + 1.f, Y + 1.f, FMath::Max(1.f, ChipW - 2.f), FMath::Max(1.f, ChipH * 0.34f), FLinearColor(1.f, 1.f, 1.f, 0.06f));
+        DrawRectFill(Canvas, CurX, Y, 2.f, ChipH, Border);
+        const FLinearColor BotRim(Border.R * 0.70f, Border.G * 0.70f, Border.B * 0.70f, Border.A * 0.85f);
+        DrawLine2D(Canvas, CurX, Y, CurX + ChipW, Y, Border, 0.95f);
+        DrawLine2D(Canvas, CurX + ChipW, Y, CurX + ChipW, Y + ChipH, Border, 0.85f);
+        DrawLine2D(Canvas, CurX + ChipW, Y + ChipH, CurX, Y + ChipH, BotRim, 0.85f);
+        DrawLine2D(Canvas, CurX, Y + ChipH, CurX, Y, Border, 0.85f);
+        DrawTextStyled(Canvas, Txt, CurX + PadL + 0.5f, Y + FMath::Max(0.f, (ChipH - TxtSz.Y) * 0.42f), TxtCol, TextScale, false, false);
+        CurX += ChipW + ChipGap;
+    };
+
+    // Leading compact total-selected tag pill (e.g. SEL:57)
+    if (TotalSelected > 1)
+    {
+        const FString SelTxt = FString::Printf(TEXT("SEL:%d"), TotalSelected);
+        const FVector2D SelSz = MeasureText(Canvas, SelTxt, TextScale);
+        const float SelW = FMath::CeilToFloat(PadL + SelSz.X + PadR);
+        if (CurX + SelW <= RightLimit)
+        {
+            DrawSingleChip(SelTxt,
+                FLinearColor(0.036f, 0.048f, 0.066f, 0.96f),
+                FLinearColor(0.50f, 0.58f, 0.66f, 0.88f),
+                FLinearColor(0.90f, 0.94f, 0.96f, 1.00f),
+                SelW, SelSz);
+        }
+    }
+
+    // Reserve width for "+N" overflow chip whenever additional roles remain so nothing ever clips even at 720p
+    const float OverflowReserveW = FMath::CeilToFloat(PadL + MeasureText(Canvas, TEXT("+5"), TextScale).X + PadR);
+
+    for (int32 i = 0; i < ActiveCount; ++i)
+    {
+        const int32 RoleIdx = OrderedRoles[i];
+        const FRoleChipStyle& St = Styles[RoleIdx];
+        const FString ChipTxt = FString::Printf(TEXT("%s x%d"), St.Tag, RoleCounts[RoleIdx]);
+        const FVector2D ChipSz = MeasureText(Canvas, ChipTxt, TextScale);
+        const float ChipW = FMath::CeilToFloat(PadL + ChipSz.X + PadR);
+        const int32 RemainingAfter = ActiveCount - 1 - i;
+        const float NeededRight = CurX + ChipW + ((RemainingAfter > 0) ? (ChipGap + OverflowReserveW) : 0.f);
+
+        if (NeededRight > RightLimit + 0.5f)
+        {
+            const int32 HiddenRoles = ActiveCount - i;
+            const FString OverTxt = FString::Printf(TEXT("+%d"), HiddenRoles);
+            const FVector2D OverSz = MeasureText(Canvas, OverTxt, TextScale);
+            const float OverW = FMath::CeilToFloat(PadL + OverSz.X + PadR);
+            if (CurX + OverW <= RightLimit + 0.5f)
+            {
+                DrawSingleChip(OverTxt,
+                    FLinearColor(0.050f, 0.058f, 0.072f, 0.96f),
+                    FLinearColor(0.76f, 0.68f, 0.36f, 0.88f),
+                    FLinearColor(0.94f, 0.88f, 0.64f, 0.98f),
+                    OverW, OverSz);
+            }
+            break;
+        }
+
+        DrawSingleChip(ChipTxt, St.Fill, St.Border, St.Text, ChipW, ChipSz);
+    }
+
+    return FMath::Max(0.f, (CurX > X) ? (CurX - X - ChipGap) : 0.f);
+}
+
 void FWW3TacticalHUDHelper::DrawMinimapPingRing(UCanvas* Canvas, const FVector2D& CenterPx, const FVector4& RadarRect,
                                                 const FLinearColor& Color, float Phase01, float MaxRadiusPx,
                                                 bool bUrgentDoubleRing)

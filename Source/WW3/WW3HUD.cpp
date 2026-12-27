@@ -1298,6 +1298,128 @@ void AWW3HUD::DrawUnitBars()
     }
 }
 
+int32 AWW3HUD::ComputeLiveDefconLevel(const AWW3GameMode* GM, const AWW3PlayerController* PC, int32 CurTechTier,
+                                      int32& OutHostileMissiles, int32& OutCombinedCasualties) const
+{
+    OutHostileMissiles = 0;
+    OutCombinedCasualties = 0;
+    if (!GM || !PC) return 5;
+
+    const FWW3TeamState* PlyT = GM->GetTeamConst(PC->PlayerTeam);
+    const FWW3TeamState* EneT = GM->GetTeamConst(1 - PC->PlayerTeam);
+
+    int32 BallisticAirborne = 0;
+    for (const FWW3AirborneMissileInfo& M : CachedAirborneMissiles)
+    {
+        if (M.bHostile) ++OutHostileMissiles;
+        if (M.bBallistic) ++BallisticAirborne;
+    }
+    const int32 AirborneCount = CachedAirborneMissiles.Num();
+
+    const int32 PlySum = PlyT ? (PlyT->Kills + PlyT->Losses) : 0;
+    const int32 EneSum = EneT ? (EneT->Kills + EneT->Losses) : 0;
+    OutCombinedCasualties = FMath::Max(PlySum, EneSum);
+
+    const float PlySWPct = GM->SuperweaponChargeRatio(PC->PlayerTeam);
+    const float EneSWPct = GM->SuperweaponChargeRatio(1 - PC->PlayerTeam);
+    const float MaxSWPct = FMath::Max(PlySWPct, EneSWPct);
+    const bool bAnySWReady = GM->CanFireSuperweapon(PC->PlayerTeam) || GM->CanFireSuperweapon(1 - PC->PlayerTeam);
+
+    const bool bPowerEscalation =
+        (PlyT && (PlyT->GeneralPowerCooldown > 0.f || PlyT->BunkerBusterCooldown > 0.f || PlyT->BlocSignatureCooldown > 0.f)) ||
+        (EneT && (EneT->GeneralPowerCooldown > 0.f || EneT->BunkerBusterCooldown > 0.f || EneT->BlocSignatureCooldown > 0.f));
+
+    const int32 ActiveAlerts = GM->TacticalAlerts.Num();
+    const float MatchSec = GM->MatchTime;
+
+    // DEFCON 1: Critical strike / nuclear threshold
+    if (bAnySWReady || BallisticAirborne > 0 || OutHostileMissiles >= 2 || AirborneCount >= 4 ||
+        (MaxSWPct >= 0.95f && OutCombinedCasualties >= 20))
+    {
+        return 1;
+    }
+    // DEFCON 2: Missile / General Power escalation
+    if (AirborneCount >= 1 || bPowerEscalation || MaxSWPct >= 0.75f || OutCombinedCasualties >= 45 || CurTechTier >= 3)
+    {
+        return 2;
+    }
+    // DEFCON 3: Heavy combat / theater escalation
+    if (OutCombinedCasualties >= 18 || ActiveAlerts >= 3 || MatchSec >= 240.f || MaxSWPct >= 0.40f || CurTechTier >= 2)
+    {
+        return 3;
+    }
+    // DEFCON 4: Skirmish / initial contact
+    if (OutCombinedCasualties >= 3 || ActiveAlerts >= 1 || MatchSec >= 90.f)
+    {
+        return 4;
+    }
+    // DEFCON 5: Calm opening readiness
+    return 5;
+}
+
+int32 AWW3HUD::ClassifyUnitTacticalRole(const FWW3EntityDef& Def)
+{
+    // 0=INF, 1=ARM, 2=ARTY, 3=AIR, 4=NAV, 5=SUP (zero heap allocations)
+    if (Def.Category == EWW3Category::Aircraft) return 3;
+    if (Def.Category == EWW3Category::Naval)    return 4;
+
+    static const FName KeyDozer(TEXT("dozer"));
+    static const FName KeyEng(TEXT("eng"));
+    static const FName KeyHarv(TEXT("harv"));
+    static const FName KeyAmmot(TEXT("ammot"));
+    static const FName KeySupply(TEXT("supply"));
+    static const FName KeyTruck(TEXT("truck"));
+    static const FName KeyEW(TEXT("ew"));
+    static const FName KeyRadar(TEXT("radar"));
+    static const FName KeyMedic(TEXT("medic"));
+
+    if (Def.bEWJammer || Def.bNoAttack ||
+        Def.Key == KeyDozer || Def.Key == KeyEng || Def.Key == KeyHarv ||
+        Def.Key == KeyAmmot || Def.Key == KeySupply || Def.Key == KeyTruck ||
+        Def.Key == KeyEW || Def.Key == KeyRadar || Def.Key == KeyMedic ||
+        Def.Name.Contains(TEXT("Dozer"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Engineer"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Supply"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Ammo"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Harv"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Jammer"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Radar"), ESearchCase::IgnoreCase))
+    {
+        return 5;
+    }
+
+    static const FName KeyArty(TEXT("arty"));
+    static const FName KeyMlrs(TEXT("mlrs"));
+    static const FName KeySpg(TEXT("spg"));
+    static const FName KeyHowitzer(TEXT("howitzer"));
+    static const FName KeyMortar(TEXT("mortar"));
+    static const FName KeyScud(TEXT("scud"));
+    static const FName KeyHimars(TEXT("himars"));
+
+    if (Def.Key == KeyArty || Def.Key == KeyMlrs || Def.Key == KeySpg ||
+        Def.Key == KeyHowitzer || Def.Key == KeyMortar || Def.Key == KeyScud || Def.Key == KeyHimars ||
+        Def.Cls == KeyArty || Def.Cls == KeyMlrs ||
+        Def.Name.Contains(TEXT("Artillery"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("MLRS"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Howitzer"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Mortar"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("SPG"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("HIMARS"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("Grad"), ESearchCase::IgnoreCase) ||
+        Def.Name.Contains(TEXT("TOS-"), ESearchCase::IgnoreCase) ||
+        (Def.Category == EWW3Category::Vehicle && Def.Weapon.Range >= 340.f && Def.Weapon.AntiAir == 0))
+    {
+        return 2;
+    }
+
+    if (Def.Category == EWW3Category::Vehicle)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
 void AWW3HUD::DrawTopBar()
 {
     UWorld* W = GetWorld();
@@ -1333,7 +1455,7 @@ void AWW3HUD::DrawTopBar()
     const float MenuX = X0 + BarW - MenuW - 6.f * S;
     const float MenuY = Y0 + (BarH - MenuH) * 0.5f;
 
-    const float SWW = FMath::Clamp(136.f * S, 92.f, 220.f);
+    const float SWW = FMath::Clamp(152.f * S, 104.f, 248.f);
     const float SWX = MenuX - SWW - 8.f * S;
     const float RightWingLeftEdge = SWX - 10.f * S;
 
@@ -1534,8 +1656,55 @@ void AWW3HUD::DrawTopBar()
         FString::Printf(TEXT("K %d | L %d | VS %s"), T->Kills, T->Losses, EF ? *EF->Key.ToString() : TEXT("AI")),
         SWW, FontSm);
     FWW3TacticalHUDHelper::DrawTextStyled(Canvas, KLStr, SWX, Y0 + 6.f * S, FLinearColor(0.76f, 0.84f, 0.88f, 0.95f), FontSm);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, bSWReady ? TEXT("STRIKE READY [F6]") : FString::Printf(TEXT("STRIKE: %.0f%%"), SWPct * 100.f),
-        SWX, Y0 + 22.f * S, bSWReady ? FLinearColor(1.f, 0.84f, 0.22f, 1.f) : FLinearColor(0.68f, 0.76f, 0.80f, 0.92f), FontSm);
+
+    // Live DEFCON 5..1 Escalation Readiness Pill tucked strictly inside right-side telemetry column beside STRIKE
+    int32 HostileMissiles = 0;
+    int32 CombinedCasualties = 0;
+    const int32 DefconLevel = ComputeLiveDefconLevel(GM, PC, CurTechTier, HostileMissiles, CombinedCasualties);
+    const float RealSec = W ? static_cast<float>(W->GetRealTimeSeconds()) : GM->MatchTime;
+    const float DefconPulse01 = 0.5f + 0.5f * FMath::Sin(RealSec * ((DefconLevel == 1) ? 7.5f : 3.2f));
+    float DefconPillH = 0.f;
+    const float DefconPillY = Y0 + 20.5f * S;
+    const float DefconPillW = FWW3TacticalHUDHelper::DrawDefconPill(
+        Canvas, SWX + SWW, DefconPillY, DefconLevel, DefconPulse01, S, &DefconPillH);
+    const float DefconPillX = (SWX + SWW) - DefconPillW;
+
+    const float StrikeMaxW = FMath::Max(32.f, (DefconPillX - SWX) - 4.f * S);
+    const FString StrikeRaw = bSWReady
+        ? ((StrikeMaxW >= FWW3TacticalHUDHelper::MeasureText(Canvas, TEXT("STRIKE READY [F6]"), FontSm).X)
+            ? FString(TEXT("STRIKE READY [F6]"))
+            : FString(TEXT("STRIKE [F6]")))
+        : FString::Printf(TEXT("STRIKE: %.0f%%"), SWPct * 100.f);
+    const FString StrikeStr = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, StrikeRaw, StrikeMaxW, FontSm);
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, StrikeStr, SWX, Y0 + 22.f * S,
+        bSWReady ? FLinearColor(1.f, 0.84f, 0.22f, 1.f) : FLinearColor(0.68f, 0.76f, 0.80f, 0.92f), FontSm);
+
+    if (MousePos.X >= DefconPillX && MousePos.X <= SWX + SWW &&
+        MousePos.Y >= DefconPillY && MousePos.Y <= DefconPillY + DefconPillH)
+    {
+        static const TCHAR* DefconTitles[5] = {
+            TEXT("DEFCON 1 — CRITICAL STRIKE THRESHOLD"),
+            TEXT("DEFCON 2 — STRATEGIC ESCALATION"),
+            TEXT("DEFCON 3 — HEAVY THEATER COMBAT"),
+            TEXT("DEFCON 4 — TACTICAL SKIRMISH"),
+            TEXT("DEFCON 5 — NORMAL READINESS")
+        };
+        static const FLinearColor DefconAccents[5] = {
+            FLinearColor(1.00f, 0.22f, 0.20f, 1.f),
+            FLinearColor(0.98f, 0.46f, 0.16f, 1.f),
+            FLinearColor(0.98f, 0.76f, 0.18f, 1.f),
+            FLinearColor(0.28f, 0.88f, 0.54f, 1.f),
+            FLinearColor(0.36f, 0.84f, 0.98f, 1.f)
+        };
+        const int32 Idx = FMath::Clamp(DefconLevel, 1, 5) - 1;
+        HoverTooltipTitle = DefconTitles[Idx];
+        HoverTooltipLine1 = FString::Printf(TEXT("Airborne Missiles: %d (%d hostile)  |  Theater Casualties: %d"),
+            CachedAirborneMissiles.Num(), HostileMissiles, CombinedCasualties);
+        HoverTooltipLine2 = FString::Printf(TEXT("Strike Charge: %.0f%%  |  Active Alerts: %d  |  Tech Tier: T%d"),
+            SWPct * 100.f, GM->TacticalAlerts.Num(), CurTechTier);
+        HoverTooltipAccent = DefconAccents[Idx];
+    }
+
     FWW3TacticalHUDHelper::DrawSegmentedBar(Canvas, SWX, Y0 + 39.f * S, SWW, FMath::Clamp(5.f * S, 3.5f, 9.f), SWPct,
         bSWReady ? FLinearColor(1.f, 0.34f, 0.16f, 1.f) : FLinearColor(0.86f, 0.68f, 0.24f, 0.95f),
         FLinearColor(0.08f, 0.09f, 0.11f, 0.9f), 6);
@@ -3314,24 +3483,81 @@ void AWW3HUD::DrawBottomConsole()
         else
         {
             // Selected Combat/Support Unit: 4 crisp MW/CoH3 telemetry micro-bars (FIREPOWER, ARMOR, RANGE, MORALE/SUPP)
-            const float FooterH = FMath::Clamp(12.f * CS, 9.5f, 18.f);
+            const int32 TotalSel = (Router && Router->GetSelectedCount() > 0) ? Router->GetSelectedCount() : PC->Selected.Num();
+            const float FooterH = FMath::Clamp((TotalSel > 1 ? 13.5f : 12.f) * CS, (TotalSel > 1 ? 11.f : 9.5f), 20.f);
             const float GridH = FMath::Max(28.f, (PanelBotY - FooterH - 2.f) - LowerY0);
             DrawInspectorTelemetryGrid(Primary, CardX, LowerY0, InnerW, GridH);
 
-            const int32 TotalSel = (Router && Router->GetSelectedCount() > 0) ? Router->GetSelectedCount() : PC->Selected.Num();
-            FString Footer = FString::Printf(TEXT("SEL:%d"), TotalSel);
-            if (Primary->Def.Category == EWW3Category::Infantry && !Primary->Def.bLeader)
+            // Stack-only zero-allocation role tally across all selected friendly units (Actors + Mass ECS)
+            int32 RoleCounts[6] = { 0, 0, 0, 0, 0, 0 }; // 0=INF, 1=ARM, 2=ARTY, 3=AIR, 4=NAV, 5=SUP
+            int32 TalliedFriendly = 0;
+            if (TotalSel > 1)
             {
-                Footer += FString::Printf(TEXT(" | SQ %d/4"), Primary->GetAliveSquadMembers());
+                for (const TWeakObjectPtr<AWW3Entity>& WeakE : PC->Selected)
+                {
+                    if (const AWW3Entity* SelE = WeakE.Get())
+                    {
+                        if (SelE->IsAlive() && SelE->Team == PC->PlayerTeam && !SelE->IsBuilding())
+                        {
+                            const int32 RoleIdx = ClassifyUnitTacticalRole(SelE->Def);
+                            ++RoleCounts[RoleIdx];
+                            ++TalliedFriendly;
+                        }
+                    }
+                }
+                for (const UWW3MassBattleSubsystem::FUnitSummary& U : CachedMassSnap)
+                {
+                    if (U.bSelected && U.TeamId == PC->PlayerTeam)
+                    {
+                        int32 RoleIdx = 0;
+                        switch (U.UnitClass)
+                        {
+                        case EWW3MassUnitClass::HeavyArmor:
+                        case EWW3MassUnitClass::LightVehicle: RoleIdx = 1; break;
+                        case EWW3MassUnitClass::Artillery:    RoleIdx = 2; break;
+                        case EWW3MassUnitClass::Aircraft:     RoleIdx = 3; break;
+                        default:                              RoleIdx = 0; break;
+                        }
+                        ++RoleCounts[RoleIdx];
+                        ++TalliedFriendly;
+                    }
+                }
             }
-            Footer += FString::Printf(TEXT(" | AMMO %.0f%%"), Primary->GetAmmoRatio() * 100.f);
-            if (Router && Router->GetDistinctSubgroupCount() > 1)
+
+            if (TotalSel > 1 && TalliedFriendly > 1)
             {
-                Footer += FString::Printf(TEXT(" | [TAB] %s"), *Router->GetActiveSubgroupKey().ToString().ToUpper());
+                const float ChipY = PanelBotY - FooterH;
+                const float UsedW = FWW3TacticalHUDHelper::DrawBattlegroupRoleChips(
+                    Canvas, CardX, ChipY, InnerW, FooterH, RoleCounts, FMath::Max(TotalSel, TalliedFriendly), CS);
+
+                if (MousePos.X >= CardX && MousePos.X <= CardX + FMath::Max(UsedW, 40.f) &&
+                    MousePos.Y >= ChipY && MousePos.Y <= PanelBotY)
+                {
+                    HoverTooltipTitle = FString::Printf(TEXT("BATTLEGROUP COMPOSITION (%d UNITS)"), FMath::Max(TotalSel, TalliedFriendly));
+                    HoverTooltipLine1 = FString::Printf(TEXT("INF:%d  ARM:%d  ARTY:%d  AIR:%d  NAV:%d  SUP:%d"),
+                        RoleCounts[0], RoleCounts[1], RoleCounts[2], RoleCounts[3], RoleCounts[4], RoleCounts[5]);
+                    HoverTooltipLine2 = (Router && Router->GetDistinctSubgroupCount() > 1)
+                        ? FString::Printf(TEXT("Active Subgroup [TAB]: %s"), *Router->GetActiveSubgroupKey().ToString().ToUpper())
+                        : TEXT("Press [TAB] to cycle unit subgroups  |  Ctrl+1..9 assign group");
+                    HoverTooltipAccent = F->Color;
+                }
             }
-            const float FootFont = FMath::Clamp(0.54f * CS, 0.44f, 0.82f);
-            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Footer, InnerW, FootFont),
-                CardX, PanelBotY - FooterH + 1.f, FLinearColor(0.74f, 0.84f, 0.86f, 0.92f), FootFont);
+            else
+            {
+                FString Footer = FString::Printf(TEXT("SEL:%d"), TotalSel);
+                if (Primary->Def.Category == EWW3Category::Infantry && !Primary->Def.bLeader)
+                {
+                    Footer += FString::Printf(TEXT(" | SQ %d/4"), Primary->GetAliveSquadMembers());
+                }
+                Footer += FString::Printf(TEXT(" | AMMO %.0f%%"), Primary->GetAmmoRatio() * 100.f);
+                if (Router && Router->GetDistinctSubgroupCount() > 1)
+                {
+                    Footer += FString::Printf(TEXT(" | [TAB] %s"), *Router->GetActiveSubgroupKey().ToString().ToUpper());
+                }
+                const float FootFont = FMath::Clamp(0.54f * CS, 0.44f, 0.82f);
+                FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Footer, InnerW, FootFont),
+                    CardX, PanelBotY - FooterH + 1.f, FLinearColor(0.74f, 0.84f, 0.86f, 0.92f), FootFont);
+            }
         }
     }
     else if (SelTown)
@@ -3457,15 +3683,47 @@ void AWW3HUD::DrawBottomConsole()
         {
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
                 FString::Printf(TEXT("SUBGROUP [TAB]: %s (%d types)"), *SubKey.ToString().ToUpper(), Router->GetDistinctSubgroupCount()), InnerW, FontBody),
-                CardX, LowerY0 + 7.f * CS, FLinearColor(0.36f, 0.90f, 0.98f, 1.f), FontBody);
+                CardX, LowerY0 + 5.f * CS, FLinearColor(0.36f, 0.90f, 0.98f, 1.f), FontBody);
         }
         else if (!SubKey.IsNone())
         {
             FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("CLASS: %s"), *SubKey.ToString().ToUpper()),
-                CardX, LowerY0 + 7.f * CS, FLinearColor(0.76f, 0.86f, 0.88f, 0.95f), FontBody);
+                CardX, LowerY0 + 5.f * CS, FLinearColor(0.76f, 0.86f, 0.88f, 0.95f), FontBody);
         }
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas, TEXT("F/A Atk-Move  |  Ctrl+Click Force-Fire  |  Shift Waypoint"), InnerW, FontSub),
-            CardX, LowerY0 + 27.f * CS, FLinearColor(0.60f, 0.70f, 0.74f, 0.90f), FontSub);
+            CardX, LowerY0 + 21.f * CS, FLinearColor(0.60f, 0.70f, 0.74f, 0.90f), FontSub);
+
+        // Mixed-Squad Battlegroup Role Composition Chips on the lower status line for Mass ECS selections
+        const int32 RouterSelCount = Router->GetSelectedCount();
+        if (RouterSelCount > 1)
+        {
+            int32 RoleCounts[6] = { 0, 0, 0, 0, 0, 0 };
+            int32 TalliedMass = 0;
+            for (const UWW3MassBattleSubsystem::FUnitSummary& U : CachedMassSnap)
+            {
+                if (U.bSelected && U.TeamId == PC->PlayerTeam)
+                {
+                    int32 RoleIdx = 0;
+                    switch (U.UnitClass)
+                    {
+                    case EWW3MassUnitClass::HeavyArmor:
+                    case EWW3MassUnitClass::LightVehicle: RoleIdx = 1; break;
+                    case EWW3MassUnitClass::Artillery:    RoleIdx = 2; break;
+                    case EWW3MassUnitClass::Aircraft:     RoleIdx = 3; break;
+                    default:                              RoleIdx = 0; break;
+                    }
+                    ++RoleCounts[RoleIdx];
+                    ++TalliedMass;
+                }
+            }
+            if (TalliedMass > 1)
+            {
+                const float ChipH = FMath::Clamp(13.5f * CS, 11.f, 20.f);
+                const float ChipY = PanelBotY - ChipH;
+                FWW3TacticalHUDHelper::DrawBattlegroupRoleChips(
+                    Canvas, CardX, ChipY, InnerW, ChipH, RoleCounts, FMath::Max(RouterSelCount, TalliedMass), CS);
+            }
+        }
     }
     else
     {

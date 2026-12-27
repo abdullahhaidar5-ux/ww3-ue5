@@ -325,7 +325,11 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> Produces;
 
     bool IsBuilding() const { return Category == EWW3Category::Building; }
-    bool IsSingleModelInfantry() const { return bLeader || bSingleModelSquad; }
+    bool IsSingleModelInfantry() const
+    {
+        return bLeader || bForceCommander || bSingleModelSquad
+            || Key == TEXT("hero") || Key == TEXT("cleric") || Cls == TEXT("hero");
+    }
     bool IsForceCommanderUnit() const { return bForceCommander || (bLeader && !bSingleModelSquad && !bSpy); }
 };
 

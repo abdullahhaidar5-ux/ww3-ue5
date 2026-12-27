@@ -349,8 +349,9 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
         MeshUS = LoadOpt<USkeletalMesh>(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
     }
 
+    // Note: SKM_Soldier_OPFOR_V0 has un-weighted upper-arm A-pose in ref-pose; cycle clean rigged V1/V2/V3 variants across all 4 squad slots!
     static const TCHAR* kOpforPaths[4] = {
-        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V0.SKM_Soldier_OPFOR_V0"),
+        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V2.SKM_Soldier_OPFOR_V2"),
         TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V1.SKM_Soldier_OPFOR_V1"),
         TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V2.SKM_Soldier_OPFOR_V2"),
         TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V3.SKM_Soldier_OPFOR_V3"),
@@ -521,9 +522,13 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         E.SkelComp->SetReceivesDecals(false);
         E.SkelComp->SetVisibility(true, true);
         E.SkelComp->SetHiddenInGame(false, true);
+        E.SkelComp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         E.SkelComp->SetComponentTickEnabled(true);
         E.SkelComp->SetComponentTickInterval(0.f);
         E.SkelComp->bPauseAnims = false;
+        // Evaluate initial combat pose immediately so newly spawned soldiers NEVER render a single frame in ref A-pose!
+        E.SkelComp->TickAnimation(0.016f, false);
+        E.SkelComp->RefreshBoneTransforms();
 
         if (E.WeaponComp)
         {

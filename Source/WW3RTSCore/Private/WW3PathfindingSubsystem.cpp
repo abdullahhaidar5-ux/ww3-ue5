@@ -269,7 +269,20 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
 
     // 1. Multi-sample geometry capture (center + 4 shared cell-corner sub-samples) across the 256x200 grid
     //    so narrow walls, cliffs, and water channels never slip between cell centers.
-    FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3NavGridBuild), false);
+    //    Use bTraceComplex=true so sculpted Chaos TriMesh DEM terrains (CTF_UseComplexAsSimple) ALWAYS hit accurately,
+    //    and explicitly ignore any WaterPlane actors so coastal maps never falsely mark dry land as water.
+    FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3NavGridBuild), true);
+    for (TActorIterator<AActor> WIt(World); WIt; ++WIt)
+    {
+        if (AActor* A = *WIt)
+        {
+            const FString N = A->GetName();
+            if (N.Contains(TEXT("WaterPlane"), ESearchCase::IgnoreCase) || N.Contains(TEXT("ShoreFoam"), ESearchCase::IgnoreCase))
+            {
+                QP.AddIgnoredActor(A);
+            }
+        }
+    }
     const FCollisionObjectQueryParams ObjParams(ECC_WorldStatic);
 
     auto IsBridgeActor = [](const AActor* Act) -> bool
@@ -431,7 +444,7 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
 
                 if (!(C.Flags & FLAG_WATER))
                 {
-                    if (MaxCornerDeltaZ > 78.f)
+                    if (MaxCornerDeltaZ > 94.f)
                     {
                         const float StepSlope = FMath::RadiansToDegrees(FMath::Atan2(MaxCornerDeltaZ, DiagHalfUU));
                         C.SlopeDeg = FMath::Max(C.SlopeDeg, StepSlope);
@@ -550,12 +563,44 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
     }
     else
     {
-        for (const FWW3BridgeCorridor& B : Bridges)
+        for (FWW3BridgeCorridor& B : Bridges)
         {
-            const FVector2D StartXY = B.StartUU();
-            const FVector2D EndXY   = B.EndUU();
-            const float HalfW       = B.HalfWidthUU();
-            const float DeckZ       = B.DeckZUU();
+            FVector2D StartXY = B.StartUU();
+            FVector2D EndXY   = B.EndUU();
+            const float HalfW = FMath::Max(320.f, B.HalfWidthUU());
+            const float DeckZ = B.DeckZUU();
+
+            // On wider real-world DEM sea straits/canals (e.g. Hormuz/Taiwan/Suez/Gibraltar), extend bridge causeway
+            // endpoints automatically until they connect cleanly to dry passable land on both banks!
+            if (bMapHasWater)
+            {
+                FVector2D Dir = (EndXY - StartXY);
+                const float Len = Dir.Size();
+                if (Len > 100.f)
+                {
+                    Dir /= Len;
+                    auto ExtendToDryBank = [&](FVector2D& EndPt, const FVector2D& StepDir)
+                    {
+                        for (int32 s = 0; s < 22; ++s)
+                        {
+                            int32 CGX, CGY;
+                            WorldToCell(FVector(EndPt.X, EndPt.Y, 0.f), CGX, CGY);
+                            const FNavCell& Cell = Cells[CellIdx(CGX, CGY)];
+                            if (!(Cell.Flags & FLAG_WATER) && Cell.HeightZ >= 12.f && Cell.SlopeDeg <= 28.f)
+                            {
+                                EndPt += StepDir * 280.f; // Smooth dry-bank approach ramp overlap
+                                break;
+                            }
+                            EndPt += StepDir * 180.f;
+                        }
+                    };
+                    ExtendToDryBank(StartXY, -Dir);
+                    ExtendToDryBank(EndXY, Dir);
+                    B.StartMm = FWW3FixedVec2::FromWorld(FVector(StartXY.X, StartXY.Y, 0.f));
+                    B.EndMm   = FWW3FixedVec2::FromWorld(FVector(EndXY.X, EndXY.Y, 0.f));
+                }
+            }
+
             for (int32 GY = 0; GY < GridH; ++GY)
             {
                 const float Y = BoundsMinY + (GY + 0.5f) * DynCellSizeY;
@@ -630,6 +675,8 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
                             if (!(C.Flags & FLAG_WATER))
                             {
                                 C.Flags |= FLAG_ROAD;
+                                // Graded strategic highways remain vehicle-passable even across mountain passes
+                                C.SlopeDeg = FMath::Min(C.SlopeDeg, 22.f);
                             }
                         }
                     }
@@ -2067,7 +2114,7 @@ bool UWW3PathfindingSubsystem::FindPath(
     {
         const float DX = static_cast<float>(FMath::Abs(X - GX));
         const float DY = static_cast<float>(FMath::Abs(Y - GY));
-        return ((DX + DY) + (1.41421356f - 2.f) * FMath::Min(DX, DY)) * 0.92f;
+        return ((DX + DY) + (1.41421356f - 2.f) * FMath::Min(DX, DY)) * 1.08f;
     };
 
     ScratchOpenHeap.Reset();
@@ -2088,7 +2135,7 @@ bool UWW3PathfindingSubsystem::FindPath(
     int32 BestClosestIdx = StartIdx;
     float BestClosestH = Heuristic(SX, SY);
     int32 Expansions = 0;
-    constexpr int32 MaxExpansions = 24000;
+    const int32 MaxExpansions = TotalCells;
     bool bReached = false;
 
     while (!ScratchOpenHeap.IsEmpty() && Expansions < MaxExpansions)

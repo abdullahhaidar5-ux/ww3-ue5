@@ -398,6 +398,7 @@ private:
     float SiloDoorOpenTarget = 0.f;
     float SiloSteamAccum = 0.f;
     float SiloWarningPhase = 0.f;
+    bool bSpinningRadarTurret = false;
     float LeaderCommandGestureTimer = 0.f;
     float LastObservedLeaderCooldown = 0.f;
     int32 InfantryMemberShotCount[4] = { 0, 0, 0, 0 };

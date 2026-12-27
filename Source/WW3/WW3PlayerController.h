@@ -239,8 +239,9 @@ private:
     void TickAuditWorldMaps(float Dt);
     void FinalizeAuditAndMaybeExit(bool bFinishedFactions);
 
-    // Automated live DX12 Wave 3 Realism + Generals Controls visual showcase (-WW3ShowcaseRealism)
+    // Automated live DX12 Wave 3/5/6 Realism, Silo Launch, Leaders & Real-World Map visual showcase
     bool bShowcaseRealism = false;
+    FString ShowcaseMapPrefix;
     int32 ShowcaseRealismStage = 0;
     float ShowcaseRealismTimer = 0.f;
     TArray<TWeakObjectPtr<AWW3Entity>> ShowcaseDrones;

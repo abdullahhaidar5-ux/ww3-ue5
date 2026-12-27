@@ -100,12 +100,22 @@ void WW3RunMapFairnessSelfTest(AWW3GameMode* GM, const FString& RequestedMapId, 
     bool bPathExists = false;
     if (bHQsValid && PathSys && PathSys->IsGridBuilt())
     {
+        const FVector Probe0 = PathSys->ClampToNearestTraversable(Loc0, EWW3NavDomain::GroundVehicle, 12);
+        const FVector Probe1 = PathSys->ClampToNearestTraversable(Loc1, EWW3NavDomain::GroundVehicle, 12);
+        const FVector ReachVeh = PathSys->ClampToNearestTraversableForStart(Probe0, Probe1, EWW3NavDomain::GroundVehicle);
+        const FVector ReachInf = PathSys->ClampToNearestTraversableForStart(Probe0, Probe1, EWW3NavDomain::Infantry);
+        const float VehGapUU = static_cast<float>(FVector::Dist2D(ReachVeh, Probe1));
+        const float InfGapUU = static_cast<float>(FVector::Dist2D(ReachInf, Probe1));
+
         TArray<FVector> Waypoints;
-        if (PathSys->FindPath(Loc0, Loc1, EWW3NavDomain::GroundVehicle, Waypoints, -1, false) && Waypoints.Num() > 0)
+        const bool bVehOk = PathSys->FindPath(Probe0, Probe1, EWW3NavDomain::GroundVehicle, Waypoints, -1, false)
+            && Waypoints.Num() > 0 && (FVector::Dist2D(Waypoints.Last(), Probe1) <= 2200.f);
+        if (bVehOk)
         {
             bPathExists = true;
         }
-        else if (PathSys->FindPath(Loc0, Loc1, EWW3NavDomain::Infantry, Waypoints, -1, false) && Waypoints.Num() > 0)
+        else if (PathSys->FindPath(Probe0, Probe1, EWW3NavDomain::Infantry, Waypoints, -1, false)
+            && Waypoints.Num() > 0 && (FVector::Dist2D(Waypoints.Last(), Probe1) <= 2200.f))
         {
             bPathExists = true;
         }
@@ -125,6 +135,8 @@ void WW3RunMapFairnessSelfTest(AWW3GameMode* GM, const FString& RequestedMapId, 
                 }
             }
         }
+        UE_LOG(LogTemp, Display, TEXT("WW3_FAIRNESS_PATHDIAG Map=%s VehGap=%.0f InfGap=%.0f Wps=%d PathOk=%d"),
+            *ReportMapId, VehGapUU, InfGapUU, Waypoints.Num(), bPathExists ? 1 : 0);
     }
 
     // 4. bTownsSymmetric: TownSys->GetTowns().Num() >= 2, avg town distance to Team 0 HQ vs Team 1 HQ within <= 20% delta.

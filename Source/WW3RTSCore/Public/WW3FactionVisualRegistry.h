@@ -228,7 +228,7 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         }
         if (UK == TEXT("dcarrier") || UK == TEXT("drone_carrier"))
         {
-            return TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD");
+            return TEXT("/Game/Assets/Cycle1/SM_WW3_Unit_DroneCarrier_HD");
         }
         if (UK == TEXT("uav"))
         {
@@ -236,13 +236,62 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         }
         if (UK == TEXT("cleric"))
         {
-            return TEXT("/Game/Assets/Infantry/SM_WW3_Inf_Commander");
+            return ResolveLeaderMeshPath(FactionKey);
         }
         if (UK == TEXT("bunker"))
         {
             return TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD");
         }
         return FString();
+    }
+
+    /** Per-nation real-figure Force Commander StaticMesh path (/Game/Assets/Leaders/SM_WW3_Leader_<NAT>). */
+    static FORCEINLINE FString ResolveLeaderMeshPath(FName FactionKey)
+    {
+        const FString FK = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+        if (FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB") ||
+            FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") ||
+            FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") ||
+            FK == TEXT("IN") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("PK") ||
+            FK == TEXT("SA") || FK == TEXT("AE") || FK == TEXT("TR") || FK == TEXT("EG"))
+        {
+            return FString::Printf(TEXT("/Game/Assets/Leaders/SM_WW3_Leader_%s"), *FK);
+        }
+        return TEXT("/Game/Assets/Infantry/SM_WW3_Inf_Commander");
+    }
+
+    /** Authentic per-nation photorealistic military vehicle camouflage/hull paint tint (low saturation, grounded PBR). */
+    static FORCEINLINE FLinearColor GetNationVehicleCamoTint(FName FactionKey)
+    {
+        const FString FK = FactionKey.ToString().ToUpper();
+        // Western / NATO + European
+        if (FK == TEXT("US")) return FLinearColor(0.96f, 0.90f, 0.78f, 1.f); // US CARC Desert Tan
+        if (FK == TEXT("GB")) return FLinearColor(0.84f, 0.84f, 0.72f, 1.f); // British Light Stone / Olive
+        if (FK == TEXT("FR")) return FLinearColor(0.76f, 0.79f, 0.71f, 1.f); // French Terre de France Khaki-Grey
+        if (FK == TEXT("DE")) return FLinearColor(0.62f, 0.68f, 0.56f, 1.f); // Bundeswehr Bronzegrün Olive
+        if (FK == TEXT("IL")) return FLinearColor(0.74f, 0.75f, 0.69f, 1.f); // IDF Sinai Grey-Green
+        if (FK == TEXT("UA")) return FLinearColor(0.68f, 0.75f, 0.57f, 1.f); // ZSU Pixel Steppe Olive
+        // Axis & Asymmetric
+        if (FK == TEXT("IR")) return FLinearColor(0.82f, 0.79f, 0.64f, 1.f); // IRGC Khaki-Olive
+        if (FK == TEXT("RS")) return FLinearColor(0.64f, 0.70f, 0.55f, 1.f); // South Lebanon Pine-Olive
+        if (FK == TEXT("DW")) return FLinearColor(0.92f, 0.80f, 0.60f, 1.f); // Yemen Ochre-Sandstone
+        if (FK == TEXT("RV")) return FLinearColor(0.85f, 0.78f, 0.64f, 1.f); // Tigris Marsh Tan-Olive
+        if (FK == TEXT("OB")) return FLinearColor(0.68f, 0.69f, 0.65f, 1.f); // Urban Ash-Olive
+        // Eastern Eurasian
+        if (FK == TEXT("RU")) return FLinearColor(0.56f, 0.64f, 0.54f, 1.f); // Russian EMR Dark Taiga Green
+        if (FK == TEXT("CN")) return FLinearColor(0.58f, 0.67f, 0.64f, 1.f); // PLA Type-21 Pine-Teal
+        if (FK == TEXT("KP")) return FLinearColor(0.54f, 0.62f, 0.49f, 1.f); // KPA Deep Forest Green
+        // Indo-Pacific
+        if (FK == TEXT("IN")) return FLinearColor(0.76f, 0.74f, 0.58f, 1.f); // Indian Army Olive-Khaki
+        if (FK == TEXT("JP")) return FLinearColor(0.55f, 0.64f, 0.52f, 1.f); // JGSDF Deep Forest Green
+        if (FK == TEXT("KR")) return FLinearColor(0.63f, 0.68f, 0.60f, 1.f); // ROK Granite Olive-Grey
+        if (FK == TEXT("PK")) return FLinearColor(0.86f, 0.80f, 0.64f, 1.f); // Pakistan Desert Khaki
+        // Middle East Regional
+        if (FK == TEXT("SA")) return FLinearColor(0.98f, 0.90f, 0.72f, 1.f); // Saudi Royal Sand
+        if (FK == TEXT("AE")) return FLinearColor(0.90f, 0.86f, 0.76f, 1.f); // UAE Clean Pale Sandstone
+        if (FK == TEXT("TR")) return FLinearColor(0.72f, 0.74f, 0.62f, 1.f); // Turkish Anatolian Olive-Tan
+        if (FK == TEXT("EG")) return FLinearColor(0.93f, 0.84f, 0.66f, 1.f); // Egyptian Sinai Ochre-Tan
+        return FLinearColor(0.82f, 0.82f, 0.78f, 1.f);
     }
 
     /** GPU Vertex Animation Texture (VAT) Mass Soldier StaticMesh, Position Texture, and Material paths. */

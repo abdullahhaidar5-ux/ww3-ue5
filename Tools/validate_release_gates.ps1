@@ -311,8 +311,8 @@ if (-not $SkipRuntime) {
         $RelRequired  = @("Battle", "Tutorial", "TestRange", "Continue", "LoadGame", "SaveMatch", "Settings", "Extras", "Credits")
         $RelLeaked    = @($RelForbidden | Where-Object { $RelIds.Contains($_) })
         $RelMissing   = @($RelRequired  | Where-Object { -not $RelIds.Contains($_) })
-        $RelExpectedMaps = @("DesertStorm", "dmziron", "donbas", "suwalki_gap", "khyber", "arctic", "dnipro")
-        $RelForbiddenMaps = @("strait", "taiwan", "sinai_suez_south", "crimea", "panama_canal", "gibraltar")
+        $RelExpectedMaps = @("DesertStorm", "strait", "taiwan", "dmziron", "donbas", "suwalki_gap", "khyber", "arctic", "sinai_suez_south", "dnipro", "crimea", "panama_canal", "gibraltar", "arab_salim")
+        $RelForbiddenMaps = @($RegisteredMaps.Keys | Where-Object { $RegisteredMaps[$_] -ne "Released" })
         $RelMissingMaps = @($RelExpectedMaps | Where-Object { $RelMaps -notcontains $_ })
         $RelLeakedMaps  = @($RelForbiddenMaps | Where-Object { $RelMaps -contains $_ })
         $RelHasDS     = ($RelMissingMaps.Count -eq 0 -and $RelLeakedMaps.Count -eq 0)
@@ -322,9 +322,9 @@ if (-not $SkipRuntime) {
             -Passed ($RelChOk -and $RelLeaked.Count -eq 0) `
             -Details $(if ($RelLeaked.Count -eq 0) { "effective=$($DumpRelease.effectiveChannel); top=[$($DumpRelease.top -join ', ')]; play=[$($DumpRelease.play -join ', ')]" } else { "LEAKED: $($RelLeaked -join ', ')" })
 
-        Add-CheckResult -Category "Runtime" -Name "Release channel exposes finished features & DesertStorm" `
+        Add-CheckResult -Category "Runtime" -Name "Release channel exposes finished features & all 14 Released maps" `
             -Passed ($RelMissing.Count -eq 0 -and $RelHasDS) `
-            -Details $(if ($RelMissing.Count -eq 0 -and $RelHasDS) { "All required features present; maps=[$($RelMaps -join ', ')]" } else { "Missing=[$($RelMissing -join ', ')], DesertStorm=$RelHasDS" })
+            -Details $(if ($RelMissing.Count -eq 0 -and $RelHasDS) { "All required features present; $($RelMaps.Count) maps=[$($RelMaps -join ', ')]" } else { "Missing=[$($RelMissing -join ', ')], MissingMaps=[$($RelMissingMaps -join ', ')], LeakedMaps=[$($RelLeakedMaps -join ', ')]" })
 
         # Verify -WW3Dev cannot unlock anything under Release
         $RelDevIds = Get-AllEntryIds $DumpReleaseDev

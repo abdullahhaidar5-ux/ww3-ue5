@@ -853,6 +853,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         ModelPivot->SetRelativeScale3D(FVector::OneVector);
     }
     bHasIndependentTurret = false;
+    bSpinningRadarTurret = false;
     TurretYawDeg = 0.f;
     if (TurretMesh) TurretMesh->SetVisibility(false);
     if (GunMesh) GunMesh->SetVisibility(false);
@@ -904,6 +905,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
     UStaticMesh* SplitHullMesh = nullptr;
     UStaticMesh* SplitTurretMesh = nullptr;
+    bool bHasWave6SplitTurret = false;
+    FVector Wave6TurretPivotLocalCm = FVector::ZeroVector;
     bool bResolvedCycle1DroneCarrierHD = false;
     bool bResolvedCycle3TechnicalHD = false;
     bool bResolvedCycle3DozerHD = false;
@@ -1088,22 +1091,70 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
             if (LoadedMeshes.Num() == 0)
             {
+                auto TryLoadWave6BldgSplit = [&](const TCHAR* Stem, const FVector& PivotCm, bool bRadarSpin) -> bool
+                {
+                    const FString HullP = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Hull"), Stem);
+                    const FString TurP  = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Turret"), Stem);
+                    UStaticMesh* HM = ResolveWave5Mesh(HullP);
+                    UStaticMesh* TM = ResolveWave5Mesh(TurP);
+                    if (HM && TM)
+                    {
+                        SeenKeys.Add(HullP.ToLower());
+                        SeenMeshes.Add(HM);
+                        LoadedMeshes.Add(HM);
+                        SplitHullMesh = HM;
+                        SplitTurretMesh = TM;
+                        bHasWave6SplitTurret = true;
+                        Wave6TurretPivotLocalCm = PivotCm;
+                        bSpinningRadarTurret = bRadarSpin;
+                        return true;
+                    }
+                    return false;
+                };
+
                 const bool bWantsRadarSiteHD =
                     (KeyL == TEXT("radar") || KeyL == TEXT("radio") || MeshShortL == TEXT("b_radar") || RawMeshKeyL.Contains(TEXT("b_radar")));
                 if (bWantsRadarSiteHD)
                 {
-                    const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
-                    if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                    if (TryLoadWave6BldgSplit(TEXT("SM_WW3_Unit_RadarSite_HD"), FVector(-72.0, -45.0, 650.0), true))
                     {
-                        SeenKeys.Add(RadarHDPath.ToLower());
-                        SeenMeshes.Add(RadarHDMesh);
-                        LoadedMeshes.Add(RadarHDMesh);
                         bResolvedCycle4RadarSiteHD = true;
+                    }
+                    else
+                    {
+                        const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
+                        if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                        {
+                            SeenKeys.Add(RadarHDPath.ToLower());
+                            SeenMeshes.Add(RadarHDMesh);
+                            LoadedMeshes.Add(RadarHDMesh);
+                            bResolvedCycle4RadarSiteHD = true;
+                        }
                     }
                 }
             }
             if (LoadedMeshes.Num() == 0)
             {
+                auto TryLoadWave6DefSplit = [&](const TCHAR* Stem, const FVector& PivotCm) -> bool
+                {
+                    const FString HullP = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Hull"), Stem);
+                    const FString TurP  = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Turret"), Stem);
+                    UStaticMesh* HM = ResolveWave5Mesh(HullP);
+                    UStaticMesh* TM = ResolveWave5Mesh(TurP);
+                    if (HM && TM)
+                    {
+                        SeenKeys.Add(HullP.ToLower());
+                        SeenMeshes.Add(HM);
+                        LoadedMeshes.Add(HM);
+                        SplitHullMesh = HM;
+                        SplitTurretMesh = TM;
+                        bHasWave6SplitTurret = true;
+                        Wave6TurretPivotLocalCm = PivotCm;
+                        return true;
+                    }
+                    return false;
+                };
+
                 const bool bWantsSAMBatteryHD =
                     KeyL == TEXT("sam") || KeyL == TEXT("dsam") || KeyL == TEXT("idome")
                     || KeyL == TEXT("s400") || KeyL == TEXT("bavar") || KeyL == TEXT("hq9")
@@ -1113,24 +1164,38 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     || KeyL == TEXT("bunker") || KeyL == TEXT("pillbox"));
                 if (bWantsSAMBatteryHD)
                 {
-                    const FString SamDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_MissileBattery_HD"));
-                    if (UStaticMesh* SamDefHDMesh = ResolveWave5Mesh(SamDefHDPath))
+                    if (TryLoadWave6DefSplit(TEXT("SM_WW3_Def_MissileBattery_HD"), FVector(75.0, -34.0, 72.0)))
                     {
-                        SeenKeys.Add(SamDefHDPath.ToLower());
-                        SeenMeshes.Add(SamDefHDMesh);
-                        LoadedMeshes.Add(SamDefHDMesh);
                         bResolvedCycle9MissileBatteryHD = true;
+                    }
+                    else
+                    {
+                        const FString SamDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_MissileBattery_HD"));
+                        if (UStaticMesh* SamDefHDMesh = ResolveWave5Mesh(SamDefHDPath))
+                        {
+                            SeenKeys.Add(SamDefHDPath.ToLower());
+                            SeenMeshes.Add(SamDefHDMesh);
+                            LoadedMeshes.Add(SamDefHDMesh);
+                            bResolvedCycle9MissileBatteryHD = true;
+                        }
                     }
                 }
                 else if (bWantsAutocannonBunkerHD)
                 {
-                    const FString GunDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD"));
-                    if (UStaticMesh* GunDefHDMesh = ResolveWave5Mesh(GunDefHDPath))
+                    if (TryLoadWave6DefSplit(TEXT("SM_WW3_Def_AutocannonBunker_HD"), FVector(-0.5, 0.0, 248.0)))
                     {
-                        SeenKeys.Add(GunDefHDPath.ToLower());
-                        SeenMeshes.Add(GunDefHDMesh);
-                        LoadedMeshes.Add(GunDefHDMesh);
                         bResolvedCycle9AutocannonBunkerHD = true;
+                    }
+                    else
+                    {
+                        const FString GunDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD"));
+                        if (UStaticMesh* GunDefHDMesh = ResolveWave5Mesh(GunDefHDPath))
+                        {
+                            SeenKeys.Add(GunDefHDPath.ToLower());
+                            SeenMeshes.Add(GunDefHDMesh);
+                            LoadedMeshes.Add(GunDefHDMesh);
+                            bResolvedCycle9AutocannonBunkerHD = true;
+                        }
                     }
                 }
             }
@@ -1264,21 +1329,25 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 }
             }
         }
-        // Wave A CoH modular desert vehicles (/Game/Vehicles/Coh/<Vehicle>/): exact 1:1 cm scale with separate Hull/Turret/Gun/Tracks/Wheels
+        // Wave A CoH modular desert vehicles (/Game/Vehicles/Coh/<Vehicle>/): exact 1:1 cm scale with separate Hull/Turret/Gun/Tracks/Wheels.
+        // Wave 6 Faction Visual Uniqueness: real-world M1A2 Abrams/Bradley operators (US, SA, EG) get CoH Abrams/Bradley,
+        // European/Modern NATO & Pacific (DE, FR, GB, IL, UA, TR, AE, JP, KR) fall through to split-turret MBT_West_HD & IFV_HD (Leopard/Leclerc/Merkava/K2 silhouettes!),
+        // Modern Eurasian/Indo-Pak armor (RU, CN, KP, IN, PK) falls through to split-turret MBT_East_HD (T-90M/Type-99A ERA silhouette!),
+        // and Axis of Resistance (IR, RS, DW, RV, OB) uses rugged CoH T55A/T72A/BMP1/BTR80/Hilux Technicals + 8x8 Drone Carrier!
         if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() == 0)
         {
             const EWW3VisualBloc CohBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
             const FString FK = FactionKey.ToString().ToUpper();
-            const bool bIsUSCoalition = (CohBloc == EWW3VisualBloc::WesternNATO)
-                || FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA");
-            const bool bIsOPFORSide = (CohBloc == EWW3VisualBloc::AxisResistance) || (CohBloc == EWW3VisualBloc::EasternEurasian)
-                || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB") || FK == TEXT("RU");
+            const bool bUsesAbramsDoctrine = (FK == TEXT("US") || FK == TEXT("SA") || FK == TEXT("EG"));
+            const bool bIsAxisAsymSide = (CohBloc == EWW3VisualBloc::AxisResistance)
+                || FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB");
+            const bool bIsSovietIFVOperator = bIsAxisAsymSide || FK == TEXT("RU") || FK == TEXT("KP");
             const bool bIsSuperTank = KeyL == TEXT("super_tank") || KeyL == TEXT("dreadnought") || KeyL == TEXT("supertank") || KeyL == TEXT("heavy_tank") || KeyL == TEXT("overlord");
 
             const TCHAR* CohName = nullptr;
             if (!bIsSuperTank)
             {
-                if (bIsUSCoalition)
+                if (bUsesAbramsDoctrine)
                 {
                     if (RawMeshKeyL.Contains(TEXT("m_abrams")) || ((ClsL == TEXT("tank") || KeyL == TEXT("tank") || KeyL == TEXT("mbt") || KeyL == TEXT("dtank")) && !NameL.Contains(TEXT("technical"))))
                     {
@@ -1303,7 +1372,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                         CohName = TEXT("M1151_Humvee");
                     }
                 }
-                else if (bIsOPFORSide)
+                else if (bIsAxisAsymSide)
                 {
                     const bool bIsTechAA = NameL.Contains(TEXT("zu-23")) || NameL.Contains(TEXT("zu23"))
                         || ((CohBloc == EWW3VisualBloc::AxisResistance) && (ClsL == TEXT("aa") || KeyL == TEXT("aa") || KeyL == TEXT("dsam")));
@@ -1329,6 +1398,17 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                         CohName = bWantsCheapT55 ? TEXT("T55A") : TEXT("T72A");
                     }
                     else if (ClsL == TEXT("ifv") || KeyL == TEXT("ifv") || KeyL == TEXT("bmp") || NameL.Contains(TEXT("bmp")))
+                    {
+                        CohName = TEXT("BMP1");
+                    }
+                    else if (ClsL == TEXT("apc") || KeyL == TEXT("apc") || KeyL == TEXT("btr") || NameL.Contains(TEXT("btr")))
+                    {
+                        CohName = TEXT("BTR80");
+                    }
+                }
+                else if (bIsSovietIFVOperator)
+                {
+                    if (ClsL == TEXT("ifv") || KeyL == TEXT("ifv") || KeyL == TEXT("bmp") || NameL.Contains(TEXT("bmp")))
                     {
                         CohName = TEXT("BMP1");
                     }
@@ -1529,6 +1609,27 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     || RawMeshKeyL.Contains(TEXT("paladin")) || RawMeshKeyL.Contains(TEXT("msta")) || RawMeshKeyL.Contains(TEXT("howitzer"))
                     || NameL.Contains(TEXT("paladin")) || NameL.Contains(TEXT("howitzer")) || NameL.Contains(TEXT("spg")));
 
+            auto TryLoadWave6VehSplit = [&](const TCHAR* Stem, const FVector& PivotCm, bool bRadarSpin = false) -> bool
+            {
+                const FString HullP = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Hull"), Stem);
+                const FString TurP  = FString::Printf(TEXT("/Game/Assets/Wave6_Turrets/%s_Turret"), Stem);
+                UStaticMesh* HM = ResolveWave5Mesh(HullP);
+                UStaticMesh* TM = ResolveWave5Mesh(TurP);
+                if (HM && TM)
+                {
+                    SeenKeys.Add(HullP.ToLower());
+                    SeenMeshes.Add(HM);
+                    LoadedMeshes.Add(HM);
+                    SplitHullMesh = HM;
+                    SplitTurretMesh = TM;
+                    bHasWave6SplitTurret = true;
+                    Wave6TurretPivotLocalCm = PivotCm;
+                    if (bRadarSpin) bSpinningRadarTurret = true;
+                    return true;
+                }
+                return false;
+            };
+
             if (bWantsTechnicalHD)
             {
                 const FString TechHDPath(TEXT("/Game/Assets/Cycle3/SM_WW3_Unit_MilTechnical_HD"));
@@ -1564,13 +1665,20 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (bWantsRadarVehicleHD)
             {
-                const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
-                if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_RadarSite_HD"), FVector(-72.0, -45.0, 650.0), true))
                 {
-                    SeenKeys.Add(RadarHDPath.ToLower());
-                    SeenMeshes.Add(RadarHDMesh);
-                    LoadedMeshes.Add(RadarHDMesh);
                     bResolvedCycle4RadarSiteHD = true;
+                }
+                else
+                {
+                    const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
+                    if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                    {
+                        SeenKeys.Add(RadarHDPath.ToLower());
+                        SeenMeshes.Add(RadarHDMesh);
+                        LoadedMeshes.Add(RadarHDMesh);
+                        bResolvedCycle4RadarSiteHD = true;
+                    }
                 }
             }
             else if (bWantsDroneCarrierHD)
@@ -1597,39 +1705,60 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (bWantsMLRSHD)
             {
-                const FString MlrsHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD"));
-                if (UStaticMesh* MlrsHDMesh = ResolveWave5Mesh(MlrsHDPath))
+                if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_MLRS_HD"), FVector(-205.0, 0.0, 118.6)))
                 {
-                    SeenKeys.Add(MlrsHDPath.ToLower());
-                    SeenMeshes.Add(MlrsHDMesh);
-                    LoadedMeshes.Add(MlrsHDMesh);
                     bResolvedCycle4MLRSHD = true;
+                }
+                else
+                {
+                    const FString MlrsHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD"));
+                    if (UStaticMesh* MlrsHDMesh = ResolveWave5Mesh(MlrsHDPath))
+                    {
+                        SeenKeys.Add(MlrsHDPath.ToLower());
+                        SeenMeshes.Add(MlrsHDMesh);
+                        LoadedMeshes.Add(MlrsHDMesh);
+                        bResolvedCycle4MLRSHD = true;
+                    }
                 }
             }
             else if (bWantsSAMLauncherHD)
             {
-                const FString SamHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_SAMLauncher_HD"));
-                if (UStaticMesh* SamHDMesh = ResolveWave5Mesh(SamHDPath))
+                if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_SAMLauncher_HD"), FVector(-175.0, 0.0, 126.57)))
                 {
-                    SeenKeys.Add(SamHDPath.ToLower());
-                    SeenMeshes.Add(SamHDMesh);
-                    LoadedMeshes.Add(SamHDMesh);
                     bResolvedCycle4SAMLauncherHD = true;
                 }
-                else if (Def.MeshKey.IsEmpty())
+                else
                 {
-                    TryAddMeshKey(TEXT("/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"));
+                    const FString SamHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_SAMLauncher_HD"));
+                    if (UStaticMesh* SamHDMesh = ResolveWave5Mesh(SamHDPath))
+                    {
+                        SeenKeys.Add(SamHDPath.ToLower());
+                        SeenMeshes.Add(SamHDMesh);
+                        LoadedMeshes.Add(SamHDMesh);
+                        bResolvedCycle4SAMLauncherHD = true;
+                    }
+                    else if (Def.MeshKey.IsEmpty())
+                    {
+                        TryAddMeshKey(TEXT("/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"));
+                    }
                 }
             }
             else if (bWantsIFVHD)
             {
-                const FString IfvHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_IFV_HD"));
-                if (UStaticMesh* IfvHDMesh = ResolveWave5Mesh(IfvHDPath))
+                if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_IFV_HD"), FVector(-12.83, -8.0, 182.0)))
                 {
-                    SeenKeys.Add(IfvHDPath.ToLower());
-                    SeenMeshes.Add(IfvHDMesh);
-                    LoadedMeshes.Add(IfvHDMesh);
                     bResolvedCycle5IFVHD = true;
+                }
+                else
+                {
+                    const FString IfvHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_IFV_HD"));
+                    if (UStaticMesh* IfvHDMesh = ResolveWave5Mesh(IfvHDPath))
+                    {
+                        SeenKeys.Add(IfvHDPath.ToLower());
+                        SeenMeshes.Add(IfvHDMesh);
+                        LoadedMeshes.Add(IfvHDMesh);
+                        bResolvedCycle5IFVHD = true;
+                    }
                 }
             }
             else if (bWantsHEMTTSupplyHD)
@@ -1647,35 +1776,56 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 if (bWantsSuperTankHD)
                 {
-                    const FString SuperTankHDPath(TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_SuperTank_HD"));
-                    if (UStaticMesh* SuperTankHDMesh = ResolveWave5Mesh(SuperTankHDPath))
+                    if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_SuperTank_HD"), FVector(-126.5, 0.0, 150.0)))
                     {
-                        SeenKeys.Add(SuperTankHDPath.ToLower());
-                        SeenMeshes.Add(SuperTankHDMesh);
-                        LoadedMeshes.Add(SuperTankHDMesh);
                         bResolvedCycle8SuperTankHD = true;
+                    }
+                    else
+                    {
+                        const FString SuperTankHDPath(TEXT("/Game/Assets/Cycle8/SM_WW3_Unit_SuperTank_HD"));
+                        if (UStaticMesh* SuperTankHDMesh = ResolveWave5Mesh(SuperTankHDPath))
+                        {
+                            SeenKeys.Add(SuperTankHDPath.ToLower());
+                            SeenMeshes.Add(SuperTankHDMesh);
+                            LoadedMeshes.Add(SuperTankHDMesh);
+                            bResolvedCycle8SuperTankHD = true;
+                        }
                     }
                 }
                 if (LoadedMeshes.Num() == 0 && bWantsMBTWestHD)
                 {
-                    const FString MbtWestHDPath(TEXT("/Game/Assets/Cycle6/SM_WW3_Unit_MBT_West_HD"));
-                    if (UStaticMesh* MbtWestHDMesh = ResolveWave5Mesh(MbtWestHDPath))
+                    if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_MBT_West_HD"), FVector(-116.96, 0.0, 148.5)))
                     {
-                        SeenKeys.Add(MbtWestHDPath.ToLower());
-                        SeenMeshes.Add(MbtWestHDMesh);
-                        LoadedMeshes.Add(MbtWestHDMesh);
                         bResolvedCycle6MBTWestHD = true;
+                    }
+                    else
+                    {
+                        const FString MbtWestHDPath(TEXT("/Game/Assets/Cycle6/SM_WW3_Unit_MBT_West_HD"));
+                        if (UStaticMesh* MbtWestHDMesh = ResolveWave5Mesh(MbtWestHDPath))
+                        {
+                            SeenKeys.Add(MbtWestHDPath.ToLower());
+                            SeenMeshes.Add(MbtWestHDMesh);
+                            LoadedMeshes.Add(MbtWestHDMesh);
+                            bResolvedCycle6MBTWestHD = true;
+                        }
                     }
                 }
                 if (LoadedMeshes.Num() == 0 && bWantsMBTEastHD)
                 {
-                    const FString MbtEastHDPath(TEXT("/Game/Assets/Cycle6/SM_WW3_Unit_MBT_East_HD"));
-                    if (UStaticMesh* MbtEastHDMesh = ResolveWave5Mesh(MbtEastHDPath))
+                    if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_MBT_East_HD"), FVector(-74.5, 0.0, 136.0)))
                     {
-                        SeenKeys.Add(MbtEastHDPath.ToLower());
-                        SeenMeshes.Add(MbtEastHDMesh);
-                        LoadedMeshes.Add(MbtEastHDMesh);
                         bResolvedCycle6MBTEastHD = true;
+                    }
+                    else
+                    {
+                        const FString MbtEastHDPath(TEXT("/Game/Assets/Cycle6/SM_WW3_Unit_MBT_East_HD"));
+                        if (UStaticMesh* MbtEastHDMesh = ResolveWave5Mesh(MbtEastHDPath))
+                        {
+                            SeenKeys.Add(MbtEastHDPath.ToLower());
+                            SeenMeshes.Add(MbtEastHDMesh);
+                            LoadedMeshes.Add(MbtEastHDMesh);
+                            bResolvedCycle6MBTEastHD = true;
+                        }
                     }
                 }
             }
@@ -1692,13 +1842,20 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (bWantsSPGHowitzerHD)
             {
-                const FString SpgHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_SPG_Howitzer_HD"));
-                if (UStaticMesh* SpgHDMesh = ResolveWave5Mesh(SpgHDPath))
+                if (TryLoadWave6VehSplit(TEXT("SM_WW3_Unit_SPG_Howitzer_HD"), FVector(-240.58, 0.0, 150.0)))
                 {
-                    SeenKeys.Add(SpgHDPath.ToLower());
-                    SeenMeshes.Add(SpgHDMesh);
-                    LoadedMeshes.Add(SpgHDMesh);
                     bResolvedCycle7SPGHowitzerHD = true;
+                }
+                else
+                {
+                    const FString SpgHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_SPG_Howitzer_HD"));
+                    if (UStaticMesh* SpgHDMesh = ResolveWave5Mesh(SpgHDPath))
+                    {
+                        SeenKeys.Add(SpgHDPath.ToLower());
+                        SeenMeshes.Add(SpgHDMesh);
+                        LoadedMeshes.Add(SpgHDMesh);
+                        bResolvedCycle7SPGHowitzerHD = true;
+                    }
                 }
             }
 
@@ -2674,10 +2831,11 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
                 FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
                 1.f);
+            const FLinearColor NationCamoTint = FWW3FactionVisualRegistry::GetNationVehicleCamoTint(FactionKey);
             const FLinearColor TacticalFacCol = (Def.Category == EWW3Category::Building)
                 ? FMath::Lerp(BlocAccentCol, RawFacCol, 0.45f)
-                : RawFacCol;
-            const float TintStr = (Def.Category == EWW3Category::Building) ? 0.12f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.18f : 0.06f) : 0.12f);
+                : ((Def.Category == EWW3Category::Vehicle) ? NationCamoTint : RawFacCol);
+            const float TintStr = (Def.Category == EWW3Category::Building) ? 0.12f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.18f : 0.06f) : 0.24f);
 
             const int32 SlotCount = FMath::Max(1, NumM);
             const bool bIsShahedDroneMesh = LoadedMeshes[i] && MeshName.Contains(TEXT("SM_WW3_Drone_Shahed"), ESearchCase::IgnoreCase);
@@ -3037,21 +3195,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         SpawnWheelSet(WhR, ResolvedCohSpec.WheelsR);
         CohLastDamageScorch = 0.f;
     }
-    // 3a. Configure independent rotating vehicle turret pivot + mesh when split meshes resolved cleanly
+    // 3a. Configure independent rotating vehicle / defense turret pivot + mesh when split meshes resolved cleanly
     else if (SplitHullMesh && SplitTurretMesh && TurretPivot && TurretMesh)
     {
-        const FBox HullBox = SplitHullMesh->GetBounds().GetBox();
-        const FBox TurretBox = SplitTurretMesh->GetBounds().GetBox();
-        const FVector TurretSz = TurretBox.GetSize();
-        const bool bTurretAlignYaw90 = (TurretSz.Y > TurretSz.X * 1.25f);
-        const bool bTurretRecentered = (TurretBox.Min.Z < HullBox.Max.Z * 0.35f);
-
         TurretMesh->SetStaticMesh(SplitTurretMesh);
-        const FLinearColor TacticalFacCol = FLinearColor(
-            FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
-            FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
-            FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
-            1.f);
+        const FLinearColor NationCamoTint = FWW3FactionVisualRegistry::GetNationVehicleCamoTint(FactionKey);
+        const FLinearColor TacticalFacCol = (Def.Category == EWW3Category::Vehicle)
+            ? NationCamoTint
+            : FLinearColor(
+                FMath::Clamp(Faction.Color.R * 0.60f, 0.05f, 0.48f),
+                FMath::Clamp(Faction.Color.G * 0.60f, 0.05f, 0.48f),
+                FMath::Clamp(Faction.Color.B * 0.60f, 0.05f, 0.48f),
+                1.f);
         const int32 NumTM = TurretMesh->GetNumMaterials();
         for (int32 mi = 0; mi < NumTM; ++mi)
         {
@@ -3060,35 +3215,53 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
                 {
                     MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
-                    MID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.12f);
+                    MID->SetScalarParameterValue(TEXT("FactionTintStrength"), (Def.Category == EWW3Category::Vehicle) ? 0.24f : 0.12f);
                     TurretMesh->SetMaterial(mi, MID);
                 }
             }
         }
 
-        if (bTurretRecentered)
+        if (bHasWave6SplitTurret)
         {
-            const float TurretRingZ = (static_cast<float>(HullBox.Max.Z) - static_cast<float>(CombinedBox.Min.Z)) * UniformScale;
-            TurretPivot->SetRelativeLocation(FVector(0.f, 0.f, TurretRingZ));
-            TurretMesh->SetRelativeLocation(FVector(0.f, 0.f, -static_cast<float>(TurretBox.Min.Z) * UniformScale));
+            // Exact native-scale slewing-ring pivot from Wave 6 Blender turret-splitter manifest!
+            const FVector BodyBaseLoc(GroundOffset.X, GroundOffset.Y, -BottomZ + GroundClearanceBiasZ);
+            TurretPivot->SetRelativeLocation(BodyBaseLoc + MeshRot.RotateVector(Wave6TurretPivotLocalCm * UniformScale));
+            TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
+            TurretMesh->SetRelativeLocation(FVector::ZeroVector);
+            TurretMesh->SetRelativeRotation(MeshRot);
+            TurretMesh->SetRelativeScale3D(FVector(UniformScale));
         }
         else
         {
-            TurretPivot->SetRelativeLocation(FVector(0.f, 0.f, -BottomZ));
-            TurretMesh->SetRelativeLocation(FVector(GroundOffset.X, GroundOffset.Y, 0.f));
+            const FBox HullBox = SplitHullMesh->GetBounds().GetBox();
+            const FBox TurretBox = SplitTurretMesh->GetBounds().GetBox();
+            const FVector TurretSz = TurretBox.GetSize();
+            const bool bTurretAlignYaw90 = (TurretSz.Y > TurretSz.X * 1.25f);
+            const bool bTurretRecentered = (TurretBox.Min.Z < HullBox.Max.Z * 0.35f);
+            if (bTurretRecentered)
+            {
+                const float TurretRingZ = (static_cast<float>(HullBox.Max.Z) - static_cast<float>(CombinedBox.Min.Z)) * UniformScale;
+                TurretPivot->SetRelativeLocation(FVector(0.f, 0.f, TurretRingZ));
+                TurretMesh->SetRelativeLocation(FVector(0.f, 0.f, -static_cast<float>(TurretBox.Min.Z) * UniformScale));
+            }
+            else
+            {
+                TurretPivot->SetRelativeLocation(FVector(0.f, 0.f, -BottomZ));
+                TurretMesh->SetRelativeLocation(FVector(GroundOffset.X, GroundOffset.Y, 0.f));
+            }
+            TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
+            TurretMesh->SetRelativeRotation(bTurretAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator);
+            // Guard split turret bounds so an out-of-scale turret asset can never oversize relative to hull
+            float TurretUniformScale = UniformScale;
+            const FVector TExt = SplitTurretMesh->GetBounds().BoxExtent;
+            const float TRawMaxXY = FMath::Max<float>(static_cast<float>(TExt.X), static_cast<float>(TExt.Y)) * 2.0f;
+            const float MaxAllowedTurretXY = FMath::Max(650.f, TargetDim * 1.15f);
+            if (TRawMaxXY > KINDA_SMALL_NUMBER && (TRawMaxXY * TurretUniformScale) > MaxAllowedTurretXY)
+            {
+                TurretUniformScale = MaxAllowedTurretXY / TRawMaxXY;
+            }
+            TurretMesh->SetRelativeScale3D(FVector(TurretUniformScale));
         }
-        TurretPivot->SetRelativeRotation(FRotator::ZeroRotator);
-        TurretMesh->SetRelativeRotation(bTurretAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator);
-        // Guard split turret bounds so an out-of-scale turret asset can never oversize relative to hull
-        float TurretUniformScale = UniformScale;
-        const FVector TExt = SplitTurretMesh->GetBounds().BoxExtent;
-        const float TRawMaxXY = FMath::Max<float>(static_cast<float>(TExt.X), static_cast<float>(TExt.Y)) * 2.0f;
-        const float MaxAllowedTurretXY = FMath::Max(650.f, TargetDim * 1.15f);
-        if (TRawMaxXY > KINDA_SMALL_NUMBER && (TRawMaxXY * TurretUniformScale) > MaxAllowedTurretXY)
-        {
-            TurretUniformScale = MaxAllowedTurretXY / TRawMaxXY;
-        }
-        TurretMesh->SetRelativeScale3D(FVector(TurretUniformScale));
         TurretMeshBaseRelLoc = TurretMesh->GetRelativeLocation();
         TurretMesh->SetVisibility(true);
         bHasIndependentTurret = true;
@@ -6395,6 +6568,12 @@ void AWW3Entity::Tick(float Dt)
                 SiloSteamAccum = 0.f;
                 SiloWarningPhase = 0.f;
             }
+        }
+        // Wave 6: Continuous 360-degree radar dish sweep on RadarSite_HD buildings & counter-battery radars!
+        if (bSpinningRadarTurret && bHasIndependentTurret && TurretPivot)
+        {
+            TurretYawDeg = FRotator::NormalizeAxis(TurretYawDeg + 56.f * Dt);
+            TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
         }
         if (bIsRepairing && Health < MaxHealth)
         {

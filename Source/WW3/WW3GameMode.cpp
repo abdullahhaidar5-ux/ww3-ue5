@@ -483,6 +483,27 @@ bool AWW3GameMode::LoadManifest()
             Maps.Add(M);
         }
     }
+    // Ensure Wave 5 real-world theater 'arab_salim' (South Lebanon) is always registered in Maps[]
+    {
+        bool bHasArabSalim = false;
+        for (const FWW3MapDef& M : Maps)
+        {
+            if (M.Id == TEXT("arab_salim")) { bHasArabSalim = true; break; }
+        }
+        if (!bHasArabSalim)
+        {
+            FWW3MapDef ArabSalim;
+            ArabSalim.Id = TEXT("arab_salim");
+            ArabSalim.Name = TEXT("Arab Salim (South Lebanon)");
+            ArabSalim.Theme = TEXT("levant");
+            ArabSalim.Tag = TEXT("LEVANT RIDGE");
+            ArabSalim.Description = TEXT("Terraced South Lebanon limestone hills overlooking Nabatieh, Maqam Nabi Salim shrine, Arab Salim Mosque, and Mleeta ridge.");
+            ArabSalim.bHasWater = false;
+            ArabSalim.GroundTint = FLinearColor(0.54f, 0.50f, 0.39f, 1.f);
+            ArabSalim.FogTint = FLinearColor(0.66f, 0.64f, 0.58f, 1.f);
+            Maps.Add(ArabSalim);
+        }
+    }
     if (Maps.Num() == 0)
     {
         FWW3MapDef DefMap; DefMap.Id = TEXT("tarbasin"); DefMap.Name = TEXT("Tar Basin"); DefMap.Theme = TEXT("desert");
@@ -1177,12 +1198,16 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
         }
     }
 
-    // Allow headless P8 map fairness runner to target any manifest map by Id directly
+    // Allow headless P8 map fairness runner & live DX12 showcase to target any manifest/curated map by Id directly
     {
-        FString FairnessMapId;
-        if (WW3DebugCli::Value(TEXT("WW3FairnessMap="), FairnessMapId) && !FairnessMapId.IsEmpty())
+        FString TargetMapIdStr;
+        if (!WW3DebugCli::Value(TEXT("WW3FairnessMap="), TargetMapIdStr) || TargetMapIdStr.IsEmpty())
         {
-            const FName TargetId(*FairnessMapId.TrimStartAndEnd());
+            WW3DebugCli::Value(TEXT("WW3Map="), TargetMapIdStr);
+        }
+        if (!TargetMapIdStr.IsEmpty())
+        {
+            const FName TargetId(*TargetMapIdStr.TrimStartAndEnd());
             for (int32 mi = 0; mi < Maps.Num(); ++mi)
             {
                 if (Maps[mi].Id == TargetId)
@@ -3091,6 +3116,7 @@ void AWW3GameMode::ApplyMapThemeTint()
             }
             if (UMaterialInstanceDynamic* MID = SMC->CreateAndSetMaterialInstanceDynamic(0))
             {
+                const bool bIsDemTerrain = (SMC->GetStaticMesh() && SMC->GetStaticMesh()->GetName().Contains(TEXT("SM_WW3_Terrain_")));
                 MID->SetVectorParameterValue(TEXT("BiomeTint"), BiomeTint);
                 MID->SetVectorParameterValue(TEXT("GroundTint"), PrimaryTint);
                 MID->SetVectorParameterValue(TEXT("SecondaryTint"), SecondaryTint);
@@ -3098,6 +3124,7 @@ void AWW3GameMode::ApplyMapThemeTint()
                 MID->SetScalarParameterValue(TEXT("SnowBlend"), SnowAmount);
                 MID->SetScalarParameterValue(TEXT("AridityAmount"), AridityAmount);
                 MID->SetScalarParameterValue(TEXT("UrbanAmount"), UrbanAmount);
+                MID->SetScalarParameterValue(TEXT("UseVertexSplat"), bIsDemTerrain ? 1.0f : 0.0f);
             }
         }
         else if (bIsWater)
@@ -3348,7 +3375,7 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     auto GroundAt = [&](const FVector& InPos) -> FVector
     {
         FHitResult Hit;
-        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3SiteGround), false);
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3SiteGround), true);
         if (W->LineTraceSingleByObjectType(Hit, FVector(InPos.X, InPos.Y, 5000.f), FVector(InPos.X, InPos.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
         {
             return FVector(InPos.X, InPos.Y, Hit.ImpactPoint.Z);
@@ -3604,7 +3631,7 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             return false; // Never place vegetation, ruins, or crates inside the central sea channel / bridge span!
         }
         FHitResult Hit;
-        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3CoH3DressTrace), false);
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3CoH3DressTrace), true);
         bool bHit = false;
         if (TerrainSMC)
         {
@@ -5507,7 +5534,7 @@ AWW3Entity* AWW3GameMode::SpawnEntity(int32 TeamId, FName Key, bool bBuilding, c
 
     FVector Loc = InLoc;
     FHitResult Hit;
-    FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3Ground), false);
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3Ground), true);
     if (W->LineTraceSingleByObjectType(Hit, FVector(Loc.X, Loc.Y, 50000.f), FVector(Loc.X, Loc.Y, -50000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
     {
         Loc.Z = Hit.ImpactPoint.Z;
@@ -8119,7 +8146,7 @@ void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float W
     else
     {
         FHitResult Hit;
-        const FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3TrackMark), false);
+        const FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3TrackMark), true);
         const FCollisionObjectQueryParams ObjQ(ECC_WorldStatic);
         if (W->LineTraceSingleByObjectType(Hit, FVector(WorldLoc.X, WorldLoc.Y, WorldLoc.Z + 500.f), FVector(WorldLoc.X, WorldLoc.Y, WorldLoc.Z - 1500.f), ObjQ, Q) ||
             W->LineTraceSingleByObjectType(Hit, FVector(WorldLoc.X, WorldLoc.Y, 5000.f), FVector(WorldLoc.X, WorldLoc.Y, -2000.f), ObjQ, Q))
@@ -9705,7 +9732,7 @@ void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base
         else
         {
             FHitResult Hit;
-            FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3TownGround), false);
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(WW3TownGround), true);
             if (W->LineTraceSingleByObjectType(Hit, FVector(SafePos.X, SafePos.Y, 5000.f), FVector(SafePos.X, SafePos.Y, -2000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
             {
                 SafePos.Z = Hit.ImpactPoint.Z;

@@ -103,6 +103,7 @@ void AWW3PlayerController::BeginPlay()
         SavedArmLengthBeforeGenView = DefaultArmLength;
         if (Cam->Arm)
         {
+            Cam->Arm->bDoCollisionTest = false; // RTS camera must never yank into terrain/bridges/landmarks on hilly maps!
             Cam->Arm->TargetArmLength = DesiredArmLength;
             Cam->Arm->SetRelativeRotation(FRotator(DefaultPitchDeg, 0.f, 0.f));
         }
@@ -122,6 +123,11 @@ void AWW3PlayerController::BeginPlay()
     bAuditWorldMaps   = WW3DebugCli::Param(TEXT("WW3AuditWorldMaps"));
     bAuditExitOnDone  = WW3DebugCli::Param(TEXT("WW3AuditExit"));
     bShowcaseRealism  = WW3DebugCli::Param(TEXT("WW3ShowcaseRealism"));
+    WW3DebugCli::Value(TEXT("WW3ShowcaseMap="), ShowcaseMapPrefix);
+    if (!ShowcaseMapPrefix.IsEmpty())
+    {
+        bShowcaseRealism = true;
+    }
     if (bShowcaseRealism)
     {
         ShowcaseRealismStage = 0;
@@ -517,10 +523,19 @@ void AWW3PlayerController::UpdateCamera(float Dt)
         const float FinalPitch = FMath::Clamp(BasePitch + ManualPitchOffset, -89.f, 12.f);
         Cam->Arm->SetRelativeRotation(FRotator(FinalPitch + ShakePitch, 0.f, ShakeRoll));
 
-        // Gently lift pivot above ground when tilted low so the camera never clips underground!
+        // Follow sculpted DEM terrain elevation + gently lift pivot above ground when tilted low so the RTS camera rides smoothly over hills (Arab Salim, Khyber, Gibraltar)!
+        Cam->Arm->bDoCollisionTest = false;
         const float LowAngleLift = FMath::GetMappedRangeValueClamped(FVector2D(-20.f, 8.f), FVector2D(0.f, 260.f), FinalPitch);
         FVector CurLoc = Cam->GetActorLocation();
-        CurLoc.Z = FMath::FInterpTo(CurLoc.Z, LowAngleLift, Dt, 8.f);
+        float GroundZ = 0.f;
+        if (UWorld* CW = GetWorld())
+        {
+            if (UWW3PathfindingSubsystem* PS = CW->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+            {
+                GroundZ = FMath::Clamp(PS->SampleTerrainHeightZ(CurLoc, true), -40.f, 800.f);
+            }
+        }
+        CurLoc.Z = FMath::FInterpTo(CurLoc.Z, GroundZ + LowAngleLift, Dt, 8.f);
         Cam->SetActorLocation(CurLoc);
     }
 
@@ -5083,12 +5098,68 @@ void AWW3PlayerController::TickShowcaseRealism(float Dt)
         CameraYaw = YawDeg;
         DesiredArmLength = ArmLen;
         ManualPitchOffset = PitchOff;
-        if (AWW3CameraPawn* Cam = GetCamPawn(); Cam && Cam->Arm)
+        if (AWW3CameraPawn* Cam = GetCamPawn())
         {
-            Cam->Arm->TargetArmLength = ArmLen;
+            if (Cam->Arm)
+            {
+                Cam->Arm->bEnableCameraLag = false;
+                Cam->Arm->TargetArmLength = ArmLen;
+            }
+            Cam->SetActorLocation(FVector(Focus.X, Focus.Y, Focus.Z));
         }
         JumpCameraToWorld(Focus);
     };
+
+    if (!ShowcaseMapPrefix.IsEmpty())
+    {
+        // Real-world theater scenic + tactical 3-shot visual audit (-WW3ShowcaseMap=<prefix>)
+        if (ShowcaseRealismStage == 0 && ShowcaseRealismTimer >= 2.2f)
+        {
+            // Shot 1: Wide panoramic CoH3 overview of Center / Hero Landmark / Road Network / Waterway & Bridges
+            SetCam(Center + FVector(0.f, 0.f, 180.f), 5400.f, -6.f, -28.f);
+            ShowcaseRealismStage = 1;
+            ShowcaseRealismTimer = 0.f;
+            return;
+        }
+        if (ShowcaseRealismStage == 1 && ShowcaseRealismTimer >= 0.9f)
+        {
+            ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=%s_01_overview"), *ShowcaseMapPrefix), false);
+            // Spawn Blue & Red combined arms skirmish in the valley/ridge for Shot 2
+            GM->SpawnEntity(0, TEXT("hero"), false, Center + FVector(-1400.f, -150.f, 0.f));
+            GM->SpawnEntity(0, TEXT("tank"), false, Center + FVector(-1200.f, 220.f, 0.f));
+            GM->SpawnEntity(0, TEXT("arty"), false, Center + FVector(-1800.f, -380.f, 0.f));
+            GM->SpawnEntity(0, TEXT("inf"),  false, Center + FVector(-950.f, -60.f, 0.f));
+            GM->SpawnEntity(1, TEXT("hero"), false, Center + FVector(1400.f, 120.f, 0.f));
+            GM->SpawnEntity(1, TEXT("tank"), false, Center + FVector(1150.f, -180.f, 0.f));
+            GM->SpawnEntity(1, TEXT("inf"),  false, Center + FVector(900.f, 90.f, 0.f));
+            SetCam(Center + FVector(-650.f, 0.f, 160.f), 3200.f, -4.f, -20.f);
+            ShowcaseRealismStage = 2;
+            ShowcaseRealismTimer = 0.f;
+            return;
+        }
+        if (ShowcaseRealismStage == 2 && ShowcaseRealismTimer >= 1.2f)
+        {
+            ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=%s_02_landmarks_combat"), *ShowcaseMapPrefix), false);
+            // Shot 3: Western HQ Base, Foothills & Road Network panoramic view
+            SetCam(Center + FVector(-9200.f, 300.f, 140.f), 4600.f, -6.f, -35.f);
+            ShowcaseRealismStage = 3;
+            ShowcaseRealismTimer = 0.f;
+            return;
+        }
+        if (ShowcaseRealismStage == 3 && ShowcaseRealismTimer >= 1.0f)
+        {
+            ConsoleCommand(FString::Printf(TEXT("Shot ShowUI filename=%s_03_base_and_terrain"), *ShowcaseMapPrefix), false);
+            ShowcaseRealismStage = 4;
+            ShowcaseRealismTimer = 0.f;
+            return;
+        }
+        if (ShowcaseRealismStage == 4 && ShowcaseRealismTimer >= 0.7f)
+        {
+            UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseMap] COMPLETE (%s) - exiting cleanly."), *ShowcaseMapPrefix);
+            FGenericPlatformMisc::RequestExit(false);
+        }
+        return;
+    }
 
     if (ShowcaseRealismStage == 0 && ShowcaseRealismTimer >= 1.8f)
     {
@@ -5194,56 +5265,113 @@ void AWW3PlayerController::TickShowcaseRealism(float Dt)
 
     if (ShowcaseRealismStage == 5 && ShowcaseRealismTimer >= 0.9f)
     {
-        // Stage 5: Epic VLS Cruise Missile + Shahab Ballistic Superweapon + 12-round Artillery Barrage!
-        const FVector LaunchZone = Center + FVector(-1400.f, 900.f, 0.f);
+        // Stage 5: Visible Strategic Missile Silo Launch (open blast doors, strobe, steam, vertical cold-launch missile climbing out!)
+        const FVector LaunchZone = Center + FVector(-3400.f, 1400.f, 0.f);
         const FVector StrikeZone = Center + FVector(2100.f, 900.f, 0.f);
         for (int32 i = 0; i < 4; ++i)
         {
             GM->SpawnEntity(1, TEXT("tank"), false, StrikeZone + FVector((i % 2) * 320.f - 160.f, (i / 2) * 320.f - 160.f, 0.f));
         }
-        GM->SpawnEntity(0, TEXT("uplink"), true, LaunchZone + FVector(0.f, -350.f, 0.f), true);
+        AWW3Entity* SiloBlue = GM->SpawnEntity(0, TEXT("uplink"), true, LaunchZone + FVector(0.f, -320.f, 0.f), true);
         if (GM->Teams.IsValidIndex(0))
         {
             GM->Teams[0].GeneralPowerCooldown = 0.f;
-            GM->Teams[0].SuperCharge = 100.f;
+            GM->Teams[0].SuperCharge = 999.f; // >= ChargeSec (360s) so CanFireSuperweapon returns true immediately!
             GM->Teams[0].BunkerBusterCooldown = 0.f;
         }
         FString Msg;
         GM->TryUseGeneralPower(0, StrikeZone, &Msg);
-        GM->FireSuperweapon(0, StrikeZone + FVector(220.f, -150.f, 0.f));
+        const bool bBlueSWFired = GM->FireSuperweapon(0, StrikeZone + FVector(220.f, -150.f, 0.f));
         if (GM->Teams.IsValidIndex(1))
         {
-            GM->SpawnEntity(1, TEXT("uplink"), true, LaunchZone + FVector(0.f, 350.f, 0.f), true);
-            GM->Teams[1].SuperCharge = 100.f;
+            GM->SpawnEntity(1, TEXT("uplink"), true, LaunchZone + FVector(0.f, 340.f, 0.f), true);
+            GM->Teams[1].SuperCharge = 999.f;
             GM->FireSuperweapon(1, StrikeZone + FVector(-200.f, 200.f, 0.f));
         }
-        // Frame wide across LaunchZone -> mid-flight corridor at low-angle pitch to capture VLS cold-launch plumes & cruise/ballistic trails!
-        SetCam(LaunchZone + FVector(700.f, 0.f, 480.f), 3200.f, 22.f, -14.f);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Stage 5 SiloLaunch: bBlueSWFired=%d LastSilo=(%.0f,%.0f,%.0f)"),
+            bBlueSWFired ? 1 : 0, GM->LastLaunchSiloLoc.X, GM->LastLaunchSiloLoc.Y, GM->LastLaunchSiloLoc.Z);
+        // Frame DIRECTLY on the launching silo (SiloBlue) to capture open blast doors + steam + vertical missile climb + [VIEW SILO]/[RIDE MISSILE] banner!
+        const FVector SiloFocus = SiloBlue ? SiloBlue->GetActorLocation()
+            : (!GM->LastLaunchSiloLoc.IsNearlyZero() ? GM->LastLaunchSiloLoc : LaunchZone);
+        SetCam(SiloFocus + FVector(0.f, 0.f, 280.f), 2200.f, 18.f, -24.f);
         ShowcaseRealismStage = 6;
         ShowcaseRealismTimer = 0.f;
         return;
     }
 
-    if (ShowcaseRealismStage == 6 && ShowcaseRealismTimer >= 1.15f)
+    if (ShowcaseRealismStage == 6 && ShowcaseRealismTimer >= 1.65f)
     {
         ConsoleCommand(TEXT("Shot ShowUI filename=wave3_04_vls_cruise_ballistic_barrage"), false);
-        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 4: wave3_04_vls_cruise_ballistic_barrage"));
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 4: wave3_04_vls_cruise_ballistic_barrage (Silo Doors Open + Vertical Launch)"));
         SetCam(Center + FVector(1950.f, 900.f, 120.f), 3100.f, 6.f, -18.f);
         ShowcaseRealismStage = 7;
         ShowcaseRealismTimer = 0.f;
         return;
     }
 
-    if (ShowcaseRealismStage == 7 && ShowcaseRealismTimer >= 2.8f)
+    if (ShowcaseRealismStage == 7 && ShowcaseRealismTimer >= 3.2f)
     {
         ConsoleCommand(TEXT("Shot ShowUI filename=wave3_05_massive_impacts_smoke"), false);
         UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 5: wave3_05_massive_impacts_smoke"));
+
+        // Stage 8: Real-Figure Faction Leaders (6 nations side-by-side) + Faction Armor/Turret/DroneCarrier/RadarSite Lineup!
+        const FVector ParadePos = Center + FVector(0.f, -2800.f, 0.f);
+        const FName SavedFac = GM->Teams.IsValidIndex(0) ? GM->Teams[0].Faction : FName(TEXT("IR"));
+        const TCHAR* LeaderNats[6] = { TEXT("IR"), TEXT("RS"), TEXT("US"), TEXT("KP"), TEXT("SA"), TEXT("UA") };
+        for (int32 li = 0; li < 6; ++li)
+        {
+            if (GM->Teams.IsValidIndex(0) && GM->Factions.Contains(FName(LeaderNats[li])))
+            {
+                GM->Teams[0].Faction = FName(LeaderNats[li]);
+                GM->SpawnEntity(0, TEXT("hero"), false, ParadePos + FVector(-220.f, -500.f + li * 200.f, 0.f), true, -90.f);
+            }
+        }
+        // Distinct faction split-turret armor & Drone Carrier lineup behind leaders
+        const TCHAR* ArmorNats[4] = { TEXT("US"), TEXT("DE"), TEXT("RU"), TEXT("IR") };
+        for (int32 ai = 0; ai < 4; ++ai)
+        {
+            if (GM->Teams.IsValidIndex(0) && GM->Factions.Contains(FName(ArmorNats[ai])))
+            {
+                GM->Teams[0].Faction = FName(ArmorNats[ai]);
+                const FName VehKey = (ai == 3) ? FName(TEXT("dcarrier")) : FName(TEXT("tank"));
+                if (!GM->SpawnEntity(0, VehKey, false, ParadePos + FVector(420.f, -720.f + ai * 480.f, 0.f), true, -110.f) && ai == 3)
+                {
+                    GM->SpawnEntity(0, TEXT("tank"), false, ParadePos + FVector(420.f, -720.f + ai * 480.f, 0.f), true, -110.f);
+                }
+            }
+        }
+        if (GM->Teams.IsValidIndex(0))
+        {
+            GM->Teams[0].Faction = SavedFac;
+        }
+        // Frame head-to-toe across all 6 real-figure leaders (IR, RS, US, KP, SA, UA) facing camera cleanly!
+        SetCam(ParadePos + FVector(-220.f, 0.f, 105.f), 1420.f, 8.f, 0.f);
         ShowcaseRealismStage = 8;
         ShowcaseRealismTimer = 0.f;
         return;
     }
 
-    if (ShowcaseRealismStage == 8 && ShowcaseRealismTimer >= 0.9f)
+    if (ShowcaseRealismStage == 8 && ShowcaseRealismTimer >= 1.2f)
+    {
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave5_06_leaders_closeup"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 6: wave5_06_leaders_closeup"));
+        // Pull back to frame BOTH all 6 leaders AND all 4 distinct faction armor silhouettes (US Abrams, DE Leopard, RU East MBT, IR 8x8 Shahed Drone Carrier)
+        SetCam(Center + FVector(220.f, -2800.f, 140.f), 2550.f, 2.f, -14.f);
+        ShowcaseRealismStage = 9;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 9 && ShowcaseRealismTimer >= 0.9f)
+    {
+        ConsoleCommand(TEXT("Shot ShowUI filename=wave5_07_factions_armor_dcarrier"), false);
+        UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] Shot 7: wave5_07_factions_armor_dcarrier"));
+        ShowcaseRealismStage = 10;
+        ShowcaseRealismTimer = 0.f;
+        return;
+    }
+
+    if (ShowcaseRealismStage == 10 && ShowcaseRealismTimer >= 0.7f)
     {
         UE_LOG(LogTemp, Display, TEXT("[WW3ShowcaseRealism] COMPLETE - exiting cleanly."));
         FGenericPlatformMisc::RequestExit(false);

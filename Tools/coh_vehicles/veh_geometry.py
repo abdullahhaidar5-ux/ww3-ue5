@@ -182,11 +182,14 @@ def _apply_uv_world(
                 u = u0 + max(0.005, min(0.995, u)) * (u1 - u0)
                 v = v0 + max(0.005, min(0.995, v)) * (v1 - v0)
             else:
-                # Continuous world UV (NO modulo seam smear across triangles!)
-                if az > 0.72:
-                    # Top faces stay cleanly inside clean upper-hull paint V=[0.56..0.94]!
+                # True isotropic tri-planar continuous UV (ZERO anisotropic stretching, ZERO sloped banding!)
+                if az > 0.60:
+                    # Top / shallow sloped decks use equal X & Y world scale clamped cleanly into upper paint V=[0.52..0.98]
+                    # Wrap gently via mirrored triangle wave so there is zero seam jump AND zero 3.7x wood-grain stretch!
                     u = co.x * u_scale
-                    v = max(0.56, min(0.94, 0.75 + co.y * 0.06))
+                    wy = (co.y * u_scale) % 2.0
+                    wy_m = wy if wy <= 1.0 else (2.0 - wy)
+                    v = 0.52 + wy_m * 0.44
                 elif ax >= ay:
                     u = co.y * u_scale
                     v = max(0.01, min(0.99, (co.z - uv_z_min) / zr))
@@ -675,6 +678,19 @@ def add_sprocket(bm, center, radius: float, width: float, metal_mat_idx: int, ar
         tz = cz + math.sin(a) * radius * 0.96
         for dy in (-width * 0.36, width * 0.36):
             add_box(bm, (tx, cy + dy, tz), (0.075, 0.055, 0.052), rot=(0, -a, 0), bevel=0.0, mat_idx=metal_mat_idx)
+
+
+def add_sandbag_pillow(bm, center, size=(0.56, 0.28, 0.14), rot=(0.0, 0.0, 0.0), mat_idx: int = 0, uv_box=None):
+    """Compact plump beveled sandbag pillow for pickup beds / turret armor."""
+    add_box(bm, center, size, rot=rot, bevel=min(size) * 0.36, bevel_segs=2, mat_idx=mat_idx, uv_box=uv_box, local_uv=True)
+
+
+def add_pioneer_tool_rack(bm, x: float, y: float, z: float, yaw: float, metal_mat: int, wood_mat: int, wood_uv):
+    """Compact pioneer kit: shovel/pickaxe wood handle + steel blade bracket."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    add_cyl(bm, (x, y, z), 0.018, 0.018, 0.88, segs=6, rot=(0, math.pi * 0.5, yaw), mat_idx=wood_mat, uv_box=wood_uv, cyl_uv=True)
+    add_box(bm, (x + cy * 0.44, y + sy * 0.44, z), (0.20, 0.16, 0.024), rot=(0, 0, yaw), bevel=0.004, mat_idx=metal_mat)
+    add_box(bm, (x - cy * 0.24, y - sy * 0.24, z), (0.04, 0.06, 0.05), rot=(0, 0, yaw), bevel=0.003, mat_idx=metal_mat)
 
 
 # ---------------------------------------------------------------------------

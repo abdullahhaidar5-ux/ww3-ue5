@@ -14,8 +14,8 @@ from veh_geometry import (
     UV_DET_AMBER, UV_DET_DRUM, UV_DET_GRILLE, UV_DET_HEADLIGHT, UV_DET_LOG,
     UV_DET_STOWAGE, UV_DET_TAILLIGHT,
     add_box, add_cast_dome, add_cyl, add_decal_quad, add_extrude_xz, add_headlight, add_loft_rings,
-    add_sprocket, add_tube_path, build_offroad_tire_bm, build_road_wheel_bm,
-    build_track_loop_bm, finalize_part_obj,
+    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path,
+    build_offroad_tire_bm, build_road_wheel_bm, build_track_loop_bm, finalize_part_obj,
 )
 
 OPFOR_MATS = [
@@ -75,8 +75,11 @@ def build_t72a() -> dict:
     # Engine deck radiator grilles + left rear exhaust louver
     add_box(bm_h, (-1.95, 0.0, 1.36), (1.36, 1.68, 0.06), bevel=0.008, mat_idx=M_DET, uv_box=UV_DET_GRILLE, local_uv=True)
     add_box(bm_h, (-2.38, 1.48, 1.26), (0.64, 0.28, 0.16), bevel=0.01, mat_idx=M_GUN)  # exhaust outlet
-    # Unditching timber log strapped across rear deck
+    # Unditching timber log strapped across rear deck + pioneer kit + twin glacis tow cables
     add_cyl(bm_h, (-3.14, 0.0, 0.92), 0.13, 0.13, 2.95, segs=10, rot=(math.pi * 0.5, 0, 0), mat_idx=M_DET, uv_box=UV_DET_LOG, cyl_uv=True)
+    add_pioneer_tool_rack(bm_h, 0.60, -1.48, 1.49, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    for s in (-1, 1):
+        add_tube_path(bm_h, [(3.06, s * 0.78, 1.00), (2.25, s * 1.02, 1.24), (1.42, s * 1.26, 1.38)], 0.022, 6, M_GUN)
     # Driver hatch + center periscope
     add_cyl(bm_h, (1.68, 0.0, 1.34), 0.28, 0.28, 0.08, segs=12, mat_idx=M_OS)
     add_box(bm_h, (1.94, 0.0, 1.38), (0.10, 0.24, 0.07), bevel=0.004, mat_idx=M_GLS, local_uv=True)
@@ -184,8 +187,10 @@ def build_t55a() -> dict:
         add_sprocket(bm_h, (-2.66, s * 1.32, 0.80), 0.34, 0.54, M_GUN, M_T55, teeth=13, side_sign=s)
         add_cyl(bm_h, (2.64, s * 1.32, 0.82), 0.32, 0.32, 0.52, segs=18, rot=(math.pi * 0.5, 0, 0), mat_idx=M_T55, bevel_caps=0.012)
         add_decal_quad(bm_h, (0.35, s * 1.585, 1.40), (0, s, 0), (0, 0, 1), 0.44, 0.22, M_DEC, 1, 0)  # 107
-    # Unditching log + exhaust pipe on left fender + engine louvers
+    # Unditching log + exhaust pipe + engine louvers + pioneer kit + glacis tow cable
     add_cyl(bm_h, (-2.94, 0.0, 0.94), 0.13, 0.13, 2.75, segs=10, rot=(math.pi * 0.5, 0, 0), mat_idx=M_DET, uv_box=UV_DET_LOG, cyl_uv=True)
+    add_pioneer_tool_rack(bm_h, -0.35, -1.38, 1.54, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    add_tube_path(bm_h, [(2.88, 0.80, 1.04), (1.98, 1.04, 1.34), (1.02, 1.26, 1.42)], 0.022, 6, M_GUN)
     add_box(bm_h, (-1.82, 0.0, 1.40), (1.30, 1.56, 0.06), bevel=0.008, mat_idx=M_DET, uv_box=UV_DET_GRILLE, local_uv=True)
     add_box(bm_h, (-1.88, 1.46, 1.36), (0.72, 0.24, 0.14), bevel=0.01, mat_idx=M_GUN)
 
@@ -279,9 +284,13 @@ def build_bmp1() -> dict:
         # Rear troop doors (twin fuel-tank doors!)
         add_box(bm_h, (-3.34, s * 0.46, 1.06), (0.08, 0.80, 0.78), bevel=0.012, mat_idx=M_T55)
         add_decal_quad(bm_h, (-1.85, s * 1.505, 0.94), (0, s, 0), (0, 0, 1), 0.48, 0.24, M_DEC, 2, 0)  # 234
-    # Iconic ribbed engine deck + forward-right louver exhaust
+    # Iconic ribbed engine deck + forward-right louver exhaust + tow cable + pioneer shovel + vision blocks
     add_box(bm_h, (1.88, -0.25, 1.32), (1.35, 1.30, 0.05), rot=(0, math.radians(12), 0), bevel=0.006, mat_idx=M_DET, uv_box=UV_DET_GRILLE, local_uv=True)
     add_cyl(bm_h, (1.18, 0.58, 1.47), 0.24, 0.24, 0.08, segs=12, mat_idx=M_OS)  # driver hatch
+    add_pioneer_tool_rack(bm_h, -1.15, -1.28, 1.47, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    add_tube_path(bm_h, [(3.06, 0.82, 1.02), (2.25, 1.02, 1.22), (1.35, 1.22, 1.42)], 0.020, 6, M_GUN)
+    for vi in range(3):
+        add_box(bm_h, (1.44, 0.44 + vi * 0.14, 1.50), (0.08, 0.10, 0.06), bevel=0.004, mat_idx=M_GLS, local_uv=True)
 
     # --- TURRET (low rounded conical rear-center turret) ---
     bm_t = bmesh.new()
@@ -380,9 +389,13 @@ def build_btr80() -> dict:
         # Side decals 318 + white chevron
         add_decal_quad(bm_h, (0.04, s * 1.40, 1.46), (0, s, 0), (0, 0, 1), 0.54, 0.28, M_DEC, 3, 0)
         add_decal_quad(bm_h, (-1.45, s * 1.36, 1.48), (0, s, 0), (0, 0, 1), 0.38, 0.28, M_DEC, 0, 1)
-    # Rear engine deck louvers + waterjet hatch cover
+    # Rear engine deck louvers + waterjet hatch + pioneer shovel + upper roof grab rails + commander hatch
     add_box(bm_h, (-2.28, 0.0, 1.84), (1.72, 1.65, 0.06), bevel=0.008, mat_idx=M_DET, uv_box=UV_DET_GRILLE, local_uv=True)
     add_box(bm_h, (-3.68, 0.0, 1.12), (0.14, 0.90, 0.40), bevel=0.01, mat_idx=M_GUN)
+    add_pioneer_tool_rack(bm_h, -0.82, 1.22, 1.68, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    for s in (-1, 1):
+        add_tube_path(bm_h, [(0.35, s * 1.02, 1.90), (-1.20, s * 1.02, 1.90)], 0.016, 6, M_GUN)
+        add_cyl(bm_h, (2.25, s * 0.42, 1.83), 0.24, 0.24, 0.08, segs=12, mat_idx=M_OS)
 
     # --- TURRET (small forward conical BPU-1 turret) ---
     bm_t = bmesh.new()
@@ -498,10 +511,15 @@ def _build_hilux_hull_bm(body_mat: int, single_cab: bool = False) -> bmesh.types
         for s in (-1, 1):
             add_box(bm, (bx, s * 0.85, 0.92), (bl, 0.08, 0.30), bevel=0.008, mat_idx=body_mat, uv_z_max=1.85)
         add_box(bm, (bed_x0 + 0.04, 0.0, 0.88), (0.07, 1.74, 0.24), bevel=0.008, mat_idx=body_mat)
-        # Heavy steel mounting plate & outrigger X-frame bolted to flatbed!
+        # Heavy steel mounting plate & outrigger X-frame bolted to flatbed + sandbags + ammo cans + rolled tarp!
         add_cyl(bm, (-1.28, 0.0, 0.80), 0.78, 0.78, 0.08, segs=16, mat_idx=M_GUN)
         add_box(bm, (-0.36, 0.58, 0.94), (0.42, 0.38, 0.34), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
         add_box(bm, (-0.36, -0.58, 0.94), (0.42, 0.38, 0.34), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
+        add_sandbag_pillow(bm, (-0.28, 0.0, 0.86), (0.42, 0.62, 0.17), mat_idx=M_T55)
+        add_sandbag_pillow(bm, (-2.12, 0.44, 0.86), (0.42, 0.56, 0.16), rot=(0, 0, 0.12), mat_idx=M_T55)
+        add_sandbag_pillow(bm, (-2.12, -0.42, 0.86), (0.42, 0.56, 0.16), rot=(0, 0, -0.10), mat_idx=M_T55)
+        add_cyl(bm, (-0.32, 0.0, 1.06), 0.14, 0.14, 0.98, segs=10, rot=(math.pi * 0.5, 0, 0), mat_idx=M_OS, bevel_caps=0.01)  # rolled canvas tarp!
+        add_box(bm, (-2.14, 0.0, 1.06), (0.34, 0.44, 0.24), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
     else:
         # Double-cab cargo bed walls + tubular rollbar + spare wheel + jerry cans!
         for s in (-1, 1):
@@ -514,10 +532,15 @@ def _build_hilux_hull_bm(body_mat: int, single_cab: bool = False) -> bmesh.types
         for a_deg in (0, 120, 240):
             a = math.radians(a_deg)
             add_tube_path(bm, [(-1.56, 0.0, 1.48), (-1.56 + math.cos(a) * 0.56, math.sin(a) * 0.56, 0.76)], 0.024, 6, M_GUN)
-        # Spare tire & jerry cans strapped in bed
+        # Spare tire, jerry cans, plump sandbags, extra ammo cans & rolled canvas tarp in bed!
         add_cyl(bm, (-2.22, -0.44, 0.96), 0.34, 0.34, 0.22, segs=14, mat_idx=M_TRK, uv_box=(0.0, 0.50, 0.25, 0.62), cyl_uv=True)
         add_box(bm, (-1.10, 0.58, 0.96), (0.34, 0.20, 0.42), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
         add_box(bm, (-1.10, -0.58, 0.96), (0.38, 0.24, 0.34), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
+        add_sandbag_pillow(bm, (-2.12, 0.38, 0.88), (0.48, 0.58, 0.16), rot=(0, 0, -0.08), mat_idx=M_T55)
+        add_sandbag_pillow(bm, (-2.12, 0.38, 1.04), (0.46, 0.54, 0.15), rot=(0, 0, 0.14), mat_idx=M_T55)
+        add_sandbag_pillow(bm, (-1.12, 0.0, 0.87), (0.48, 0.64, 0.15), mat_idx=M_T55)
+        add_box(bm, (-1.70, 0.58, 0.92), (0.36, 0.28, 0.26), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
+        add_cyl(bm, (-0.98, 0.0, 1.07), 0.14, 0.14, 1.08, segs=10, rot=(math.pi * 0.5, 0, 0), mat_idx=M_OS, bevel_caps=0.01)  # rolled tarp!
     return bm
 
 

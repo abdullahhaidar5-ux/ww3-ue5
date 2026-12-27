@@ -19,7 +19,7 @@
         "width": 366.0,
         "height_turret": 244.0
       },
-      "assembled_tris": 25268,
+      "assembled_tris": 25844,
       "turret_offset_cm": [
         28.0,
         0.0,
@@ -110,7 +110,7 @@
         {
           "name": "SM_M1A2_Abrams_Hull",
           "fbx": "SM_M1A2_Abrams_Hull.fbx",
-          "tris": 4508,
+          "tris": 5084,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -391,7 +391,7 @@
         "width": 360.0,
         "height_turret": 298.0
       },
-      "assembled_tris": 18808,
+      "assembled_tris": 19228,
       "turret_offset_cm": [
         -18.0,
         0.0,
@@ -472,7 +472,7 @@
         {
           "name": "SM_M2A3_Bradley_Hull",
           "fbx": "SM_M2A3_Bradley_Hull.fbx",
-          "tris": 3304,
+          "tris": 3724,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -490,7 +490,7 @@
           "local_bounds_max_m": [
             3.255,
             1.813,
-            1.799
+            1.815
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -753,7 +753,7 @@
         "width": 250.0,
         "height_turret": 269.0
       },
-      "assembled_tris": 17316,
+      "assembled_tris": 17620,
       "turret_offset_cm": [
         35.0,
         0.0,
@@ -817,7 +817,7 @@
         {
           "name": "SM_LAV25_Hull",
           "fbx": "SM_LAV25_Hull.fbx",
-          "tris": 1828,
+          "tris": 2132,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -835,7 +835,7 @@
           "local_bounds_max_m": [
             3.18,
             1.32,
-            1.96
+            2.12
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -1022,7 +1022,7 @@
         "width": 231.0,
         "height_turret": 258.0
       },
-      "assembled_tris": 11612,
+      "assembled_tris": 11888,
       "turret_offset_cm": [
         -28.0,
         0.0,
@@ -1065,7 +1065,7 @@
         {
           "name": "SM_M1151_Humvee_Hull",
           "fbx": "SM_M1151_Humvee_Hull.fbx",
-          "tris": 2300,
+          "tris": 2576,
           "materials": [
             "MI_Veh_US_CARC_Tan",
             "MI_Veh_US_CARC_Trim",
@@ -1270,7 +1270,7 @@
         "width": 359.0,
         "height_turret": 219.0
       },
-      "assembled_tris": 20588,
+      "assembled_tris": 20808,
       "turret_offset_cm": [
         18.0,
         0.0,
@@ -1351,7 +1351,7 @@
         {
           "name": "SM_T72A_Hull",
           "fbx": "SM_T72A_Hull.fbx",
-          "tris": 3180,
+          "tris": 3400,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -1371,7 +1371,7 @@
           "local_bounds_max_m": [
             3.293,
             1.823,
-            1.51
+            1.515
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -1646,7 +1646,7 @@
         "width": 327.0,
         "height_turret": 235.0
       },
-      "assembled_tris": 16168,
+      "assembled_tris": 16356,
       "turret_offset_cm": [
         12.0,
         0.0,
@@ -1717,7 +1717,7 @@
         {
           "name": "SM_T55A_Hull",
           "fbx": "SM_T55A_Hull.fbx",
-          "tris": 2204,
+          "tris": 2392,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -1737,7 +1737,7 @@
           "local_bounds_max_m": [
             3.177,
             1.64,
-            1.52
+            1.565
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -2012,7 +2012,7 @@
         "width": 294.0,
         "height_turret": 207.0
       },
-      "assembled_tris": 16956,
+      "assembled_tris": 17276,
       "turret_offset_cm": [
         -55.0,
         0.0,
@@ -2093,7 +2093,7 @@
         {
           "name": "SM_BMP1_Hull",
           "fbx": "SM_BMP1_Hull.fbx",
-          "tris": 2100,
+          "tris": 2420,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2113,7 +2113,7 @@
           "local_bounds_max_m": [
             3.354,
             1.513,
-            1.51
+            1.53
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -2388,7 +2388,7 @@
         "width": 290.0,
         "height_turret": 235.0
       },
-      "assembled_tris": 16400,
+      "assembled_tris": 16780,
       "turret_offset_cm": [
         118.0,
         0.0,
@@ -2452,7 +2452,7 @@
         {
           "name": "SM_BTR80_Hull",
           "fbx": "SM_BTR80_Hull.fbx",
-          "tris": 1412,
+          "tris": 1792,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2472,7 +2472,7 @@
           "local_bounds_max_m": [
             3.8,
             1.478,
-            1.87
+            1.914
           ],
           "role": "hull",
           "part_label": "Hull",
@@ -2667,7 +2667,7 @@
         "width": 192.0,
         "height_turret": 248.0
       },
-      "assembled_tris": 11788,
+      "assembled_tris": 12232,
       "turret_offset_cm": [
         -156.0,
         0.0,
@@ -2710,7 +2710,7 @@
         {
           "name": "SM_Hilux_DShK_Hull",
           "fbx": "SM_Hilux_DShK_Hull.fbx",
-          "tris": 2256,
+          "tris": 2700,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",
@@ -2925,7 +2925,7 @@
         "width": 192.0,
         "height_turret": 278.0
       },
-      "assembled_tris": 11712,
+      "assembled_tris": 12156,
       "turret_offset_cm": [
         -128.0,
         0.0,
@@ -2968,7 +2968,7 @@
         {
           "name": "SM_Hilux_ZU23_Hull",
           "fbx": "SM_Hilux_ZU23_Hull.fbx",
-          "tris": 1948,
+          "tris": 2392,
           "materials": [
             "MI_Veh_OPFOR_OliveSand",
             "MI_Veh_OPFOR_T55_Worn",

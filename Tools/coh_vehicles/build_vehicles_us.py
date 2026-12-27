@@ -13,8 +13,9 @@ from __future__ import annotations
 import math
 import bmesh
 from veh_geometry import (
-    UV_DET_AMBER, UV_DET_HEADLIGHT, UV_DET_GRILLE, UV_DET_STOWAGE, UV_DET_TAILLIGHT,
-    add_box, add_cyl, add_decal_quad, add_extrude_xz, add_headlight, add_loft_rings, add_sprocket, add_tube_path,
+    UV_DET_AMBER, UV_DET_HEADLIGHT, UV_DET_GRILLE, UV_DET_LOG, UV_DET_STOWAGE, UV_DET_TAILLIGHT,
+    add_box, add_cyl, add_decal_quad, add_extrude_xz, add_headlight, add_loft_rings,
+    add_pioneer_tool_rack, add_sandbag_pillow, add_sprocket, add_tube_path,
     build_offroad_tire_bm, build_road_wheel_bm, build_track_loop_bm, finalize_part_obj,
 )
 
@@ -96,6 +97,15 @@ def build_m1a2_abrams() -> dict:
         add_tube_path(bm_h, [(3.48, s * 0.90, 1.16), (2.70, s * 1.14, 1.52), (1.70, s * 1.26, 1.53)], radius=0.025, segs=6, mat_idx=M_GUN)
         # Tactical CIP / fender decal
         add_decal_quad(bm_h, (3.62, s * 1.84, 0.98), (0, s, 0), (0, 0, 1), 0.42, 0.24, M_DEC, 0, 1)  # Chevron
+    # Pioneer kit & vision blocks & spare track blocks on Abrams upper hull
+    add_pioneer_tool_rack(bm_h, 0.85, 1.56, 1.54, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    add_pioneer_tool_rack(bm_h, 0.85, -1.56, 1.54, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    for px in (-0.85, -0.35):
+        add_box(bm_h, (px, 1.58, 1.54), (0.36, 0.26, 0.08), bevel=0.008, mat_idx=M_TRK, uv_box=(0.05, 0.05, 0.45, 0.45), local_uv=True)
+    # Spare cupola vision blocks around commander ring
+    for vi in range(4):
+        va = vi * math.pi * 0.5
+        add_box(bm_h, (2.30 + math.cos(va) * 0.28, math.sin(va) * 0.28, 1.56), (0.07, 0.12, 0.06), rot=(0, 0, va), bevel=0.004, mat_idx=M_GLS, local_uv=True)
     # Bumper stencil A-12 on front skirt
     add_decal_quad(bm_h, (2.65, 1.845, 1.02), (0, 1, 0), (0, 0, 1), 0.52, 0.28, M_DEC, 0, 0)
     add_decal_quad(bm_h, (2.65, -1.845, 1.02), (0, -1, 0), (0, 0, 1), 0.52, 0.28, M_DEC, 0, 0)
@@ -268,8 +278,14 @@ def build_m2a3_bradley() -> dict:
     add_box(bm_h, (-3.26, 0.0, 1.16), (0.10, 1.62, 1.12), bevel=0.015, mat_idx=M_TRIM)
     for ry in (-0.42, 0.42):
         add_box(bm_h, (-3.32, ry, 1.48), (0.04, 0.22, 0.12), bevel=0.004, mat_idx=M_GLS, local_uv=True)
-    # Roof stowage + front tow cable + decals B-24
-    add_tube_path(bm_h, [(2.95, 0.88, 1.24), (1.60, 1.38, 1.78), (-0.40, 1.48, 1.78)], 0.022, 6, M_GUN)
+    # Roof stowage + front tow cable (flush along sloped armor!) + pioneer kit + spare track shoes + decals B-24
+    add_tube_path(bm_h, [(2.82, 0.88, 1.38), (1.72, 1.36, 1.76), (0.20, 1.50, 1.77)], 0.022, 6, M_GUN)
+    add_pioneer_tool_rack(bm_h, 0.35, -1.54, 1.79, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    for s in (-1, 1):
+        add_box(bm_h, (2.42, s * 0.82, 1.48), (0.28, 0.44, 0.06), rot=(0, math.radians(15), 0), bevel=0.006, mat_idx=M_TRK, uv_box=(0.05, 0.05, 0.45, 0.45), local_uv=True)
+    for vx in (-1.40, -2.05):
+        add_box(bm_h, (vx, 0.65, 1.78), (0.14, 0.16, 0.07), bevel=0.005, mat_idx=M_GLS, local_uv=True)
+        add_box(bm_h, (vx, -0.65, 1.78), (0.14, 0.16, 0.07), bevel=0.005, mat_idx=M_GLS, local_uv=True)
     add_decal_quad(bm_h, (2.05, 1.805, 1.12), (0, 1, 0), (0, 0, 1), 0.50, 0.26, M_DEC, 1, 0)
     add_decal_quad(bm_h, (2.05, -1.805, 1.12), (0, -1, 0), (0, 0, 1), 0.50, 0.26, M_DEC, 1, 0)
     # Deployable trim vane on glacis
@@ -399,6 +415,12 @@ def build_lav25() -> dict:
     # Rear double troop doors
     for s in (-1, 1):
         add_box(bm_h, (-3.14, s * 0.36, 1.44), (0.08, 0.64, 0.80), bevel=0.01, mat_idx=M_TRIM)
+    # LAV-25 greebles: pioneer shovel, tow cable on prow, roof grab rails & rolled tarp
+    add_pioneer_tool_rack(bm_h, -0.82, 1.18, 1.66, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    add_tube_path(bm_h, [(2.72, -0.78, 1.60), (2.25, -0.94, 1.80), (1.42, -1.04, 1.90)], 0.020, 6, M_GUN)
+    for s in (-1, 1):
+        add_tube_path(bm_h, [(-0.85, s * 0.94, 1.94), (-2.35, s * 0.94, 1.94)], 0.016, 6, M_GUN)
+    add_cyl(bm_h, (-2.35, 0.0, 1.98), 0.14, 0.14, 0.92, segs=10, rot=(math.pi * 0.5, 0, 0), mat_idx=M_TRIM, bevel_caps=0.01)
     # Roof cargo rails & spare wheel rack? No, LAV-25 keeps spare on rear left flank!
     add_cyl(bm_h, (-3.16, 0.66, 1.54), 0.42, 0.42, 0.24, segs=16, rot=(0, math.pi * 0.5, 0), mat_idx=M_TRK, uv_box=(0.0, 0.50, 0.25, 0.62), cyl_uv=True)
 
@@ -519,9 +541,12 @@ def build_m1151_humvee() -> dict:
     add_box(bm_h, (-2.34, 0.0, 0.82), (0.18, 2.14, 0.22), bevel=0.014, mat_idx=M_GUN)
     add_cyl(bm_h, (-2.48, 0.28, 1.24), 0.41, 0.41, 0.26, segs=18, rot=(0, math.pi * 0.5, 0), mat_idx=M_TRK, uv_box=(0.0, 0.50, 0.25, 0.62), cyl_uv=True)
     add_cyl(bm_h, (-2.38, -0.82, 2.15), 0.015, 0.006, 1.65, segs=6, mat_idx=M_GUN)
-    # Roof AC box + stowage jerry can
+    # Roof AC box + stowage jerry can + pioneer shovel + rolled tarp + side grab rail
     add_box(bm_h, (-1.18, -0.58, 1.98), (0.58, 0.42, 0.16), bevel=0.012, mat_idx=M_TRIM)
     add_box(bm_h, (-2.36, -0.56, 1.18), (0.20, 0.36, 0.44), bevel=0.01, mat_idx=M_DET, uv_box=UV_DET_STOWAGE, local_uv=True)
+    add_pioneer_tool_rack(bm_h, -1.42, 1.12, 1.24, 0.0, M_GUN, M_DET, UV_DET_LOG)
+    add_cyl(bm_h, (-1.22, 0.58, 2.02), 0.13, 0.13, 0.72, segs=10, rot=(0, math.pi * 0.5, 0), mat_idx=M_DET, uv_box=UV_DET_STOWAGE)
+    add_box(bm_h, (-1.82, 0.0, 1.66), (0.34, 0.68, 0.24), bevel=0.02, mat_idx=M_TRIM)
 
     # --- TURRET (OGPK 360-degree armored cupola shield) ---
     bm_t = bmesh.new()

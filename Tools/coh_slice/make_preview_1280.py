@@ -2,10 +2,10 @@
 import os
 import bpy
 
-SRC = r"C:\WW3_Build\Saved\Screenshots\CohSlice\b3_RefCam_1.png"
+SRC = r"C:\WW3_Build\Saved\Screenshots\CohSlice\c4_RefCam_1.png"
 DST = r"C:\WW3_Build\Tools\coh_slice\generated\T_Preview_desertstorm.png"
 if not os.path.isfile(SRC):
-    SRC = r"C:\WW3_Build\Saved\Screenshots\CohSlice\a2b_RefCam_1.png"
+    SRC = r"C:\WW3_Build\Saved\Screenshots\CohSlice\b3_RefCam_1.png"
 img = bpy.data.images.load(SRC)
 img.scale(1280, 720)
 img.filepath_raw = DST

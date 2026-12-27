@@ -4093,16 +4093,26 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         SpawnOpening(TEXT("gen"), true, RelOffset(-150.f, -1100.f));
         // Replace legacy dark dozer with CoH Desert Storm light tactical vehicle (M1151_Humvee for US / Hilux_DShK for OPFOR)
         const FName OpeningSupportKey = (Fac && Fac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("inf");
-        SpawnOpening(OpeningSupportKey, false, RelOffset(950.f, -850.f));
+        AWW3Entity* SupportVeh = SpawnOpening(OpeningSupportKey, false, RelOffset(850.f, -1200.f));
         AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-850.f, 850.f));
         if (Truck) Truck->JobPhase = 1;
 
         for (int32 i = 0; i < 6; ++i)
         {
-            SpawnOpening(TEXT("inf"), false, RelOffset(1200.f + (i / 3) * 340.f, -440.f + (i % 3) * 440.f));
+            SpawnOpening(TEXT("inf"), false, RelOffset(1150.f + (i / 3) * 340.f, -440.f + (i % 3) * 440.f));
         }
-        SpawnOpening(TEXT("tank"), false, RelOffset(1880.f, -680.f));
-        SpawnOpening(TEXT("tank"), false, RelOffset(1880.f,  680.f));
+        AWW3Entity* Tank0 = SpawnOpening(TEXT("tank"), false, RelOffset(1600.f, -620.f));
+        AWW3Entity* Tank1 = SpawnOpening(TEXT("tank"), false, RelOffset(1600.f,  680.f));
+        // Roll armor & recon forward ~8 m right after match start so fresh curving twin tread tracks appear across the sand!
+        if (MatchMode != EWW3MatchMode::TestRange)
+        {
+            if (Tank0)      Tank0->OrderMove(RelOffset(2400.f, -450.f), false);
+            if (Tank1)      Tank1->OrderMove(RelOffset(2400.f,  800.f), false);
+            if (SupportVeh && SupportVeh->Def.Category == EWW3Category::Vehicle)
+            {
+                SupportVeh->OrderMove(RelOffset(1550.f, -1080.f), false);
+            }
+        }
 
         if (Fac)
         {
@@ -7751,6 +7761,32 @@ const AWW3GameMode::FWW3AuthoredSectorMeta* AWW3GameMode::FindAuthoredSectorForT
         }
     }
     return nullptr;
+}
+
+bool AWW3GameMode::SetAuthoredSectorOwner(FName SectorId, int32 NewOwnerTeam)
+{
+    UWorld* W = GetWorld();
+    UWW3TownEconomySubsystem* TownSys = W ? W->GetSubsystem<UWW3TownEconomySubsystem>() : nullptr;
+    if (!TownSys || NewOwnerTeam < 0) return false;
+
+    for (const FWW3AuthoredSectorMeta& Meta : AuthoredSectors)
+    {
+        if (Meta.SectorId != SectorId) continue;
+        const FWW3TownRecord* Rec = TownSys->GetTown(Meta.TownId);
+        if (!Rec) return false;
+        if (Rec->OwnerTeam == NewOwnerTeam) return true;
+
+        TArray<TPair<int32, FVector>> Capturers;
+        Capturers.Emplace(NewOwnerTeam, Rec->Location);
+        const int32 PrevAlerts = TacticalAlerts.Num();
+        TownSys->TickTowns(10.f, Capturers);
+        if (TacticalAlerts.Num() > PrevAlerts)
+        {
+            TacticalAlerts.SetNum(PrevAlerts);
+        }
+        return true;
+    }
+    return false;
 }
 
 bool AWW3GameMode::DetectAndCacheAuthoredMap(TArray<AWW3PlayerStartMarker*>* OutMarkers)

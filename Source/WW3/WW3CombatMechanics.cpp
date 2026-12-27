@@ -119,7 +119,8 @@ namespace
             SafeN = -SafeN;
         }
 
-        const FVector SnapPos = CandidateCenter + SafeN * (CandidateRadiusUU + WW3CombatConst::CoverSlotStandOffUU);
+        constexpr float EffectiveCoverSlotStandOffUU = 135.f;
+        const FVector SnapPos = CandidateCenter + SafeN * (CandidateRadiusUU + EffectiveCoverSlotStandOffUU);
         const float SnapDist = static_cast<float>(FVector::Dist2D(AnchorLoc, SnapPos));
         if (SnapDist > MaxSearchRadiusUU) return false;
 
@@ -372,10 +373,52 @@ bool FWW3CombatMechanics::FindSnapCoverSlots(
 
     const int32 Count = FMath::Clamp(MemberCount, 1, 4);
     const FVector Tangent(-OutResult.SafeNormal.Y, OutResult.SafeNormal.X, 0.f);
+    const FCollisionShape SlotCheckSphere = FCollisionShape::MakeSphere(32.f);
+    auto IsSlotBlockedByProp = [&](const FVector& Pos) -> bool
+    {
+        TArray<FOverlapResult> SlotOverlaps;
+        FCollisionQueryParams SlotQP(SCENE_QUERY_STAT(WW3CoverSlotClear), false);
+        if (SelfActor) SlotQP.AddIgnoredActor(SelfActor);
+        if (!World->OverlapMultiByObjectType(SlotOverlaps, Pos + FVector(0.f, 0.f, 58.f), FQuat::Identity, ObjParams, SlotCheckSphere, SlotQP))
+        {
+            return false;
+        }
+        for (const FOverlapResult& SOv : SlotOverlaps)
+        {
+            const AActor* HitAct = SOv.GetActor();
+            if (!IsValid(HitAct) || HitAct == SelfActor || IsExcludedGroundOrNonCover(HitAct))
+            {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    };
+
     for (int32 i = 0; i < Count; ++i)
     {
         const float Centered = static_cast<float>(i) - 0.5f * static_cast<float>(Count - 1);
-        const FVector SlotWorld = OutResult.SnapCenter + Tangent * (Centered * WW3CombatConst::CoverSlotSpacingUU);
+        FVector SlotWorld = OutResult.SnapCenter + Tangent * (Centered * WW3CombatConst::CoverSlotSpacingUU);
+        if (IsSlotBlockedByProp(SlotWorld))
+        {
+            bool bCleared = false;
+            for (const float PushCm : { 25.f, 50.f, 75.f })
+            {
+                const FVector Pushed = SlotWorld + OutResult.SafeNormal * PushCm;
+                if (!IsSlotBlockedByProp(Pushed))
+                {
+                    SlotWorld = Pushed;
+                    bCleared = true;
+                    break;
+                }
+            }
+            if (!bCleared)
+            {
+                // Still obstructed by adjacent barrel/crate: pull slightly toward SnapCenter and push +75 cm out
+                const FVector PullDir = (OutResult.SnapCenter - SlotWorld).GetSafeNormal2D();
+                SlotWorld = SlotWorld + OutResult.SafeNormal * 75.f + PullDir * 35.f;
+            }
+        }
         OutResult.MemberWorldSlots.Add(SlotWorld);
     }
     return true;

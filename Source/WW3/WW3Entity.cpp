@@ -597,6 +597,10 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
 void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 {
     // 1. Belt-and-suspenders duplicate mesh fix: prefer Def.MeshKey when valid; deduplicate SubMeshKeys via TSet<FString> & TSet<UStaticMesh*>
+    if (ModelPivot)
+    {
+        ModelPivot->SetRelativeScale3D(FVector::OneVector);
+    }
     bHasIndependentTurret = false;
     TurretYawDeg = 0.f;
     if (TurretMesh) TurretMesh->SetVisibility(false);
@@ -2105,9 +2109,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     }
     if (bResolvedCohVehicle && bHasCohSpec)
     {
-        TargetDim = ResolvedCohSpec.OverallLenCm;
-        VisualRadius = FMath::Max(ResolvedCohSpec.OverallLenCm, ResolvedCohSpec.WidthCm) * 0.48f;
-        VisualHeight = ResolvedCohSpec.HeightCm;
+        // Harmonized 0.78x CoH vehicle scale on authored desert maps: Abrams 2.85m x 7.62m, T-72A 2.80m x 7.43m,
+        // matching 0.72x infantry and fitting cleanly through compound gates with zero turret/wheel/track drift!
+        const float CohVehScale = (GM && GM->bIsAuthoredMap) ? 0.78f : 1.0f;
+        if (ModelPivot)
+        {
+            ModelPivot->SetRelativeScale3D(FVector(CohVehScale));
+        }
+        TargetDim = ResolvedCohSpec.OverallLenCm * CohVehScale;
+        VisualRadius = FMath::Max(ResolvedCohSpec.OverallLenCm, ResolvedCohSpec.WidthCm) * 0.48f * CohVehScale;
+        VisualHeight = ResolvedCohSpec.HeightCm * CohVehScale;
+        CohWheelRadiusCm = ResolvedCohSpec.WheelRadiusCm * CohVehScale;
+        CohTrackHalfGaugeCm = ResolvedCohSpec.TrackHalfGaugeCm * CohVehScale;
         bAlignYaw90 = false;
         BottomZ = 0.f;
         GroundClearanceBiasZ = 0.f;
@@ -2273,7 +2286,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const int32 NumSoldiers = bSingleModel ? 1 : 4;
         const bool bAuthoredInfScale = (GM && GM->bIsAuthoredMap);
         const float SpreadScale = bAuthoredInfScale ? 0.85f : 1.0f;
-        const float AuthoredSkelScale = bAuthoredInfScale ? 0.72f : 1.0f;
+        const float AuthoredSkelScale = bAuthoredInfScale ? (IsHeroUnit() ? 0.78f : 0.72f) : 1.0f;
         const FVector NomOffsets[4] = {
             FVector( 115.f,  -20.f, 0.f) * SpreadScale,  // Pointman (tight CoH sandbag-compatible organic spread)
             FVector( -15.f, -135.f, 0.f) * SpreadScale,  // Left flanker
@@ -2321,9 +2334,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             SquadMeshComps.Add(SoldierMeshComp);
 
-            // Task A3: Acquire pooled skeletal animated soldier (falls back to static mesh when ww3.Infantry.Skeletal=0 or headless)
+            // Task A3 / D1: Acquire pooled skeletal animated soldier (also for Force Commanders on authored maps so they animate naturally instead of freezing like giant statues)
             int32 SkelHandle = INDEX_NONE;
-            if (!IsHeroUnit() && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && GetWorld())
+            const bool bAllowSkeletalSoldier = !IsHeroUnit() || bAuthoredInfScale;
+            if (bAllowSkeletalSoldier && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && GetWorld())
             {
                 if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
                 {
@@ -4722,12 +4736,13 @@ void AWW3Entity::SyncGarrisonVisibility(bool bHiddenInGarrison)
         {
             if (Piv) Piv->SetVisibility(true, true);
         }
-        if (Def.Category == EWW3Category::Infantry && !IsHeroUnit()
+        const bool bAllowReacquireSkeletal = !IsHeroUnit() || (GM && GM->bIsAuthoredMap);
+        if (Def.Category == EWW3Category::Infantry && bAllowReacquireSkeletal
             && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && W && InfantryVisualHandles.IsEmpty())
         {
             if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
             {
-                const float ReacquireScale = (GM && GM->bIsAuthoredMap) ? 0.72f : 1.0f;
+                const float ReacquireScale = (GM && GM->bIsAuthoredMap) ? (IsHeroUnit() ? 0.78f : 0.72f) : 1.0f;
                 for (int32 i = 0; i < SquadPivots.Num(); ++i)
                 {
                     const int32 H = SquadPivots[i] ? InfSys->AcquireSoldier(SquadPivots[i], FactionKey, i, ReacquireScale) : INDEX_NONE;
@@ -6010,7 +6025,7 @@ void AWW3Entity::TickMovement(float Dt)
             LastTrackMarkPos = Loc;
             bHasLastTrackMarkPos = true;
         }
-        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(150.f))
+        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(140.f))
         {
             const float TrackWidthUU = (bResolvedCohVehicle && CohTrackHalfGaugeCm > 30.f)
                 ? (CohTrackHalfGaugeCm * 2.15f)

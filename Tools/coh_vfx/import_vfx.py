@@ -374,11 +374,11 @@ def build_tracer_ism_material() -> str:
         "code",
         r"""
 // UV.x = along tracer (0 tail -> 1 nose), UV.y = across width (0..1)
-float along = smoothstep(0.0, 0.75, UV.x) * (1.0 - smoothstep(0.92, 1.0, UV.x));
-float core = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 2.4);
-float hotCore = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 8.0) * smoothstep(0.35, 0.9, UV.x);
+float along = smoothstep(0.0, 0.68, UV.x) * (1.0 - smoothstep(0.90, 1.0, UV.x));
+float core = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 1.9);
+float hotCore = pow(saturate(1.0 - abs(UV.y - 0.5) * 2.0), 6.5) * smoothstep(0.28, 0.92, UV.x);
 float mask = along * core;
-return (Tint * mask + float3(1.0, 0.94, 0.80) * hotCore * 0.65) * Emissive * Alpha;
+return (Tint * mask * 1.4 + float3(1.0, 0.85, 0.35) * hotCore * 0.9) * Emissive * Alpha;
 """.strip(),
     )
     inputs = []
@@ -399,6 +399,71 @@ return (Tint * mask + float3(1.0, 0.94, 0.80) * hotCore * 0.65) * Emissive * Alp
     return pkg
 
 
+def build_muzzle_flash_ism_material() -> str:
+    """Dedicated additive SubUV flipbook shader for crisp star-burst muzzle flashes with zero dark fringes."""
+    mat = _new_or_clear_material("M_Coh_MuzzleFlash_ISM", MAT_DEST)
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    mat.set_editor_property("two_sided", True)
+    try:
+        mat.set_editor_property("used_with_instanced_static_meshes", True)
+    except Exception:
+        pass
+
+    base_tex = _expr(mat, "MaterialExpressionTextureObjectParameter", -1100, -180)
+    base_tex.set_editor_property("parameter_name", "BaseTex")
+
+    rows_p = _scalar_param(mat, "Rows", 4.0, -1100, 180)
+    cols_p = _scalar_param(mat, "Cols", 4.0, -1100, 260)
+    emit_str_p = _scalar_param(mat, "EmissiveStrength", 1.25, -700, 320)
+
+    cd_frame = _custom_data(mat, 0, 0.0, -1100, -20)
+    cd_alpha = _custom_data(mat, 1, 1.0, -700, 20)
+    cd_r = _custom_data(mat, 2, 1.0, -900, 160)
+    cd_g = _custom_data(mat, 3, 0.86, -900, 230)
+    cd_b = _custom_data(mat, 4, 0.48, -900, 300)
+    cd_emit = _custom_data(mat, 5, 5.0, -700, 100)
+    cd_flipx = _custom_data(mat, 7, 1.0, -1100, 60)
+
+    tint_rg = _expr(mat, "MaterialExpressionAppendVector", -740, 180)
+    _connect(cd_r, "", tint_rg, "A")
+    _connect(cd_g, "", tint_rg, "B")
+    tint_rgb = _expr(mat, "MaterialExpressionAppendVector", -620, 200)
+    _connect(tint_rg, "", tint_rgb, "A")
+    _connect(cd_b, "", tint_rgb, "B")
+
+    col_sample = _build_flipbook_uv_hlsl(mat, base_tex, base_tex, cd_frame, cd_flipx, rows_p, cols_p, -520, -160)
+
+    out_hlsl = _expr(mat, "MaterialExpressionCustom", -160, -40)
+    out_hlsl.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    out_hlsl.set_editor_property("description", "CoHMuzzleFlashAdditive")
+    out_hlsl.set_editor_property(
+        "code",
+        r"""
+float lum = max(BaseRGBA.r, max(BaseRGBA.g, BaseRGBA.b));
+float mask = saturate(BaseRGBA.a) * smoothstep(0.02, 0.14, lum);
+return BaseRGBA.rgb * mask * Tint * max(EmissiveBoost, 1.0) * EmitStrength * Alpha;
+""".strip(),
+    )
+    inputs = []
+    for pname in ("BaseRGBA", "Tint", "EmissiveBoost", "EmitStrength", "Alpha"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", pname)
+        inputs.append(ci)
+    out_hlsl.set_editor_property("inputs", inputs)
+    _connect(col_sample, "", out_hlsl, "BaseRGBA")
+    _connect(tint_rgb, "", out_hlsl, "Tint")
+    _connect(cd_emit, "", out_hlsl, "EmissiveBoost")
+    _connect(emit_str_p, "", out_hlsl, "EmitStrength")
+    _connect(cd_alpha, "", out_hlsl, "Alpha")
+
+    mel.connect_material_property(out_hlsl, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    pkg = f"{MAT_DEST}/M_Coh_MuzzleFlash_ISM"
+    eal.save_asset(pkg)
+    return pkg
+
+
 def create_material_instance(parent_pkg: str, name: str, base_tex_pkg: str, nrm_tex_pkg: str, entry: Dict) -> str:
     pkg = f"{MAT_DEST}/{name}"
     if eal.does_asset_exist(pkg):
@@ -408,16 +473,21 @@ def create_material_instance(parent_pkg: str, name: str, base_tex_pkg: str, nrm_
     parent = eal.load_asset(parent_pkg)
     mel.set_material_instance_parent(mic, parent)
     mel.set_material_instance_texture_parameter_value(mic, "BaseTex", eal.load_asset(base_tex_pkg))
-    mel.set_material_instance_texture_parameter_value(mic, "NormalTex", eal.load_asset(nrm_tex_pkg))
     mel.set_material_instance_scalar_parameter_value(mic, "Rows", float(entry["rows"]))
     mel.set_material_instance_scalar_parameter_value(mic, "Cols", float(entry["cols"]))
 
     nm = entry["name"]
-    is_fire = nm in ("Explosion_Fireball", "Fire_Loop")
-    is_ground = bool(entry.get("is_ground_aligned", False))
-    mel.set_material_instance_scalar_parameter_value(mic, "SunLitStrength", 0.35 if is_fire else (0.50 if is_ground else 0.62))
-    mel.set_material_instance_scalar_parameter_value(mic, "EmissiveStrength", 1.15 if is_fire else 0.0)
-    mel.set_material_instance_scalar_parameter_value(mic, "DepthFadeDist", 40.0 if is_ground else (110.0 if "Smoke" in nm else 70.0))
+    is_additive = bool(entry.get("is_additive", False)) or nm == "Muzzle_Flash_Star"
+    if is_additive:
+        mel.set_material_instance_scalar_parameter_value(mic, "EmissiveStrength", 1.35)
+    else:
+        mel.set_material_instance_texture_parameter_value(mic, "NormalTex", eal.load_asset(nrm_tex_pkg))
+        is_fire = nm in ("Explosion_Fireball", "Fire_Loop")
+        has_sparks = nm == "Debris_Chunks"
+        is_ground = bool(entry.get("is_ground_aligned", False))
+        mel.set_material_instance_scalar_parameter_value(mic, "SunLitStrength", 0.45 if is_fire else (0.50 if is_ground else 0.62))
+        mel.set_material_instance_scalar_parameter_value(mic, "EmissiveStrength", 1.25 if (is_fire or has_sparks) else 0.0)
+        mel.set_material_instance_scalar_parameter_value(mic, "DepthFadeDist", 40.0 if is_ground else (110.0 if "Smoke" in nm else 65.0))
     mel.update_material_instance(mic)
     eal.save_asset(pkg)
     return pkg
@@ -487,6 +557,7 @@ def main() -> None:
     m_ism = build_flipbook_ism_material()
     m_nia = build_flipbook_niagara_material()
     m_trc = build_tracer_ism_material()
+    m_mzl = build_muzzle_flash_ism_material()
 
     textures: Dict[str, Dict[str, str]] = {}
     materials: Dict[str, str] = {}
@@ -499,7 +570,9 @@ def main() -> None:
         n_pkg = import_texture(n_src, f"T_Coh_{nm}_N", is_srgb=False)
         if c_pkg and n_pkg:
             textures[nm] = {"color": c_pkg, "normal": n_pkg}
-            materials[nm] = create_material_instance(m_ism, f"MI_Coh_{nm}", c_pkg, n_pkg, entry)
+            is_add = bool(entry.get("is_additive", False)) or nm == "Muzzle_Flash_Star"
+            parent_mat = m_mzl if is_add else m_ism
+            materials[nm] = create_material_instance(parent_mat, f"MI_Coh_{nm}", c_pkg, n_pkg, entry)
 
     niagara_info = try_create_niagara_systems(materials)
 
@@ -508,6 +581,7 @@ def main() -> None:
             "flipbook_ism": m_ism,
             "flipbook_niagara": m_nia,
             "tracer_ism": m_trc,
+            "muzzle_flash_ism": m_mzl,
         },
         "textures_imported": textures,
         "material_instances": materials,

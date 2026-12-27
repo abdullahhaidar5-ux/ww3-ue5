@@ -10,8 +10,11 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
 
@@ -67,6 +70,157 @@ namespace
         };
         const int32 Slot = (FMath::Abs(MemberIndex) + ((SquadSeed >> 1) & 3)) & 3;
         return ((SquadSeed & 1) == 0) ? kPatternTwoKneel[Slot] : kPatternOneKneel[Slot];
+    }
+
+    /**
+     * Enforces organic CoH-style fireteam spacing (~125-165 cm between squadmates instead of
+     * tight 60 cm clumping) and pushes soldiers cleanly away from nearby walls, pillars, T-walls,
+     * and vehicle bumpers so zero soldiers clip or crowd in close-up/midfield combat views.
+     */
+    void ApplyTacticalSpacingAndClearance(
+        UWorld* World,
+        AActor* PoolHost,
+        USkeletalMeshComponent* SkelComp,
+        int32 SelfIndex,
+        const TArray<FWW3InfantryPoolEntry>& Pool)
+    {
+        if (!World || !IsValid(SkelComp)) return;
+        USceneComponent* ParentPivot = SkelComp->GetAttachParent();
+        if (!IsValid(ParentPivot)) return;
+
+        AActor* OwnerActor = ParentPivot->GetOwner();
+        if (!IsValid(OwnerActor) || OwnerActor == PoolHost) return;
+
+        const FVector PivotRel = ParentPivot->GetRelativeLocation();
+        const float PivotDist2D = PivotRel.Size2D();
+        const bool bIsMultiManSquad = (PivotDist2D > 15.f);
+
+        const FVector PivotWorld = ParentPivot->GetComponentLocation();
+        FVector WorldOffset = FVector::ZeroVector;
+
+        // 1) Widen intra-squad fireteam spread so 4-man squads fan out naturally (~125-165 cm apart, ref2/ref8)
+        if (bIsMultiManSquad)
+        {
+            const float DesiredRadius = FMath::Max(PivotDist2D * 1.40f, 130.f);
+            const float ExtraRad = FMath::Clamp(DesiredRadius - PivotDist2D, 0.f, 70.f);
+            if (ExtraRad > 1.f)
+            {
+                const FVector LocalOutDir(PivotRel.X / PivotDist2D, PivotRel.Y / PivotDist2D, 0.f);
+                const USceneComponent* SquadRoot = ParentPivot->GetAttachParent();
+                const FQuat RootQuat = IsValid(SquadRoot) ? SquadRoot->GetComponentQuat() : OwnerActor->GetActorQuat();
+                WorldOffset += RootQuat.RotateVector(LocalOutDir * ExtraRad);
+                WorldOffset.Z = 0.f;
+            }
+        }
+
+        // 2) Enforce >= 122 cm mutual 2D separation against every other live pooled soldier
+        FVector CandidateWorld = PivotWorld + WorldOffset;
+        constexpr float MinSoldierSepCm = 122.f;
+        FVector Repulse2D = FVector::ZeroVector;
+        for (int32 j = 0; j < Pool.Num(); ++j)
+        {
+            if (j == SelfIndex) continue;
+            const FWW3InfantryPoolEntry& Other = Pool[j];
+            if (!Other.bInUse || Other.bIsDead || !IsValid(Other.SkelComp)) continue;
+            const FVector OtherPos = Other.SkelComp->GetComponentLocation();
+            FVector Diff = CandidateWorld - OtherPos;
+            Diff.Z = 0.f;
+            const float DistSq = Diff.SizeSquared();
+            if (DistSq > 1.f && DistSq < (MinSoldierSepCm * MinSoldierSepCm))
+            {
+                const float Dist = FMath::Sqrt(DistSq);
+                Repulse2D += (Diff / Dist) * ((MinSoldierSepCm - Dist) * 0.52f);
+            }
+        }
+        if (!Repulse2D.IsNearlyZero())
+        {
+            WorldOffset += Repulse2D.GetClampedToMaxSize(72.f);
+            CandidateWorld = PivotWorld + WorldOffset;
+        }
+
+        // 3) Vehicle & wall clearance padding (>= 105 cm clear of walls/corners/T-walls/vehicles)
+        FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3InfantryClearance), false);
+        QP.AddIgnoredActor(OwnerActor);
+        if (IsValid(PoolHost))
+        {
+            QP.AddIgnoredActor(PoolHost);
+        }
+        FCollisionObjectQueryParams ObjParams;
+        ObjParams.AddObjectTypesToQuery(ECC_WorldStatic);
+        ObjParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+
+        const FVector ProbeZ(0.f, 0.f, 88.f);
+        // 3a) Ensure outward expansion never crosses through a wall or vehicle hull
+        if (WorldOffset.SizeSquared2D() > 16.f)
+        {
+            FHitResult PathHit;
+            if (World->LineTraceSingleByObjectType(PathHit, PivotWorld + ProbeZ, CandidateWorld + ProbeZ, ObjParams, QP))
+            {
+                const FVector Normal2D = FVector(PathHit.ImpactNormal.X, PathHit.ImpactNormal.Y, 0.f).GetSafeNormal();
+                const FVector SafePt = PathHit.ImpactPoint + Normal2D * 95.f;
+                WorldOffset.X = SafePt.X - PivotWorld.X;
+                WorldOffset.Y = SafePt.Y - PivotWorld.Y;
+                CandidateWorld = PivotWorld + WorldOffset;
+            }
+        }
+
+        // 3b) 4-way radial wall/vehicle bumper clearance push (110 cm standoff)
+        constexpr float WallClearanceCm = 110.f;
+        static const FVector kDirs[4] = {
+            FVector( 1.f,  0.f, 0.f),
+            FVector(-1.f,  0.f, 0.f),
+            FVector( 0.f,  1.f, 0.f),
+            FVector( 0.f, -1.f, 0.f),
+        };
+        FVector ClearPush = FVector::ZeroVector;
+        for (const FVector& D : kDirs)
+        {
+            FHitResult SideHit;
+            if (World->LineTraceSingleByObjectType(SideHit, CandidateWorld + ProbeZ, CandidateWorld + ProbeZ + D * WallClearanceCm, ObjParams, QP))
+            {
+                // Ignore gentle ground slopes (horizontal normal component must indicate a vertical wall/hull)
+                const FVector Norm2D(SideHit.ImpactNormal.X, SideHit.ImpactNormal.Y, 0.f);
+                if (Norm2D.SizeSquared() > 0.25f)
+                {
+                    const float PushMag = FMath::Max(0.f, WallClearanceCm - SideHit.Distance);
+                    ClearPush += Norm2D.GetSafeNormal() * PushMag;
+                }
+            }
+        }
+        if (!ClearPush.IsNearlyZero())
+        {
+            ClearPush = ClearPush.GetClampedToMaxSize(95.f);
+            FHitResult VerifyHit;
+            const FVector PushedWorld = CandidateWorld + ClearPush;
+            if (!World->LineTraceSingleByObjectType(VerifyHit, CandidateWorld + ProbeZ, PushedWorld + ProbeZ, ObjParams, QP))
+            {
+                WorldOffset += ClearPush;
+                CandidateWorld = PushedWorld;
+            }
+        }
+
+        WorldOffset = WorldOffset.GetClampedToMaxSize(145.f);
+        CandidateWorld = PivotWorld + WorldOffset;
+
+        // 4) Keep shifted soldier grounded flush on desert terrain
+        float GroundDeltaZ = 0.f;
+        if (WorldOffset.SizeSquared2D() > 144.f)
+        {
+            FHitResult GroundHit;
+            if (World->LineTraceSingleByObjectType(
+                    GroundHit,
+                    FVector(CandidateWorld.X, CandidateWorld.Y, PivotWorld.Z + 120.f),
+                    FVector(CandidateWorld.X, CandidateWorld.Y, PivotWorld.Z - 160.f),
+                    FCollisionObjectQueryParams(ECC_WorldStatic),
+                    QP))
+            {
+                GroundDeltaZ = FMath::Clamp(static_cast<float>(GroundHit.ImpactPoint.Z - PivotWorld.Z), -45.f, 45.f);
+            }
+        }
+        WorldOffset.Z = GroundDeltaZ;
+
+        const FVector LocalOffset = ParentPivot->GetComponentTransform().InverseTransformVectorNoScale(WorldOffset);
+        SkelComp->SetRelativeLocation(LocalOffset);
     }
 
     static const TCHAR* kWalkPaths[8] = {
@@ -348,6 +502,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         E.SkelComp->SetRelativeLocation(FVector::ZeroVector);
         E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f + IdleYawBiasDeg, 0.f));
         E.SkelComp->SetRelativeScale3D(FVector(Scale));
+        ApplyTacticalSpacingAndClearance(GetWorld(), PoolHost.Get(), E.SkelComp.Get(), Idx, Pool);
         E.SkelComp->SetReceivesDecals(false);
         E.SkelComp->SetVisibility(true, true);
         E.SkelComp->SetHiddenInGame(false, true);
@@ -511,9 +666,14 @@ void UWW3InfantryVisualSubsystem::RefreshBudgetLODs()
     const bool bHaveCam = (PC && PC->PlayerCameraManager);
     const float DensityTighten = (ActiveCount > 140) ? 0.65f : 1.0f;
 
-    for (FWW3InfantryPoolEntry& E : Pool)
+    for (int32 i = 0; i < Pool.Num(); ++i)
     {
+        FWW3InfantryPoolEntry& E = Pool[i];
         if (!E.bInUse || !IsValid(E.SkelComp)) continue;
+        if (!E.bIsDead)
+        {
+            ApplyTacticalSpacingAndClearance(W, PoolHost.Get(), E.SkelComp.Get(), i, Pool);
+        }
         if (!bHaveCam)
         {
             E.SkelComp->SetComponentTickInterval(0.033f);

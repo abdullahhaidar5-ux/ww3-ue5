@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generator": "Tools/coh_vfx/generate_flipbooks.py (Blender 5.3 Mantaflow + NumPy multi-scatter raymarcher)",
+  "generator": "Tools/coh_vfx/generate_flipbooks_v3.py (v3 high-contrast fire/explosion/sparks/muzzle-star + v2 volumetric smoke/dust)",
   "normal_convention": "DirectX tangent space (R=+X right, G=-Y down, B=+Z toward camera, A=emissive heat mask)",
   "flipbooks": [
     {
@@ -13,11 +13,11 @@
       "resolution": 2048,
       "cell_size": 256,
       "emissive_mask_in_normal_alpha": true,
-      "fps": 106.7,
-      "duration_sec": 0.6,
+      "fps": 60.0,
+      "duration_sec": 1.07,
       "loop": false,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 56^3 BOTH"
+      "sim_source": "CoH v3 curl-warped multi-lobe erupting fireball + charcoal soot"
     },
     {
       "name": "Smoke_Column_Dark",
@@ -33,7 +33,7 @@
       "duration_sec": 3.2,
       "loop": true,
       "is_ground_aligned": false,
-      "sim_source": "Procedural 3D 80x64x128 curl-advected column (seamless)"
+      "sim_source": "CoH v3 sharpened dark charcoal-soot 3D curl-advected column (seamless)"
     },
     {
       "name": "Smoke_Puff_Grey",
@@ -113,7 +113,7 @@
       "duration_sec": 2.67,
       "loop": true,
       "is_ground_aligned": false,
-      "sim_source": "Mantaflow 56^3 BOTH (crossfaded)"
+      "sim_source": "CoH v3 seamless tall flickering blackbody flame tongues"
     },
     {
       "name": "Smoke_Screen_White",
@@ -145,7 +145,24 @@
       "loop": false,
       "is_ground_aligned": false,
       "emissive_mask_in_normal_alpha": true,
-      "sim_source": "Procedural beveled rock/concrete/metal shards"
+      "sim_source": "CoH v3 dark charcoal/dirt clods & splinters (0-9) + hot orange-gold sparks (10-15)"
+    },
+    {
+      "name": "Muzzle_Flash_Star",
+      "file": "Muzzle_Flash_Star.png",
+      "normal_file": "Muzzle_Flash_Star_N.png",
+      "rows": 4,
+      "cols": 4,
+      "frames": 16,
+      "resolution": 1024,
+      "cell_size": 256,
+      "fps": 60.0,
+      "duration_sec": 0.27,
+      "loop": false,
+      "is_ground_aligned": false,
+      "is_additive": true,
+      "emissive_mask_in_normal_alpha": true,
+      "sim_source": "CoH v3 multi-point star-burst white-gold muzzle flash + dual side muzzle-brake jets"
     }
   ]
 }

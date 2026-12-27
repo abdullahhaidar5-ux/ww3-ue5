@@ -1,0 +1,1376 @@
+{
+  "map_id": "taiwan_kaohsiung",
+  "display_name": "Kaohsiung: Southern Naval Base",
+  "lat": 22.6273,
+  "lon": 120.3014,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "coastal_subtropical",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_taiwan_kaohsiung",
+  "town_names": [
+    "Zuoying",
+    "Cijin Island",
+    "Lingya",
+    "Yancheng",
+    "Siaogang",
+    "Nanzih"
+  ],
+  "districts": [
+    {
+      "name": "Zuoying",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -6525.1,
+          "y": 2444.8,
+          "yaw": 90.0,
+          "scale_cm": 968.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5230.5,
+          "y": 2361.8,
+          "yaw": 0.0,
+          "scale_cm": 872.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3844.2,
+          "y": 2390.9,
+          "yaw": 90.0,
+          "scale_cm": 977.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6610.4,
+          "y": 3835.2,
+          "yaw": 180.0,
+          "scale_cm": 957.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5135.6,
+          "y": 3803.2,
+          "yaw": 90.0,
+          "scale_cm": 878.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3858.0,
+          "y": 3832.3,
+          "yaw": 270.0,
+          "scale_cm": 952.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4698.7,
+          "y": 1790.5,
+          "yaw": 90.0,
+          "scale_cm": 918.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4704.5,
+          "y": 4483.0,
+          "yaw": 270.0,
+          "scale_cm": 956.9
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Cijin Island",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": 3872.0,
+          "y": 2392.2,
+          "yaw": 90.0,
+          "scale_cm": 977.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5200.7,
+          "y": 2365.1,
+          "yaw": 180.0,
+          "scale_cm": 906.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6539.5,
+          "y": 2448.6,
+          "yaw": 0.0,
+          "scale_cm": 937.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3760.7,
+          "y": 3762.7,
+          "yaw": 90.0,
+          "scale_cm": 860.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5166.4,
+          "y": 3743.7,
+          "yaw": 270.0,
+          "scale_cm": 852.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6594.4,
+          "y": 3770.7,
+          "yaw": 0.0,
+          "scale_cm": 841.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4714.0,
+          "y": 1735.9,
+          "yaw": 90.0,
+          "scale_cm": 913.1
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Lingya",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6600.0,
+          "y": -3800.6,
+          "yaw": 90.0,
+          "scale_cm": 926.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5174.8,
+          "y": -3745.4,
+          "yaw": 270.0,
+          "scale_cm": 890.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3867.1,
+          "y": -3845.5,
+          "yaw": 270.0,
+          "scale_cm": 934.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6528.8,
+          "y": -2353.1,
+          "yaw": 270.0,
+          "scale_cm": 907.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5203.6,
+          "y": -2457.9,
+          "yaw": 180.0,
+          "scale_cm": 980.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3854.2,
+          "y": -2444.3,
+          "yaw": 270.0,
+          "scale_cm": 1029.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4739.4,
+          "y": -1724.1,
+          "yaw": 270.0,
+          "scale_cm": 936.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5727.3,
+          "y": -1774.2,
+          "yaw": 270.0,
+          "scale_cm": 978.9
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Yancheng",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3861.9,
+          "y": -3725.0,
+          "yaw": 0.0,
+          "scale_cm": 1171.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5215.1,
+          "y": -3787.6,
+          "yaw": 90.0,
+          "scale_cm": 1013.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6539.0,
+          "y": -3740.3,
+          "yaw": 270.0,
+          "scale_cm": 1215.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3885.3,
+          "y": -2464.7,
+          "yaw": 180.0,
+          "scale_cm": 1024.4
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5151.5,
+          "y": -2353.0,
+          "yaw": 90.0,
+          "scale_cm": 1290.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6622.6,
+          "y": -2412.3,
+          "yaw": 90.0,
+          "scale_cm": 930.7
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Siaogang",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16040.6,
+          "y": 3959.6,
+          "yaw": 0.0,
+          "scale_cm": 899.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14628.2,
+          "y": 3888.8,
+          "yaw": 90.0,
+          "scale_cm": 854.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13258.2,
+          "y": 3972.6,
+          "yaw": 180.0,
+          "scale_cm": 868.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15921.4,
+          "y": 5346.0,
+          "yaw": 180.0,
+          "scale_cm": 937.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14643.8,
+          "y": 5268.0,
+          "yaw": 0.0,
+          "scale_cm": 926.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13177.1,
+          "y": 5220.6,
+          "yaw": 90.0,
+          "scale_cm": 886.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15069.9,
+          "y": 3229.2,
+          "yaw": 90.0,
+          "scale_cm": 890.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15080.9,
+          "y": 5957.7,
+          "yaw": 270.0,
+          "scale_cm": 946.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14060.5,
+          "y": 5963.4,
+          "yaw": 270.0,
+          "scale_cm": 932.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Nanzih",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13164.1,
+          "y": -5331.9,
+          "yaw": 270.0,
+          "scale_cm": 1019.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14567.9,
+          "y": -5262.6,
+          "yaw": 180.0,
+          "scale_cm": 1004.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15935.8,
+          "y": -5319.1,
+          "yaw": 90.0,
+          "scale_cm": 908.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13221.4,
+          "y": -3879.0,
+          "yaw": 0.0,
+          "scale_cm": 1033.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14568.8,
+          "y": -3961.7,
+          "yaw": 0.0,
+          "scale_cm": 972.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15927.6,
+          "y": -3987.1,
+          "yaw": 180.0,
+          "scale_cm": 1025.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15140.7,
+          "y": -3283.0,
+          "yaw": 270.0,
+          "scale_cm": 982.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14145.0,
+          "y": -5959.2,
+          "yaw": 90.0,
+          "scale_cm": 924.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Kaohsiung Command Spire",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Zuoying Naval Dockyard",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3650.0,
+          "y": -8850.0,
+          "yaw": 0.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5950.0,
+          "y": -9950.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Zhongshan Coastal Hwy",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Harbor Tunnel Rd",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Zuoying Naval Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Freeway 1 Southern Spur",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Cijin Breakwater Blvd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "taipei_tower",
+  "hero_landmark_pos": [
+    -4651.8,
+    8332.1,
+    307.3
+  ],
+  "road_polylines": [
+    {
+      "name": "Zhongshan Coastal Hwy Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1369.1
+        ],
+        [
+          -15675.0,
+          2028.3
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2398.8
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2398.8
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -2028.3
+        ],
+        [
+          16200.0,
+          -1369.1
+        ]
+      ]
+    },
+    {
+      "name": "Cross-Harbor Tunnel Rd Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5793.6,
+          4143.0
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5088.5,
+          6919.3
+        ],
+        [
+          -4901.8,
+          7812.1
+        ],
+        [
+          -3951.0,
+          7494.3
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1381.1,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5891.3
+        ],
+        [
+          5200.0,
+          4684.5
+        ],
+        [
+          6656.2,
+          3753.8
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Zuoying Naval Causeway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3697.5
+        ],
+        [
+          -5200.0,
+          -4584.5
+        ],
+        [
+          -3956.2,
+          -5835.0
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Freeway 1 Southern Spur Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Cijin Breakwater Blvd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15492.9,
+      "y": 2606.5,
+      "yaw": 208.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8007.8,
+      "y": 845.9,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5329.9,
+      "y": 969.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6001.8,
+      "y": 7882.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3301.8,
+      "y": 7882.1,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9561.4,
+      "y": -2511.3,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3018.6,
+      "y": -391.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4774.9,
+      "y": 47.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7011.3,
+      "y": -1435.6,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11981.3,
+      "y": -2712.6,
+      "yaw": 348.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14640.5,
+      "y": -2176.9,
+      "yaw": 174.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4797.6,
+      "y": 6027.1,
+      "yaw": 85.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2967.3,
+      "y": 6217.3,
+      "yaw": 321.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5340.6,
+      "y": 5056.7,
+      "yaw": 135.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7051.1,
+      "y": 3107.6,
+      "yaw": 330.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4873.8,
+      "y": -5430.0,
+      "yaw": 314.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4405.6,
+      "y": -8426.5,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5662.2,
+      "y": -6071.4,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -13933.5,
+      "y": 2534.6,
+      "yaw": 354.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7833.0,
+      "y": -4030.1,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6310.8,
+      "y": 4787.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6344.5,
+      "y": 1361.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 4142.4,
+      "y": 4829.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6315.5,
+      "y": 4741.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6218.2,
+      "y": -4776.6,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3623.1,
+      "y": 580.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4692.3,
+      "y": -803.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13124.8,
+      "y": -2033.2,
+      "yaw": 354.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 3520.6,
+      "y": 6702.8,
+      "yaw": 321.2,
+      "scale": 1.0
+    }
+  ]
+}

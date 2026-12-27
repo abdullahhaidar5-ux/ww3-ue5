@@ -1,0 +1,1377 @@
+{
+  "map_id": "yucatan_cancun",
+  "display_name": "Yucatan: Caribbean Landing",
+  "lat": 20.6843,
+  "lon": -88.5678,
+  "terrain_archetype": "TaiwanStrait",
+  "biome": "tropical_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_yucatan_cancun",
+  "town_names": [
+    "Zona Hotelera",
+    "Puerto Juarez",
+    "Chichen Sector",
+    "Valladolid",
+    "Playa Delfines",
+    "Isla Mujeres Quay"
+  ],
+  "districts": [
+    {
+      "name": "Zona Hotelera",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6568.7,
+          "y": 2446.3,
+          "yaw": 0.0,
+          "scale_cm": 955.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5216.9,
+          "y": 2400.8,
+          "yaw": 90.0,
+          "scale_cm": 898.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3889.7,
+          "y": 2406.1,
+          "yaw": 90.0,
+          "scale_cm": 848.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6547.1,
+          "y": 3743.7,
+          "yaw": 0.0,
+          "scale_cm": 908.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5135.9,
+          "y": 3794.8,
+          "yaw": 180.0,
+          "scale_cm": 899.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3833.7,
+          "y": 3715.8,
+          "yaw": 270.0,
+          "scale_cm": 978.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4682.3,
+          "y": 4481.8,
+          "yaw": 270.0,
+          "scale_cm": 833.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4684.5,
+          "y": 1784.5,
+          "yaw": 90.0,
+          "scale_cm": 909.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5710.4,
+          "y": 1772.2,
+          "yaw": 90.0,
+          "scale_cm": 926.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Puerto Juarez",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 3840.0,
+          "y": 2392.8,
+          "yaw": 90.0,
+          "scale_cm": 865.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5222.2,
+          "y": 2361.0,
+          "yaw": 90.0,
+          "scale_cm": 947.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6607.4,
+          "y": 2377.0,
+          "yaw": 0.0,
+          "scale_cm": 915.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 3844.9,
+          "y": 3732.6,
+          "yaw": 0.0,
+          "scale_cm": 895.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 5217.5,
+          "y": 3838.1,
+          "yaw": 90.0,
+          "scale_cm": 970.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": 6616.2,
+          "y": 3781.7,
+          "yaw": 90.0,
+          "scale_cm": 941.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4672.9,
+          "y": 1730.0,
+          "yaw": 90.0,
+          "scale_cm": 939.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5700.4,
+          "y": 1748.1,
+          "yaw": 90.0,
+          "scale_cm": 901.6
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Chichen Sector",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6510.8,
+          "y": -3827.7,
+          "yaw": 180.0,
+          "scale_cm": 945.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5147.9,
+          "y": -3773.7,
+          "yaw": 0.0,
+          "scale_cm": 923.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3885.0,
+          "y": -3798.1,
+          "yaw": 90.0,
+          "scale_cm": 890.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6555.6,
+          "y": -2486.1,
+          "yaw": 180.0,
+          "scale_cm": 881.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5266.2,
+          "y": -2373.8,
+          "yaw": 0.0,
+          "scale_cm": 1025.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3863.5,
+          "y": -2449.4,
+          "yaw": 0.0,
+          "scale_cm": 898.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4707.5,
+          "y": -1757.7,
+          "yaw": 270.0,
+          "scale_cm": 967.6
+        }
+      ],
+      "building_count": 7
+    },
+    {
+      "name": "Valladolid",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3765.3,
+          "y": -3820.7,
+          "yaw": 90.0,
+          "scale_cm": 1201.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5147.3,
+          "y": -3731.6,
+          "yaw": 90.0,
+          "scale_cm": 980.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6547.2,
+          "y": -3732.9,
+          "yaw": 270.0,
+          "scale_cm": 1348.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3760.9,
+          "y": -2377.6,
+          "yaw": 0.0,
+          "scale_cm": 936.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5206.6,
+          "y": -2420.8,
+          "yaw": 270.0,
+          "scale_cm": 1292.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6645.9,
+          "y": -2407.4,
+          "yaw": 0.0,
+          "scale_cm": 950.5
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Playa Delfines",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -16040.8,
+          "y": 3967.4,
+          "yaw": 0.0,
+          "scale_cm": 968.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14556.2,
+          "y": 3909.5,
+          "yaw": 0.0,
+          "scale_cm": 891.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13257.5,
+          "y": 3930.2,
+          "yaw": 180.0,
+          "scale_cm": 908.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -15947.3,
+          "y": 5304.3,
+          "yaw": 90.0,
+          "scale_cm": 946.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -14552.4,
+          "y": 5296.0,
+          "yaw": 90.0,
+          "scale_cm": 966.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": -13152.7,
+          "y": 5261.8,
+          "yaw": 180.0,
+          "scale_cm": 925.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15101.9,
+          "y": 5918.7,
+          "yaw": 270.0,
+          "scale_cm": 930.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15120.7,
+          "y": 3284.3,
+          "yaw": 90.0,
+          "scale_cm": 941.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14072.7,
+          "y": 5917.0,
+          "yaw": 270.0,
+          "scale_cm": 835.8
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Isla Mujeres Quay",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13218.8,
+          "y": -5301.9,
+          "yaw": 90.0,
+          "scale_cm": 948.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14614.6,
+          "y": -5289.2,
+          "yaw": 90.0,
+          "scale_cm": 1007.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15970.1,
+          "y": -5291.6,
+          "yaw": 0.0,
+          "scale_cm": 1020.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13270.8,
+          "y": -3925.9,
+          "yaw": 180.0,
+          "scale_cm": 1011.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14582.8,
+          "y": -3878.3,
+          "yaw": 270.0,
+          "scale_cm": 1023.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15913.4,
+          "y": -3938.9,
+          "yaw": 90.0,
+          "scale_cm": 950.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15131.5,
+          "y": -5903.7,
+          "yaw": 90.0,
+          "scale_cm": 934.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 14139.1,
+          "y": -5932.9,
+          "yaw": 90.0,
+          "scale_cm": 956.5
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "El Castillo Pyramid",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 90.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Puerto Juarez Terminal",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Boulevard Kukulcan",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Carretera 180D Highway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Nichupte Lagoon Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Puerto Juarez Ferry Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Caribbean Coastal Track",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "chichen_pyramid",
+  "hero_landmark_pos": [
+    -4679.6,
+    8268.3,
+    304.1
+  ],
+  "road_polylines": [
+    {
+      "name": "Boulevard Kukulcan Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1360.2
+        ],
+        [
+          -15675.0,
+          2023.8
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2399.4
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2399.4
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -2023.8
+        ],
+        [
+          16200.0,
+          -1360.2
+        ]
+      ]
+    },
+    {
+      "name": "Carretera 180D Highway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5791.9,
+          4147.0
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5104.1,
+          6883.4
+        ],
+        [
+          -4929.6,
+          7748.3
+        ],
+        [
+          -3966.7,
+          7458.4
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1379.4,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5888.8
+        ],
+        [
+          5200.0,
+          4680.1
+        ],
+        [
+          6656.2,
+          3751.3
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Nichupte Lagoon Causeway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3695.1
+        ],
+        [
+          -5200.0,
+          -4580.1
+        ],
+        [
+          -3956.2,
+          -5832.6
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Puerto Juarez Ferry Rd Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Caribbean Coastal Track Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15497.8,
+      "y": 2601.0,
+      "yaw": 208.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8013.2,
+      "y": 847.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5335.3,
+      "y": 970.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": -390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9560.6,
+      "y": -2511.5,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3024.2,
+      "y": -390.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4769.5,
+      "y": 48.4,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7005.9,
+      "y": -1434.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11975.6,
+      "y": -2711.8,
+      "yaw": 348.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14634.7,
+      "y": -2176.4,
+      "yaw": 174.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4801.8,
+      "y": 6031.3,
+      "yaw": 85.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3016.8,
+      "y": 6176.4,
+      "yaw": 321.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5385.2,
+      "y": 5009.1,
+      "yaw": 135.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4873.0,
+      "y": -5427.4,
+      "yaw": 314.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4404.9,
+      "y": -8426.2,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5661.8,
+      "y": -6072.1,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7725.7,
+      "y": -4565.3,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6628.8,
+      "y": 1290.2,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6439.5,
+      "y": -1233.7,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 2200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 4775.8,
+      "y": 5092.3,
+      "yaw": 315.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11869.8,
+      "y": -3810.0,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6341.9,
+      "y": 4752.8,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6348.1,
+      "y": 4802.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4083.7,
+      "y": -4795.7,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6304.2,
+      "y": -1467.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6231.5,
+      "y": -4905.6,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 16620.9,
+      "y": -3222.7,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3628.6,
+      "y": 581.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4686.8,
+      "y": -802.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13119.0,
+      "y": -2033.1,
+      "yaw": 354.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

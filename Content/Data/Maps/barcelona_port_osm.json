@@ -1,0 +1,1450 @@
+{
+  "map_id": "barcelona_port",
+  "display_name": "Barcelona: Mediterranean Front",
+  "lat": 41.4036,
+  "lon": 2.1744,
+  "terrain_archetype": "DniproUrban",
+  "biome": "mediterranean_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_barcelona_port",
+  "town_names": [
+    "Eixample",
+    "Barceloneta",
+    "Port Vell",
+    "Montjuic",
+    "Poblenou",
+    "El Born"
+  ],
+  "districts": [
+    {
+      "name": "Eixample",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6534.9,
+          "y": 1703.9,
+          "yaw": 180.0,
+          "scale_cm": 1201.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5239.9,
+          "y": 1754.2,
+          "yaw": 0.0,
+          "scale_cm": 1158.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3852.4,
+          "y": 1710.3,
+          "yaw": 180.0,
+          "scale_cm": 1109.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6569.3,
+          "y": 3159.6,
+          "yaw": 180.0,
+          "scale_cm": 1135.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5138.9,
+          "y": 3162.9,
+          "yaw": 90.0,
+          "scale_cm": 992.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3872.0,
+          "y": 3065.7,
+          "yaw": 0.0,
+          "scale_cm": 1107.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6648.0,
+          "y": 4489.2,
+          "yaw": 90.0,
+          "scale_cm": 1175.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5206.8,
+          "y": 4422.5,
+          "yaw": 270.0,
+          "scale_cm": 1156.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3776.0,
+          "y": 4419.5,
+          "yaw": 270.0,
+          "scale_cm": 1027.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3275.6,
+          "y": 2376.6,
+          "yaw": 0.0,
+          "scale_cm": 943.9
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Barceloneta",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3822.4,
+          "y": 1763.2,
+          "yaw": 0.0,
+          "scale_cm": 1053.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5150.0,
+          "y": 1743.9,
+          "yaw": 180.0,
+          "scale_cm": 1104.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6565.5,
+          "y": 1766.6,
+          "yaw": 0.0,
+          "scale_cm": 998.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3764.0,
+          "y": 3087.0,
+          "yaw": 180.0,
+          "scale_cm": 1020.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5167.3,
+          "y": 3145.1,
+          "yaw": 180.0,
+          "scale_cm": 1123.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6557.8,
+          "y": 3031.6,
+          "yaw": 180.0,
+          "scale_cm": 971.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3884.7,
+          "y": 4525.7,
+          "yaw": 270.0,
+          "scale_cm": 1025.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5191.8,
+          "y": 4429.4,
+          "yaw": 0.0,
+          "scale_cm": 1054.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6584.3,
+          "y": 4449.3,
+          "yaw": 270.0,
+          "scale_cm": 986.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3309.3,
+          "y": 2426.2,
+          "yaw": 270.0,
+          "scale_cm": 1019.0
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Port Vell",
+      "kind": "port",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": -6593.4,
+          "y": -4521.3,
+          "yaw": 0.0,
+          "scale_cm": 1038.5
+        },
+        {
+          "mesh": "landmark_port_crane",
+          "x": -5182.3,
+          "y": -4434.3,
+          "yaw": 90.0,
+          "scale_cm": 1420.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3774.5,
+          "y": -4406.8,
+          "yaw": 0.0,
+          "scale_cm": 1053.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6520.0,
+          "y": -3131.2,
+          "yaw": 0.0,
+          "scale_cm": 1089.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3867.4,
+          "y": -3125.1,
+          "yaw": 0.0,
+          "scale_cm": 960.2
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": -6613.8,
+          "y": -1766.4,
+          "yaw": 0.0,
+          "scale_cm": 1132.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5215.4,
+          "y": -1775.4,
+          "yaw": 90.0,
+          "scale_cm": 1099.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3786.2,
+          "y": -1684.3,
+          "yaw": 270.0,
+          "scale_cm": 1123.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Montjuic",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3831.3,
+          "y": -4520.8,
+          "yaw": 270.0,
+          "scale_cm": 1272.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5185.6,
+          "y": -4518.2,
+          "yaw": 90.0,
+          "scale_cm": 934.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6639.9,
+          "y": -4516.6,
+          "yaw": 180.0,
+          "scale_cm": 1305.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3805.9,
+          "y": -3121.1,
+          "yaw": 0.0,
+          "scale_cm": 952.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5193.8,
+          "y": -3036.2,
+          "yaw": 180.0,
+          "scale_cm": 1258.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6615.3,
+          "y": -3030.6,
+          "yaw": 90.0,
+          "scale_cm": 1056.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3752.9,
+          "y": -1743.7,
+          "yaw": 0.0,
+          "scale_cm": 1359.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5264.7,
+          "y": -1686.8,
+          "yaw": 270.0,
+          "scale_cm": 1007.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6558.7,
+          "y": -1758.5,
+          "yaw": 270.0,
+          "scale_cm": 1130.9
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Poblenou",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -16048.4,
+          "y": 3224.5,
+          "yaw": 90.0,
+          "scale_cm": 892.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14549.4,
+          "y": 3248.6,
+          "yaw": 180.0,
+          "scale_cm": 957.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13175.2,
+          "y": 3257.4,
+          "yaw": 180.0,
+          "scale_cm": 942.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15986.2,
+          "y": 4633.9,
+          "yaw": 270.0,
+          "scale_cm": 849.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14583.7,
+          "y": 4560.8,
+          "yaw": 0.0,
+          "scale_cm": 974.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13191.7,
+          "y": 4597.4,
+          "yaw": 180.0,
+          "scale_cm": 860.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16040.1,
+          "y": 6013.3,
+          "yaw": 270.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14573.0,
+          "y": 6012.9,
+          "yaw": 270.0,
+          "scale_cm": 859.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13267.2,
+          "y": 5913.1,
+          "yaw": 0.0,
+          "scale_cm": 938.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13858.3,
+          "y": 5313.2,
+          "yaw": 270.0,
+          "scale_cm": 885.9
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "El Born",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13195.6,
+          "y": -5922.9,
+          "yaw": 0.0,
+          "scale_cm": 919.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14588.1,
+          "y": -6023.3,
+          "yaw": 270.0,
+          "scale_cm": 938.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16043.6,
+          "y": -5990.8,
+          "yaw": 90.0,
+          "scale_cm": 933.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13267.3,
+          "y": -4589.7,
+          "yaw": 270.0,
+          "scale_cm": 1016.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14577.9,
+          "y": -4540.5,
+          "yaw": 180.0,
+          "scale_cm": 958.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16044.8,
+          "y": -4606.5,
+          "yaw": 270.0,
+          "scale_cm": 1021.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13276.5,
+          "y": -3172.7,
+          "yaw": 180.0,
+          "scale_cm": 981.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14613.9,
+          "y": -3174.0,
+          "yaw": 270.0,
+          "scale_cm": 1007.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15964.7,
+          "y": -3204.9,
+          "yaw": 0.0,
+          "scale_cm": 959.1
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Sagrada Familia Towers",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Montjuic Bastion",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Avinguda Diagonal",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Gran Via de les Corts",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Ronda Litoral Expressway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Passeig de Gracia",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Port Vell Terminal Rd",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "sagrada_towers",
+  "hero_landmark_pos": [
+    -4720.9,
+    8313.4,
+    292.3
+  ],
+  "road_polylines": [
+    {
+      "name": "Avinguda Diagonal Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1080.7
+        ],
+        [
+          -15675.0,
+          1884.1
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2416.8
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2416.8
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1884.1
+        ],
+        [
+          16200.0,
+          -1080.7
+        ]
+      ]
+    },
+    {
+      "name": "Gran Via de les Corts Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5789.3,
+          4144.2
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5127.4,
+          6908.8
+        ],
+        [
+          -4970.9,
+          7793.4
+        ],
+        [
+          -3989.9,
+          7483.8
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1376.8,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5810.2
+        ],
+        [
+          5200.0,
+          4540.4
+        ],
+        [
+          6656.2,
+          3672.7
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Ronda Litoral Expressway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3616.5
+        ],
+        [
+          -5200.0,
+          -4440.4
+        ],
+        [
+          -3956.2,
+          -5754.0
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Passeig de Gracia Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Port Vell Terminal Rd Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15648.2,
+      "y": 2412.6,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13070.4,
+      "y": 2036.6,
+      "yaw": 354.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8192.8,
+      "y": 901.1,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6259.8,
+      "y": -1180.1,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6070.9,
+      "y": 7863.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 3397.2,
+      "y": -6278.2,
+      "yaw": 321.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5517.2,
+      "y": 1016.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3208.5,
+      "y": -356.1,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4587.6,
+      "y": 94.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14442.4,
+      "y": -2159.2,
+      "yaw": 174.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4810.2,
+      "y": 6037.4,
+      "yaw": 86.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2917.5,
+      "y": 6228.1,
+      "yaw": 319.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4848.4,
+      "y": -5342.6,
+      "yaw": 313.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4376.9,
+      "y": -8414.0,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5646.8,
+      "y": -6098.7,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7701.2,
+      "y": -4583.5,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9894.9,
+      "y": -3046.7,
+      "yaw": 168.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12254.4,
+      "y": -4258.2,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15279.9,
+      "y": -2621.8,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5449.0,
+      "y": 7014.0,
+      "yaw": 80.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3149.6,
+      "y": 6953.4,
+      "yaw": 319.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6200.4,
+      "y": 3554.3,
+      "yaw": 149.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3370.9,
+      "y": 7863.4,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 11839.8,
+      "y": -3804.0,
+      "yaw": 348.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -7836.9,
+      "y": 3333.5,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -15164.7,
+      "y": 2728.5,
+      "yaw": 33.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3813.0,
+      "y": 616.2,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4505.0,
+      "y": -756.3,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15774.4,
+      "y": -2322.5,
+      "yaw": 213.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5764.1,
+      "y": 5165.8,
+      "yaw": 68.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 3488.9,
+      "y": 6692.2,
+      "yaw": 319.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -5958.9,
+      "y": -3597.4,
+      "yaw": 330.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3100.0,
+      "y": 3100.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    }
+  ]
+}

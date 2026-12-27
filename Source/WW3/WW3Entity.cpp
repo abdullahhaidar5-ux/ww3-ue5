@@ -673,6 +673,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bool bResolvedCycle9MissileBatteryHD = false;
     bool bResolvedCycle10InfantryHD = false;
     bool bResolvedCycle10SniperHD = false;
+    bool bResolvedAuthoredDesertBuilding = false;
+    float AuthoredBuildingScale = 1.0f;
     bIsHeavySPGHowitzer = false;
     bHasApsSystem = false;
     bIsEWVehicleUnit = false;
@@ -738,21 +740,92 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const FString KeyL = Def.Key.ToString().ToLower();
         const FString NameL = Def.Name.ToLower();
 
+        // Wave B1 Authored Desert Map FOB structures (/Game/Environment/Desert/Kit/Meshes/): true 1:1 scale, zero legacy slabs!
         // Cycle 9 HD Frontline Base Defenses (Autocannon Bunker & Stationary SAM Missile Battery) +
         // Cycle 4 HD Radar Site (buildings with b_radar / radar key) + Wave 5 Bloc Buildings
         if (Def.Category == EWW3Category::Building)
         {
-            const bool bWantsRadarSiteHD =
-                (KeyL == TEXT("radar") || MeshShortL == TEXT("b_radar") || RawMeshKeyL.Contains(TEXT("b_radar")));
-            if (bWantsRadarSiteHD)
+            if (GM->bIsAuthoredMap)
             {
-                const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
-                if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                const EWW3VisualBloc BldgBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
+                const FString BldgFK = FactionKey.ToString().ToUpper();
+                const bool bIsWestFOB = (BldgBloc == EWW3VisualBloc::WesternNATO)
+                    || BldgFK == TEXT("US") || BldgFK == TEXT("GB") || BldgFK == TEXT("FR")
+                    || BldgFK == TEXT("DE") || BldgFK == TEXT("IL") || BldgFK == TEXT("UA");
+
+                FString KitPkgPath;
+                float KitScale = 1.0f;
+                if (KeyL == TEXT("hq"))
                 {
-                    SeenKeys.Add(RadarHDPath.ToLower());
-                    SeenMeshes.Add(RadarHDMesh);
-                    LoadedMeshes.Add(RadarHDMesh);
-                    bResolvedCycle4RadarSiteHD = true;
+                    KitPkgPath = bIsWestFOB
+                        ? TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Hangar_Quonset")
+                        : TEXT("/Game/Environment/Desert/Kit/Meshes/SM_House2F_Intact");
+                }
+                else if (KeyL == TEXT("barracks"))
+                {
+                    KitPkgPath = bIsWestFOB
+                        ? TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Tent_GPMedium")
+                        : TEXT("/Game/Environment/Desert/Kit/Meshes/SM_House1F_Courtyard");
+                }
+                else if (KeyL == TEXT("factory") || KeyL == TEXT("warfactory"))
+                {
+                    KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Hangar_Quonset");
+                }
+                else if (KeyL == TEXT("gen") || KeyL == TEXT("power"))
+                {
+                    if (FPackageName::DoesPackageExist(TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Prop_Generator")))
+                    {
+                        KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Prop_Generator");
+                        KitScale = 1.6f;
+                    }
+                    else
+                    {
+                        KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Refinery_TankHoriz");
+                        KitScale = 1.0f;
+                    }
+                }
+                else if (KeyL == TEXT("supply") || KeyL == TEXT("depot") || KeyL == TEXT("econ") || KeyL == TEXT("refinery"))
+                {
+                    KitPkgPath = bIsWestFOB
+                        ? TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Container20_Tan")
+                        : TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Container20_Green");
+                }
+                else if (KeyL == TEXT("turret") || KeyL == TEXT("defense") || KeyL == TEXT("fort"))
+                {
+                    KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Watchtower_Wood");
+                }
+                else if (KeyL == TEXT("bunker") || KeyL == TEXT("pillbox") || KeyL == TEXT("gun"))
+                {
+                    KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Sandbag_MGNest");
+                }
+
+                if (!KitPkgPath.IsEmpty() && FPackageName::DoesPackageExist(KitPkgPath))
+                {
+                    if (UStaticMesh* KitMesh = ResolveWave5Mesh(KitPkgPath))
+                    {
+                        SeenKeys.Add(KitPkgPath.ToLower());
+                        SeenMeshes.Add(KitMesh);
+                        LoadedMeshes.Add(KitMesh);
+                        bResolvedAuthoredDesertBuilding = true;
+                        AuthoredBuildingScale = KitScale;
+                    }
+                }
+            }
+
+            if (LoadedMeshes.Num() == 0)
+            {
+                const bool bWantsRadarSiteHD =
+                    (KeyL == TEXT("radar") || MeshShortL == TEXT("b_radar") || RawMeshKeyL.Contains(TEXT("b_radar")));
+                if (bWantsRadarSiteHD)
+                {
+                    const FString RadarHDPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_RadarSite_HD"));
+                    if (UStaticMesh* RadarHDMesh = ResolveWave5Mesh(RadarHDPath))
+                    {
+                        SeenKeys.Add(RadarHDPath.ToLower());
+                        SeenMeshes.Add(RadarHDMesh);
+                        LoadedMeshes.Add(RadarHDMesh);
+                        bResolvedCycle4RadarSiteHD = true;
+                    }
                 }
             }
             if (LoadedMeshes.Num() == 0)
@@ -1794,7 +1867,11 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             break;
     }
 
-    float UniformScale = bResolvedCohVehicle ? 1.0f : FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.00001f, 250.f);
+    float UniformScale = bResolvedCohVehicle
+        ? 1.0f
+        : (bResolvedAuthoredDesertBuilding
+            ? AuthoredBuildingScale
+            : FMath::Clamp(TargetDim / (bScaleByHeight ? HeightZ : MaxHoriz), 0.00001f, 250.f));
 
     // Auto-bounds physical scale guard for all non-building units:
     // normalizes BOTH giant (> max, e.g. m_oplot 893,666cm / m_f18 238,309cm / m_hilux 47,489cm)
@@ -2031,8 +2108,19 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         BottomZ = 0.f;
         GroundClearanceBiasZ = 0.f;
     }
+    else if (bResolvedAuthoredDesertBuilding && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Authored desert kit structures are modeled at true 1:1 cm scale with base-center pivot (Min.Z = 0)
+        const FVector KitExt = LoadedMeshes[0]->GetBounds().BoxExtent * AuthoredBuildingScale;
+        TargetDim = FMath::Max<float>(static_cast<float>(KitExt.X), static_cast<float>(KitExt.Y)) * 2.0f;
+        VisualRadius = FMath::Clamp(TargetDim * 0.52f, 210.f, 780.f);
+        VisualHeight = FMath::Clamp(static_cast<float>(KitExt.Z) * 2.0f, 180.f, 960.f);
+        bAlignYaw90 = false;
+        BottomZ = 0.f;
+        GroundClearanceBiasZ = 0.f;
+    }
     const FRotator MeshRot = bAlignYaw90 ? FRotator(0.f, -90.f, 0.f) : FRotator::ZeroRotator;
-    const FVector GroundOffset = bResolvedCohVehicle ? FVector::ZeroVector : MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
+    const FVector GroundOffset = (bResolvedCohVehicle || bResolvedAuthoredDesertBuilding) ? FVector::ZeroVector : MeshRot.RotateVector(FVector(-(float)BoxCenter.X * MeshScale.X, -(float)BoxCenter.Y * MeshScale.Y, 0.f));
 
     // Apply M_WW3_CoH3_MilContainer ONLY when a building mesh has no materials or is a primitive fallback cube/cylinder;
     // preserve real multi-material Blender bloc building PBR materials with subtle bloc/faction accent tint.
@@ -2099,49 +2187,54 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             const float TintStr = (Def.Category == EWW3Category::Building) ? 0.12f : (Def.Category == EWW3Category::Infantry ? (Def.IsForceCommanderUnit() ? 0.18f : 0.06f) : 0.12f);
 
             const int32 SlotCount = FMath::Max(1, NumM);
-            for (int32 mi = 0; mi < SlotCount; ++mi)
+            // Keep authored /Game/Vehicles/Coh/ (MI_Veh_*) and /Game/Environment/Desert/Kit/ (MI_Kit_*) materials 100% untouched
+            // (CoH vehicles are wrapped in WrapScorchMIDs below solely to drive TrackScrollU and DamageScorch).
+            if (!bResolvedCohVehicle && !bResolvedAuthoredDesertBuilding)
             {
-                UMaterialInterface* BaseM = (mi < NumM) ? Comp->GetMaterial(mi) : nullptr;
-                if (bIsRealHumanSoldier)
+                for (int32 mi = 0; mi < SlotCount; ++mi)
                 {
-                    // Cycle 11: Swap ONLY the Mat_Inf_Uniform slot to bloc-authentic 2K camo (East EMR Digiflora,
-                    // Axis Desert Officer, Pacific Type21; West keeps default MI_C10_Inf_Modern_Multicam).
-                    // NEVER touch Mat_HumanSkin, Mat_TacGear, or Mat_Metal_Gunmetal!
-                    bool bAppliedBlocCamo = false;
-                    if (BlocUniformCamoMat && LoadedMeshes[i])
+                    UMaterialInterface* BaseM = (mi < NumM) ? Comp->GetMaterial(mi) : nullptr;
+                    if (bIsRealHumanSoldier)
                     {
-                        const TArray<FStaticMaterial>& StaticMats = LoadedMeshes[i]->GetStaticMaterials();
-                        if (StaticMats.IsValidIndex(mi)
-                            && StaticMats[mi].MaterialSlotName.ToString().Contains(TEXT("Inf_Uniform"), ESearchCase::IgnoreCase))
+                        // Cycle 11: Swap ONLY the Mat_Inf_Uniform slot to bloc-authentic 2K camo (East EMR Digiflora,
+                        // Axis Desert Officer, Pacific Type21; West keeps default MI_C10_Inf_Modern_Multicam).
+                        // NEVER touch Mat_HumanSkin, Mat_TacGear, or Mat_Metal_Gunmetal!
+                        bool bAppliedBlocCamo = false;
+                        if (BlocUniformCamoMat && LoadedMeshes[i])
                         {
-                            Comp->SetMaterial(mi, BlocUniformCamoMat);
-                            bAppliedBlocCamo = true;
+                            const TArray<FStaticMaterial>& StaticMats = LoadedMeshes[i]->GetStaticMaterials();
+                            if (StaticMats.IsValidIndex(mi)
+                                && StaticMats[mi].MaterialSlotName.ToString().Contains(TEXT("Inf_Uniform"), ESearchCase::IgnoreCase))
+                            {
+                                Comp->SetMaterial(mi, BlocUniformCamoMat);
+                                bAppliedBlocCamo = true;
+                            }
+                        }
+                        // Preserve authentic human skin, officer uniform, and camo PBR materials untouched;
+                        // replace ONLY missing/WorldGridMaterial flat grey fallback slots with warm tactical camo olive!
+                        if (!bAppliedBlocCamo && IsDefaultOrMissingSlotMat(BaseM) && GM && GM->BaseMaterial)
+                        {
+                            if (UMaterialInstanceDynamic* SafeClothMID = UMaterialInstanceDynamic::Create(GM->BaseMaterial, this))
+                            {
+                                const FLinearColor UniformCol = FMath::Lerp(BlocAccentCol, FLinearColor(0.32f, 0.34f, 0.25f, 1.f), 0.55f);
+                                SafeClothMID->SetVectorParameterValue(TEXT("Color"), UniformCol);
+                                Comp->SetMaterial(mi, SafeClothMID);
+                            }
                         }
                     }
-                    // Preserve authentic human skin, officer uniform, and camo PBR materials untouched;
-                    // replace ONLY missing/WorldGridMaterial flat grey fallback slots with warm tactical camo olive!
-                    if (!bAppliedBlocCamo && IsDefaultOrMissingSlotMat(BaseM) && GM && GM->BaseMaterial)
+                    else if (MilContainerMat && (bIsPrimitiveFallback || IsDefaultOrMissingSlotMat(BaseM)))
                     {
-                        if (UMaterialInstanceDynamic* SafeClothMID = UMaterialInstanceDynamic::Create(GM->BaseMaterial, this))
-                        {
-                            const FLinearColor UniformCol = FMath::Lerp(BlocAccentCol, FLinearColor(0.32f, 0.34f, 0.25f, 1.f), 0.55f);
-                            SafeClothMID->SetVectorParameterValue(TEXT("Color"), UniformCol);
-                            Comp->SetMaterial(mi, SafeClothMID);
-                        }
+                        Comp->SetMaterial(mi, MilContainerMat);
                     }
-                }
-                else if (MilContainerMat && (bIsPrimitiveFallback || IsDefaultOrMissingSlotMat(BaseM)))
-                {
-                    Comp->SetMaterial(mi, MilContainerMat);
-                }
-                else if (BaseM)
-                {
-                    // Preserve authentic multi-textured building & vehicle PBR materials (only set optional FactionColor parameter if exposed)
-                    if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
+                    else if (BaseM)
                     {
-                        MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
-                        MID->SetScalarParameterValue(TEXT("FactionTintStrength"), TintStr);
-                        Comp->SetMaterial(mi, MID);
+                        // Preserve authentic multi-textured building & vehicle PBR materials (only set optional FactionColor parameter if exposed)
+                        if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, this))
+                        {
+                            MID->SetVectorParameterValue(TEXT("FactionColor"), TacticalFacCol);
+                            MID->SetScalarParameterValue(TEXT("FactionTintStrength"), TintStr);
+                            Comp->SetMaterial(mi, MID);
+                        }
                     }
                 }
             }
@@ -2685,16 +2778,19 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     }
 
     // 4. Sleek CoH3 ground selection ring (tight footprint-hugging scale, muted emerald/gold opacity) + directional cover ring
+    const bool bAuthoredRingTone = (GM && GM->bIsAuthoredMap);
+    const float SelAlpha = bAuthoredRingTone ? 0.42f : 0.62f;
     FactionRingColor = (Team == 0)
-        ? (Def.IsForceCommanderUnit() ? FLinearColor(0.86f, 0.72f, 0.24f, 0.62f) : FLinearColor(0.18f, 0.78f, 0.42f, 0.62f))
-        : FLinearColor(0.82f, 0.24f, 0.20f, 0.62f);
+        ? (Def.IsForceCommanderUnit() ? FLinearColor(0.86f, 0.72f, 0.24f, SelAlpha) : FLinearColor(0.18f, 0.78f, 0.42f, SelAlpha))
+        : FLinearColor(0.76f, 0.20f, 0.16f, SelAlpha);
     if (GM && GM->PlaneMesh)
     {
         SelectRing->SetStaticMesh(GM->PlaneMesh);
         SelectRing->SetRelativeLocation(FVector(0.f, 0.f, 8.f));
-        const float RingDim = (Def.Category == EWW3Category::Infantry)
+        const float RingScaleMult = bAuthoredRingTone ? 0.92f : 1.0f;
+        const float RingDim = ((Def.Category == EWW3Category::Infantry)
             ? ((VisualRadius * 1.15f) / 100.f)
-            : ((Def.Category == EWW3Category::Vehicle) ? ((VisualRadius * 1.24f) / 100.f) : ((VisualRadius * 1.35f) / 100.f));
+            : ((Def.Category == EWW3Category::Vehicle) ? ((VisualRadius * 1.24f) / 100.f) : ((VisualRadius * 1.35f) / 100.f))) * RingScaleMult;
         SelectRing->SetRelativeScale3D(FVector(RingDim, RingDim, 1.f));
         if (UMaterialInterface* RingMat = GM->GetTacticalRingMaterial())
         {
@@ -2704,10 +2800,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
             CoverRing->SetStaticMesh(GM->PlaneMesh);
             CoverRing->SetRelativeLocation(FVector(0.f, 0.f, 6.f));
-            const float CovDim = (VisualRadius * 1.05f) / 100.f;
+            const float CovDim = (VisualRadius * (bAuthoredRingTone ? 0.96f : 1.05f)) / 100.f;
             CoverRing->SetRelativeScale3D(FVector(CovDim, CovDim, 1.f));
             CoverRingMID = UMaterialInstanceDynamic::Create(RingMat, this);
-            CoverRingMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.88f, 0.74f, 0.20f, 0.54f));
+            CoverRingMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.88f, 0.74f, 0.20f, bAuthoredRingTone ? 0.34f : 0.54f));
             CoverRing->SetMaterial(0, CoverRingMID);
         }
         SelectRing->SetVisibility(false);
@@ -2721,7 +2817,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         LeaderAuraRing->SetupAttachment(Root);
         LeaderAuraRing->SetStaticMesh(GM->PlaneMesh);
         LeaderAuraRing->SetRelativeLocation(FVector(0.f, 0.f, 4.f));
-        const float AuraDim = (FMath::Max(VisualRadius, 92.f) * 1.42f) / 100.f;
+        const float AuraDim = (FMath::Max(VisualRadius, 92.f) * (bAuthoredRingTone ? 1.18f : 1.42f)) / 100.f;
         LeaderAuraRing->SetRelativeScale3D(FVector(AuraDim, AuraDim, 1.f));
         LeaderAuraRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         LeaderAuraRing->SetGenerateOverlapEvents(false);
@@ -2733,8 +2829,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             if (LeaderAuraMID)
             {
                 const FLinearColor AuraCol = (Team == 0)
-                    ? FLinearColor(0.95f, 0.76f, 0.24f, 0.72f)
-                    : FLinearColor(0.92f, 0.34f, 0.20f, 0.68f);
+                    ? FLinearColor(0.86f, 0.68f, 0.22f, bAuthoredRingTone ? 0.32f : 0.72f)
+                    : FLinearColor(0.72f, 0.22f, 0.14f, bAuthoredRingTone ? 0.30f : 0.68f);
                 LeaderAuraMID->SetVectorParameterValue(TEXT("Color"), AuraCol);
                 LeaderAuraRing->SetMaterial(0, LeaderAuraMID);
             }
@@ -2928,10 +3024,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             CoverRing->SetVisibility(bShowCov);
             if (bShowCov)
             {
-                FLinearColor CovCol(0.92f, 0.78f, 0.18f, 0.56f);
-                if (bInDugout || CurrentCover == EWW3CoverLevel::Dugout) CovCol = FLinearColor(0.24f, 0.78f, 0.92f, 0.62f);
-                else if (CurrentCover == EWW3CoverLevel::Heavy || CurrentCover == EWW3CoverLevel::Garrison) CovCol = FLinearColor(0.20f, 0.80f, 0.40f, 0.60f);
-                else if (bShowExposed) CovCol = FLinearColor(0.92f, 0.22f, 0.18f, 0.56f);
+                const float CovAlphaScale = (GM && GM->bIsAuthoredMap) ? 0.58f : 1.0f;
+                FLinearColor CovCol(0.92f, 0.78f, 0.18f, 0.56f * CovAlphaScale);
+                if (bInDugout || CurrentCover == EWW3CoverLevel::Dugout) CovCol = FLinearColor(0.24f, 0.78f, 0.92f, 0.62f * CovAlphaScale);
+                else if (CurrentCover == EWW3CoverLevel::Heavy || CurrentCover == EWW3CoverLevel::Garrison) CovCol = FLinearColor(0.20f, 0.80f, 0.40f, 0.60f * CovAlphaScale);
+                else if (bShowExposed) CovCol = FLinearColor(0.80f, 0.18f, 0.14f, 0.50f * CovAlphaScale);
                 CoverRingMID->SetVectorParameterValue(TEXT("Color"), CovCol);
             }
         }
@@ -3453,9 +3550,10 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     FMath::FRandRange(-SpreadXY, SpreadXY),
                     FMath::FRandRange(-SpreadXY, SpreadXY),
                     VisualHeight * (IsBuilding() ? 0.56f : 0.48f));
-                if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+                UWW3VfxDirector* BldgVfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr;
+                if (BldgVfxDir)
                 {
-                    VfxDir->SpawnSmokePuff(SmokePos, VisualRadius * (IsBuilding() ? 0.46f : 0.60f), IsBuilding() ? 2.4f : 1.9f, FLinearColor(0.28f, 0.26f, 0.24f, 0.82f));
+                    BldgVfxDir->SpawnSmokePuff(SmokePos, VisualRadius * (IsBuilding() ? 0.46f : 0.60f), IsBuilding() ? 2.4f : 1.9f, FLinearColor(0.28f, 0.26f, 0.24f, 0.82f));
                 }
                 else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                 {
@@ -3465,7 +3563,7 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                 {
                     GM->SpawnSmokePuff(SmokePos, VisualRadius * (IsBuilding() ? 0.46f : 0.60f), IsBuilding() ? 1.95f : 1.65f);
                 }
-                if (IsBuilding() && W && GM->ActiveFXCount < 68)
+                if (IsBuilding() && W && GM->ActiveFXCount < 68 && !(GM->bIsAuthoredMap && BldgVfxDir))
                 {
                     // Subtle rising orange-amber ember puff from burning damaged structures
                     const FVector EmberPos = SmokePos + FVector(FMath::FRandRange(-40.f, 40.f), FMath::FRandRange(-40.f, 40.f), 24.f);
@@ -4079,15 +4177,16 @@ void AWW3Entity::ConvertToTeam(int32 NewTeam)
     Team = NewTeam;
     SetSelected(false);
     AttackTarget = nullptr;
+    const float ConvSelAlpha = GM->bIsAuthoredMap ? 0.42f : 0.62f;
     FactionRingColor = (Team == 0)
-        ? (Def.IsForceCommanderUnit() ? FLinearColor(0.86f, 0.72f, 0.24f, 0.62f) : FLinearColor(0.18f, 0.78f, 0.42f, 0.62f))
-        : FLinearColor(0.82f, 0.24f, 0.20f, 0.62f);
+        ? (Def.IsForceCommanderUnit() ? FLinearColor(0.86f, 0.72f, 0.24f, ConvSelAlpha) : FLinearColor(0.18f, 0.78f, 0.42f, ConvSelAlpha))
+        : FLinearColor(0.76f, 0.20f, 0.16f, ConvSelAlpha);
     if (RingMID) RingMID->SetVectorParameterValue(TEXT("Color"), FactionRingColor);
     if (LeaderAuraMID)
     {
         const FLinearColor AuraCol = (Team == 0)
-            ? FLinearColor(0.95f, 0.76f, 0.24f, 0.72f)
-            : FLinearColor(0.92f, 0.34f, 0.20f, 0.68f);
+            ? FLinearColor(0.86f, 0.68f, 0.22f, GM->bIsAuthoredMap ? 0.32f : 0.72f)
+            : FLinearColor(0.72f, 0.22f, 0.14f, GM->bIsAuthoredMap ? 0.30f : 0.68f);
         LeaderAuraMID->SetVectorParameterValue(TEXT("Color"), AuraCol);
     }
     GM->PushFloatingCombatText(IsBuilding() ? TEXT("BUILDING CAPTURED!") : TEXT("VEHICLE HIJACKED!"), GetActorLocation() + FVector(0, 0, VisualHeight + 80.f), FLinearColor(0.24f, 0.96f, 0.52f, 1.f), 2.4f);
@@ -4344,6 +4443,8 @@ void AWW3Entity::RequestPathTo(const FVector& DestWorld, bool bAvoidThreat)
 void AWW3Entity::BuildCompoundDressing(const FWW3FactionDef& Faction)
 {
     if (!GM || !ModelPivot) return;
+    // Authored desert maps provide their own grounded terrain, walls, and kit props: never spawn huge legacy concrete slabs/curbs!
+    if (GM->bIsAuthoredMap) return;
     const float R = VisualRadius;
     const float H = VisualHeight;
     UMaterialInterface* ConcMat  = GM->GetConcreteMaterial() ? GM->GetConcreteMaterial() : GM->BaseMaterial.Get();
@@ -5903,7 +6004,10 @@ void AWW3Entity::TickMovement(float Dt)
         }
         else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(300.f))
         {
-            GM->SpawnTrackMark(Loc, static_cast<float>(GetActorRotation().Yaw), VisualRadius * 0.92f);
+            const float TrackWidthUU = (bResolvedCohVehicle && CohTrackHalfGaugeCm > 30.f)
+                ? (CohTrackHalfGaugeCm * 2.15f)
+                : (VisualRadius * 0.92f);
+            GM->SpawnTrackMark(Loc, static_cast<float>(GetActorRotation().Yaw), TrackWidthUU);
             LastTrackMarkPos = Loc;
         }
     }
@@ -6447,9 +6551,10 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
-        if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+        UWW3VfxDirector* FireVfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr;
+        if (FireVfxDir)
         {
-            VfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
+            FireVfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
         }
         else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
@@ -6459,7 +6564,7 @@ void AWW3Entity::FireAt(AWW3Entity* T)
         {
             GM->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 165.f : 110.f, bIsHeavySPGHowitzer ? 1.15f : 0.85f);
         }
-        if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W)
+        if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W && !(GM->bIsAuthoredMap && FireVfxDir))
         {
             // Cycle 6 & 7: Low-altitude muzzle overpressure ground shock-dust ring directly beneath the main-gun barrel!
             const FVector BarrelGroundPos = GetActorLocation() + FwdDir * (VisualRadius * 0.95f) + FVector(0.f, 0.f, 10.f);
@@ -6748,9 +6853,10 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
-        if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+        UWW3VfxDirector* FirePtVfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr;
+        if (FirePtVfxDir)
         {
-            VfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
+            FirePtVfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
         }
         else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
@@ -6760,7 +6866,7 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         {
             GM->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 165.f : 110.f, bIsHeavySPGHowitzer ? 1.15f : 0.85f);
         }
-        if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W)
+        if (bHeavyCannon && Def.Category == EWW3Category::Vehicle && W && !(GM->bIsAuthoredMap && FirePtVfxDir))
         {
             const FVector BarrelGroundPos = GetActorLocation() + FwdDir * (VisualRadius * 0.95f) + FVector(0.f, 0.f, 10.f);
             const float BlastDustScale = bIsHeavySPGHowitzer
@@ -7410,7 +7516,11 @@ void AWW3Entity::Die(AWW3Entity* Killer)
         if (Def.Category != EWW3Category::Infantry)
         {
             GM->SpawnImpactFX(GetActorLocation() + FVector(0, 0, VisualHeight * 0.42f), VisualRadius * 2.8f, FLinearColor(1.f, 0.38f, 0.06f), 1.55f);
-            GM->SpawnScorchMark(FVector(GetActorLocation().X, GetActorLocation().Y, GetActorLocation().Z + 5.2f), VisualRadius * 2.4f);
+            UWW3VfxDirector* DieVfxDir = GetWorld() ? GetWorld()->GetSubsystem<UWW3VfxDirector>() : nullptr;
+            if (!(GM->bIsAuthoredMap && DieVfxDir))
+            {
+                GM->SpawnScorchMark(FVector(GetActorLocation().X, GetActorLocation().Y, GetActorLocation().Z + 5.2f), VisualRadius * 2.4f);
+            }
             GM->TriggerCameraShake(GetActorLocation(), IsBuilding() ? 1.0f : 0.55f);
             GM->ApplyExplosionShockwaveToNearby(GetActorLocation(), VisualRadius * 3.8f, IsBuilding() ? 48.f : 22.f);
             // Spawn real Chaos rigid-body charred hulk + flying explosive armor/debris chunks!

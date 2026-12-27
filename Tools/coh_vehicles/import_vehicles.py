@@ -27,18 +27,18 @@ DEST_TEX = f"{DEST_ROOT}/Textures"
 DEST_MAT = f"{DEST_ROOT}/Materials"
 
 MI_DEFS: dict[str, tuple[str, bool, dict]] = {
-    "MI_Veh_US_CARC_Tan": ("T_Veh_US_CARC_Tan", False, {"DustStrength": 0.42, "DustHeightCm": 105.0, "RoughnessScale": 1.0}),
-    "MI_Veh_US_CARC_Trim": ("T_Veh_US_CARC_Trim", False, {"DustStrength": 0.46, "DustHeightCm": 115.0, "RoughnessScale": 1.02}),
-    "MI_Veh_OPFOR_OliveSand": ("T_Veh_OPFOR_OliveSand", False, {"DustStrength": 0.50, "DustHeightCm": 110.0, "RoughnessScale": 1.0}),
-    "MI_Veh_OPFOR_T55_Worn": ("T_Veh_OPFOR_T55_Worn", False, {"DustStrength": 0.54, "DustHeightCm": 118.0, "RoughnessScale": 1.04}),
-    "MI_Veh_Hilux_White": ("T_Veh_Hilux_White", False, {"DustStrength": 0.48, "DustHeightCm": 92.0, "RoughnessScale": 0.96}),
-    "MI_Veh_Hilux_RustRed": ("T_Veh_Hilux_RustRed", False, {"DustStrength": 0.46, "DustHeightCm": 92.0, "RoughnessScale": 0.96}),
-    "MI_Veh_Gunmetal": ("T_Veh_Gunmetal", False, {"DustStrength": 0.16, "DustHeightCm": 60.0, "RoughnessScale": 0.95}),
-    "MI_Veh_TrackRubber": ("T_Veh_TrackRubber", False, {"DustStrength": 0.55, "DustHeightCm": 65.0, "RoughnessScale": 1.05}),
-    "MI_Veh_OpticsGlass": ("T_Veh_OpticsGlass", False, {"DustStrength": 0.08, "DustHeightCm": 40.0, "RoughnessScale": 0.85}),
-    "MI_Veh_DetailsAtlas": ("T_Veh_DetailsAtlas", False, {"DustStrength": 0.25, "DustHeightCm": 85.0, "RoughnessScale": 1.0}),
-    "MI_Veh_Decals_US": ("T_Veh_Decals_US", True, {"DustStrength": 0.35, "DustHeightCm": 100.0}),
-    "MI_Veh_Decals_OPFOR": ("T_Veh_Decals_OPFOR", True, {"DustStrength": 0.42, "DustHeightCm": 100.0}),
+    "MI_Veh_US_CARC_Tan": ("T_Veh_US_CARC_Tan", False, {"DustStrength": 0.28, "DustHeightCm": 55.0, "RoughnessScale": 1.0}),
+    "MI_Veh_US_CARC_Trim": ("T_Veh_US_CARC_Trim", False, {"DustStrength": 0.30, "DustHeightCm": 55.0, "RoughnessScale": 1.02}),
+    "MI_Veh_OPFOR_OliveSand": ("T_Veh_OPFOR_OliveSand", False, {"DustStrength": 0.38, "DustHeightCm": 55.0, "RoughnessScale": 1.0}),
+    "MI_Veh_OPFOR_T55_Worn": ("T_Veh_OPFOR_T55_Worn", False, {"DustStrength": 0.38, "DustHeightCm": 55.0, "RoughnessScale": 1.04}),
+    "MI_Veh_Hilux_White": ("T_Veh_Hilux_White", False, {"DustStrength": 0.34, "DustHeightCm": 55.0, "RoughnessScale": 0.96}),
+    "MI_Veh_Hilux_RustRed": ("T_Veh_Hilux_RustRed", False, {"DustStrength": 0.34, "DustHeightCm": 55.0, "RoughnessScale": 0.96}),
+    "MI_Veh_Gunmetal": ("T_Veh_Gunmetal", False, {"DustStrength": 0.14, "DustHeightCm": 45.0, "RoughnessScale": 0.95}),
+    "MI_Veh_TrackRubber": ("T_Veh_TrackRubber", False, {"DustStrength": 0.36, "DustHeightCm": 48.0, "RoughnessScale": 1.05}),
+    "MI_Veh_OpticsGlass": ("T_Veh_OpticsGlass", False, {"DustStrength": 0.05, "DustHeightCm": 35.0, "RoughnessScale": 0.85}),
+    "MI_Veh_DetailsAtlas": ("T_Veh_DetailsAtlas", False, {"DustStrength": 0.20, "DustHeightCm": 50.0, "RoughnessScale": 1.0}),
+    "MI_Veh_Decals_US": ("T_Veh_Decals_US", True, {"DustStrength": 0.22, "DustHeightCm": 55.0}),
+    "MI_Veh_Decals_OPFOR": ("T_Veh_Decals_OPFOR", True, {"DustStrength": 0.26, "DustHeightCm": 55.0}),
 }
 
 
@@ -101,9 +101,11 @@ def _add_dust_and_scorch_nodes(mat: unreal.Material, base_bc, base_bc_out: str, 
     c_one = _expr(mat, unreal.MaterialExpressionConstant, -860, -700)
     c_one.set_editor_property("r", 1.0)
 
-    # Bottom-up dust height mask: saturate(1 - (WP.Z - ObjectPos.Z) / DustHeightCm) * DustStrength
+    # Bottom-up dust height mask: saturate(1 - (WP.Z - ActorPos.Z) / DustHeightCm) * DustStrength
+    # IMPORTANT: Use ActorPositionWS (vehicle ground-contact pivot Z=0), NOT ObjectPositionWS (per-component bounds center!),
+    # otherwise elevated modular parts (Turret at Z=132cm, Gun barrel at Z=172cm) get WP.Z - ObjCenter.Z <= 0 and coat in solid tan!
     wp = _expr(mat, unreal.MaterialExpressionWorldPosition, -1100, -900)
-    op_cls = getattr(unreal, "MaterialExpressionObjectPositionWS", None) or getattr(unreal, "MaterialExpressionActorPositionWS", None)
+    op_cls = getattr(unreal, "MaterialExpressionActorPositionWS", None) or getattr(unreal, "MaterialExpressionObjectPositionWS", None)
     op = _expr(mat, op_cls, -1100, -760)
     sub = _expr(mat, unreal.MaterialExpressionSubtract, -900, -840)
     _conn(wp, "", sub, "A")
@@ -118,7 +120,7 @@ def _add_dust_and_scorch_nodes(mat: unreal.Material, base_bc, base_bc_out: str, 
 
     p_dh = _expr(mat, unreal.MaterialExpressionScalarParameter, -740, -720)
     p_dh.set_editor_property("parameter_name", "DustHeightCm")
-    p_dh.set_editor_property("default_value", 105.0)
+    p_dh.set_editor_property("default_value", 55.0)
     div_z = _expr(mat, unreal.MaterialExpressionDivide, -560, -820)
     _conn(local_z, "", div_z, "A")
     _conn(p_dh, "", div_z, "B")
@@ -134,14 +136,16 @@ def _add_dust_and_scorch_nodes(mat: unreal.Material, base_bc, base_bc_out: str, 
 
     p_dstr = _expr(mat, unreal.MaterialExpressionScalarParameter, -240, -680)
     p_dstr.set_editor_property("parameter_name", "DustStrength")
-    p_dstr.set_editor_property("default_value", 0.42)
+    p_dstr.set_editor_property("default_value", 0.32)
     d_mask = _expr(mat, unreal.MaterialExpressionMultiply, -60, -780)
     _conn(clamp_z, "", d_mask, "A")
     _conn(p_dstr, "", d_mask, "B")
 
+    # True linear-space earthy desert dust (sRGB ~0.55, 0.47, 0.36 -> linear ~0.26, 0.19, 0.11)
+    # so dark OPFOR olive and black rubber skirts don't blow out to bright cream-tan!
     p_dcol = _expr(mat, unreal.MaterialExpressionVectorParameter, -240, -540)
     p_dcol.set_editor_property("parameter_name", "DustColor")
-    p_dcol.set_editor_property("default_value", unreal.LinearColor(0.56, 0.43, 0.27, 1.0))
+    p_dcol.set_editor_property("default_value", unreal.LinearColor(0.26, 0.19, 0.11, 1.0))
 
     bc_dust = _expr(mat, unreal.MaterialExpressionLinearInterpolate, 140, -400)
     _conn(base_bc, base_bc_out, bc_dust, "A")

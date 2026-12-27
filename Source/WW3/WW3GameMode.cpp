@@ -1102,8 +1102,16 @@ void AWW3GameMode::PrewarmCoreAssets()
     PreloadFactionMeshes(PF);
     if (EF != PF) PreloadFactionMeshes(EF);
 
-    if (PF) ResolveTexture(PF->PortraitTextureKey);
-    if (EF) ResolveTexture(EF->PortraitTextureKey);
+    if (PF)
+    {
+        ResolveTexture(PF->PortraitTextureKey);
+        ResolveTexture(FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s"), *PF->Key.ToString()));
+    }
+    if (EF)
+    {
+        ResolveTexture(EF->PortraitTextureKey);
+        ResolveTexture(FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s"), *EF->Key.ToString()));
+    }
     ResolveTexture(TEXT("/Game/UI/Minimap/T_Minimap_StraitsOfThunder"));
 
     static const TCHAR* IconKeys[] = {
@@ -1312,21 +1320,124 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
 
 void AWW3GameMode::SetupMatch()
 {
+    auto ResolveCliFactionKey = [&](const FString& RawIn) -> FName
+    {
+        FString Tok = RawIn.TrimStartAndEnd();
+        Tok.TrimQuotesInline();
+        if (Tok.IsEmpty()) return NAME_None;
+        const FString Upper = Tok.ToUpper();
+        const FName Direct(*Upper);
+        if (Factions.Contains(Direct)) return Direct;
+
+        const FString Lower = Tok.ToLower();
+        struct FFactionAlias { const TCHAR* Alias; const TCHAR* Code; };
+        static const FFactionAlias Aliases[] = {
+            { TEXT("usa"),            TEXT("US") },
+            { TEXT("united_states"),  TEXT("US") },
+            { TEXT("unitedstates"),   TEXT("US") },
+            { TEXT("america"),        TEXT("US") },
+            { TEXT("coalition"),      TEXT("US") },
+            { TEXT("nato"),           TEXT("US") },
+            { TEXT("west"),           TEXT("US") },
+            { TEXT("blufor"),         TEXT("US") },
+            { TEXT("iran"),           TEXT("IR") },
+            { TEXT("opfor"),          TEXT("IR") },
+            { TEXT("irgc"),           TEXT("IR") },
+            { TEXT("persia"),         TEXT("IR") },
+            { TEXT("axis"),           TEXT("IR") },
+            { TEXT("hezbollah"),      TEXT("RS") },
+            { TEXT("resistance"),     TEXT("RS") },
+            { TEXT("houthis"),        TEXT("DW") },
+            { TEXT("yemen"),          TEXT("DW") },
+            { TEXT("uk"),             TEXT("GB") },
+            { TEXT("britain"),        TEXT("GB") },
+            { TEXT("england"),        TEXT("GB") },
+            { TEXT("united_kingdom"), TEXT("GB") },
+            { TEXT("france"),         TEXT("FR") },
+            { TEXT("germany"),        TEXT("DE") },
+            { TEXT("israel"),         TEXT("IL") },
+            { TEXT("idf"),            TEXT("IL") },
+            { TEXT("ukraine"),        TEXT("UA") },
+            { TEXT("russia"),         TEXT("RU") },
+            { TEXT("ussr"),           TEXT("RU") },
+            { TEXT("soviet"),         TEXT("RU") },
+            { TEXT("china"),          TEXT("CN") },
+            { TEXT("prc"),            TEXT("CN") },
+            { TEXT("pla"),            TEXT("CN") },
+            { TEXT("north_korea"),    TEXT("KP") },
+            { TEXT("dprk"),           TEXT("KP") },
+            { TEXT("india"),          TEXT("IN") },
+            { TEXT("japan"),          TEXT("JP") },
+            { TEXT("south_korea"),    TEXT("KR") },
+            { TEXT("rok"),            TEXT("KR") },
+            { TEXT("pakistan"),       TEXT("PK") },
+            { TEXT("saudi"),          TEXT("SA") },
+            { TEXT("saudi_arabia"),   TEXT("SA") },
+            { TEXT("ksa"),            TEXT("SA") },
+            { TEXT("uae"),            TEXT("AE") },
+            { TEXT("emirates"),       TEXT("AE") },
+            { TEXT("turkey"),         TEXT("TR") },
+            { TEXT("turkiye"),        TEXT("TR") },
+            { TEXT("egypt"),          TEXT("EG") },
+        };
+        for (const FFactionAlias& Entry : Aliases)
+        {
+            if (Lower == Entry.Alias)
+            {
+                const FName Mapped(Entry.Code);
+                if (Factions.Contains(Mapped)) return Mapped;
+            }
+        }
+        for (const TPair<FName, FWW3FactionDef>& KV : Factions)
+        {
+            if (KV.Key.ToString().Equals(Upper, ESearchCase::IgnoreCase)
+                || KV.Value.Name.Contains(Tok, ESearchCase::IgnoreCase))
+            {
+                return KV.Key;
+            }
+        }
+        return NAME_None;
+    };
+
     FString Pf, Ef, ModeStr;
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Faction="), Pf)) PlayerFaction = FName(*Pf);
-    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Enemy="), Ef)) EnemyFaction = FName(*Ef);
+    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Faction="), Pf))
+    {
+        const FName ResolvedP = ResolveCliFactionKey(Pf);
+        if (!ResolvedP.IsNone()) PlayerFaction = ResolvedP;
+    }
+    if (FParse::Value(FCommandLine::Get(), TEXT("WW3Enemy="), Ef))
+    {
+        const FName ResolvedE = ResolveCliFactionKey(Ef);
+        if (!ResolvedE.IsNone()) EnemyFaction = ResolvedE;
+    }
     if (FParse::Value(FCommandLine::Get(), TEXT("WW3Mode="), ModeStr))
     {
         if (ModeStr.Equals(TEXT("TestRange"), ESearchCase::IgnoreCase)) MatchMode = EWW3MatchMode::TestRange;
     }
 
-    if (!Factions.Contains(PlayerFaction)) PlayerFaction = FactionOrder.Num() ? FactionOrder[0] : NAME_None;
+    if (!Factions.Contains(PlayerFaction))
+    {
+        PlayerFaction = Factions.Contains(TEXT("US")) ? FName(TEXT("US")) : (FactionOrder.Num() ? FactionOrder[0] : NAME_None);
+    }
     if (!Factions.Contains(EnemyFaction) || EnemyFaction == PlayerFaction)
     {
-        EnemyFaction = NAME_None;
-        for (const FName& K : FactionOrder) { if (K != PlayerFaction) { EnemyFaction = K; break; } }
-        if (EnemyFaction.IsNone()) EnemyFaction = PlayerFaction;
+        // Prefer canonical opposing 2-letter nations (US vs IR) so flags never resolve to a missing/same-bloc fallback
+        if (PlayerFaction != TEXT("US") && Factions.Contains(TEXT("US")))
+        {
+            EnemyFaction = TEXT("US");
+        }
+        else if (PlayerFaction != TEXT("IR") && Factions.Contains(TEXT("IR")))
+        {
+            EnemyFaction = TEXT("IR");
+        }
+        else
+        {
+            EnemyFaction = NAME_None;
+            for (const FName& K : FactionOrder) { if (K != PlayerFaction) { EnemyFaction = K; break; } }
+            if (EnemyFaction.IsNone()) EnemyFaction = PlayerFaction;
+        }
     }
+    UE_LOG(LogTemp, Display, TEXT("WW3_MATCH_FACTIONS: Player=%s Enemy=%s"), *PlayerFaction.ToString(), *EnemyFaction.ToString());
 
     if (MatchMode == EWW3MatchMode::Tutorial)
     {
@@ -3878,6 +3989,15 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
 
     auto EstimateSpawnRadius = [&](FName Key, bool bBuilding) -> float
     {
+        if (bIsAuthoredMap && bBuilding)
+        {
+            const FString KL = Key.ToString().ToLower();
+            if (KL == TEXT("hq") || KL == TEXT("factory") || KL == TEXT("warfactory")) return 560.f;
+            if (KL == TEXT("barracks")) return 500.f;
+            if (KL == TEXT("gen") || KL == TEXT("power")) return 240.f;
+            if (KL == TEXT("supply") || KL == TEXT("depot") || KL == TEXT("econ")) return 340.f;
+            if (KL == TEXT("turret") || KL == TEXT("defense") || KL == TEXT("bunker")) return 220.f;
+        }
         if (!Fac) return bBuilding ? 520.f : 140.f;
         const FWW3EntityDef* D = bBuilding ? Fac->Buildings.Find(Key) : Fac->Units.Find(Key);
         if (!D) return bBuilding ? 520.f : 140.f;
@@ -3894,7 +4014,7 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
 
     auto IsClearOfPlaced = [&](const FVector2D& Cand, float CandR) -> bool
     {
-        constexpr float MinGapUU = 120.f;
+        const float MinGapUU = bIsAuthoredMap ? 80.f : 120.f;
         for (const FPlacedOpening& P : Placed)
         {
             const float MinSep = CandR + P.RadiusUU + MinGapUU;
@@ -3952,6 +4072,48 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         }
         return E;
     };
+
+    if (bIsAuthoredMap)
+    {
+        // Compact, grounded military FOB cluster around AWW3PlayerStartMarker (no 40m sprawl colliding into compound walls)
+        SpawnOpening(TEXT("hq"), true, C);
+        SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 1400.f));
+        SpawnOpening(TEXT("gen"), true, RelOffset(-150.f, -1100.f));
+        SpawnOpening(TEXT("dozer"), false, RelOffset(950.f, -850.f));
+        AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-850.f, 850.f));
+        if (Truck) Truck->JobPhase = 1;
+
+        for (int32 i = 0; i < 6; ++i)
+        {
+            SpawnOpening(TEXT("inf"), false, RelOffset(1200.f + (i / 3) * 340.f, -440.f + (i % 3) * 440.f));
+        }
+        SpawnOpening(TEXT("tank"), false, RelOffset(1880.f, -680.f));
+        SpawnOpening(TEXT("tank"), false, RelOffset(1880.f,  680.f));
+
+        if (Fac)
+        {
+            if (Fac->Units.Contains(TEXT("at")))
+            {
+                SpawnOpening(TEXT("at"), false, RelOffset(1520.f, 760.f));
+            }
+            if (Fac->Units.Contains(Fac->HeroUnitKey))
+            {
+                if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, RelOffset(1050.f, 480.f)))
+                {
+                    if (!Fac->HeroName.IsEmpty()) Hero->Def.Name = Fac->HeroName;
+                    Hero->Def.bLeader = true;
+                    Hero->Def.bForceCommander = true;
+                    Hero->Def.bSingleModelSquad = true;
+                    if (TeamId >= 0 && TeamId < 2)
+                    {
+                        CachedLeaders[TeamId] = Hero;
+                        bLeaderCacheDirty[TeamId] = false;
+                    }
+                }
+            }
+        }
+        return;
+    }
 
     SpawnOpening(TEXT("hq"), true, C);
     SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 2550.f));
@@ -5691,6 +5853,42 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
 
     // Off-map saturation rocket/artillery barrage: 100% deferred ballistic impacts (ZERO Frame-0 instant damage!)
     UWorld* W = GetWorld();
+    if (bIsAuthoredMap && W && FApp::CanEverRender())
+    {
+        // Grounded CoH-style red smoke flare + subtle dark-crimson ~35% opacity ring marking the barrage zone
+        FVector FlareGround = Target;
+        if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+        {
+            FlareGround.Z = PS->SampleTerrainHeightZ(Target, true);
+        }
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            VfxDir->SpawnSmokePuff(FlareGround + FVector(0.f, 0.f, 22.f), 115.f, 3.4f, FLinearColor(0.58f, 0.08f, 0.06f, 0.62f));
+            VfxDir->SpawnSmokePuff(FlareGround + FVector(0.f, 0.f, 65.f), 145.f, 4.0f, FLinearColor(0.50f, 0.09f, 0.07f, 0.48f));
+        }
+        if (PlaneMesh && GetTacticalRingMaterial())
+        {
+            FActorSpawnParameters RP;
+            RP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            if (AStaticMeshActor* RingAct = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FlareGround + FVector(0.f, 0.f, 10.f), FRotator::ZeroRotator, RP))
+            {
+                if (UStaticMeshComponent* SMC = RingAct->GetStaticMeshComponent())
+                {
+                    SMC->SetMobility(EComponentMobility::Movable);
+                    SMC->SetStaticMesh(PlaneMesh);
+                    SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    SMC->SetCastShadow(false);
+                    if (UMaterialInstanceDynamic* RMID = UMaterialInstanceDynamic::Create(GetTacticalRingMaterial(), RingAct))
+                    {
+                        RMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.56f, 0.07f, 0.06f, 0.35f));
+                        SMC->SetMaterial(0, RMID);
+                    }
+                }
+                RingAct->SetActorScale3D(FVector(7.5f, 7.5f, 1.f));
+                RingAct->SetLifeSpan(3.2f);
+            }
+        }
+    }
     const FVector LaunchOrigin = Target + FVector((TeamId == 0 ? -7500.f : 7500.f), 0.f, 2800.f);
     TWeakObjectPtr<AWW3GameMode> WeakGM(this);
     for (int32 i = 0; i < 8; ++i)
@@ -5748,6 +5946,41 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     Teams[TeamId].SuperCharge = 0.f;
 
     UWorld* W = GetWorld();
+    if (bIsAuthoredMap && W && FApp::CanEverRender())
+    {
+        FVector FlareGround = Target;
+        if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+        {
+            FlareGround.Z = PS->SampleTerrainHeightZ(Target, true);
+        }
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            VfxDir->SpawnSmokePuff(FlareGround + FVector(0.f, 0.f, 24.f), 135.f, 4.2f, FLinearColor(0.60f, 0.08f, 0.06f, 0.65f));
+            VfxDir->SpawnSmokePuff(FlareGround + FVector(0.f, 0.f, 75.f), 165.f, 4.8f, FLinearColor(0.52f, 0.09f, 0.07f, 0.50f));
+        }
+        if (PlaneMesh && GetTacticalRingMaterial())
+        {
+            FActorSpawnParameters RP;
+            RP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            if (AStaticMeshActor* RingAct = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FlareGround + FVector(0.f, 0.f, 10.f), FRotator::ZeroRotator, RP))
+            {
+                if (UStaticMeshComponent* SMC = RingAct->GetStaticMeshComponent())
+                {
+                    SMC->SetMobility(EComponentMobility::Movable);
+                    SMC->SetStaticMesh(PlaneMesh);
+                    SMC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    SMC->SetCastShadow(false);
+                    if (UMaterialInstanceDynamic* RMID = UMaterialInstanceDynamic::Create(GetTacticalRingMaterial(), RingAct))
+                    {
+                        RMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.56f, 0.07f, 0.06f, 0.35f));
+                        SMC->SetMaterial(0, RMID);
+                    }
+                }
+                RingAct->SetActorScale3D(FVector(9.0f, 9.0f, 1.f));
+                RingAct->SetLifeSpan(4.0f);
+            }
+        }
+    }
     const FVector Origin = Target + FVector((TeamId == 0 ? -9000.f : 9000.f), 0.f, 4500.f);
     const float SpreadUU = SW.Spread * UUPerSimPx;
     const float ImpactRadiusUU = SW.Radius * UUPerSimPx;
@@ -5918,7 +6151,7 @@ void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinear
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (AWW3FXActor* FX = W->SpawnActor<AWW3FXActor>(AWW3FXActor::StaticClass(), Loc, FRotator::ZeroRotator, P))
     {
-        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), GetTacticalRingMaterial(), Color, FMath::Max(SizeUU, 130.f), FMath::Max(Life, 1.35f), false, false, this);
+        FX->Init(SphereMesh, PlaneMesh, GetFXMaterial(), bIsAuthoredMap ? nullptr : GetTacticalRingMaterial(), Color, FMath::Max(SizeUU, 130.f), FMath::Max(Life, 1.35f), false, false, this);
     }
 }
 
@@ -6037,7 +6270,7 @@ void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kin
     {
         VfxDir->PlayExplosion(bBallistic ? EWW3VfxExplosionSize::Massive : EWW3VfxExplosionSize::Large, Loc, EWW3VfxSurface::Sand);
     }
-    else
+    else if (!bIsAuthoredMap)
     {
         AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
         if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
@@ -6093,8 +6326,17 @@ void AWW3GameMode::SpawnDustPuff(const FVector& Loc, float SizeUU, float Life)
 void AWW3GameMode::SpawnScorchMark(const FVector& Loc, float SizeUU)
 {
     UWorld* W = GetWorld();
+    if (!W) return;
+    if (bIsAuthoredMap)
+    {
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            VfxDir->StampCraterDecal(Loc, FMath::Clamp(SizeUU * 0.5f, 95.f, 520.f), true);
+            return;
+        }
+    }
     UMaterialInterface* Mat = GetScorchMaterial();
-    if (!W || !Mat) return;
+    if (!Mat) return;
     if (ScorchActors.Num() >= 48)
     {
         if (IsValid(ScorchActors[0])) ScorchActors[0]->Destroy();
@@ -6537,6 +6779,14 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
             ? FLinearColor(1.0f, 0.48f, 0.12f)
             : (bIsCannon ? FLinearColor(1.0f, 0.86f, 0.36f) : FLinearColor(1.0f, 0.72f, 0.24f));
         const float ProjScale = bIsOrdnance ? 62.f : (bIsCannon ? 42.f : 26.f);
+        if (!bIsOrdnance)
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->SpawnTracer(Start, End, bIsCannon ? 105000.f : 90000.f, bIsCannon ? 9.5f : 5.5f,
+                    FLinearColor(Col.R, Col.G, Col.B, 1.0f));
+            }
+        }
         TWeakObjectPtr<AWW3ProjectileActor> WeakProj(Proj);
         TWeakObjectPtr<AWW3GameMode> WeakGM(this);
         FWW3OnProjectileImpact Del;
@@ -6846,6 +7096,14 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
             ? FLinearColor(1.0f, 0.48f, 0.12f)
             : (bIsCannon ? FLinearColor(1.0f, 0.86f, 0.36f) : FLinearColor(1.0f, 0.72f, 0.24f));
         const float ProjScale = bArc ? 62.f : (bIsCannon ? 42.f : 26.f);
+        if (!bArc)
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->SpawnTracer(Start, End, bIsCannon ? 105000.f : 90000.f, bIsCannon ? 9.5f : 5.5f,
+                    FLinearColor(Col.R, Col.G, Col.B, 1.0f));
+            }
+        }
         if (bArc)
         {
             TWeakObjectPtr<AWW3GameMode> WeakGM(this);

@@ -266,6 +266,7 @@ private:
     float DustTimer = 0.f;
     float DustEmitAccum = 0.f;
     int32 DustTrackSide = 1;
+    int32 DustTrailVfxHandle = 0;
     float ExhaustTimer = 0.f;
     float GroundTraceTimer = 0.f;
     float TerrainPitch = 0.f;

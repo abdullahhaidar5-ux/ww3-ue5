@@ -15,6 +15,7 @@
 #include "WW3ScaleTable.h"
 #include "WW3FactionVisualRegistry.h"
 #include "WW3VFXSubsystem.h"
+#include "WW3VfxDirector.h"
 #include "WW3InfantryVisualSubsystem.h"
 #include "WW3ProjectileActor.h"
 #include "WW3CoverPropActor.h"
@@ -2831,7 +2832,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             if (SquadPivots.IsValidIndex(FallenIdx) && SquadPivots[FallenIdx])
             {
                 const FVector FallenDustPos = SquadPivots[FallenIdx]->GetComponentLocation() + FVector(0.f, 0.f, 18.f);
-                if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+                {
+                    VfxDir->SpawnDustPuff(FallenDustPos, 52.f, 0.85f, GM->GetBiomeDustTint());
+                }
+                else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                 {
                     VfxSys->SpawnVehicleDust(FallenDustPos, 0.42f);
                 }
@@ -3230,45 +3235,70 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             }
         }
 
-        // Subtle moving-only vehicle tread dust (skip idle exhaust Niagara dust spam!)
-        UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr;
-        const bool bUseNiagara = (VfxSys && VfxSys->GetLoadedSystemCount() > 0);
+        // Persistent speed-driven vehicle dust trail handle via UWW3VfxDirector (detached on death / EndPlay)
         const float Vel2D = static_cast<float>(CurrentVel2D.Size());
-        if (!bUseNiagara && bIsCurrentlyMoving && Vel2D > 45.f && GM)
+        UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr;
+        if (VfxDir)
         {
-            ExhaustTimer -= Dt;
-            if (ExhaustTimer <= 0.f)
+            if (bIsCurrentlyMoving && Vel2D > 45.f)
             {
-                ExhaustTimer = FMath::FRandRange(1.05f, 1.65f);
-                const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector Right = GetActorRightVector().GetSafeNormal2D();
-                const FVector ExhaustPos = GetActorLocation() - Fwd * (VisualRadius * 0.74f) + Right * (VisualRadius * 0.24f) + FVector(0.f, 0.f, VisualHeight * 0.42f);
-                GM->SpawnSmokePuff(ExhaustPos, VisualRadius * 0.18f, 0.60f);
+                if (DustTrailVfxHandle <= 0)
+                {
+                    const float TrailScale = FMath::Clamp(VisualRadius / 185.f, 0.65f, 1.45f);
+                    USceneComponent* AttachTarget = ModelPivot ? static_cast<USceneComponent*>(ModelPivot.Get()) : GetRootComponent();
+                    DustTrailVfxHandle = VfxDir->AttachDustTrail(AttachTarget, Vel2D, TrailScale);
+                }
+                else
+                {
+                    VfxDir->UpdateDustTrailSpeed(DustTrailVfxHandle, Vel2D);
+                }
             }
-        }
-
-        // Cycle 2: Biome-reactive vehicle track/wheel dust/snow/sand plumes every 0.24s when moving > 140 cm/s (zero GC!)
-        if (bIsCurrentlyMoving && Vel2D > 140.f && GM && W)
-        {
-            DustEmitAccum += Dt;
-            if (DustEmitAccum >= 0.24f)
+            else if (DustTrailVfxHandle > 0)
             {
-                DustEmitAccum -= 0.24f;
-                DustTrackSide = -DustTrackSide;
-                const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-                const FVector Right = GetActorRightVector().GetSafeNormal2D();
-                const FVector RearDustPos = GetActorLocation()
-                    - Fwd * (VisualRadius * 0.86f)
-                    + Right * (static_cast<float>(DustTrackSide) * VisualRadius * 0.38f)
-                    + FVector(0.f, 0.f, 12.f);
-                const float SpeedNorm = FMath::Clamp(Vel2D / 420.f, 0.65f, 1.35f);
-                const float SizeNorm  = FMath::Clamp(VisualRadius / 185.f, 0.65f, 1.45f);
-                AWW3FXActor::SpawnDustPuff(W, RearDustPos, GM->GetBiomeDustTint(), SpeedNorm * SizeNorm, 0.82f);
+                VfxDir->UpdateDustTrailSpeed(DustTrailVfxHandle, 0.f);
             }
+            DustEmitAccum = 0.f;
         }
         else
         {
-            DustEmitAccum = 0.f;
+            // Fallback if director unavailable
+            UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr;
+            const bool bUseNiagara = (VfxSys && VfxSys->GetLoadedSystemCount() > 0);
+            if (!bUseNiagara && bIsCurrentlyMoving && Vel2D > 45.f && GM)
+            {
+                ExhaustTimer -= Dt;
+                if (ExhaustTimer <= 0.f)
+                {
+                    ExhaustTimer = FMath::FRandRange(1.05f, 1.65f);
+                    const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
+                    const FVector Right = GetActorRightVector().GetSafeNormal2D();
+                    const FVector ExhaustPos = GetActorLocation() - Fwd * (VisualRadius * 0.74f) + Right * (VisualRadius * 0.24f) + FVector(0.f, 0.f, VisualHeight * 0.42f);
+                    GM->SpawnSmokePuff(ExhaustPos, VisualRadius * 0.18f, 0.60f);
+                }
+            }
+
+            if (bIsCurrentlyMoving && Vel2D > 140.f && GM && W)
+            {
+                DustEmitAccum += Dt;
+                if (DustEmitAccum >= 0.24f)
+                {
+                    DustEmitAccum -= 0.24f;
+                    DustTrackSide = -DustTrackSide;
+                    const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
+                    const FVector Right = GetActorRightVector().GetSafeNormal2D();
+                    const FVector RearDustPos = GetActorLocation()
+                        - Fwd * (VisualRadius * 0.86f)
+                        + Right * (static_cast<float>(DustTrackSide) * VisualRadius * 0.38f)
+                        + FVector(0.f, 0.f, 12.f);
+                    const float SpeedNorm = FMath::Clamp(Vel2D / 420.f, 0.65f, 1.35f);
+                    const float SizeNorm  = FMath::Clamp(VisualRadius / 185.f, 0.65f, 1.45f);
+                    AWW3FXActor::SpawnDustPuff(W, RearDustPos, GM->GetBiomeDustTint(), SpeedNorm * SizeNorm, 0.82f);
+                }
+            }
+            else
+            {
+                DustEmitAccum = 0.f;
+            }
         }
 
         UpdateEngineAudioLoop();
@@ -3338,7 +3368,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     const float RingR = VisualRadius * FMath::FRandRange(0.46f, 0.78f);
                     const FVector OffA(FMath::Cos(RotorWashAngle) * RingR, FMath::Sin(RotorWashAngle) * RingR, 0.f);
                     const FVector BaseG(HLoc.X, HLoc.Y, WashGroundZ + 14.f);
-                    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+                    {
+                        VfxDir->SpawnDustPuff(BaseG + OffA, VisualRadius * 0.34f, 0.85f, GM->GetBiomeDustTint());
+                    }
+                    else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                     {
                         VfxSys->SpawnVehicleDust(BaseG + OffA, 0.42f);
                     }
@@ -3417,7 +3451,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     FMath::FRandRange(-SpreadXY, SpreadXY),
                     FMath::FRandRange(-SpreadXY, SpreadXY),
                     VisualHeight * (IsBuilding() ? 0.56f : 0.48f));
-                if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+                {
+                    VfxDir->SpawnSmokePuff(SmokePos, VisualRadius * (IsBuilding() ? 0.46f : 0.60f), IsBuilding() ? 2.4f : 1.9f, FLinearColor(0.28f, 0.26f, 0.24f, 0.82f));
+                }
+                else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                 {
                     VfxSys->SpawnWreckFireSmoke(SmokePos, FMath::Clamp(VisualRadius / 520.f, 0.55f, 1.35f));
                 }
@@ -5029,7 +5067,11 @@ void AWW3Entity::TickConstruction(float Dt)
     {
         SmokeTimer = 0.65f;
         const FVector DustPos = GetActorLocation() + FVector(FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(-180.f, 180.f), 35.f);
-        if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        if (UWW3VfxDirector* VfxDir = GetWorld() ? GetWorld()->GetSubsystem<UWW3VfxDirector>() : nullptr)
+        {
+            VfxDir->SpawnDustPuff(DustPos, VisualRadius * 0.48f, 1.15f, GM->GetBiomeDustTint());
+        }
+        else if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
             VfxSys->SpawnVehicleDust(DustPos, 0.85f);
         }
@@ -5849,7 +5891,7 @@ void AWW3Entity::TickMovement(float Dt)
 
     SetActorLocation(Loc);
 
-    // Persistent weathered tank tread track marks on dirt/sand every ~210 UU traveled
+    // Persistent weathered tank tread track ruts on dirt/sand every ~3 m (300 cm) traveled
     if (Def.Category == EWW3Category::Vehicle && VehiclePhys.bTrackedNeutralTurn && bIsCurrentlyMoving && GM)
     {
         if (!bHasLastTrackMarkPos || bOnBridge)
@@ -5857,7 +5899,7 @@ void AWW3Entity::TickMovement(float Dt)
             LastTrackMarkPos = Loc;
             bHasLastTrackMarkPos = true;
         }
-        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(210.f))
+        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(300.f))
         {
             GM->SpawnTrackMark(Loc, static_cast<float>(GetActorRotation().Yaw), VisualRadius * 0.92f);
             LastTrackMarkPos = Loc;
@@ -6403,7 +6445,11 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
-        if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+        {
+            VfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
+        }
+        else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
             VfxSys->SpawnVehicleDust(KickDustPos, bIsHeavySPGHowitzer ? 1.25f : 0.82f);
         }
@@ -6700,7 +6746,11 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     if (bHeavy)
     {
         const FVector KickDustPos = GetActorLocation() + FwdDir * (VisualRadius * 0.6f) + FVector(0.f, 0.f, 16.f);
-        if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+        {
+            VfxDir->SpawnDustPuff(KickDustPos, bIsHeavySPGHowitzer ? 175.f : 118.f, bIsHeavySPGHowitzer ? 1.25f : 0.95f, GM->GetBiomeDustTint());
+        }
+        else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
         {
             VfxSys->SpawnVehicleDust(KickDustPos, bIsHeavySPGHowitzer ? 1.25f : 0.82f);
         }
@@ -6896,7 +6946,11 @@ void AWW3Entity::LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity*
     // Ignition flash at pod mouth + backblast exhaust dust behind launcher
     GM->SpawnMuzzleBlast(Muzzle, FwdDir, FMath::Clamp(VisualRadius * 0.44f, 120.f, 210.f), true);
     const FVector BackblastPos = GetActorLocation() - FwdDir * (VisualRadius * 0.65f) + FVector(0.f, 0.f, 20.f);
-    if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+    {
+        VfxDir->SpawnDustPuff(BackblastPos, 138.f, 1.05f, GM->GetBiomeDustTint());
+    }
+    else if (UWW3VFXSubsystem* VfxSys = W ? W->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         VfxSys->SpawnVehicleDust(BackblastPos, 0.90f);
     }
@@ -7251,6 +7305,17 @@ void AWW3Entity::AddMoraleShock(float Amount)
 void AWW3Entity::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     DetachEngineAudioLoop();
+    if (DustTrailVfxHandle > 0)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->StopEmitter(DustTrailVfxHandle);
+            }
+        }
+        DustTrailVfxHandle = 0;
+    }
     if (bInGarrison && GM && GarrisonedBuilding.IsValid())
     {
         GM->UnregisterGarrisonOccupant(GarrisonedBuilding.Get(), this);
@@ -7281,6 +7346,17 @@ void AWW3Entity::Die(AWW3Entity* Killer)
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
     DetachEngineAudioLoop();
+    if (DustTrailVfxHandle > 0)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->StopEmitter(DustTrailVfxHandle);
+            }
+        }
+        DustTrailVfxHandle = 0;
+    }
     if (bInGarrison && GM && GarrisonedBuilding.IsValid())
     {
         GM->UnregisterGarrisonOccupant(GarrisonedBuilding.Get(), this);
@@ -7362,7 +7438,11 @@ void AWW3Entity::Die(AWW3Entity* Killer)
         {
             // Subtle ground dust puff for fallen infantry squad (NO vehicle fireball!)
             const FVector FallPos = GetActorLocation() + FVector(0.f, 0.f, 20.f);
-            if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            if (UWW3VfxDirector* VfxDir = GetWorld() ? GetWorld()->GetSubsystem<UWW3VfxDirector>() : nullptr)
+            {
+                VfxDir->SpawnDustPuff(FallPos, VisualRadius * 0.95f, 1.2f, GM->GetBiomeDustTint());
+            }
+            else if (UWW3VFXSubsystem* VfxSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3VFXSubsystem>() : nullptr; VfxSys && VfxSys->GetLoadedSystemCount() > 0)
             {
                 VfxSys->SpawnVehicleDust(FallPos, 0.55f);
             }

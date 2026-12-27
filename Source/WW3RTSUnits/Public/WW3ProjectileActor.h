@@ -111,6 +111,7 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> RocketExhaustComp;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> TracerLight;
     UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> TrailNiagaraComp;
+    int32 TrailVfxHandle = 0;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> ExhaustMID;
 
 private:

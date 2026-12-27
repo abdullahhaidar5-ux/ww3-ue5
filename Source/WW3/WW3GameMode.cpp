@@ -24,6 +24,7 @@
 #include "WW3FactionVisualRegistry.h"
 #include "WW3TheaterConfig.h"
 #include "WW3VFXSubsystem.h"
+#include "WW3VfxDirector.h"
 #include "WW3CapturableActor.h"
 #include "WW3TownSectorActor.h"
 #include "WW3CoverPropActor.h"
@@ -4362,9 +4363,30 @@ void AWW3GameMode::Tick(float Dt)
 
             TArray<FWW3MassCombatEvent> MassEvents;
             MassSys->ConsumeCombatEvents(MassEvents);
-            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
             {
-                // Route all Mass combat visuals directly into GPU/CPU Niagara (ZERO per-event SpawnActor churn!)
+                // Route all Mass combat visuals into pooled flipbook/decal VFX director (zero SpawnActor churn!)
+                VfxDir->ConsumeMassCombatEvents(MassEvents);
+                int32 CraterMarksThisFrame = 0;
+                for (const FWW3MassCombatEvent& Ev : MassEvents)
+                {
+                    if (Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater)
+                    {
+                        if (CraterMarksThisFrame < 4)
+                        {
+                            VfxDir->StampCraterDecal(Ev.StartWorld, 185.f, false);
+                            ++CraterMarksThisFrame;
+                        }
+                        if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+                        {
+                            Terr->RegisterCrater(Ev.StartWorld, 340.f);
+                        }
+                    }
+                }
+            }
+            else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            {
+                // Fallback to legacy Niagara subsystem if director is unavailable
                 VfxSys->ConsumeMassCombatEvents(MassEvents);
                 int32 CraterMarksThisFrame = 0;
                 for (const FWW3MassCombatEvent& Ev : MassEvents)
@@ -5877,6 +5899,13 @@ void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinear
 {
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        const bool bHeavyArtillery = (SizeUU >= 240.f);
+        const float Scale = FMath::Clamp(SizeUU / (bHeavyArtillery ? 280.f : 140.f), 0.45f, 2.4f);
+        VfxDir->PlayExplosionScaled(Scale, Loc, EWW3VfxSurface::Sand);
+        return;
+    }
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         const bool bHeavyArtillery = (SizeUU >= 240.f);
@@ -5897,6 +5926,11 @@ void AWW3GameMode::SpawnSmokePuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        VfxDir->SpawnSmokePuff(Loc, FMath::Max(SizeUU, 100.f), FMath::Max(Life, 1.2f), FLinearColor(0.45f, 0.42f, 0.37f, 0.78f));
+        return;
+    }
     if (!PlaneMesh || ActiveFXCount >= 95) return;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -5910,6 +5944,11 @@ void AWW3GameMode::SpawnContrailPuff(const FVector& Loc, float SizeUU, float Lif
 {
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        VfxDir->SpawnSmokePuff(Loc, FMath::Clamp(SizeUU, 75.f, 190.f), FMath::Clamp(Life, 0.90f, 2.2f), FLinearColor(0.94f, 0.95f, 0.97f, 0.85f));
+        return;
+    }
     // Cap active contrail + FX billboard clouds cleanly so FPS stays 60+ during heavy missile salvos!
     if (!PlaneMesh || ActiveFXCount >= 115) return;
     FActorSpawnParameters P;
@@ -5972,9 +6011,16 @@ void AWW3GameMode::SpawnTankCookOffFX(const FVector& Loc, float VisualRadiusUU)
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
     const float CookScale = FMath::Clamp(VisualRadiusUU / 165.f, 0.85f, 1.75f);
-    AWW3FXActor::SpawnAmmoRackCookOff(W, Loc, CookScale);
-    // Secondary staggered black oil column rising above the turret ring for unmistakable battlefield wreck silhouette
-    AWW3FXActor::SpawnAmmoRackCookOff(W, Loc + FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f), CookScale * 0.82f);
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        VfxDir->PlayExplosion(EWW3VfxExplosionSize::Large, Loc, EWW3VfxSurface::Metal);
+        VfxDir->SpawnWreckFire(Loc, 75.f, CookScale);
+    }
+    else
+    {
+        AWW3FXActor::SpawnAmmoRackCookOff(W, Loc, CookScale);
+        AWW3FXActor::SpawnAmmoRackCookOff(W, Loc + FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 55.f), CookScale * 0.82f);
+    }
     if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
     {
         PC->TriggerTacticalCameraShake(Loc, 0.85f);
@@ -5987,10 +6033,17 @@ void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kin
     if (!W || !FApp::CanEverRender()) return;
     const bool bBallistic = (Kind == EWW3OrdnanceKind::BallisticStrike);
     const float RingRadius = bBallistic ? 940.f : 700.f;
-    AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
-    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
     {
-        VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
+        VfxDir->PlayExplosion(bBallistic ? EWW3VfxExplosionSize::Massive : EWW3VfxExplosionSize::Large, Loc, EWW3VfxSurface::Sand);
+    }
+    else
+    {
+        AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
+        if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+        {
+            VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
+        }
     }
     if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
     {
@@ -6022,6 +6075,11 @@ void AWW3GameMode::SpawnDustPuff(const FVector& Loc, float SizeUU, float Life)
 {
     UWorld* W = GetWorld();
     if (!W) return;
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        VfxDir->SpawnDustPuff(Loc, SizeUU, Life, GetBiomeDustTint());
+        return;
+    }
     if (AWW3FXActor::SpawnDustPuff(W, Loc, GetBiomeDustTint(), FMath::Clamp(SizeUU / 88.f, 0.45f, 1.9f), Life))
     {
         return;
@@ -6268,6 +6326,16 @@ void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float W
         return;
     }
 
+    const float ClampedWidth = FMath::Clamp(WidthUU, 45.f, 480.f);
+    // Prefer pooled M_Decal_TireRuts battle-scar ring buffer (max 256, zero SpawnActor churn!)
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        if (VfxDir->StampTrackRut(HitPos, YawDeg, ClampedWidth, 320.f))
+        {
+            return;
+        }
+    }
+
     UMaterialInterface* TrackMat = GetTireTracksMaterial();
     UMaterialInterface* FallbackScorch = (!TrackMat) ? GetScorchMaterial() : nullptr;
     if (!TrackMat && !FallbackScorch)
@@ -6275,7 +6343,6 @@ void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float W
         FallbackScorch = GetFXMaterial();
     }
 
-    const float ClampedWidth = FMath::Clamp(WidthUU, 45.f, 480.f);
     const FQuat AlignQ = FQuat::FindBetweenNormals(FVector::UpVector, HitNorm) * FQuat(FVector::UpVector, FMath::DegreesToRadians(YawDeg));
     const FVector SpawnPos = HitPos + HitNorm * 1.8f;
 
@@ -6334,6 +6401,14 @@ void AWW3GameMode::SpawnMuzzleBlast(const FVector& MuzzleLoc, const FVector& Dir
 
     const FVector NormDir = Dir.IsNearlyZero() ? FVector::ForwardVector : Dir.GetSafeNormal();
     const bool bNormalizedInfantrySpark = (!bHeavyCannon && ScaleUU > 0.f && ScaleUU <= 2.5f);
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        const EWW3VfxWeaponClass WepClass = bHeavyCannon
+            ? EWW3VfxWeaponClass::TankCannon
+            : (bNormalizedInfantrySpark ? EWW3VfxWeaponClass::SmallArms : EWW3VfxWeaponClass::Autocannon);
+        VfxDir->PlayMuzzle(MuzzleLoc + NormDir * (bHeavyCannon ? 18.f : 8.f), NormDir, WepClass);
+        return;
+    }
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         const float NiagaraScale = bHeavyCannon
@@ -6383,6 +6458,11 @@ void AWW3GameMode::SpawnRicochetFX(const FVector& ImpactLoc, const FVector& Impa
     if (!W || !FApp::CanEverRender()) return;
 
     const FVector Norm = ImpactNormal.IsNearlyZero() ? FVector::UpVector : ImpactNormal.GetSafeNormal();
+    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+    {
+        VfxDir->PlayMuzzle(ImpactLoc + Norm * 14.f, Norm, EWW3VfxWeaponClass::Autocannon);
+        return;
+    }
     if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
         VfxSys->SpawnMuzzleFlash(ImpactLoc + Norm * 14.f, Norm, 0.75f);
@@ -6998,7 +7078,18 @@ void AWW3GameMode::OnEntityDied(AWW3Entity* E, AWW3Entity* Killer)
     }
     if (UWorld* W = GetWorld())
     {
-        if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            if (!E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle)
+            {
+                VfxDir->SpawnWreckFire(E->GetActorLocation(), 70.f, 1.15f);
+            }
+            else if (E->IsBuilding())
+            {
+                VfxDir->SpawnWreckFire(E->GetActorLocation(), 90.f, 1.45f);
+            }
+        }
+        else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
         {
             if (!E->IsBuilding() && E->Def.Category == EWW3Category::Vehicle)
             {

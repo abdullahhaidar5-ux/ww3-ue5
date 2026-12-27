@@ -138,7 +138,6 @@ private:
     TArray<FString> MapNames;
     TArray<FString> LegacyMapNames;
     TArray<FWW3CuratedMapEntry> CuratedMaps;
-    mutable TArray<FWW3MenuMapMeta> CuratedMapMetaCache;
     bool bUseLegacyMaps = false;
     int32 PlayerFacIdx = 0;
     int32 EnemyFacIdx = 5;
@@ -216,6 +215,7 @@ private:
     };
 
     TArray<FWW3MenuMapMeta> MapCatalog;
+    mutable TArray<FWW3MenuMapMeta> CuratedMapMetaCache;
     TMap<FString, int32> MapCatalogIndexByName;
     TArray<FWW3MenuFactionMeta> FactionCatalog;
     TArray<FWW3MenuMedalMeta> MedalCatalog;

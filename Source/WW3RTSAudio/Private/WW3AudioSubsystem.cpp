@@ -2,6 +2,7 @@
 #include "WW3SoundtrackBridge.h"
 #include "WW3RTSAudioModule.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundSubmix.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundConcurrency.h"
 #include "Components/AudioComponent.h"

@@ -15,6 +15,7 @@
 #include "WW3ScaleTable.h"
 #include "WW3FactionVisualRegistry.h"
 #include "WW3VFXSubsystem.h"
+#include "WW3InfantryVisualSubsystem.h"
 #include "WW3ProjectileActor.h"
 #include "WW3CoverPropActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -1817,6 +1818,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     {
         SoldierMeshScaleZ  = static_cast<float>(MeshScale.Z);
         SoldierMeshBaseXY  = FVector2D(static_cast<float>(GroundOffset.X), static_cast<float>(GroundOffset.Y));
+        // Reset any previously acquired skeletal infantry pool handles on rebuild
+        if (InfantryVisualHandles.Num() > 0 && GetWorld())
+        {
+            if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
+            {
+                for (int32 H : InfantryVisualHandles)
+                {
+                    if (H != INDEX_NONE) InfSys->ReleaseSoldier(H);
+                }
+            }
+        }
+        InfantryVisualHandles.Reset();
         SquadMeshComps.Reset();
 
         const bool bSingleModel = Def.IsSingleModelInfantry();
@@ -1865,6 +1878,22 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 SoldierMeshComp = AttachSubMeshes(Piv, false);
             }
             SquadMeshComps.Add(SoldierMeshComp);
+
+            // Task A3: Acquire pooled skeletal animated soldier (falls back to static mesh when ww3.Infantry.Skeletal=0 or headless)
+            int32 SkelHandle = INDEX_NONE;
+            if (!IsHeroUnit() && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && GetWorld())
+            {
+                if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
+                {
+                    SkelHandle = InfSys->AcquireSoldier(Piv, FactionKey, s, 1.f);
+                    if (SkelHandle != INDEX_NONE && SoldierMeshComp)
+                    {
+                        SoldierMeshComp->SetVisibility(false, false);
+                        SoldierMeshComp->SetHiddenInGame(true, false);
+                    }
+                }
+            }
+            InfantryVisualHandles.Add(SkelHandle);
         }
     }
     else
@@ -2425,6 +2454,10 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         const bool bEngaging = (AimTarget && AimTarget->IsAlive());
         const float ActorYaw = static_cast<float>(GetActorRotation().Yaw);
 
+        UWW3InfantryVisualSubsystem* InfSys = (InfantryVisualHandles.Num() > 0 && W) ? W->GetSubsystem<UWW3InfantryVisualSubsystem>() : nullptr;
+        const FVector LocalVel3D = GetActorQuat().UnrotateVector(FVector(CurrentVel2D.X, CurrentVel2D.Y, 0.f));
+        const float LocalMoveAngleDeg = (Speed2D > 14.f) ? static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(LocalVel3D.Y, LocalVel3D.X))) : 0.f;
+
         for (int32 i = 0; i < NumPiv; ++i)
         {
             USceneComponent* Piv = SquadPivots[i];
@@ -2433,10 +2466,21 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             SoldierGroundOffsetZ[i] = FMath::FInterpTo(SoldierGroundOffsetZ[i], SoldierTargetGroundZ[i], ClampedDt, 10.f);
             SoldierRecoilAlpha[i]   = FMath::Max(0.f, SoldierRecoilAlpha[i] - ClampedDt * 6.5f);
 
-            // Individual fallen casualty: smooth 0.45s topple collapse onto dirt (NO instant pop-invisible!)
+            const int32 SkelHandle = InfantryVisualHandles.IsValidIndex(i) ? InfantryVisualHandles[i] : INDEX_NONE;
+            const bool bUseSkeletal = (InfSys != nullptr && SkelHandle != INDEX_NONE);
+
+            // Individual fallen casualty: play real Mannequin death anim when skeletal, else legacy 0.45s topple
             if (i >= AliveCount)
             {
                 Piv->SetVisibility(true, true);
+                if (bUseSkeletal)
+                {
+                    InfSys->UpdateSoldierState(SkelHandle, 0.f, 0.f, false, false, true, i);
+                    Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
+                    Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SoldierGroundOffsetZ[i]));
+                    Piv->SetRelativeRotation(FRotator(0.f, SoldierYawDeg[i], 0.f));
+                    continue;
+                }
                 SoldierCollapseAlpha[i] = FMath::Min(1.f, SoldierCollapseAlpha[i] + ClampedDt / 0.45f);
                 const float T = FMath::InterpEaseIn(0.f, 1.f, SoldierCollapseAlpha[i], 2.2f);
                 const float FallPitch = FMath::Lerp(SoldierPitchDeg[i], SoldierFallPitchSign[i] * 84.f, T);
@@ -2449,6 +2493,16 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             }
 
             Piv->SetVisibility(true, true);
+            if (bUseSkeletal)
+            {
+                // Keep static fallback hidden while skeletal visual owns this soldier slot
+                if (SquadMeshComps.IsValidIndex(i) && SquadMeshComps[i] && !SquadMeshComps[i]->bHiddenInGame)
+                {
+                    SquadMeshComps[i]->SetVisibility(false, false);
+                    SquadMeshComps[i]->SetHiddenInGame(true, false);
+                }
+                InfSys->UpdateSoldierState(SkelHandle, Speed2D, LocalMoveAngleDeg, bCrouched, bPinnedNow, false, i);
+            }
             Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
 
             // Organic staggered fireteam spring offset (unique per-soldier stiffness 5.5..8.5)
@@ -2598,8 +2652,17 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             const float RecoilX = -FMath::Cos(AimRad) * (MyRecoil * 5.8f);
             const float RecoilY = -FMath::Sin(AimRad) * (MyRecoil * 5.8f);
 
-            Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X + RecoilX, SoldierLagOffset[i].Y + RecoilY, SoldierGroundOffsetZ[i] + SoldierPostureZ[i]));
-            Piv->SetRelativeRotation(FRotator(SoldierPitchDeg[i], SoldierYawDeg[i], SoldierRollDeg[i]));
+            if (bUseSkeletal)
+            {
+                // Real skeletal animation drives stride/crouch/recoil -> keep pivot upright and flush on terrain!
+                Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SoldierGroundOffsetZ[i]));
+                Piv->SetRelativeRotation(FRotator(0.f, SoldierYawDeg[i], 0.f));
+            }
+            else
+            {
+                Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X + RecoilX, SoldierLagOffset[i].Y + RecoilY, SoldierGroundOffsetZ[i] + SoldierPostureZ[i]));
+                Piv->SetRelativeRotation(FRotator(SoldierPitchDeg[i], SoldierYawDeg[i], SoldierRollDeg[i]));
+            }
 
             if (SkelParts.IsValidIndex(i) && SkelParts[i])
             {
@@ -5428,6 +5491,13 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         {
             InfShooterIdx = ShooterIdx;
             SoldierRecoilAlpha[ShooterIdx] = 1.f;
+            if (InfantryVisualHandles.IsValidIndex(ShooterIdx) && InfantryVisualHandles[ShooterIdx] != INDEX_NONE && W)
+            {
+                if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
+                {
+                    InfSys->NotifySoldierFired(InfantryVisualHandles[ShooterIdx]);
+                }
+            }
             Muzzle = SquadPivots[ShooterIdx]->GetComponentLocation() + FwdDir * 58.f + FVector(0.f, 0.f, 100.f);
         }
     }
@@ -5966,6 +6036,22 @@ void AWW3Entity::AddMoraleShock(float Amount)
         return;
     }
     Morale = FMath::Max(0.f, Morale - Amount * (F ? F->Morale.Loss : 1.f));
+}
+
+void AWW3Entity::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (InfantryVisualHandles.Num() > 0 && GetWorld())
+    {
+        if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
+        {
+            for (int32 H : InfantryVisualHandles)
+            {
+                if (H != INDEX_NONE) InfSys->ReleaseSoldier(H);
+            }
+        }
+        InfantryVisualHandles.Reset();
+    }
+    Super::EndPlay(EndPlayReason);
 }
 
 void AWW3Entity::Die(AWW3Entity* Killer)

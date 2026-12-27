@@ -1,0 +1,289 @@
+{
+  "loaded_meshes": {
+    "SKM_Manny_Simple": {
+      "class": "SkeletalMesh",
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "origin": [
+        0.0,
+        6.853570938110352,
+        90.25166976638138
+      ],
+      "extent": [
+        55.43703079223633,
+        21.24590492248535,
+        90.27195083908737
+      ]
+    },
+    "SK_Mannequin": {
+      "class": "Skeleton"
+    }
+  },
+  "loaded_anims": {
+    "MF_Rifle_Idle_ADS": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS",
+      "length": 8.0,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "hand_r_world": {
+        "loc": [
+          -16.824,
+          7.097,
+          139.904
+        ],
+        "rot": [
+          -0.0387,
+          0.1691,
+          -0.6336,
+          0.754
+        ]
+      },
+      "hand_l_world": {
+        "loc": [
+          -7.623,
+          43.281,
+          141.582
+        ],
+        "rot": [
+          0.4511,
+          0.8225,
+          -0.3102,
+          -0.154
+        ]
+      }
+    },
+    "MM_Rifle_Fire": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Fire.MM_Rifle_Fire",
+      "length": 0.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Rifle_Reload": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Reload.MM_Rifle_Reload",
+      "length": 2.2,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Rifle_DryFire": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_DryFire.MM_Rifle_DryFire",
+      "length": 0.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Rifle_Equip": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Equip.MM_Rifle_Equip",
+      "length": 1.667,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "AO_Rifle": {
+      "class": "AimOffsetBlendSpace",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/AIM/AO_Rifle.AO_Rifle"
+    },
+    "MM_Rifle_Idle_ADS_AO_CC": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/AIM/MM_Rifle_Idle_ADS_AO_CC.MM_Rifle_Idle_ADS_AO_CC",
+      "length": 0.033,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Rifle_Idle_ADS_AO_CD": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/AIM/MM_Rifle_Idle_ADS_AO_CD.MM_Rifle_Idle_ADS_AO_CD",
+      "length": 0.033,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Rifle_Idle_ADS_AO_CU": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/AIM/MM_Rifle_Idle_ADS_AO_CU.MM_Rifle_Idle_ADS_AO_CU",
+      "length": 0.033,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Fwd": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Fwd.MF_Rifle_Walk_Fwd",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Bwd": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Bwd.MF_Rifle_Walk_Bwd",
+      "length": 1.2,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Left.MF_Rifle_Walk_Left",
+      "length": 1.233,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Right.MF_Rifle_Walk_Right",
+      "length": 1.5,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Fwd_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Fwd_Left.MF_Rifle_Walk_Fwd_Left",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Fwd_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Fwd_Right.MF_Rifle_Walk_Fwd_Right",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Bwd_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Bwd_Left.MF_Rifle_Walk_Bwd_Left",
+      "length": 1.133,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Walk_Bwd_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Walk/MF_Rifle_Walk_Bwd_Right.MF_Rifle_Walk_Bwd_Right",
+      "length": 1.133,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Fwd": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Fwd.MF_Rifle_Jog_Fwd",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Bwd": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Bwd.MF_Rifle_Jog_Bwd",
+      "length": 1.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Left.MF_Rifle_Jog_Left",
+      "length": 0.467,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Right.MF_Rifle_Jog_Right",
+      "length": 1.067,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Fwd_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Fwd_Left.MF_Rifle_Jog_Fwd_Left",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Fwd_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Fwd_Right.MF_Rifle_Jog_Fwd_Right",
+      "length": 1.533,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Bwd_Left": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Bwd_Left.MF_Rifle_Jog_Bwd_Left",
+      "length": 1.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MF_Rifle_Jog_Bwd_Right": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/Jog/MF_Rifle_Jog_Bwd_Right.MF_Rifle_Jog_Bwd_Right",
+      "length": 1.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Back_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Back_01.MM_Death_Back_01",
+      "length": 1.1,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Front_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Front_01.MM_Death_Front_01",
+      "length": 1.1,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Front_02": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Front_02.MM_Death_Front_02",
+      "length": 1.133,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Front_03": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Front_03.MM_Death_Front_03",
+      "length": 0.933,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Left_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Left_01.MM_Death_Left_01",
+      "length": 0.967,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_Death_Right_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Death/MM_Death_Right_01.MM_Death_Right_01",
+      "length": 1.1,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Back_Med_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Back_Med_01.MM_HitReact_Back_Med_01",
+      "length": 0.867,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Hvy_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Hvy_01.MM_HitReact_Front_Hvy_01",
+      "length": 0.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Lgt_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Lgt_01.MM_HitReact_Front_Lgt_01",
+      "length": 0.7,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Lgt_02": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Lgt_02.MM_HitReact_Front_Lgt_02",
+      "length": 0.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Lgt_03": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Lgt_03.MM_HitReact_Front_Lgt_03",
+      "length": 1.0,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Lgt_04": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Lgt_04.MM_HitReact_Front_Lgt_04",
+      "length": 1.233,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Med_01": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Med_01.MM_HitReact_Front_Med_01",
+      "length": 0.767,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    },
+    "MM_HitReact_Front_Med_02": {
+      "class": "AnimSequence",
+      "path": "/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Med_02.MM_HitReact_Front_Med_02",
+      "length": 0.8,
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin"
+    }
+  },
+  "missing": [],
+  "sockets": [],
+  "exports": {
+    "SKM_Manny_Simple.fbx": true,
+    "MF_Rifle_Idle_ADS.fbx": true,
+    "MF_Rifle_Walk_Fwd.fbx": true,
+    "MF_Rifle_Jog_Fwd.fbx": true
+  }
+}

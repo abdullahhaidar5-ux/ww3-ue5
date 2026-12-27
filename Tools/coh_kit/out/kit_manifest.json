@@ -1,0 +1,1072 @@
+{
+  "scale_convention": "FBX global_scale=1.0, apply_unit_scale=True, apply_scale_options=FBX_SCALE_ALL, axis_forward=X, axis_up=Z (1 Blender metre -> 100 UE cm)",
+  "normal_convention": "DirectX (-Y green channel); set flip_green_channel=False in UE5",
+  "orm_convention": "R=AmbientOcclusion, G=Roughness, B=Metallic (linear)",
+  "pivot_convention": "Base centre (min Z = 0), +X forward",
+  "piece_count": 35,
+  "pieces": [
+    {
+      "name": "SM_CompoundWall_Straight",
+      "fbx": "SM_CompoundWall_Straight.fbx",
+      "tris": 528,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.27,
+        -2.03,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.27,
+        2.03,
+        2.53
+      ],
+      "size_m": [
+        0.54,
+        4.06,
+        2.53
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Corner",
+      "fbx": "SM_CompoundWall_Corner.fbx",
+      "tris": 660,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -1.17,
+        -1.17,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.18,
+        1.18,
+        2.575
+      ],
+      "size_m": [
+        2.35,
+        2.35,
+        2.575
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Gate",
+      "fbx": "SM_CompoundWall_Gate.fbx",
+      "tris": 1180,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -0.38,
+        -2.34,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.43,
+        2.34,
+        3.015
+      ],
+      "size_m": [
+        1.81,
+        4.68,
+        3.015
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_CompoundWall_Breached",
+      "fbx": "SM_CompoundWall_Breached.fbx",
+      "tris": 1888,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_PlasterRuined",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark",
+        "MI_Kit_SandFill"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -1.057,
+        -2.06,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.104,
+        2.05,
+        2.602
+      ],
+      "size_m": [
+        2.161,
+        4.11,
+        2.602
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "SM_TWall_360",
+      "fbx": "SM_TWall_360.fbx",
+      "tris": 724,
+      "materials": [
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -0.695,
+        -1.8,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.695,
+        1.8,
+        2.676
+      ],
+      "size_m": [
+        1.39,
+        3.6,
+        2.676
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Hesco_Single",
+      "fbx": "SM_Hesco_Single.fbx",
+      "tris": 532,
+      "materials": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.723,
+        -0.723,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.723,
+        0.723,
+        1.479
+      ],
+      "size_m": [
+        1.446,
+        1.446,
+        1.479
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Hesco_Row3",
+      "fbx": "SM_Hesco_Row3.fbx",
+      "tris": 1556,
+      "materials": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.71,
+        -1.91,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.71,
+        1.91,
+        1.504
+      ],
+      "size_m": [
+        1.42,
+        3.82,
+        1.504
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Hesco_Corner",
+      "fbx": "SM_Hesco_Corner.fbx",
+      "tris": 1512,
+      "materials": [
+        "MI_Kit_Hesco",
+        "MI_Kit_SandFill",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -1.235,
+        -1.238,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.235,
+        1.238,
+        1.526
+      ],
+      "size_m": [
+        2.47,
+        2.476,
+        1.526
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Sandbag_Straight",
+      "fbx": "SM_Sandbag_Straight.fbx",
+      "tris": 2128,
+      "materials": [
+        "MI_Kit_Sandbag"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.333,
+        -1.09,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.336,
+        1.089,
+        0.888
+      ],
+      "size_m": [
+        0.669,
+        2.179,
+        0.888
+      ],
+      "material_indices_used": [
+        0
+      ]
+    },
+    {
+      "name": "SM_Sandbag_Curved",
+      "fbx": "SM_Sandbag_Curved.fbx",
+      "tris": 3344,
+      "materials": [
+        "MI_Kit_Sandbag"
+      ],
+      "ucx_count": 3,
+      "bounds_min_m": [
+        0.072,
+        -2.535,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.306,
+        0.843,
+        0.886
+      ],
+      "size_m": [
+        1.234,
+        3.378,
+        0.886
+      ],
+      "material_indices_used": [
+        0
+      ]
+    },
+    {
+      "name": "SM_Sandbag_MGNest",
+      "fbx": "SM_Sandbag_MGNest.fbx",
+      "tris": 3764,
+      "materials": [
+        "MI_Kit_Sandbag",
+        "MI_Kit_Wood"
+      ],
+      "ucx_count": 5,
+      "bounds_min_m": [
+        -1.242,
+        -1.851,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.852,
+        1.848,
+        0.873
+      ],
+      "size_m": [
+        3.094,
+        3.699,
+        0.873
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_CzechHedgehog",
+      "fbx": "SM_CzechHedgehog.fbx",
+      "tris": 308,
+      "materials": [
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.703,
+        -0.803,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.703,
+        0.803,
+        1.191
+      ],
+      "size_m": [
+        1.406,
+        1.606,
+        1.191
+      ],
+      "material_indices_used": [
+        0
+      ]
+    },
+    {
+      "name": "SM_ConcertinaWire_5m",
+      "fbx": "SM_ConcertinaWire_5m.fbx",
+      "tris": 1086,
+      "materials": [
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.491,
+        -2.459,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.491,
+        2.467,
+        0.883
+      ],
+      "size_m": [
+        0.982,
+        4.926,
+        0.883
+      ],
+      "material_indices_used": [
+        0
+      ]
+    },
+    {
+      "name": "SM_House2F_Intact",
+      "fbx": "SM_House2F_Intact.fbx",
+      "tris": 6196,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark",
+        "MI_Kit_Props"
+      ],
+      "ucx_count": 3,
+      "bounds_min_m": [
+        -4.2,
+        -4.4,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.85,
+        3.5,
+        9.3
+      ],
+      "size_m": [
+        9.05,
+        7.9,
+        9.3
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "SM_House2F_Ruined",
+      "fbx": "SM_House2F_Ruined.fbx",
+      "tris": 3908,
+      "materials": [
+        "MI_Kit_PlasterWhite",
+        "MI_Kit_PlasterRuined",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark",
+        "MI_Kit_SandFill",
+        "MI_Kit_Props"
+      ],
+      "ucx_count": 3,
+      "bounds_min_m": [
+        -4.2,
+        -3.5,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.9,
+        4.1,
+        7.529
+      ],
+      "size_m": [
+        9.1,
+        7.6,
+        7.529
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "SM_House1F_Courtyard",
+      "fbx": "SM_House1F_Courtyard.fbx",
+      "tris": 3604,
+      "materials": [
+        "MI_Kit_MudPlaster",
+        "MI_Kit_Wood",
+        "MI_Kit_Sandbag",
+        "MI_Kit_Corrugated",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 5,
+      "bounds_min_m": [
+        -4.925,
+        -3.84,
+        0.0
+      ],
+      "bounds_max_m": [
+        5.0,
+        3.84,
+        4.073
+      ],
+      "size_m": [
+        9.925,
+        7.68,
+        4.073
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "SM_Tent_GPMedium",
+      "fbx": "SM_Tent_GPMedium.fbx",
+      "tris": 834,
+      "materials": [
+        "MI_Kit_TentCanvas",
+        "MI_Kit_Wood",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -4.7,
+        -3.485,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.889,
+        3.491,
+        3.457
+      ],
+      "size_m": [
+        9.589,
+        6.976,
+        3.457
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Hangar_Quonset",
+      "fbx": "SM_Hangar_Quonset.fbx",
+      "tris": 2026,
+      "materials": [
+        "MI_Kit_Corrugated",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -7.0,
+        -4.45,
+        0.0
+      ],
+      "bounds_max_m": [
+        7.07,
+        4.45,
+        5.424
+      ],
+      "size_m": [
+        14.07,
+        8.9,
+        5.424
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Watchtower_Wood",
+      "fbx": "SM_Watchtower_Wood.fbx",
+      "tris": 3112,
+      "materials": [
+        "MI_Kit_Wood",
+        "MI_Kit_Sandbag",
+        "MI_Kit_Corrugated",
+        "MI_Kit_ConcreteWall",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -2.381,
+        -1.7,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.692,
+        1.7,
+        6.394
+      ],
+      "size_m": [
+        4.073,
+        3.4,
+        6.394
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "SM_Refinery_TankVert",
+      "fbx": "SM_Refinery_TankVert.fbx",
+      "tris": 2956,
+      "materials": [
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_SteelDark",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -3.674,
+        -3.674,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.405,
+        3.674,
+        8.93
+      ],
+      "size_m": [
+        8.079,
+        7.348,
+        8.93
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Refinery_TankHoriz",
+      "fbx": "SM_Refinery_TankHoriz.fbx",
+      "tris": 1576,
+      "materials": [
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_SteelDark",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -3.72,
+        -1.29,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.175,
+        1.485,
+        4.371
+      ],
+      "size_m": [
+        7.895,
+        2.775,
+        4.371
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Refinery_PipeRack_10m",
+      "fbx": "SM_Refinery_PipeRack_10m.fbx",
+      "tris": 2108,
+      "materials": [
+        "MI_Kit_SteelDark",
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 3,
+      "bounds_min_m": [
+        -1.74,
+        -5.0,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.74,
+        5.0,
+        4.535
+      ],
+      "size_m": [
+        3.48,
+        10.0,
+        4.535
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Refinery_FlareStack",
+      "fbx": "SM_Refinery_FlareStack.fbx",
+      "tris": 1408,
+      "materials": [
+        "MI_Kit_SteelDark",
+        "MI_Kit_RefineryMetal",
+        "MI_Kit_ConcreteWall"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -1.55,
+        -1.55,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.55,
+        1.55,
+        13.6
+      ],
+      "size_m": [
+        3.1,
+        3.1,
+        13.6
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Container20_Tan",
+      "fbx": "SM_Container20_Tan.fbx",
+      "tris": 1552,
+      "materials": [
+        "MI_Kit_Container_Tan",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -3.05,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        3.115,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        6.165,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Container20_Green",
+      "fbx": "SM_Container20_Green.fbx",
+      "tris": 1552,
+      "materials": [
+        "MI_Kit_Container_Green",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -3.05,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        3.115,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        6.165,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Container20_RustRed",
+      "fbx": "SM_Container20_RustRed.fbx",
+      "tris": 1552,
+      "materials": [
+        "MI_Kit_Container_RustRed",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -3.05,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        3.115,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        6.165,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Container40_Tan",
+      "fbx": "SM_Container40_Tan.fbx",
+      "tris": 1732,
+      "materials": [
+        "MI_Kit_Container_Tan",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -6.115,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        6.18,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        12.295,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Container40_Green",
+      "fbx": "SM_Container40_Green.fbx",
+      "tris": 1732,
+      "materials": [
+        "MI_Kit_Container_Green",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -6.115,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        6.18,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        12.295,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Container40_RustRed",
+      "fbx": "SM_Container40_RustRed.fbx",
+      "tris": 1732,
+      "materials": [
+        "MI_Kit_Container_RustRed",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -6.115,
+        -1.24,
+        0.0
+      ],
+      "bounds_max_m": [
+        6.18,
+        1.24,
+        2.59
+      ],
+      "size_m": [
+        12.295,
+        2.48,
+        2.59
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Prop_DrumCluster",
+      "fbx": "SM_Prop_DrumCluster.fbx",
+      "tris": 1540,
+      "materials": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 2,
+      "bounds_min_m": [
+        -1.368,
+        -0.628,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.737,
+        0.694,
+        0.921
+      ],
+      "size_m": [
+        2.105,
+        1.322,
+        0.921
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Prop_AmmoCrates",
+      "fbx": "SM_Prop_AmmoCrates.fbx",
+      "tris": 680,
+      "materials": [
+        "MI_Kit_Wood",
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.807,
+        -0.47,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.762,
+        0.435,
+        0.94
+      ],
+      "size_m": [
+        1.569,
+        0.905,
+        0.94
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Prop_PalletJerrycans",
+      "fbx": "SM_Prop_PalletJerrycans.fbx",
+      "tris": 1300,
+      "materials": [
+        "MI_Kit_Wood",
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.62,
+        -0.43,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.62,
+        0.43,
+        0.63
+      ],
+      "size_m": [
+        1.24,
+        0.86,
+        0.63
+      ],
+      "material_indices_used": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "SM_Prop_TirePile",
+      "fbx": "SM_Prop_TirePile.fbx",
+      "tris": 1344,
+      "materials": [
+        "MI_Kit_Props"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.845,
+        -0.688,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.865,
+        0.907,
+        0.87
+      ],
+      "size_m": [
+        1.71,
+        1.595,
+        0.87
+      ],
+      "material_indices_used": [
+        0
+      ]
+    },
+    {
+      "name": "SM_Prop_Generator",
+      "fbx": "SM_Prop_Generator.fbx",
+      "tris": 576,
+      "materials": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -1.11,
+        -0.53,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.11,
+        0.53,
+        1.94
+      ],
+      "size_m": [
+        2.22,
+        1.06,
+        1.94
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "SM_Prop_SatDish",
+      "fbx": "SM_Prop_SatDish.fbx",
+      "tris": 480,
+      "materials": [
+        "MI_Kit_Props",
+        "MI_Kit_SteelDark"
+      ],
+      "ucx_count": 1,
+      "bounds_min_m": [
+        -0.533,
+        -0.808,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.724,
+        0.808,
+        2.298
+      ],
+      "size_m": [
+        1.257,
+        1.616,
+        2.298
+      ],
+      "material_indices_used": [
+        0,
+        1
+      ]
+    }
+  ]
+}

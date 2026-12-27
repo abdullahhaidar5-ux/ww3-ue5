@@ -1,0 +1,56 @@
+{
+  "SKM_Soldier_US": {
+    "origin": [
+      -0.14,
+      252.97,
+      9168.75
+    ],
+    "extent": [
+      5570.8,
+      2572.97,
+      9168.76
+    ]
+  },
+  "SKM_Soldier_OPFOR": {
+    "origin": [
+      -0.14,
+      537.32,
+      9038.75
+    ],
+    "extent": [
+      5570.8,
+      2288.61,
+      9038.76
+    ]
+  },
+  "SM_Weapon_M4": {
+    "origin": [
+      14.1,
+      0.73,
+      0.9
+    ],
+    "extent": [
+      42.7,
+      3.93,
+      15.4
+    ]
+  },
+  "SM_Weapon_AK": {
+    "origin": [
+      16.45,
+      0.45,
+      -2.39
+    ],
+    "extent": [
+      46.05,
+      3.05,
+      15.57
+    ]
+  },
+  "AS_Rifle_Kneel_Idle": {
+    "length": 1.0
+  },
+  "weapon_r_socket": {
+    "note": "applied in C++ on hand_r (rel_loc=-2.033,1.456,-1.498 rel_rot=-1.946,155.923,19.465)"
+  }
+}

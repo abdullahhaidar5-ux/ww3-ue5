@@ -1,0 +1,97 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "WW3InfantryAnimInstance.h"
+#include "WW3InfantryVisualSubsystem.generated.h"
+
+class AActor;
+class USceneComponent;
+class USkeletalMesh;
+class USkeletalMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+UENUM()
+enum class EWW3SoldierVisualVariant : uint8
+{
+    US_Coalition = 0,
+    OPFOR_Irregular = 1
+};
+
+USTRUCT()
+struct FWW3InfantryPoolEntry
+{
+    GENERATED_BODY()
+
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> SkelComp = nullptr;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> WeaponComp = nullptr;
+    UPROPERTY() TObjectPtr<UWW3InfantryAnimInstance> AnimInst = nullptr;
+    int32 Generation = 1;
+    bool bInUse = false;
+    bool bIsDead = false;
+    float FireCooldownAnim = 0.f;
+    float ShotsSinceReload = 0.f;
+};
+
+/**
+ * Pooled animated skeletal soldier visual manager with built-in URO & distance-based
+ * Animation Budget management for 150-200+ modern soldiers.
+ * Falls back cleanly to legacy static meshes when cvar ww3.Infantry.Skeletal = 0
+ * or when running headless (-NullRHI).
+ */
+UCLASS()
+class WW3RTSUNITS_API UWW3InfantryVisualSubsystem : public UTickableWorldSubsystem
+{
+    GENERATED_BODY()
+
+public:
+    static bool IsSkeletalInfantryEnabled();
+
+    virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+    virtual void Deinitialize() override;
+    virtual void Tick(float DeltaTime) override;
+    virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UWW3InfantryVisualSubsystem, STATGROUP_Tickables); }
+
+    /**
+     * Acquires a pooled animated USkeletalMeshComponent + hand-socket weapon mesh attached to ParentPivot.
+     * Returns handle index (>= 0) or INDEX_NONE if disabled/unavailable (caller uses static fallback).
+     */
+    int32 AcquireSoldier(USceneComponent* ParentPivot, FName FactionKey, int32 MemberIndex, float Scale = 1.f);
+
+    /** Returns a soldier handle back to the pool cleanly (hides & stops ticking). */
+    void ReleaseSoldier(int32 Handle);
+
+    /** Updates locomotion, cover kneel pose, prone state, and casualty death playback. */
+    void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex);
+
+    /** Plays upper-body rifle fire recoil montage/sequence layer on the specified soldier. */
+    void NotifySoldierFired(int32 Handle);
+
+    /** Plays brief upper-body hit-react animation layer. */
+    void NotifySoldierHit(int32 Handle, int32 Seed);
+
+    /** Optional helper: returns active skeletal component count (for telemetry/playtest reports). */
+    int32 GetActiveCount() const { return ActiveCount; }
+    int32 GetPoolSize() const { return Pool.Num(); }
+
+private:
+    bool EnsureAssetsLoaded();
+    void EnsurePoolHost();
+    void RefreshBudgetLODs();
+
+    UPROPERTY(Transient) TObjectPtr<AActor> PoolHost = nullptr;
+    UPROPERTY(Transient) TArray<FWW3InfantryPoolEntry> Pool;
+    TArray<int32> FreeList;
+
+    UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshUS = nullptr;
+    UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshOPFOR = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponM4 = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponAK = nullptr;
+    UPROPERTY(Transient) FWW3InfantryAnimSet AnimSet;
+
+    bool bAssetsAttempted = false;
+    bool bAssetsReady = false;
+    int32 ActiveCount = 0;
+    float BudgetTimer = 0.f;
+};

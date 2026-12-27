@@ -28,6 +28,7 @@ class WW3_API AWW3Entity : public AActor
 public:
     AWW3Entity();
     virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     void InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionDef& Faction, const FWW3EntityDef& InDef, bool bStartConstructed);
 
@@ -177,6 +178,7 @@ public:
     UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> SkelParts;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> SquadPivots;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SquadMeshComps;
+    TArray<int32> InfantryVisualHandles;
 
 private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;

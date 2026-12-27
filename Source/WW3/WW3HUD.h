@@ -9,6 +9,7 @@
 #include "WW3MassBattleSubsystem.h"
 #include "WW3HUD.generated.h"
 
+class AWW3Entity;
 class AWW3GameMode;
 class AWW3PlayerController;
 class UTexture2D;

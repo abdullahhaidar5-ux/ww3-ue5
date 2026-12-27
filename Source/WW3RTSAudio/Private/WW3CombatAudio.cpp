@@ -435,7 +435,7 @@ void UWW3AudioSubsystem::RegisterBarkBanksFromJson()
         const TArray<TSharedPtr<FJsonValue>>* Lines = nullptr;
         if (!FObj.IsValid() || !FObj->TryGetArrayField(TEXT("lines"), Lines) || !Lines) continue;
 
-        const FString FacName = FacPair.Key;
+        const FString FacName(*FacPair.Key);
         for (const TSharedPtr<FJsonValue>& LV : *Lines)
         {
             if (!LV.IsValid() || LV->Type != EJson::Object) continue;

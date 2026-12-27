@@ -580,7 +580,37 @@ private:
     void RunWave5SelfTest();
     void RunWave6SelfTest();
     void RunP4CombatParitySelfTest();
+    void RunRealismSelfTest();
     void ApplyScriptedMissionSetup(const FVector& Base0, const FVector& Base1);
+
+    // Wave 3 Track 3: Deterministic staggered barrage & superweapon salvo queue (zero dangling timers)
+    struct FPendingSalvoShot
+    {
+        float DelayRemaining = 0.f;
+        int32 TeamId = 0;
+        FVector Start = FVector::ZeroVector;
+        FVector Target = FVector::ZeroVector;
+        FName WeaponType = TEXT("arty");
+        float FlightTimeSec = 2.0f;
+        float ApexHeightUU = 1850.f;
+        bool bCreatesCrater = true;
+        bool bTrackForRideCam = false;
+        bool bUseVlsColdLaunch = false;
+        bool bPlayVlsLaunchAudio = false;
+        bool bHeavyLaunchAudio = false;
+        float SplashRadiusUU = 680.f;
+        float UnitDamage = 210.f;
+        float BuildingDamage = 210.f;
+        uint8 MassWeaponClass = 3;
+        float CraterRadiusUU = 380.f;
+        float FXScaleUU = 580.f;
+        float ShakeIntensity = 0.65f;
+    };
+    TArray<FPendingSalvoShot> PendingSalvoShots;
+    TMap<FName, FString> FactionUplinkStyles;
+    void LaunchSalvoShotNow(const FPendingSalvoShot& Shot);
+    void TickPendingSalvos(float Dt);
+    void BindProjectileAudioCallbacks(AWW3ProjectileActor* Proj, EWW3OrdnanceKind Kind, bool bBindFallbackMassiveAudio = false);
 
     // Wave 3: Mass <-> Entity Cross-Combat Bridge & Unique Entity Registry
     uint32 NextEntityUniqueId = 1000000u;

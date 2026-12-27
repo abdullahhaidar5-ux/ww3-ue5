@@ -52,6 +52,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/DecalComponent.h"
+#include "Components/AudioComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -71,6 +72,7 @@
 #include "Misc/Parse.h"
 #include "Misc/App.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Serialization/JsonReader.h"
@@ -690,6 +692,8 @@ bool AWW3GameMode::OverlayLiveSpecJsons()
                     if (!StrikeName.IsEmpty()) F->Superweapon.Name = StrikeName;
                     const FString UpName = JStr(SO, TEXT("uplinkName"));
                     if (!UpName.IsEmpty()) F->Superweapon.BuildingName = UpName;
+                    const FString UpStyle = JStr(SO, TEXT("uplinkStyle")).ToLower();
+                    if (!UpStyle.IsEmpty()) FactionUplinkStyles.Add(FName(*KV.Key), UpStyle);
                     F->Superweapon.ChargeSec = static_cast<float>(JNum(SO, TEXT("battleChargeSec"), DefaultBattleCharge));
                     if (const TSharedPtr<FJsonObject> Salvo = JObj(SO, TEXT("salvo")))
                     {
@@ -1307,6 +1311,15 @@ void AWW3GameMode::BeginPlay()
         }
     }
 
+    if (WW3DebugCli::Param(TEXT("WW3VerifyRealism")))
+    {
+        RunRealismSelfTest();
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     if (WW3DebugCli::Param(TEXT("WW3VerifyP9")))
     {
         WW3RunSaveLoadRoundTripSelfTest(this);
@@ -1647,7 +1660,15 @@ void AWW3GameMode::PrewarmCoreAssets()
     PreloadedSamRoofMesh     = ResolveMesh(TEXT("/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"), NAME_None);
     PreloadedTurretRoofMesh  = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_turret/b_turret/StaticMeshes/b_turret"), NAME_None);
     PreloadedRadarRoofMesh   = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"), NAME_None);
-    PreloadedWatertowerMesh  = ResolveMesh(TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower"), NAME_None);
+    PreloadedWatertowerMesh  = ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_OilDerrick"), NAME_None);
+    if (!PreloadedWatertowerMesh)
+    {
+        PreloadedWatertowerMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower"), NAME_None);
+    }
+    // Prewarm Cycle-1 realistic ordnance meshes so mid-battle barrages never hitch
+    ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_Shell_Artillery"), NAME_None);
+    ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_Missile_Cruise"), NAME_None);
+    ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_Missile_Ballistic"), NAME_None);
     PreloadedTentMesh        = ResolveMesh(TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent"), NAME_None);
     PreloadedFactoryPropMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/b_fact/b_fact/StaticMeshes/b_fact"), NAME_None);
 
@@ -1761,6 +1782,7 @@ void AWW3GameMode::ClearMatchActors()
     TeamPings.Reset();
     MapStrokes.Reset();
     RecentKillTimestamps.Reset();
+    PendingSalvoShots.Reset();
     ActiveRideMissile = nullptr;
     LastCapturableOwners.Reset();
     CachedLeaders[0] = nullptr;
@@ -1916,6 +1938,15 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     if (WW3DebugCli::Param(TEXT("WW3VerifyP4")))
     {
         RunP4CombatParitySelfTest();
+        if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
+        {
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
+    if (WW3DebugCli::Param(TEXT("WW3VerifyRealism")))
+    {
+        RunRealismSelfTest();
         if (WW3DebugCli::Param(TEXT("WW3VerifyExit")))
         {
             FPlatformMisc::RequestExit(false);
@@ -2947,6 +2978,15 @@ void AWW3GameMode::ApplyMapThemeTint()
 
 void AWW3GameMode::PushTacticalAlert(const FString& Title, const FString& Detail, const FVector& WorldLoc, const FLinearColor& Accent, float Duration)
 {
+    // Suppress PERK UNLOCKED / TECH FORK toast banners during Tutorial startup so Step 1/7 starts clean
+    if (MatchMode == EWW3MatchMode::Tutorial && MatchTime < 2.0f)
+    {
+        const FString TL = Title.ToLower();
+        if (TL.Contains(TEXT("perk unlocked")) || TL.Contains(TEXT("tech fork")))
+        {
+            return;
+        }
+    }
     // Suppress opening sector/territory loss toast spam during first 5s of match startup
     if (MatchTime < 5.0f)
     {
@@ -3127,7 +3167,7 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     const FVector Mid = (Base0 + Base1) * 0.5f;
     struct FSiteSpec { EWW3CapturableKind Kind; FVector Pos; const TCHAR* MeshPath; };
     const TArray<FSiteSpec> Sites = {
-        { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower") },
+        { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/Assets/Cycle1/SM_WW3_OilDerrick") },
         { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_sup") },
         { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/Blocs/West/SM_WW3_W_sup") },
         { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_gen") },
@@ -3156,6 +3196,10 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
         {
             const int32 Id = Terr ? Terr->RegisterCapturable(S.Kind, GPos, Act) : -1;
             UStaticMesh* Mesh = ResolveMesh(S.MeshPath, NAME_None);
+            if (!Mesh && S.Kind == EWW3CapturableKind::OilDerrick)
+            {
+                Mesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/watertower/watertower/StaticMeshes/watertower"), NAME_None);
+            }
             Act->InitSite(S.Kind, Id, Mesh, PlaneMesh, GetTacticalRingMaterial());
             CapturableActors.Add(Act);
         }
@@ -5381,6 +5425,7 @@ void AWW3GameMode::Tick(float Dt)
     }
 
     TickTacticalZones(Dt);
+    TickPendingSalvos(Dt);
     TickTutorial(Dt);
     for (int32 i = TeamPings.Num() - 1; i >= 0; --i) { TeamPings[i].TimeRemaining -= Dt; if (TeamPings[i].TimeRemaining <= 0.f) TeamPings.RemoveAt(i); }
     for (int32 i = MapStrokes.Num() - 1; i >= 0; --i) { MapStrokes[i].TimeRemaining -= Dt; if (MapStrokes[i].TimeRemaining <= 0.f) MapStrokes.RemoveAt(i); }
@@ -6811,9 +6856,9 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
     if (T->GeneralPowerCooldown > 0.f) return false;
     T->GeneralPowerCooldown = 70.f;
 
-    // Off-map saturation rocket/artillery barrage: 100% deferred ballistic impacts (ZERO Frame-0 instant damage!)
+    // Off-map staggered 12-shell artillery barrage walking across the target zone over ~2.4s (ZERO Frame-0 instant damage!)
     UWorld* W = GetWorld();
-    if (bIsAuthoredMap && W && FApp::CanEverRender())
+    if (W && FApp::CanEverRender())
     {
         // Grounded CoH-style red smoke flare + subtle dark-crimson ~35% opacity ring marking the barrage zone
         FVector FlareGround = Target;
@@ -6850,27 +6895,47 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
             }
         }
     }
-    const FVector LaunchOrigin = Target + FVector((TeamId == 0 ? -7500.f : 7500.f), 0.f, 2800.f);
-    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
-    for (int32 i = 0; i < 8; ++i)
+    const float SideSign = (TeamId == 0 ? -1.f : 1.f);
+    const FVector LaunchOrigin = Target + FVector(SideSign * 7800.f, 0.f, 2600.f);
+    constexpr int32 BarrageShellCount = 12;
+    float StaggerAccum = 0.f;
+    for (int32 i = 0; i < BarrageShellCount; ++i)
     {
-        const float Dx = SimRandRange(W, -950.f, 950.f);
-        const float Dy = SimRandRange(W, -950.f, 950.f);
-        const FVector Impact = Target + FVector(Dx, Dy, 0.f);
-        const float FlightSec = 1.65f + static_cast<float>(i) * 0.14f;
-        SpawnOffMapBallisticStrike(
-            LaunchOrigin + FVector(0.f, (static_cast<float>(i) - 3.5f) * 260.f, 0.f),
-            Impact, TEXT("arty"), FlightSec, 1850.f, true, false,
-            [WeakGM, TeamId](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
-            {
-                if (AWW3GameMode* LocalGM = WeakGM.Get())
-                {
-                    LocalGM->ApplyDeferredBallisticExplosion(
-                        TeamId, nullptr, HitPos, HitDir,
-                        680.f, 210.f, 210.f, TEXT("arty"), 3,
-                        380.f, 580.f, 0.65f);
-                }
-            });
+        // Progressive creeping barrage walking across the target zone along attack axis + realistic artillery dispersion
+        const float WalkFrac = (static_cast<float>(i) / static_cast<float>(BarrageShellCount - 1)) - 0.5f; // -0.5 .. +0.5
+        const float AlongX = (-SideSign) * WalkFrac * 1850.f + SimRandRange(W, -320.f, 320.f);
+        const float LatY = SimRandRange(W, -760.f, 760.f);
+
+        FPendingSalvoShot Shot;
+        Shot.DelayRemaining = StaggerAccum;
+        Shot.TeamId = TeamId;
+        Shot.Start = LaunchOrigin + FVector(0.f, (static_cast<float>(i) - 5.5f) * 210.f, 0.f);
+        Shot.Target = Target + FVector(AlongX, LatY, 0.f);
+        Shot.WeaponType = TEXT("arty"); // Authentic unpowered ArtilleryShell with incoming whistle + vapor trail!
+        Shot.FlightTimeSec = SimRandRange(W, 1.75f, 2.05f);
+        Shot.ApexHeightUU = 2150.f;
+        Shot.bCreatesCrater = true;
+        Shot.bTrackForRideCam = false;
+        Shot.bUseVlsColdLaunch = false;
+        Shot.bPlayVlsLaunchAudio = false;
+        Shot.bHeavyLaunchAudio = false;
+        Shot.SplashRadiusUU = 680.f;
+        Shot.UnitDamage = 195.f;
+        Shot.BuildingDamage = 195.f;
+        Shot.MassWeaponClass = 3;
+        Shot.CraterRadiusUU = 360.f;
+        Shot.FXScaleUU = 560.f;
+        Shot.ShakeIntensity = 0.62f;
+
+        if (i == 0)
+        {
+            LaunchSalvoShotNow(Shot);
+        }
+        else
+        {
+            PendingSalvoShots.Add(Shot);
+        }
+        StaggerAccum += SimRandRange(W, 0.18f, 0.24f);
     }
     RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
@@ -6879,7 +6944,7 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
         Aud->ReportCombatEvent(0.35f);
         Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorStrike);
     }
-    if (OutMsg) *OutMsg = TEXT("GENERAL POWER: 8-rocket Off-Map Barrage inbound!");
+    if (OutMsg) *OutMsg = TEXT("GENERAL POWER: 12-shell Creeping Artillery Barrage inbound!");
     return true;
 }
 
@@ -6907,7 +6972,7 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     Teams[TeamId].SuperCharge = 0.f;
 
     UWorld* W = GetWorld();
-    if (bIsAuthoredMap && W && FApp::CanEverRender())
+    if (W && FApp::CanEverRender())
     {
         FVector FlareGround = Target;
         if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
@@ -6943,33 +7008,127 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
             }
         }
     }
-    const FVector Origin = Target + FVector((TeamId == 0 ? -9000.f : 9000.f), 0.f, 4500.f);
-    const float SpreadUU = SW.Spread * UUPerSimPx;
-    const float ImpactRadiusUU = SW.Radius * UUPerSimPx;
-    const float SWDamage = SW.Damage;
-    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
-    for (int32 i = 0; i < SW.SalvoCount; ++i)
+
+    // Determine authentic faction superweapon profile:
+    //   - VLS / Cruise (US Tomahawk, FR SCALP, GB Storm Shadow, DE Taurus, UA Neptune, JP Type 12, AE Precision, RU Kalibr):
+    //     6-8 staggered CruiseMissile salvos launching vertically (VLS cold-launch + pitch-over) from the Uplink building!
+    //   - TEL / Ballistic (IR Shahab/Qadr/Khorramshahr, KP Hwasong, CN DF-21, RU Iskander, PK Shaheen, TR Tayfun, KR Hyunmoo, SA, IN):
+    //     3-4 colossal BallisticStrike hypersonic reentry warheads streaking down from upper sky!
+    //   - Heavy Rocket Barrage (RS / DW / RV / OB): staggered MLRS salvo!
+    const FString UpStyle = FactionUplinkStyles.FindRef(F->Key).ToLower();
+    const FString SWNameL = SW.Name.ToLower();
+    const FString UpNameL = SW.BuildingName.ToLower();
+
+    const bool bIsRocketSW = (UpStyle == TEXT("rock") || SWNameL.Contains(TEXT("rocket barrage")));
+    const bool bExplicitCruise = SWNameL.Contains(TEXT("cruise")) || SWNameL.Contains(TEXT("tomahawk"))
+        || SWNameL.Contains(TEXT("kalibr")) || SWNameL.Contains(TEXT("scalp"))
+        || SWNameL.Contains(TEXT("storm shadow")) || SWNameL.Contains(TEXT("taurus"))
+        || SWNameL.Contains(TEXT("neptune")) || SWNameL.Contains(TEXT("type 12"))
+        || SWNameL.Contains(TEXT("precision missile")) || UpNameL.Contains(TEXT("tomahawk"))
+        || UpNameL.Contains(TEXT("scalp")) || UpNameL.Contains(TEXT("storm shadow"));
+    const bool bExplicitBallistic = SWNameL.Contains(TEXT("ballistic")) || SWNameL.Contains(TEXT("mirv"))
+        || SWNameL.Contains(TEXT("shahab")) || SWNameL.Contains(TEXT("qadr"))
+        || SWNameL.Contains(TEXT("khorramshahr")) || SWNameL.Contains(TEXT("hwasong"))
+        || SWNameL.Contains(TEXT("df-")) || SWNameL.Contains(TEXT("iskander"))
+        || SWNameL.Contains(TEXT("thermobaric")) || SWNameL.Contains(TEXT("hypersonic"))
+        || SWNameL.Contains(TEXT("shaheen")) || SWNameL.Contains(TEXT("tayfun"))
+        || SWNameL.Contains(TEXT("hyunmoo")) || SWNameL.Contains(TEXT("cluster"))
+        || UpStyle == TEXT("tel") || (UpStyle == TEXT("city") && !bIsRocketSW);
+    const bool bIsCruiseSW = !bIsRocketSW && (bExplicitCruise || (UpStyle == TEXT("vls") && !bExplicitBallistic));
+
+    // Locate alive Uplink building for authentic VLS vertical cold-launch origin!
+    AWW3Entity* UplinkBld = nullptr;
+    for (AWW3Entity* E : Entities)
+    {
+        if (IsValid(E) && E->IsAlive() && E->Team == TeamId && E->IsBuilding() && E->Def.Key == TEXT("uplink"))
+        {
+            UplinkBld = E;
+            break;
+        }
+    }
+
+    const float SpreadUU = FMath::Max(650.f, SW.Spread * UUPerSimPx);
+    const float ImpactRadiusUU = FMath::Max(550.f, SW.Radius * UUPerSimPx);
+    const int32 LaunchCount = bIsCruiseSW
+        ? FMath::Clamp(SW.SalvoCount < 6 ? 6 : SW.SalvoCount, 6, 8)
+        : (bIsRocketSW ? FMath::Clamp(SW.SalvoCount, 8, 14) : FMath::Clamp(SW.SalvoCount < 3 ? 3 : SW.SalvoCount, 3, 4));
+    const float DamageScale = (LaunchCount > SW.SalvoCount && SW.SalvoCount > 0)
+        ? FMath::Clamp(static_cast<float>(SW.SalvoCount) / static_cast<float>(LaunchCount), 0.55f, 1.0f)
+        : 1.0f;
+    const float PerShotDamage = SW.Damage * DamageScale;
+
+    const FVector HighSkyOrigin = Target + FVector((TeamId == 0 ? -9600.f : 9600.f), 0.f, 4800.f);
+    const FVector GroundFallbackOrigin = (FindHQ(TeamId) ? FindHQ(TeamId)->GetActorLocation() : (Target + FVector((TeamId == 0 ? -7200.f : 7200.f), 0.f, 0.f))) + FVector(0.f, 0.f, 220.f);
+    const FVector VlsBaseOrigin = UplinkBld ? (UplinkBld->GetActorLocation() + FVector(0.f, 0.f, 240.f)) : GroundFallbackOrigin;
+
+    float StaggerAccum = 0.f;
+    for (int32 i = 0; i < LaunchCount; ++i)
     {
         const float Dx = SimRandRange(W, -SpreadUU, SpreadUU);
         const float Dy = SimRandRange(W, -SpreadUU, SpreadUU);
         const FVector Impact = Target + FVector(Dx, Dy, 0.f);
         const bool bTrackRide = (i == 0 && bRideMissileArmed);
-        const float FlightSec = bTrackRide ? 3.8f : (2.35f + static_cast<float>(i) * 0.22f);
-        SpawnOffMapBallisticStrike(
-            Origin + FVector(0.f, (static_cast<float>(i) - 0.5f * static_cast<float>(SW.SalvoCount)) * 340.f, 0.f),
-            Impact, TEXT("arty"), FlightSec, 3200.f, true, bTrackRide,
-            [WeakGM, TeamId, ImpactRadiusUU, SWDamage](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
-            {
-                if (AWW3GameMode* LocalGM = WeakGM.Get())
-                {
-                    LocalGM->ApplyDeferredBallisticExplosion(
-                        TeamId, nullptr, HitPos, HitDir,
-                        ImpactRadiusUU, SWDamage, SWDamage, TEXT("arty"), 3,
-                        FMath::Clamp(ImpactRadiusUU * 0.75f, 450.f, 1150.f),
-                        ImpactRadiusUU * 1.4f, 1.35f);
-                }
-            });
+
+        FPendingSalvoShot Shot;
+        Shot.DelayRemaining = StaggerAccum;
+        Shot.TeamId = TeamId;
+        Shot.Target = Impact;
+        Shot.bCreatesCrater = true;
+        Shot.bTrackForRideCam = bTrackRide;
+        Shot.bPlayVlsLaunchAudio = true;
+        Shot.SplashRadiusUU = ImpactRadiusUU;
+        Shot.UnitDamage = PerShotDamage;
+        Shot.BuildingDamage = PerShotDamage;
+        Shot.MassWeaponClass = 3;
+        Shot.CraterRadiusUU = FMath::Clamp(ImpactRadiusUU * 0.80f, 460.f, 1150.f);
+        Shot.FXScaleUU = FMath::Max(ImpactRadiusUU * 1.45f, 720.f);
+        Shot.ShakeIntensity = bIsCruiseSW ? 0.92f : 1.15f;
+
+        if (bIsCruiseSW)
+        {
+            // VLS cell grid offset across the Uplink launcher roof
+            const float CellX = ((i % 4) - 1.5f) * 95.f;
+            const float CellY = ((i / 4) - 0.5f) * 110.f;
+            Shot.Start = VlsBaseOrigin + FVector(CellX, CellY, 0.f);
+            Shot.WeaponType = TEXT("tomahawk");
+            Shot.bUseVlsColdLaunch = true;
+            Shot.bHeavyLaunchAudio = false;
+            Shot.ApexHeightUU = 950.f;
+            Shot.FlightTimeSec = bTrackRide ? 4.4f : SimRandRange(W, 2.8f, 3.6f);
+            StaggerAccum += SimRandRange(W, 0.36f, 0.50f);
+        }
+        else if (bIsRocketSW)
+        {
+            Shot.Start = VlsBaseOrigin + FVector(SimRandRange(W, -140.f, 140.f), SimRandRange(W, -140.f, 140.f), 60.f);
+            Shot.WeaponType = TEXT("mlrs");
+            Shot.bUseVlsColdLaunch = false;
+            Shot.bHeavyLaunchAudio = false;
+            Shot.ApexHeightUU = 2200.f;
+            Shot.FlightTimeSec = bTrackRide ? 3.5f : SimRandRange(W, 1.9f, 2.4f);
+            StaggerAccum += SimRandRange(W, 0.16f, 0.24f);
+        }
+        else
+        {
+            // Colossal BallisticStrike hypersonic reentry warhead streaking down from upper sky (>= 4800 UU apogee!)
+            Shot.Start = HighSkyOrigin + FVector(0.f, (static_cast<float>(i) - 0.5f * static_cast<float>(LaunchCount - 1)) * 460.f, 0.f);
+            Shot.WeaponType = TEXT("ballistic");
+            Shot.bUseVlsColdLaunch = false;
+            Shot.bHeavyLaunchAudio = true;
+            Shot.ApexHeightUU = 5200.f;
+            Shot.FlightTimeSec = bTrackRide ? 4.2f : SimRandRange(W, 2.65f, 3.15f);
+            StaggerAccum += SimRandRange(W, 0.55f, 0.78f);
+        }
+
+        if (i == 0)
+        {
+            LaunchSalvoShotNow(Shot);
+        }
+        else
+        {
+            PendingSalvoShots.Add(Shot);
+        }
     }
+
     RecordSoundtrackStrike(Target);
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
@@ -6980,6 +7139,143 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
     }
     PushTacticalAlert(TEXT("SUPERWEAPON LAUNCHED"), SW.Name, Target, FLinearColor(1.f, 0.25f, 0.14f, 1.f), 10.f);
     return true;
+}
+
+void AWW3GameMode::LaunchSalvoShotNow(const FPendingSalvoShot& Shot)
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+
+    if (Shot.bPlayVlsLaunchAudio)
+    {
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayMissileVLSLaunch(Shot.Start, Shot.bHeavyLaunchAudio);
+        }
+    }
+
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+    const int32 TeamId = Shot.TeamId;
+    const FName WeaponType = Shot.WeaponType;
+    const float SplashRadiusUU = Shot.SplashRadiusUU;
+    const float UnitDamage = Shot.UnitDamage;
+    const float BuildingDamage = Shot.BuildingDamage;
+    const uint8 MassWeaponClass = Shot.MassWeaponClass;
+    const float CraterRadiusUU = Shot.CraterRadiusUU;
+    const float FXScaleUU = Shot.FXScaleUU;
+    const float ShakeIntensity = Shot.ShakeIntensity;
+
+    SpawnOffMapBallisticStrike(
+        Shot.Start,
+        Shot.Target,
+        WeaponType,
+        Shot.FlightTimeSec,
+        Shot.ApexHeightUU,
+        Shot.bCreatesCrater,
+        Shot.bTrackForRideCam,
+        [WeakGM, TeamId, WeaponType, SplashRadiusUU, UnitDamage, BuildingDamage, MassWeaponClass, CraterRadiusUU, FXScaleUU, ShakeIntensity](
+            AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                LocalGM->ApplyDeferredBallisticExplosion(
+                    TeamId, nullptr, HitPos, HitDir,
+                    SplashRadiusUU, UnitDamage, BuildingDamage, WeaponType, MassWeaponClass,
+                    CraterRadiusUU, FXScaleUU, ShakeIntensity);
+            }
+        });
+}
+
+void AWW3GameMode::TickPendingSalvos(float Dt)
+{
+    if (PendingSalvoShots.IsEmpty())
+    {
+        return;
+    }
+    TArray<FPendingSalvoShot> ReadyToFire;
+    for (int32 i = PendingSalvoShots.Num() - 1; i >= 0; --i)
+    {
+        PendingSalvoShots[i].DelayRemaining -= Dt;
+        if (PendingSalvoShots[i].DelayRemaining <= 0.f)
+        {
+            ReadyToFire.Add(PendingSalvoShots[i]);
+            PendingSalvoShots.RemoveAtSwap(i);
+        }
+    }
+    for (const FPendingSalvoShot& Shot : ReadyToFire)
+    {
+        LaunchSalvoShotNow(Shot);
+    }
+}
+
+void AWW3GameMode::BindProjectileAudioCallbacks(AWW3ProjectileActor* Proj, EWW3OrdnanceKind Kind, bool bBindFallbackMassiveAudio)
+{
+    if (!Proj) return;
+    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
+
+    if (Proj->IsPoweredOrdnance()
+        || Kind == EWW3OrdnanceKind::RocketUnguided
+        || Kind == EWW3OrdnanceKind::ATGMTopAttack
+        || Kind == EWW3OrdnanceKind::SAMGuided
+        || Kind == EWW3OrdnanceKind::CruiseMissile
+        || Kind == EWW3OrdnanceKind::BallisticStrike)
+    {
+        const bool bHeavyMissile = (Kind == EWW3OrdnanceKind::CruiseMissile || Kind == EWW3OrdnanceKind::BallisticStrike);
+        Proj->OnPoweredLaunchAudio = [WeakGM, bHeavyMissile](AWW3ProjectileActor* P)
+        {
+            if (!IsValid(P)) return;
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                if (UWorld* LW = LocalGM->GetWorld())
+                {
+                    if (UWW3AudioSubsystem* Aud = LW->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        if (UAudioComponent* LoopComp = Aud->SpawnMissileFlightLoop(P->ShellMesh, bHeavyMissile))
+                        {
+                            P->SetFlightLoopAudio(LoopComp);
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    if (Kind == EWW3OrdnanceKind::ArtilleryShell
+        || Kind == EWW3OrdnanceKind::MortarShell
+        || Kind == EWW3OrdnanceKind::CruiseMissile
+        || Kind == EWW3OrdnanceKind::BallisticStrike)
+    {
+        Proj->OnIncomingWhistleAudio = [WeakGM](const FVector& TargetLoc, float PitchScale)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                if (UWorld* LW = LocalGM->GetWorld())
+                {
+                    if (UWW3AudioSubsystem* Aud = LW->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        Aud->PlayIncomingWhistle(TargetLoc, PitchScale);
+                    }
+                }
+            }
+        };
+    }
+
+    if (bBindFallbackMassiveAudio && (Kind == EWW3OrdnanceKind::BallisticStrike || Kind == EWW3OrdnanceKind::CruiseMissile))
+    {
+        Proj->OnMassiveImpactAudio = [WeakGM](const FVector& ImpactLoc, bool)
+        {
+            if (AWW3GameMode* LocalGM = WeakGM.Get())
+            {
+                if (UWorld* LW = LocalGM->GetWorld())
+                {
+                    if (UWW3AudioSubsystem* Aud = LW->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        Aud->PlayMassiveExplosionSound(ImpactLoc);
+                    }
+                }
+            }
+        };
+    }
 }
 
 UMaterialInterface* AWW3GameMode::GetTacticalRingMaterial()
@@ -7227,23 +7523,22 @@ void AWW3GameMode::SpawnMachShockwaveFX(const FVector& Loc, EWW3OrdnanceKind Kin
     UWorld* W = GetWorld();
     if (!W || !FApp::CanEverRender()) return;
     const bool bBallistic = (Kind == EWW3OrdnanceKind::BallisticStrike);
-    const float RingRadius = bBallistic ? 940.f : 700.f;
+    const float RingRadius = bBallistic ? 1050.f : 760.f;
+
+    // Expanding translucent supersonic Mach condensation shockwave dome/ring on ALL maps (including L_DesertStorm!)
+    AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
+
     if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
     {
         VfxDir->PlayExplosion(bBallistic ? EWW3VfxExplosionSize::Massive : EWW3VfxExplosionSize::Large, Loc, EWW3VfxSurface::Sand);
     }
-    else if (!bIsAuthoredMap)
+    else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
     {
-        AWW3FXActor::SpawnMachShockwave(W, Loc + FVector(0.f, 0.f, 28.f), RingRadius);
-        if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
-        {
-            VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
-        }
+        VfxSys->SpawnExplosion(Loc, bBallistic ? 2.4f : 1.85f, true);
     }
-    if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
-    {
-        PC->TriggerTacticalCameraShake(Loc, bBallistic ? 1.20f : 0.95f);
-    }
+
+    // Subtle distance-attenuated damped camera micro-shake on nearby Heavy/Massive impacts (never nauseating!)
+    TriggerCameraShake(Loc, bBallistic ? 0.90f : 0.65f);
 }
 
 void AWW3GameMode::SpawnPoppedTurretDebris(UStaticMesh* TurretStaticMesh, const FVector& WorldLoc, const FRotator& WorldRot, const FVector& WorldScale)
@@ -7708,15 +8003,17 @@ void AWW3GameMode::TriggerCameraShake(const FVector& WorldLoc, float Intensity)
     {
         if (AWW3PlayerController* PC = Cast<AWW3PlayerController>(W->GetFirstPlayerController()))
         {
-            const float Dist = FVector::Dist2D(WorldLoc, PC->GetCameraFocusWorld());
-            const float Falloff = FMath::Clamp(1.f - Dist / 9000.f, 0.f, 1.f);
-            if (Falloff > 0.05f)
+            const float ClampedIntensity = FMath::Clamp(Intensity, 0.f, 1.0f);
+            const float Dist = static_cast<float>(FVector::Dist2D(WorldLoc, PC->GetCameraFocusWorld()));
+            const float LinearFalloff = FMath::Clamp(1.f - Dist / 6800.f, 0.f, 1.f);
+            const float QuadFalloff = LinearFalloff * LinearFalloff;
+            if (QuadFalloff > 0.04f)
             {
-                PC->AddCameraShake(Intensity * Falloff);
+                PC->AddCameraShake(ClampedIntensity * QuadFalloff * 0.55f);
             }
-            if (Intensity >= 0.55f)
+            if (ClampedIntensity >= 0.45f && QuadFalloff > 0.04f)
             {
-                PC->TriggerTacticalCameraShake(WorldLoc, Intensity);
+                PC->TriggerTacticalCameraShake(WorldLoc, ClampedIntensity * 0.85f);
             }
         }
     }
@@ -7818,6 +8115,9 @@ AWW3ProjectileActor* AWW3GameMode::SpawnBallisticProjectile(
             Proj->SetCraterCallback(CraterDel);
         }
 
+        Proj->SetSourceWeaponType(WeaponType);
+        BindProjectileAudioCallbacks(Proj, Kind, false);
+
         const float HorizDist = FVector::Dist2D(Start, End);
         if (bHighArc && Kind == EWW3OrdnanceKind::BallisticStrike && (Start.Z - End.Z > 1200.f || HorizDist > 4500.f))
         {
@@ -7897,9 +8197,19 @@ AWW3ProjectileActor* AWW3GameMode::SpawnOffMapBallisticStrike(
         });
         Proj->SetCraterCallback(CraterDel);
 
-        const EWW3OrdnanceKind StrikeKind = (WeaponType == TEXT("cruise") || WeaponType == TEXT("missile"))
-            ? EWW3OrdnanceKind::CruiseMissile
-            : EWW3OrdnanceKind::BallisticStrike;
+        const EWW3OrdnanceKind StrikeKind = AWW3ProjectileActor::ClassifyWeaponOrdnance(WeaponType, true, true, false);
+        Proj->SetSourceWeaponType(WeaponType);
+        if (StrikeKind == EWW3OrdnanceKind::CruiseMissile)
+        {
+            float LaunchGroundZ = static_cast<float>(End.Z);
+            if (UWW3PathfindingSubsystem* PS = W->GetSubsystem<UWW3PathfindingSubsystem>(); PS && PS->IsGridBuilt())
+            {
+                LaunchGroundZ = PS->SampleTerrainHeightZ(Start, true);
+            }
+            const bool bGroundOrSurfaceLaunch = (Start.Z <= LaunchGroundZ + 800.f);
+            Proj->SetVlsColdLaunch(bGroundOrSurfaceLaunch, 0.45f);
+        }
+        BindProjectileAudioCallbacks(Proj, StrikeKind, false);
         Proj->LaunchOffMapStrike(Start, End, FlightTimeSec, ApexHeightUU, SphereMesh, GetTracerMaterial(), Col, 66.f, bCreatesCrater, Del, StrikeKind, HomingTarget);
         if (bTrackForRideCam)
         {
@@ -7995,6 +8305,13 @@ void AWW3GameMode::ApplyDeferredBallisticExplosion(
             const EWW3ExplosionSize ExpSize = (RadiusUU >= 700.f) ? EWW3ExplosionSize::Large
                 : ((RadiusUU >= 420.f) ? EWW3ExplosionSize::Medium : EWW3ExplosionSize::Small);
             Aud->PlayExplosion(ExpSize, ImpactPos, FMath::Clamp(0.75f + ShakeIntensity * 0.25f, 0.6f, 1.0f));
+            const FString WT = WeaponType.ToString().ToLower();
+            if (RadiusUU >= 700.f || ShakeIntensity >= 1.0f
+                || WT == TEXT("bb") || WT == TEXT("super") || WT == TEXT("ballistic")
+                || WT == TEXT("cruise") || WT == TEXT("tomahawk"))
+            {
+                Aud->PlayMassiveExplosionSound(ImpactPos);
+            }
         }
         if (UWW3AISubsystem* AI = W->GetSubsystem<UWW3AISubsystem>())
         {
@@ -8130,6 +8447,8 @@ AWW3ProjectileActor* AWW3GameMode::SpawnProjectile(const FVector& Start, const F
             });
             Proj->SetCraterCallback(CraterDel);
         }
+        Proj->SetSourceWeaponType(WeaponType);
+        BindProjectileAudioCallbacks(Proj, Kind, true);
         Proj->Launch(Start, End, FlightSec, ArcH, SphereMesh, GetTracerMaterial(), Col, ProjScale, bHeavySplash, Kind, true, HomingTarget);
         if (bTrackForRideCam)
         {
@@ -9496,11 +9815,17 @@ void AWW3GameMode::RunWave3SelfTest()
             Teams[0].GeneralPowerCooldown = 0.f;
             FString GPMsg;
             const bool bLaunched = TryUseGeneralPower(0, StrikePos, &GPMsg);
+            StrikeTargetHPFrame0 = TargetTank->Health;
+
+            // Advance staggered salvo launcher queue (without ticking projectiles to impact) so all staggered shells launch airborne
+            for (int32 SalvoStep = 0; SalvoStep < 14 && !PendingSalvoShots.IsEmpty(); ++SalvoStep)
+            {
+                TickPendingSalvos(0.25f);
+            }
 
             int32 ProjAfter = 0;
             for (TActorIterator<AWW3ProjectileActor> It(W); It; ++It) { if (IsValid(*It)) ++ProjAfter; }
             AirborneProjectilesAfterStrike = ProjAfter - ProjBefore;
-            StrikeTargetHPFrame0 = TargetTank->Health;
 
             bDeferredStrikeZeroFrame0Ok = bLaunched
                 && TargetTank->IsAlive()
@@ -10268,5 +10593,82 @@ void AWW3GameMode::RunP4CombatParitySelfTest()
         PopCap500,
         bVetOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_P4Verify.json"));
+    FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RunRealismSelfTest()
+{
+    // 1) Artillery & Mortar ordnance classification (strictly separated out of RocketUnguided!)
+    const EWW3OrdnanceKind ArtyKind      = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("arty"), true, false, false);
+    const EWW3OrdnanceKind HowitzerKind  = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("howitzer"), true, false, false);
+    const EWW3OrdnanceKind ShellArtyKind = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("shell_arty"), true, false, false);
+    const EWW3OrdnanceKind MortarKind    = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("mortar"), true, false, false);
+    const bool bArtyOk = (ArtyKind == EWW3OrdnanceKind::ArtilleryShell)
+        && (HowitzerKind == EWW3OrdnanceKind::ArtilleryShell)
+        && (ShellArtyKind == EWW3OrdnanceKind::ArtilleryShell)
+        && (ArtyKind != EWW3OrdnanceKind::RocketUnguided);
+    const bool bMortarOk = (MortarKind == EWW3OrdnanceKind::MortarShell)
+        && (MortarKind != EWW3OrdnanceKind::RocketUnguided);
+
+    // 2) Cruise & Ballistic missile classification
+    const EWW3OrdnanceKind TomahawkKind = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("tomahawk"), true, false, false);
+    const EWW3OrdnanceKind KalibrKind   = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("kalibr"), true, false, false);
+    const EWW3OrdnanceKind ScalpKind    = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("scalp"), true, false, false);
+    const EWW3OrdnanceKind BbKind       = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("bb"), true, false, false);
+    const EWW3OrdnanceKind ShahabKind   = AWW3ProjectileActor::ClassifyWeaponOrdnance(TEXT("shahab"), true, false, false);
+    const bool bCruiseOk = (TomahawkKind == EWW3OrdnanceKind::CruiseMissile)
+        && (KalibrKind == EWW3OrdnanceKind::CruiseMissile)
+        && (ScalpKind == EWW3OrdnanceKind::CruiseMissile);
+    const bool bBallisticOk = (BbKind == EWW3OrdnanceKind::BallisticStrike)
+        && (ShahabKind == EWW3OrdnanceKind::BallisticStrike);
+
+    // 3) GPU Niagara default enabled (ww3.VfxUseNiagara == 1) & MaxSmokeColumns >= 64
+    int32 NiagaraCVarVal = -1;
+    if (IConsoleVariable* NiagaraCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("ww3.VfxUseNiagara")))
+    {
+        NiagaraCVarVal = NiagaraCVar->GetInt();
+    }
+    const bool bNiagaraDefaultOk = (NiagaraCVarVal == 1);
+    const int32 SmokeColCap = UWW3VfxDirector::MaxSmokeColumns;
+    const bool bSmokeColsOk = (SmokeColCap >= 64);
+
+    // 4) Tutorial Frame-0 PERK UNLOCKED / TECH FORK alert suppression
+    const EWW3MatchMode SavedMode = MatchMode;
+    const float SavedTime = MatchTime;
+    const TArray<FWW3TacticalAlert> SavedAlerts = TacticalAlerts;
+    MatchMode = EWW3MatchMode::Tutorial;
+    MatchTime = 0.25f;
+    const int32 AlertsBefore = TacticalAlerts.Num();
+    PushTacticalAlert(TEXT("PERK UNLOCKED"), TEXT("Test Perk"), FVector::ZeroVector);
+    PushTacticalAlert(TEXT("TECH FORK: AIR & FIRE"), TEXT("Test Fork"), FVector::ZeroVector);
+    const bool bTutorialCleanOk = (TacticalAlerts.Num() == AlertsBefore);
+    TacticalAlerts = SavedAlerts;
+    MatchMode = SavedMode;
+    MatchTime = SavedTime;
+
+    const bool bPass = bArtyOk && bMortarOk && bCruiseOk && bBallisticOk && bNiagaraDefaultOk && bSmokeColsOk && bTutorialCleanOk;
+
+    UE_LOG(LogTemp, Display,
+        TEXT("WW3_REALISM_VERIFY=%s Arty=%d Mortar=%d Cruise=%d Ballistic=%d NiagaraDefault=%d(%d) MaxSmokeCols=%d(%d) TutAlertClean=%d"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bArtyOk ? 1 : 0,
+        bMortarOk ? 1 : 0,
+        bCruiseOk ? 1 : 0,
+        bBallisticOk ? 1 : 0,
+        bNiagaraDefaultOk ? 1 : 0, NiagaraCVarVal,
+        bSmokeColsOk ? 1 : 0, SmokeColCap,
+        bTutorialCleanOk ? 1 : 0);
+
+    const FString JsonOut = FString::Printf(
+        TEXT("{\n  \"result\": \"%s\",\n  \"arty_ok\": %s,\n  \"mortar_ok\": %s,\n  \"cruise_ok\": %s,\n  \"ballistic_ok\": %s,\n  \"niagara_default_val\": %d,\n  \"max_smoke_columns\": %d,\n  \"tutorial_alert_clean\": %s\n}\n"),
+        bPass ? TEXT("PASS") : TEXT("FAIL"),
+        bArtyOk ? TEXT("true") : TEXT("false"),
+        bMortarOk ? TEXT("true") : TEXT("false"),
+        bCruiseOk ? TEXT("true") : TEXT("false"),
+        bBallisticOk ? TEXT("true") : TEXT("false"),
+        NiagaraCVarVal,
+        SmokeColCap,
+        bTutorialCleanOk ? TEXT("true") : TEXT("false"));
+    const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_RealismVerify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
 }

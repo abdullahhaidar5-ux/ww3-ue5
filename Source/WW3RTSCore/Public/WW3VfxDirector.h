@@ -51,6 +51,16 @@ enum class EWW3VfxWeaponClass : uint8
     Rocket     UMETA(DisplayName = "Rocket / MLRS")
 };
 
+/** Missile/rocket contrail plume persistence & visual profile. */
+UENUM(BlueprintType)
+enum class EWW3VfxPlumeKind : uint8
+{
+    RocketMLRS UMETA(DisplayName = "MLRS / ATGM Rocket (7.5s)"),
+    SAM        UMETA(DisplayName = "SAM Interceptor (12.0s)"),
+    Cruise     UMETA(DisplayName = "Cruise Missile (12.0s)"),
+    Ballistic  UMETA(DisplayName = "Ballistic Reentry (16.0s)")
+};
+
 /** Pooled flipbook/billboard material bucket (one UInstancedStaticMeshComponent per kind). */
 UENUM()
 enum class EWW3VfxBucket : uint8
@@ -132,6 +142,7 @@ struct FWW3VfxEmitter
     float RadiusCm = 800.f;
     float TrackedSpeedCmPerSec = 0.f;
     FVector LastAttachLoc = FVector::ZeroVector;
+    EWW3VfxPlumeKind PlumeKind = EWW3VfxPlumeKind::RocketMLRS;
     bool bHasLastAttachLoc = false;
     bool bActive = true;
 };
@@ -177,8 +188,8 @@ struct FWW3VfxDecalSlot
  * dust rings, tracers, missile plumes, wreck fires, and smoke screens work reliably.
  *
  * Hard caps:
- *   - MaxLiveParticles = 4000 quads across all buckets
- *   - MaxSmokeColumns  = 24 concurrent smoke/wreck columns
+ *   - MaxLiveParticles = 6000 quads across all buckets
+ *   - MaxSmokeColumns  = 64 concurrent smoke/wreck columns
  *   - MaxFlashLights   = 4 pooled point lights
  *
  * Console command: `ww3.VfxTest` spawns one of each effect arrayed in front of the camera.
@@ -189,8 +200,8 @@ class WW3RTSCORE_API UWW3VfxDirector : public UTickableWorldSubsystem
     GENERATED_BODY()
 
 public:
-    static constexpr int32 MaxLiveParticles = 4000;
-    static constexpr int32 MaxSmokeColumns  = 24;
+    static constexpr int32 MaxLiveParticles = 6000;
+    static constexpr int32 MaxSmokeColumns  = 64;
     static constexpr int32 MaxFlashLights   = 4;
     static constexpr int32 MaxBattleScars   = 256;
     static constexpr int32 NumCustomDataFloats = 8;
@@ -234,9 +245,29 @@ public:
     void SpawnTracer(const FVector& FromWorld, const FVector& ToWorld, float SpeedCmPerSec = 90000.f,
                      float WidthCm = 14.f, const FLinearColor& Color = FLinearColor(1.0f, 0.72f, 0.22f, 1.0f));
 
-    /** Attaches rocket/missile motor glow + dense long white smoke trail to a flying projectile component. Returns handle. */
+    /** Attaches rocket/missile motor glow + dense long billowing white-grey smoke trail (7.5-16s). Returns handle. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
-    int32 AttachMissilePlume(USceneComponent* TargetComp, float Scale = 1.f);
+    int32 AttachMissilePlume(USceneComponent* TargetComp, float Scale = 1.f, EWW3VfxPlumeKind PlumeKind = EWW3VfxPlumeKind::RocketMLRS);
+
+    /** Dense expanding white cold-launch VLS smoke cloud + orange booster ignition ground scorch flash at launcher. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnVlsLaunchPlume(const FVector& Loc);
+
+    /** Sharp white-black expanding airburst flak puff cloud + hot metal shrapnel sparks for SAM intercepts. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnAirburstFlak(const FVector& Loc);
+
+    /** Subtle translucent white aerodynamic condensation vapor trail for unpowered artillery & mortar shells. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnAerodynamicVaporPuff(const FVector& Loc, float SizeCm = 24.f, float DurationSec = 0.72f);
+
+    /** Initial concrete/earth entry dust puff for deep-penetrating Bunker Buster subterranean delay. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnBunkerEntryPuff(const FVector& Loc);
+
+    /** Colossal delayed Bunker Buster subterranean eruption: shockwave + towering black/orange debris geyser + crater. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void PlayBunkerBusterEruption(const FVector& Loc);
 
     /** Spawns a live arcing barrage rocket/ATGM with blazing white-gold exhaust flare & continuous curving white-grey contrail (ref5). */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
@@ -315,6 +346,15 @@ private:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UNiagaraSystem>> NiagaraSystems;
 
+    // Additional WW3 GPU Niagara systems under /Game/VFX/NS_WW3_* (12 total GPU systems with NS_Coh_*)
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_ArtilleryBlast;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_SmallExplosion;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_RocketTrailRibbon;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_BallisticTracer;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_MuzzleFlash;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_WreckFireSmoke;
+    UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> NS_WW3_VehicleDust;
+
     UPROPERTY(Transient)
     TArray<FWW3VfxFlashLight> FlashLights;
 
@@ -349,11 +389,15 @@ private:
     int32 NextEmitterHandle = 1;
     int32 TotalLiveParticles = 0;
     int32 LoadedNiagaraCount = 0;
+    uint64 LastNiagaraFrame = 0;
+    int32 NiagaraSpawnsThisFrame = 0;
+    static constexpr int32 MaxNiagaraSpawnsPerFrame = 24;
     bool bAssetsLoaded = false;
     bool bPoolInitialized = false;
 
     void LoadAssetsOnce();
     bool EnsurePoolActor();
+    bool TryConsumeNiagaraBudget();
     void RefreshSunDirection();
     void PushParticle(EWW3VfxBucket Bucket, const FWW3VfxParticle& Particle, bool bEvictOldestIfFull = false);
     void SpawnFlashLight(const FVector& WorldLoc, const FLinearColor& Color, float Intensity, float RadiusCm, float DurationSec);
@@ -365,6 +409,8 @@ private:
     void StampDecalInternal(UMaterialInterface* Mat, const FVector& WorldLoc, float YawDeg, const FVector& DecalSize, int32 SortOrder);
     FLinearColor GetSurfaceDustColor(EWW3VfxSurface Surface) const;
     FLinearColor GetSurfaceDebrisTint(EWW3VfxSurface Surface) const;
+    UNiagaraComponent* TrySpawnNiagaraSystemAt(UNiagaraSystem* System, const FVector& Loc, const FRotator& Rot, const FVector& Scale);
+    UNiagaraComponent* TryAttachNiagaraSystem(UNiagaraSystem* System, USceneComponent* Parent, const FVector& Scale);
     UNiagaraComponent* TrySpawnNiagaraAt(EWW3VfxBucket Bucket, const FVector& Loc, const FRotator& Rot, const FVector& Scale);
     UNiagaraComponent* TryAttachNiagara(EWW3VfxBucket Bucket, USceneComponent* Parent, const FVector& Scale);
     void EnforceSmokeColumnCap();

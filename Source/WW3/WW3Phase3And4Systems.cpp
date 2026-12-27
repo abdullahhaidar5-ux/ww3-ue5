@@ -107,7 +107,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("barcelona_port"),       TEXT("Barcelona - Port & Sagrada Familia"),   TEXT("urban"),     2, 4, true  },
         { TEXT("yucatan_cancun"),       TEXT("Yucatan - Cancun & Chichen Itza"),      TEXT("coastal"),   2, 4, true  },
         { TEXT("bosphorus_black_sea"),  TEXT("Bosphorus - Black Sea Strait"),         TEXT("coastal"),   2, 4, true  },
-        { TEXT("taiwan_kaohsiung"),     TEXT("Taiwan - Kaohsiung Naval Port"),        TEXT("coastal"),   2, 4, true  }
+        { TEXT("taiwan_kaohsiung"),     TEXT("Taiwan - Kaohsiung Naval Port"),        TEXT("coastal"),   2, 4, true  },
+        // Cycle-10 New Iconic Global Conflict Maps (6 new maps -> 138 total)
+        { TEXT("beijing_ring"),         TEXT("Beijing - Ring Road & Forbidden City"), TEXT("urban"),     2, 4, false },
+        { TEXT("kuala_lumpur_twin"),    TEXT("Kuala Lumpur - Petronas Twin Towers"),  TEXT("urban"),     2, 4, true  },
+        { TEXT("toronto_lakefront"),    TEXT("Toronto - Lakefront & CN Tower"),       TEXT("urban"),     2, 4, true  },
+        { TEXT("rotterdam_europoort"),  TEXT("Rotterdam - Europoort Harbor"),         TEXT("coastal"),   2, 4, true  },
+        { TEXT("taiwan_penghu"),        TEXT("Taiwan - Penghu Archipelago"),          TEXT("coastal"),   2, 4, true  },
+        { TEXT("sinai_suez_south"),     TEXT("Sinai - Suez South Canal Gate"),        TEXT("desert"),    2, 4, true  }
     };
 
     TSet<FName> Existing;

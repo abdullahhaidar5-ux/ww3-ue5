@@ -120,9 +120,7 @@ $UatArgs = @(
     "-archivedirectory=$PackDir",
     "-utf8output"
 )
-if ($TargetName -ne "WW3") {
-    $UatArgs += "-target=$TargetName"
-}
+$UatArgs += "-target=$TargetName"
 if (-not $FullCook) {
     $UatArgs += "-iterate"
     $UatArgs += "-skipbuildeditor"

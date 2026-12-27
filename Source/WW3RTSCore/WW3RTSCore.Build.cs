@@ -23,7 +23,8 @@ public class WW3RTSCore : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "RenderCore",
-            "RHI"
+            "RHI",
+            "Niagara"
         });
     }
 }

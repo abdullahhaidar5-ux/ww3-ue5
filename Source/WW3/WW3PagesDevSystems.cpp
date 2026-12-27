@@ -1599,35 +1599,121 @@ int32 AWW3GameMode::TriggerEWJamPulse(AWW3Entity* Source, float RadiusUU)
 bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target, FString* OutMsg)
 {
     if (!Carrier || !Carrier->IsAlive()) return false;
-    Carrier->SpecialCooldown = 28.f;
     UWorld* W = GetWorld();
-    const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 160.f);
+    if (!W) return false;
+
     const int32 AttTeam = Carrier->Team;
-    TWeakObjectPtr<AWW3GameMode> WeakGM(this);
-    TWeakObjectPtr<AWW3Entity> WeakCarrier(Carrier);
+    const FWW3FactionDef* TeamFac = GetTeamFaction(AttTeam);
+    const FWW3FactionDef* IRFac = GetFaction(TEXT("IR"));
+    const FWW3FactionDef* SpawnFac = TeamFac ? TeamFac : IRFac;
+    if (!SpawnFac) return false;
+
+    // Use faction's own "drone" def if present and airborne; otherwise borrow IR's Shahed-136 "drone" def cleanly!
+    const FWW3EntityDef* FoundDroneDef = TeamFac ? TeamFac->Units.Find(TEXT("drone")) : nullptr;
+    if (!FoundDroneDef || FoundDroneDef->Category != EWW3Category::Aircraft)
+    {
+        FoundDroneDef = IRFac ? IRFac->Units.Find(TEXT("drone")) : nullptr;
+    }
+
+    FWW3EntityDef EffectiveDroneDef;
+    if (FoundDroneDef)
+    {
+        EffectiveDroneDef = *FoundDroneDef;
+    }
+    else
+    {
+        EffectiveDroneDef.Key = TEXT("drone");
+        EffectiveDroneDef.Name = TEXT("Shahed-136");
+        EffectiveDroneDef.Category = EWW3Category::Aircraft;
+        EffectiveDroneDef.Cls = TEXT("drone");
+        EffectiveDroneDef.ProducedAt = TEXT("airfield");
+        EffectiveDroneDef.CostFunds = 200;
+        EffectiveDroneDef.BuildTimeSec = 5.f;
+        EffectiveDroneDef.HP = 80.f;
+        EffectiveDroneDef.Armor = TEXT("air");
+        EffectiveDroneDef.Speed = 137.5f;
+        EffectiveDroneDef.Radius = 10.f;
+        EffectiveDroneDef.Weapon.Type = TEXT("boom");
+        EffectiveDroneDef.Weapon.Damage = 240.f;
+        EffectiveDroneDef.Weapon.Range = 24.f;
+        EffectiveDroneDef.Weapon.CooldownSec = 1.f;
+        EffectiveDroneDef.Weapon.Splash = 65.f;
+        EffectiveDroneDef.Weapon.AntiAir = 0;
+        EffectiveDroneDef.MeshKey = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Shahed");
+    }
+
+    const FVector CarrierPos = Carrier->GetActorLocation();
+    FVector LaunchDir2D = (Target - CarrierPos).GetSafeNormal2D();
+    if (LaunchDir2D.IsNearlyZero())
+    {
+        LaunchDir2D = Carrier->GetActorForwardVector().GetSafeNormal2D();
+    }
+    if (LaunchDir2D.IsNearlyZero())
+    {
+        LaunchDir2D = FVector::ForwardVector;
+    }
+    const FVector Right2D(-LaunchDir2D.Y, LaunchDir2D.X, 0.f);
+    const float LaunchYaw = static_cast<float>(LaunchDir2D.Rotation().Yaw);
+
+    // Gather live enemies near Target so drones launched onto an enemy cluster lock directly onto them!
+    TArray<AWW3Entity*> NearbyEnemies;
+    {
+        TArray<AWW3Entity*> Candidates;
+        QueryEntitiesInRadius(Target, 850.f, Candidates);
+        for (AWW3Entity* E : Candidates)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(AttTeam, E->Team))
+            {
+                NearbyEnemies.Add(E);
+            }
+        }
+    }
+
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    int32 SpawnedCount = 0;
     for (int32 i = 0; i < 5; ++i)
     {
-        const float Dx = SimRandRange(W, -520.f, 520.f);
-        const float Dy = SimRandRange(W, -520.f, 520.f);
-        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        const bool bTrackRide = (i == 0 && bRideMissileArmed);
-        const float Dist = FVector::Dist2D(Orig, Imp);
-        const float FlightSec = bTrackRide ? 3.2f : FMath::Clamp(Dist / 3600.f, 0.85f, 2.4f) + static_cast<float>(i) * 0.10f;
-        SpawnOffMapBallisticStrike(
-            Orig, Imp, TEXT("rocket"), FlightSec, FMath::Clamp(Dist * 0.22f, 650.f, 1600.f), true, bTrackRide,
-            [WeakGM, WeakCarrier, AttTeam](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
-            {
-                if (AWW3GameMode* LocalGM = WeakGM.Get())
-                {
-                    LocalGM->ApplyDeferredBallisticExplosion(
-                        AttTeam, WeakCarrier.Get(), HitPos, HitDir,
-                        460.f, 165.f, 165.f, TEXT("boom"), 3,
-                        240.f, 380.f, 0.35f);
-                }
-            });
+        const float SlotIdx = static_cast<float>(i) - 2.0f; // -2, -1, 0, +1, +2 loose chevron swarm
+        const float LateralOff = SlotIdx * 145.f + SimRandRange(W, -25.f, 25.f);
+        const float ForwardOff = 120.f - FMath::Abs(SlotIdx) * 110.f + SimRandRange(W, -20.f, 20.f);
+        const FVector SpawnPos = CarrierPos + LaunchDir2D * ForwardOff + Right2D * LateralOff + FVector(0.f, 0.f, 180.f);
+
+        AWW3Entity* Drone = W->SpawnActor<AWW3Entity>(
+            AWW3Entity::StaticClass(),
+            SpawnPos,
+            FRotator(0.f, LaunchYaw, 0.f),
+            SpawnParams);
+        if (!Drone) continue;
+
+        Drone->InitEntity(this, AttTeam, *SpawnFac, EffectiveDroneDef, true);
+        RegisterEntity(Drone);
+        Drone->BeginCarrierLaunchLiftOff(static_cast<float>(SpawnPos.Z));
+
+        // Booster-assisted rail launch smoke puff at carrier rack
+        SpawnSmokePuff(SpawnPos, 95.f, 0.90f);
+
+        if (NearbyEnemies.Num() > 0)
+        {
+            Drone->OrderAttack(NearbyEnemies[i % NearbyEnemies.Num()]);
+        }
+        else
+        {
+            const FVector StaggerTarget = Target
+                + Right2D * (SlotIdx * 165.f)
+                + LaunchDir2D * (((i % 2) == 0 ? 1.f : -1.f) * 115.f);
+            Drone->OrderMove(StaggerTarget, true);
+        }
+        ++SpawnedCount;
     }
-    PushFloatingCombatText(TEXT("5x DRONE SALVO LAUNCHED!"), Target + FVector(0, 0, 180.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (5x): Launched from %s!"), *Carrier->Def.Name);
+
+    if (SpawnedCount <= 0) return false;
+
+    Carrier->SpecialCooldown = 28.f;
+    RecordSoundtrackStrike(Target);
+    PushFloatingCombatText(TEXT("5x SHAHED SWARM LAUNCHED!"), CarrierPos + FVector(0.f, 0.f, 240.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.2f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (%dx): Launched from %s!"), SpawnedCount, *Carrier->Def.Name);
     return true;
 }
 

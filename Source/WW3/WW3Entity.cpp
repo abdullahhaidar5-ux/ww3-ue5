@@ -23,6 +23,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
@@ -55,7 +56,7 @@ namespace
         {
             return EWW3WeaponAudioClass::RPG_ATGM_Launch;
         }
-        if (W == TEXT("tank") || W == TEXT("cannon") || W == TEXT("shell") || W == TEXT("ap") || W == TEXT("gun"))
+        if (W == TEXT("tank") || W == TEXT("cannon") || W == TEXT("shell") || W == TEXT("ap"))
         {
             return EWW3WeaponAudioClass::TankCannon;
         }
@@ -73,6 +74,16 @@ namespace
             || N.Contains(TEXT("machine gun")) || N.Contains(TEXT("mg ")) || N.Contains(TEXT("hmg")))
         {
             return EWW3WeaponAudioClass::MG;
+        }
+        if (W == TEXT("gun"))
+        {
+            if (Def.Category == EWW3Category::Infantry)
+            {
+                return (UWW3AudioSubsystem::MapFactionKeyToBarkFaction(FactionKey) == EWW3BarkFaction::OPFOR)
+                    ? EWW3WeaponAudioClass::Rifle_OPFOR
+                    : EWW3WeaponAudioClass::Rifle_US;
+            }
+            return EWW3WeaponAudioClass::Autocannon;
         }
         return UWW3AudioSubsystem::MapWeaponNameToAudioClass(WepTypeOverride, FactionKey);
     }
@@ -371,6 +382,54 @@ bool AWW3Entity::IsJetAircraft() const
     return CachedAirKind == 1;
 }
 
+bool AWW3Entity::IsSuicideDrone() const
+{
+    if (!IsDroneAircraft())
+    {
+        return false;
+    }
+    if (Def.Key == TEXT("uav")
+        || Def.Name.Contains(TEXT("Reaper"))
+        || Def.Name.Contains(TEXT("Orion"))
+        || Def.Name.Contains(TEXT("TB2"))
+        || Def.Name.Contains(TEXT("Gaza")))
+    {
+        return false;
+    }
+    return (Def.Weapon.Type == TEXT("boom")
+        || Def.Key == TEXT("drone")
+        || Def.Name.Contains(TEXT("Shahed-136"))
+        || Def.Name.Contains(TEXT("FPV")));
+}
+
+bool AWW3Entity::IsFPVDrone() const
+{
+    if (!IsDroneAircraft())
+    {
+        return false;
+    }
+    const FString KeyL = Def.Key.ToString().ToLower();
+    const FString NameL = Def.Name.ToLower();
+    const FString MeshL = Def.MeshKey.ToLower();
+    return (KeyL == TEXT("drone") && (FactionKey == TEXT("UA") || NameL.Contains(TEXT("fpv"))))
+        || KeyL == TEXT("fpvt")
+        || KeyL.Contains(TEXT("fpv"))
+        || KeyL.Contains(TEXT("quad"))
+        || NameL.Contains(TEXT("fpv"))
+        || NameL.Contains(TEXT("quad"))
+        || MeshL.Contains(TEXT("fpv"))
+        || MeshL.Contains(TEXT("quad"));
+}
+
+void AWW3Entity::BeginCarrierLaunchLiftOff(float StartWorldZ)
+{
+    DroneDiveAltitudeOffset = StartWorldZ - BaseZ;
+    FVector Loc = GetActorLocation();
+    Loc.Z = StartWorldZ;
+    SetActorLocation(Loc);
+    AircraftPitchDeg = 18.f;
+}
+
 AWW3Entity::AWW3Entity()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -463,6 +522,11 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
     // Cache aircraft subtype once at init (eliminates per-tick FString::ToLower() heap allocations!)
     CachedAirKind = 0;
     bIsLoiteringMunition = false;
+    bKamikazeDiving = false;
+    bKamikazeDiveSoundPlayed = false;
+    JetBreakawayTimer = 0.f;
+    JetOrbitTurnSign = ((GetUniqueID() & 1u) == 0u) ? 1.f : -1.f;
+    StopDroneBuzzAudio();
     if (Def.Category == EWW3Category::Aircraft)
     {
         const FString KeyLower = Def.Key.ToString().ToLower();
@@ -474,10 +538,7 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
         if (bDrone)
         {
             CachedAirKind = 3;
-            const EWW3VisualBloc AirBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
-            bIsLoiteringMunition = KeyLower.Contains(TEXT("shahed")) || KeyLower.Contains(TEXT("loiter")) || KeyLower.Contains(TEXT("fpv"))
-                || MeshLower.Contains(TEXT("shahed")) || MeshLower.Contains(TEXT("loiter"))
-                || (KeyLower == TEXT("drone") && (AirBloc == EWW3VisualBloc::AxisResistance || AirBloc == EWW3VisualBloc::EasternEurasian));
+            bIsLoiteringMunition = IsSuicideDrone();
         }
         else
         {
@@ -593,6 +654,16 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
         DroneOrbitCenter = FVector2D(GetActorLocation().X, GetActorLocation().Y);
         bHasDroneOrbitCenter = true;
         DroneDiveAltitudeOffset = 0.f;
+        if (IsSuicideDrone())
+        {
+            if (UWorld* AudW = GetWorld())
+            {
+                if (UWW3AudioSubsystem* Aud = AudW->GetSubsystem<UWW3AudioSubsystem>())
+                {
+                    DroneBuzzAudioComp = Aud->SpawnDroneBuzzLoop(RootComponent, IsFPVDrone());
+                }
+            }
+        }
     }
     else if (Def.Category == EWW3Category::Naval)
     {
@@ -909,19 +980,26 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 }
             }
         }
-        // Cycle-1 Hyper-Realistic Drones (Reaper UCAV, Shahed Loitering Munition, FPV Quadrotor)
+        // Cycle-1 Hyper-Realistic Drones (FPV Quadrotor, Shahed-136 Delta-Wing, Reaper/TB2/Orion UCAV)
         else if (Def.Category == EWW3Category::Aircraft && IsDroneAircraft())
         {
-            const FString UK = Def.Key.ToString().ToLower();
+            const FString UK = KeyL;
             const FString MK = Def.MeshKey.ToLower();
-            const EWW3VisualBloc DroneBloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
             FString Cycle1DronePath;
-            if (UK == TEXT("fpvt") || UK.Contains(TEXT("fpv")) || UK.Contains(TEXT("quad")) || UK.Contains(TEXT("recon")) || MK.Contains(TEXT("fpv")) || MK.Contains(TEXT("quad")))
+            if (IsFPVDrone() || UK.Contains(TEXT("recon")))
             {
                 Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_FPV");
             }
-            else if (UK == TEXT("tb2") || UK == TEXT("uav") || MK.Contains(TEXT("reaper")) || MK.Contains(TEXT("tb2"))
-                || ((DroneBloc == EWW3VisualBloc::WesternNATO || DroneBloc == EWW3VisualBloc::IndoPacific) && !UK.Contains(TEXT("shahed")) && !MK.Contains(TEXT("shahed"))))
+            else if (IsSuicideDrone()
+                || UK.Contains(TEXT("shahed")) || UK.Contains(TEXT("geran")) || UK.Contains(TEXT("sammad"))
+                || NameL.Contains(TEXT("shahed")) || NameL.Contains(TEXT("geran")) || NameL.Contains(TEXT("sammad"))
+                || MK.Contains(TEXT("shahed")) || MK.Contains(TEXT("geran")) || MK.Contains(TEXT("sammad")))
+            {
+                Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Shahed");
+            }
+            else if (UK == TEXT("uav") || UK == TEXT("tb2")
+                || NameL.Contains(TEXT("reaper")) || NameL.Contains(TEXT("tb2")) || NameL.Contains(TEXT("orion")) || NameL.Contains(TEXT("gaza"))
+                || MK.Contains(TEXT("reaper")) || MK.Contains(TEXT("tb2")) || MK.Contains(TEXT("orion")))
             {
                 Cycle1DronePath = TEXT("/Game/Assets/Cycle1/SM_WW3_Drone_Reaper");
             }
@@ -1782,6 +1860,16 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     const float MaxHoriz = FMath::Max3<float>((float)BoxSize.X, (float)BoxSize.Y, 1.f);
     const float HeightZ  = FMath::Max<float>((float)BoxSize.Z, 1.f);
 
+    const bool bIsCycleHDVehicle = (Def.Category == EWW3Category::Vehicle) && (
+        bResolvedCycle3TechnicalHD || bResolvedCycle3DozerHD ||
+        bResolvedCycle4SAMLauncherHD || bResolvedCycle4MLRSHD || bResolvedCycle4RadarSiteHD ||
+        bResolvedCycle5IFVHD ||
+        bResolvedCycle6MBTWestHD || bResolvedCycle6MBTEastHD ||
+        bResolvedCycle6JLTVMRAPHD || bResolvedCycle6HEMTTSupplyHD ||
+        bResolvedCycle7SPGHowitzerHD ||
+        bResolvedCycle8EWVehicleHD || bResolvedCycle8SuperTankHD);
+    const float AuthoredCycleHDVehScale = (GM && GM->bIsAuthoredMap && bIsCycleHDVehicle) ? 0.78f : 1.0f;
+
     float TargetDim = 200.f;
     bool bScaleByHeight = false;
     switch (Def.Category)
@@ -1815,11 +1903,11 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (bResolvedCycle4MLRSHD)
             {
-                TargetDim = 820.f; // CoH3 real-world heavy MLRS rocket launcher proportion (~820 cm)
+                TargetDim = 820.f; // CoH3 real-world heavy MLRS rocket launcher proportion (~820 cm; 640 cm on authored maps)
             }
             else if (bResolvedCycle4SAMLauncherHD)
             {
-                TargetDim = 760.f; // CoH3 real-world mobile SAM/AA launcher proportion (~760 cm)
+                TargetDim = 760.f; // CoH3 real-world mobile SAM/AA launcher proportion (~760 cm; 593 cm on authored maps)
             }
             else if (bResolvedCycle4RadarSiteHD)
             {
@@ -1857,8 +1945,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TargetDim = 880.f; // Cycle 8 Tier-3 Heavy Dreadnought / Super-Tank proportion (~880 cm)
             }
+            // Authored-map HD vehicle scale parity (0.78x, matching CoH vehicles so MLRS/SAM never dwarf Abrams!)
+            TargetDim *= AuthoredCycleHDVehScale;
             VisualRadius = TargetDim * 0.54f;
-            VisualHeight = FMath::Clamp(TargetDim * 0.42f, 210.f, 380.f);
+            VisualHeight = FMath::Clamp(TargetDim * 0.42f, 165.f, 380.f);
             break;
         case EWW3Category::Aircraft:
             TargetDim = FWW3ScaleTable::ResolveAircraftSizeCm(Def.Key);
@@ -1878,8 +1968,23 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 TargetDim = 1150.f; // CoH3 real-world attack gunship proportion (~1150 cm)
             }
-            VisualRadius = TargetDim * 0.50f;
-            VisualHeight = FMath::Clamp(TargetDim * 0.24f, 95.f, 340.f);
+            else if (IsDroneAircraft())
+            {
+                if (IsFPVDrone())
+                {
+                    TargetDim = 95.f;  // Small realistic tactical FPV quadrotor (~95 cm span)
+                }
+                else if (IsSuicideDrone())
+                {
+                    TargetDim = 320.f; // Authentic 3.5m Shahed-136 delta-wing length (~320 cm)
+                }
+                else
+                {
+                    TargetDim = 640.f; // Realistic MALE UCAV (MQ-9 Reaper / TB2 / Orion ~640 cm span)
+                }
+            }
+            VisualRadius = FMath::Max(65.f, TargetDim * 0.50f);
+            VisualHeight = FMath::Clamp(TargetDim * 0.24f, 45.f, 340.f);
             break;
         case EWW3Category::Naval:
             TargetDim = FWW3ScaleTable::ResolveNavalSizeCm(Def.Key);
@@ -1984,6 +2089,13 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             else if (bIsArtyOrAA)                   { SafeMinXY = 540.f; SafeMaxXY = 980.f; SafeMaxH = 480.f; }
             else if (bNamedMBT)                     { SafeMinXY = 620.f; SafeMaxXY = 800.f; SafeMaxH = 380.f; }
             else                                    { SafeMinXY = 420.f; SafeMaxXY = 950.f; SafeMaxH = 440.f; }
+
+            if (AuthoredCycleHDVehScale < 0.999f)
+            {
+                SafeMinXY *= AuthoredCycleHDVehScale;
+                SafeMaxXY *= AuthoredCycleHDVehScale;
+                SafeMaxH  *= AuthoredCycleHDVehScale;
+            }
         }
         else if (Def.Category == EWW3Category::Aircraft)
         {
@@ -2001,9 +2113,24 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (IsDroneAircraft())
             {
-                SafeMinXY = 140.f;
-                SafeMaxXY = 550.f;
-                SafeMaxH  = 220.f;
+                if (IsFPVDrone())
+                {
+                    SafeMinXY = 75.f;
+                    SafeMaxXY = 135.f;
+                    SafeMaxH  = 85.f;
+                }
+                else if (IsSuicideDrone())
+                {
+                    SafeMinXY = 260.f;
+                    SafeMaxXY = 380.f;
+                    SafeMaxH  = 160.f;
+                }
+                else
+                {
+                    SafeMinXY = 520.f;
+                    SafeMaxXY = 740.f;
+                    SafeMaxH  = 260.f;
+                }
             }
             else if (IsJetAircraft())
             {
@@ -2736,8 +2863,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             CompoundProps.Add(BlurDisc);
         }
     }
-    // 3d. Cycle-2 Drone EO/IR optical targeting pod gimbal + subtle red/amber target-lock glint (only created on Drones!)
-    else if (IsDroneAircraft() && GM)
+    // 3d. Cycle-2 Drone EO/IR optical targeting pod gimbal + subtle red/amber target-lock glint (ISR/UCAV drones ONLY — NEVER Shahed/FPV kamikaze drones!)
+    else if (IsDroneAircraft() && !IsSuicideDrone() && GM)
     {
         const FVector PodLocalPos(VisualRadius * 0.28f, 0.f, FMath::Max(10.f, VisualHeight * 0.16f));
         if (GM->SphereMesh)
@@ -3524,8 +3651,8 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             UpdateEngineAudioLoop();
         }
 
-        // Cycle 2: Crisp subtle red/amber EO/IR targeting pod glint on Drones when locked onto a hostile target
-        if (IsDroneAircraft() && (DroneSensorComp || MuzzleLight))
+        // Cycle 2: Crisp subtle red/amber EO/IR targeting pod glint on ISR/UCAV Drones when locked onto a hostile target
+        if (IsDroneAircraft() && !IsSuicideDrone() && (DroneSensorComp || MuzzleLight))
         {
             const AWW3Entity* Tgt = AttackTarget.Get();
             const bool bLockedHostile = (Tgt != nullptr && Tgt->IsAlive() && Tgt->Team != Team);
@@ -3698,7 +3825,12 @@ float AWW3Entity::RangeUU() const
         }
     }
     const float GarrisonMult = bInGarrison ? WW3CombatConst::GarrisonRangeBonusMult : 1.f;
-    return FMath::Max(420.f, Def.Weapon.Range * K * ModRng * GarrisonMult);
+    const float RawRangeUU = Def.Weapon.Range * K * ModRng * GarrisonMult;
+    if (IsSuicideDrone())
+    {
+        return FMath::Clamp(RawRangeUU, 95.f, 115.f);
+    }
+    return FMath::Max(420.f, RawRangeUU);
 }
 
 float AWW3Entity::SightRadiusUU() const
@@ -3780,7 +3912,7 @@ void AWW3Entity::ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bo
     if (bInGarrison) ExitGarrison();
     if (bInDugout) { bInDugout = false; CurrentCover = EWW3CoverLevel::None; SyncCoverStateEnum(); }
     MoveTarget = FVector(Dest.X, Dest.Y, BaseZ);
-    if (IsDroneAircraft())
+    if (IsDroneAircraft() || IsJetAircraft())
     {
         DroneOrbitCenter = FVector2D(Dest.X, Dest.Y);
         bHasDroneOrbitCenter = true;
@@ -3789,7 +3921,12 @@ void AWW3Entity::ExecuteMoveInternal(const FVector& Dest, bool bInAttackMove, bo
     bAttackMove = bInAttackMove;
     bExplicitAttackOrder = false;
     bGuardOrder = false;
-    if (!bInAttackMove) AttackTarget = nullptr;
+    if (!bInAttackMove)
+    {
+        AttackTarget = nullptr;
+        bKamikazeDiving = false;
+        bKamikazeDiveSoundPlayed = false;
+    }
     BuildSite = nullptr;
     RequestPathTo(MoveTarget, Def.Cls == TEXT("harv") || Def.Cls == TEXT("dozer"));
 }
@@ -4016,6 +4153,8 @@ void AWW3Entity::OrderStop()
     bHasMove = false;
     bExplicitAttackOrder = false;
     bGuardOrder = false;
+    bKamikazeDiving = false;
+    bKamikazeDiveSoundPlayed = false;
     AttackTarget = nullptr;
     BuildSite = nullptr;
     EngineThrottle = 0.f;
@@ -5144,6 +5283,19 @@ void AWW3Entity::DetachEngineAudioLoop()
     }
 }
 
+void AWW3Entity::StopDroneBuzzAudio()
+{
+    if (DroneBuzzAudioComp)
+    {
+        if (IsValid(DroneBuzzAudioComp))
+        {
+            DroneBuzzAudioComp->Stop();
+            DroneBuzzAudioComp->DestroyComponent();
+        }
+        DroneBuzzAudioComp = nullptr;
+    }
+}
+
 bool AWW3Entity::OrderDigIn()
 {
     if (Def.Category != EWW3Category::Infantry || !IsAlive() || bInDugout) return false;
@@ -5356,6 +5508,7 @@ void AWW3Entity::Tick(float Dt)
         TickPendingSalvo(Dt);
     }
     TickCombat(Dt);
+    if (bDead || !IsAlive()) return;
     TickMovement(Dt);
 }
 
@@ -5836,11 +5989,16 @@ void AWW3Entity::TickMovement(float Dt)
     UWW3PathfindingSubsystem* PathSys = W ? W->GetSubsystem<UWW3PathfindingSubsystem>() : nullptr;
     UWW3PhysicsSubsystem* PhysSys = W ? W->GetSubsystem<UWW3PhysicsSubsystem>() : nullptr;
     const EWW3NavDomain NavDom = GetNavDomain();
-    const bool bIsJet   = IsJetAircraft();
-    const bool bIsDrone = IsDroneAircraft();
-    const bool bIsHeli  = IsHeliAircraft();
-    const float TimeSec = W ? W->TimeSeconds : 0.f;
-    const float UnitPhase = static_cast<float>(GetUniqueID()) * 1.37f;
+    const bool bIsJet          = IsJetAircraft();
+    const bool bIsDrone        = IsDroneAircraft();
+    const bool bIsSuicideDrone = IsSuicideDrone();
+    const bool bIsHeli         = IsHeliAircraft();
+    const float TimeSec        = W ? W->TimeSeconds : 0.f;
+    const float UnitPhase      = static_cast<float>(GetUniqueID()) * 1.37f;
+    if (JetBreakawayTimer > 0.f)
+    {
+        JetBreakawayTimer = FMath::Max(0.f, JetBreakawayTimer - ClampedDt);
+    }
 
     // 1. Gather local neighbors via O(1) shared per-frame Spatial Hash Grid into preallocated NeighborsScratch (zero heap allocs!)
     const FVector MyLoc = GetActorLocation();
@@ -5935,45 +6093,121 @@ void AWW3Entity::TickMovement(float Dt)
     // 2. Resolve current strategic goal & waypoint progression (A* + String-Pulled Pathfinding!)
     FVector Goal = MoveTarget;
     bool bGo = false;
+    bool bHasSuicideDiveTarget = false;
+    FVector SuicideDiveTargetPos = FVector::ZeroVector;
+    float SuicideDiveTargetRadius = 0.f;
+    AWW3Entity* SuicideDiveTargetEnt = nullptr;
     const bool bTestRange = (GM && GM->MatchMode == EWW3MatchMode::TestRange);
     const bool bTRDefendOrPassive = (bTestRange && Team != 0 &&
         (GM->TestRangeAIMode == EWW3TestRangeAI::Passive || GM->TestRangeAIMode == EWW3TestRangeAI::DefendOnly));
 
     if (bForceFireGround && !IsBuilding())
     {
-        const float DistToFF = FVector::Dist2D(ForceFireLocation, MyLoc);
-        if (DistToFF > RangeUU() * 0.90f)
+        if (bIsSuicideDrone)
         {
+            // Suicide drones dive all the way into the ordered ground impact point — NEVER stop at 0.90*RangeUU!
             Goal = ForceFireLocation;
             bGo = true;
-            if (PathWaypoints.IsEmpty() && PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
-            {
-                RequestPathTo(Goal, false);
-            }
+            bHasSuicideDiveTarget = true;
+            SuicideDiveTargetPos = ForceFireLocation;
+            SuicideDiveTargetRadius = 0.f;
+            SuicideDiveTargetEnt = nullptr;
+        }
+        else if (bIsJet)
+        {
+            // Jets execute straight-in attack run + banked breakaway pass (never freeze at 0.90*RangeUU)
+            Goal = ForceFireLocation;
+            bGo = true;
         }
         else
         {
-            bHasMove = false;
-            bGo = false;
+            const float DistToFF = FVector::Dist2D(ForceFireLocation, MyLoc);
+            if (DistToFF > RangeUU() * 0.90f)
+            {
+                Goal = ForceFireLocation;
+                bGo = true;
+                if (PathWaypoints.IsEmpty() && PathSys && PathSys->IsGridBuilt() && NavDom != EWW3NavDomain::Aircraft)
+                {
+                    RequestPathTo(Goal, false);
+                }
+            }
+            else
+            {
+                bHasMove = false;
+                bGo = false;
+            }
         }
     }
     else if (AWW3Entity* T = AttackTarget.Get())
     {
         if (!T->IsAlive()) { AttackTarget = nullptr; bExplicitAttackOrder = false; }
-        else if (!bTRDefendOrPassive && (!bTestRange || bExplicitAttackOrder))
+        else if (!bTRDefendOrPassive && (!bTestRange || bExplicitAttackOrder || bAttackMove))
         {
-            const float Dist = FVector::Dist2D(T->GetActorLocation(), MyLoc);
-            if (Dist > RangeUU() * 0.88f + T->GetSelectRadius())
+            if (bIsSuicideDrone)
+            {
+                // Suicide drones accelerate straight into contact impact — NEVER stop at 0.88*RangeUU or orbit at 380 UU!
+                Goal = T->GetActorLocation();
+                bGo = true;
+                bHasSuicideDiveTarget = true;
+                SuicideDiveTargetPos = T->GetActorLocation();
+                SuicideDiveTargetRadius = T->GetSelectRadius();
+                SuicideDiveTargetEnt = T;
+            }
+            else if (bIsJet)
             {
                 Goal = T->GetActorLocation();
                 bGo = true;
-                PathReplanTimer -= Dt;
-                if (PathWaypoints.IsEmpty() || PathReplanTimer <= 0.f)
+            }
+            else
+            {
+                const float Dist = FVector::Dist2D(T->GetActorLocation(), MyLoc);
+                if (Dist > RangeUU() * 0.88f + T->GetSelectRadius())
                 {
-                    RequestPathTo(Goal, false);
+                    Goal = T->GetActorLocation();
+                    bGo = true;
+                    PathReplanTimer -= Dt;
+                    if (PathWaypoints.IsEmpty() || PathReplanTimer <= 0.f)
+                    {
+                        RequestPathTo(Goal, false);
+                    }
                 }
             }
         }
+    }
+
+    // Suicide Drone terminal kamikaze dive trigger (<= 3200 UU) & immediate contact detonation (<= TargetRadius + 115 UU)
+    if (bIsSuicideDrone && bHasSuicideDiveTarget)
+    {
+        const float DistToDive2D = FVector::Dist2D(SuicideDiveTargetPos, MyLoc);
+        if (DistToDive2D <= SuicideDiveTargetRadius + 115.f)
+        {
+            const FVector ImpactLoc(SuicideDiveTargetPos.X, SuicideDiveTargetPos.Y, SuicideDiveTargetPos.Z + 40.f);
+            SetActorLocation(ImpactLoc);
+            DetonateKamikaze(ImpactLoc, SuicideDiveTargetEnt);
+            return;
+        }
+        if (DistToDive2D <= 3200.f)
+        {
+            bKamikazeDiving = true;
+            if (!bKamikazeDiveSoundPlayed)
+            {
+                bKamikazeDiveSoundPlayed = true;
+                if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                {
+                    Aud->PlayDroneDiveSound(MyLoc, IsFPVDrone());
+                }
+            }
+        }
+        else
+        {
+            bKamikazeDiving = false;
+            bKamikazeDiveSoundPlayed = false;
+        }
+    }
+    else if (bKamikazeDiving)
+    {
+        bKamikazeDiving = false;
+        bKamikazeDiveSoundPlayed = false;
     }
     if (!bGo && !bForceFireGround && bHasMove)
     {
@@ -6030,8 +6264,8 @@ void AWW3Entity::TickMovement(float Dt)
         }
     }
 
-    // In Test Range, idle units hold position but STILL resolve HardPush overlap separation & suspension/buoyancy/heli braking flare!
-    if (bTestRange && !bGo)
+    // In Test Range, idle ground/naval/heli units hold position (but fighter jets & suicide drones ALWAYS fly continuous realistic orbits!)
+    if (bTestRange && !bGo && !bIsJet && !bIsSuicideDrone)
     {
         StuckAccum = 0.f;
         StuckCheckPos = MyLoc;
@@ -6118,13 +6352,132 @@ void AWW3Entity::TickMovement(float Dt)
     const float TerrainSpdK = (PathSys && PathSys->IsGridBuilt()) ? PathSys->GetTerrainSpeedMultiplier(MyLoc, NavDom) : 1.0f;
     const float MaxSpeed = (bPinned || bVehImmobilized || Def.Speed <= 0.f) ? 0.f : (Def.Speed * (GM ? GM->UUPerSimPx : 10.f) * WeatherK * SupSpeedK * DoctrineSpdK * TerrainSpdK * CritSpdK);
 
-    // 3. Preferred velocity vector + Jets/Drones continuous aerodynamic flight & sweeping attack passes
+    // 3. Preferred velocity vector + Jets/Drones continuous aerodynamic flight, kamikaze terminal dives & banked breakaway passes
     FVector2D PrefVel = FVector2D::ZeroVector;
-    if (bGo && MaxSpeed > 1.f)
+    if (bIsSuicideDrone && bKamikazeDiving && bHasSuicideDiveTarget && MaxSpeed > 1.f)
+    {
+        // Terminal kamikaze dive: accelerate 1.45x straight toward the target's exact position (NO orbiting or braking!)
+        const FVector2D ToDive(SuicideDiveTargetPos.X - MyLoc.X, SuicideDiveTargetPos.Y - MyLoc.Y);
+        const float DiveD = ToDive.Size();
+        const FVector2D DiveDir = (DiveD > 1.f)
+            ? (ToDive / DiveD)
+            : FVector2D(GetActorForwardVector().X, GetActorForwardVector().Y).GetSafeNormal();
+        PrefVel = DiveDir * (MaxSpeed * 1.45f);
+        bGo = true;
+    }
+    else if (bIsJet && MaxSpeed > 1.f)
+    {
+        // Realistic fixed-wing fighter jet physics: ALWAYS maintain forward airspeed (>= 0.55*MaxSpeed),
+        // fly straight-in attack runs -> ordnance release -> banked breakaway/re-attack pass,
+        // and orbit a wide 4600 UU racetrack/loiter pattern when patrolling/idle in BOTH Battle & Test Range!
+        const FVector Fwd3 = GetActorForwardVector().GetSafeNormal2D();
+        const FVector Right3 = GetActorRightVector().GetSafeNormal2D();
+        const FVector2D Fwd2D(static_cast<float>(Fwd3.X), static_cast<float>(Fwd3.Y));
+        const FVector2D Right2D(static_cast<float>(Right3.X), static_cast<float>(Right3.Y));
+
+        AWW3Entity* JetTarget = AttackTarget.Get();
+        const bool bJetEngageEntity = (JetTarget != nullptr && JetTarget->IsAlive()
+            && !bTRDefendOrPassive && (!bTestRange || bExplicitAttackOrder || bAttackMove));
+        if (bForceFireGround || bJetEngageEntity)
+        {
+            const FVector AimPos = bForceFireGround ? ForceFireLocation : JetTarget->GetActorLocation();
+            DroneOrbitCenter = FVector2D(
+                FMath::Clamp(static_cast<float>(AimPos.X), -16000.f, 16000.f),
+                FMath::Clamp(static_cast<float>(AimPos.Y), -10000.f, 10000.f));
+            bHasDroneOrbitCenter = true;
+
+            const FVector2D ToT(static_cast<float>(AimPos.X - MyLoc.X), static_cast<float>(AimPos.Y - MyLoc.Y));
+            const float DistT = FMath::Max(1.f, static_cast<float>(ToT.Size()));
+            const FVector2D DirT = ToT / DistT;
+
+            if (JetBreakawayTimer > 0.f && DistT >= 5200.f && JetBreakawayTimer < 1.2f)
+            {
+                JetBreakawayTimer = 0.f;
+            }
+            if (JetBreakawayTimer <= 0.f && DistT < 1300.f && FVector2D::DotProduct(Fwd2D, DirT) < 0.35f)
+            {
+                // Overshot target before ordnance release: extend out on a banked breakaway & come back around cleanly!
+                JetBreakawayTimer = 2.4f;
+            }
+
+            if (JetBreakawayTimer > 0.f)
+            {
+                const FVector2D BreakDir = (JetBreakawayTimer > 1.8f)
+                    ? (Fwd2D * 0.90f + Right2D * (0.42f * JetOrbitTurnSign)).GetSafeNormal()
+                    : (Fwd2D * 0.64f + Right2D * (0.77f * JetOrbitTurnSign)).GetSafeNormal();
+                PrefVel = BreakDir * (MaxSpeed * ((JetBreakawayTimer > 1.8f) ? 0.98f : 0.86f));
+            }
+            else
+            {
+                // Straight-in attack run directly toward target until weapon release range!
+                PrefVel = DirT * (MaxSpeed * 0.95f);
+            }
+            bGo = true;
+        }
+        else if (bGo)
+        {
+            FVector2D ToWP(static_cast<float>(ActiveWaypoint.X - MyLoc.X), static_cast<float>(ActiveWaypoint.Y - MyLoc.Y));
+            const float D = ToWP.Size();
+            if (D < 450.f && PathWaypoints.Num() <= 1)
+            {
+                bHasMove = false;
+                bPlayerRetreating = false;
+                DroneOrbitCenter = FVector2D(
+                    FMath::Clamp(static_cast<float>(Goal.X), -16000.f, 16000.f),
+                    FMath::Clamp(static_cast<float>(Goal.Y), -10000.f, 10000.f));
+                bHasDroneOrbitCenter = true;
+                PathWaypoints.Reset();
+                PathWaypointIdx = 0;
+                AdvanceWaypointQueue();
+            }
+            if (bHasMove && D > 1.f)
+            {
+                PrefVel = (ToWP / D) * MaxSpeed;
+            }
+            else
+            {
+                constexpr float JetOrbitR = 4600.f;
+                const FVector2D ClampedCenter(
+                    FMath::Clamp(static_cast<float>(DroneOrbitCenter.X), -16000.f, 16000.f),
+                    FMath::Clamp(static_cast<float>(DroneOrbitCenter.Y), -10000.f, 10000.f));
+                const FVector2D FromCenter(static_cast<float>(MyLoc.X - ClampedCenter.X), static_cast<float>(MyLoc.Y - ClampedCenter.Y));
+                const float CurR = static_cast<float>(FromCenter.Size());
+                const FVector2D RadDir = (CurR > 50.f) ? (FromCenter / CurR) : FVector2D(1.f, 0.f);
+                const FVector2D TangDir(-RadDir.Y * JetOrbitTurnSign, RadDir.X * JetOrbitTurnSign);
+                const float RadialCorr = FMath::Clamp((JetOrbitR - CurR) / JetOrbitR, -0.65f, 0.65f);
+                const FVector2D OrbitVelDir = (TangDir + RadDir * RadialCorr).GetSafeNormal();
+                PrefVel = OrbitVelDir * (MaxSpeed * 0.72f);
+            }
+            bGo = true;
+        }
+        else
+        {
+            // Wide realistic racetrack / circular combat air patrol orbit (OrbitR = 4600 UU)
+            if (!bHasDroneOrbitCenter)
+            {
+                DroneOrbitCenter = FVector2D(static_cast<float>(MyLoc.X), static_cast<float>(MyLoc.Y));
+                bHasDroneOrbitCenter = true;
+            }
+            constexpr float JetOrbitR = 4600.f;
+            const FVector2D ClampedCenter(
+                FMath::Clamp(static_cast<float>(DroneOrbitCenter.X), -16000.f, 16000.f),
+                FMath::Clamp(static_cast<float>(DroneOrbitCenter.Y), -10000.f, 10000.f));
+            const FVector2D FromCenter(static_cast<float>(MyLoc.X - ClampedCenter.X), static_cast<float>(MyLoc.Y - ClampedCenter.Y));
+            const float CurR = static_cast<float>(FromCenter.Size());
+            const FVector2D RadDir = (CurR > 50.f) ? (FromCenter / CurR) : FVector2D(1.f, 0.f);
+            const FVector2D TangDir(-RadDir.Y * JetOrbitTurnSign, RadDir.X * JetOrbitTurnSign);
+            const float RadialCorr = FMath::Clamp((JetOrbitR - CurR) / JetOrbitR, -0.65f, 0.65f);
+            const FVector2D OrbitVelDir = (TangDir + RadDir * RadialCorr).GetSafeNormal();
+            PrefVel = OrbitVelDir * (MaxSpeed * 0.72f);
+            bGo = true;
+        }
+    }
+    else if (bGo && MaxSpeed > 1.f)
     {
         FVector2D ToWP(ActiveWaypoint.X - MyLoc.X, ActiveWaypoint.Y - MyLoc.Y);
         const float D = ToWP.Size();
-        if (D < 48.f && PathWaypoints.Num() <= 1)
+        const float ArrivalDist = bIsSuicideDrone ? 180.f : 48.f;
+        if (D < ArrivalDist && PathWaypoints.Num() <= 1)
         {
             const bool bFinishedMove = (bHasMove && !AttackTarget.IsValid() && !bForceFireGround);
             if (bFinishedMove)
@@ -6144,64 +6497,65 @@ void AWW3Entity::TickMovement(float Dt)
         }
         else if (D > 1.f)
         {
-            const float SlowFactor = (!bIsJet && PathWaypointIdx >= PathWaypoints.Num() - 1 && D < 320.f) ? FMath::Clamp(D / 320.f, 0.25f, 1.f) : 1.f;
+            const float SlowFactor = (!bIsJet && !bIsSuicideDrone && PathWaypointIdx >= PathWaypoints.Num() - 1 && D < 320.f) ? FMath::Clamp(D / 320.f, 0.25f, 1.f) : 1.f;
             PrefVel = (ToWP / D) * (MaxSpeed * SlowFactor);
         }
     }
-    else if ((bIsJet || bIsDrone) && MaxSpeed > 1.f && !bTestRange)
+    else if (bIsDrone && MaxSpeed > 1.f && (bIsSuicideDrone || !bTestRange))
     {
-        // Jets & drones NEVER hover stationary — fly smooth sweeping attack runs or banked circular loiter orbits!
-        const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
-        const FVector Right = GetActorRightVector().GetSafeNormal2D();
-        if (AWW3Entity* T = AttackTarget.Get(); T && T->IsAlive())
+        // Fixed-wing & kamikaze drones NEVER hover stationary — fly smooth loiter orbits (1400 UU for Shahed/FPV, 920 UU for UCAV)!
+        if (!bIsSuicideDrone)
         {
-            const FVector2D ToT(T->GetActorLocation().X - MyLoc.X, T->GetActorLocation().Y - MyLoc.Y);
-            const float DistT = FMath::Max(1.f, ToT.Size());
-            const FVector2D DirT = ToT / DistT;
-            if (bIsDrone)
+            if (AWW3Entity* T = AttackTarget.Get(); T && T->IsAlive())
             {
+                const FVector2D ToT(static_cast<float>(T->GetActorLocation().X - MyLoc.X), static_cast<float>(T->GetActorLocation().Y - MyLoc.Y));
+                const float DistT = FMath::Max(1.f, static_cast<float>(ToT.Size()));
+                const FVector2D DirT = ToT / DistT;
                 DroneOrbitCenter = FVector2D(T->GetActorLocation().X, T->GetActorLocation().Y);
                 bHasDroneOrbitCenter = true;
+                constexpr float UcavOrbitR = 920.f;
+                FVector2D SweptDir;
+                if (DistT > UcavOrbitR)
+                {
+                    SweptDir = DirT;
+                }
+                else
+                {
+                    const FVector2D Tang(-DirT.Y, DirT.X);
+                    SweptDir = (Tang * 0.85f + DirT * 0.22f).GetSafeNormal();
+                }
+                PrefVel = SweptDir * (MaxSpeed * 0.76f);
+                bGo = true;
             }
-            // Loitering munitions dive directly toward target; UCAVs/Jets sweep smoothly into banked attack passes
-            const float OrbitR = bIsJet ? 1550.f : (bIsLoiteringMunition ? 380.f : 920.f);
-            FVector2D SweptDir;
-            if (DistT > OrbitR)
-            {
-                SweptDir = DirT;
-            }
-            else
-            {
-                const FVector2D Tang(-DirT.Y, DirT.X);
-                SweptDir = (Tang * 0.85f + DirT * 0.22f).GetSafeNormal();
-            }
-            PrefVel = SweptDir * (MaxSpeed * (bIsJet ? 0.88f : (bIsLoiteringMunition ? 0.96f : 0.76f)));
         }
-        else if (bIsDrone && bHasDroneOrbitCenter)
+        if (!bGo)
         {
-            // Authentic circular loiter orbit around DroneOrbitCenter (radius ~820 UU) with smooth centripetal banking!
-            const float OrbitR = bIsLoiteringMunition ? 720.f : 920.f;
-            const FVector2D FromCenter(static_cast<float>(MyLoc.X) - DroneOrbitCenter.X, static_cast<float>(MyLoc.Y) - DroneOrbitCenter.Y);
-            const float CurR = FromCenter.Size();
+            if (!bHasDroneOrbitCenter)
+            {
+                DroneOrbitCenter = FVector2D(static_cast<float>(MyLoc.X), static_cast<float>(MyLoc.Y));
+                bHasDroneOrbitCenter = true;
+            }
+            const float OrbitR = bIsSuicideDrone ? 1400.f : 920.f;
+            const FVector2D ClampedCenter(
+                FMath::Clamp(static_cast<float>(DroneOrbitCenter.X), -19500.f, 19500.f),
+                FMath::Clamp(static_cast<float>(DroneOrbitCenter.Y), -13200.f, 13200.f));
+            const FVector2D FromCenter(static_cast<float>(MyLoc.X - ClampedCenter.X), static_cast<float>(MyLoc.Y - ClampedCenter.Y));
+            const float CurR = static_cast<float>(FromCenter.Size());
             const FVector2D RadDir = (CurR > 15.f) ? (FromCenter / CurR) : FVector2D(1.f, 0.f);
-            const FVector2D TangDir(-RadDir.Y, RadDir.X);
+            const FVector2D TangDir(-RadDir.Y * JetOrbitTurnSign, RadDir.X * JetOrbitTurnSign);
             const float RadialCorr = FMath::Clamp((OrbitR - CurR) / OrbitR, -0.75f, 0.75f);
             const FVector2D OrbitVelDir = (TangDir + RadDir * RadialCorr).GetSafeNormal();
-            PrefVel = OrbitVelDir * (MaxSpeed * 0.66f);
+            PrefVel = OrbitVelDir * (MaxSpeed * (bIsSuicideDrone ? 0.72f : 0.66f));
+            bGo = true;
         }
-        else
-        {
-            const FVector OrbitDir = (Fwd * 0.92f + Right * 0.39f).GetSafeNormal2D();
-            PrefVel = FVector2D(OrbitDir.X, OrbitDir.Y) * (MaxSpeed * (bIsJet ? 0.74f : 0.62f));
-        }
-        bGo = true;
     }
 
     // 4. Predictive RVO Steering + Mass-Weighted Hard Non-Penetration + Bridge Convoy Spacing
+    // Skip RVO neighbor deflection during terminal kamikaze dive so swarm mates slam straight onto target!
     SelfState.bIsMoving = bGo;
     FVector2D HardPush = FVector2D::ZeroVector;
     FVector2D SteeredVel = PrefVel;
-    if (PathSys)
+    if (PathSys && !(bIsSuicideDrone && bKamikazeDiving))
     {
         SteeredVel = PathSys->ComputeIntelligentSteering(SelfState, PrefVel, FMath::Max(MaxSpeed, 120.f), NavDom, NeighborsScratch, HardPush);
     }
@@ -6308,24 +6662,37 @@ void AWW3Entity::TickMovement(float Dt)
     }
     else if (Def.Category == EWW3Category::Aircraft)
     {
-        const float AirInterp = bIsJet ? 2.6f : (bIsDrone ? 3.2f : 3.8f);
+        const float AirInterp = bIsJet ? 2.8f : ((bIsSuicideDrone && bKamikazeDiving) ? 5.5f : (bIsDrone ? 3.2f : 3.8f));
         CurrentVel2D = FMath::Vector2DInterpTo(CurrentVel2D, SteeredVel, ClampedDt, AirInterp);
+        // Enforce realistic minimum forward airspeed on fixed-wing fighter jets (>= 0.55*MaxSpeed) & suicide drones (>= 0.50*MaxSpeed)
+        if ((bIsJet || bIsSuicideDrone) && MaxSpeed > 1.f)
+        {
+            const float MinAirSpeed = MaxSpeed * (bIsJet ? 0.55f : 0.50f);
+            const float CurSpd = CurrentVel2D.Size();
+            if (CurSpd < MinAirSpeed)
+            {
+                const FVector2D ForwardFallback = (CurSpd > 10.f)
+                    ? (CurrentVel2D / CurSpd)
+                    : FVector2D(GetActorForwardVector().X, GetActorForwardVector().Y).GetSafeNormal();
+                CurrentVel2D = (ForwardFallback.IsNearlyZero() ? FVector2D(1.f, 0.f) : ForwardFallback) * MinAirSpeed;
+            }
+        }
         if (CurrentVel2D.SizeSquared() > 144.f)
         {
             const float WantYaw = FMath::RadiansToDegrees(FMath::Atan2(CurrentVel2D.Y, CurrentVel2D.X));
-            const float AirTurnRate = bIsJet ? 78.f : (bIsDrone ? 115.f : 138.f);
+            const float AirTurnRate = bIsJet ? 52.f : ((bIsSuicideDrone && bKamikazeDiving) ? 175.f : (bIsDrone ? 115.f : 138.f));
             const FRotator NextRot = FMath::RInterpConstantTo(PrevRot, FRotator(0.f, WantYaw, 0.f), ClampedDt, AirTurnRate);
             NewYawDeg = NextRot.Yaw;
             SetActorRotation(NextRot);
         }
 
         // Compute aerodynamic BankAngle & Pitch ONCE per tick from actual YawRate & flight phase (zero fighting!)
-        // Cycle 2: Smooth proportional banking roll for orbiting/maneuvering Cycle-1 Drones (Reaper, Shahed, FPV)
+        // Fighter jets bank proportionally up to +/-42 deg; diving kamikaze drones roll gently into the turn!
         const float ActualYawRate = FRotator::NormalizeAxis(NewYawDeg - PrevRot.Yaw) / ClampedDt;
-        const float MaxBank = bIsJet ? 34.f : (bIsDrone ? 36.f : 18.f);
-        const float BankGain = bIsJet ? 0.44f : (bIsDrone ? 0.42f : 0.22f);
+        const float MaxBank = bIsJet ? 42.f : ((bIsSuicideDrone && bKamikazeDiving) ? 26.f : (bIsDrone ? 36.f : 18.f));
+        const float BankGain = bIsJet ? 0.85f : ((bIsSuicideDrone && bKamikazeDiving) ? 0.28f : (bIsDrone ? 0.42f : 0.22f));
         const float TargetBank = FMath::Clamp(ActualYawRate * BankGain, -MaxBank, MaxBank);
-        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, bIsDrone ? 5.2f : 4.4f);
+        BankAngle = FMath::FInterpTo(BankAngle, TargetBank, ClampedDt, bIsDrone ? 5.2f : 4.6f);
 
         const float FwdSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(200.f, MaxSpeed), 0.f, 1.f);
         float TargetAirPitch = 0.f;
@@ -6358,34 +6725,55 @@ void AWW3Entity::TickMovement(float Dt)
                 TargetAirPitch = CruisePitch;
             }
         }
+        else if (bIsSuicideDrone && bKamikazeDiving && bHasSuicideDiveTarget)
+        {
+            // Authentic Shahed-136 / FPV terminal kamikaze dive: nose pitched sharply down (-35 to -55 deg)
+            // descending smoothly from cruise altitude all the way down to TargetLoc.Z + 40 UU!
+            const float DiveDist2D = FVector::Dist2D(SuicideDiveTargetPos, MyLoc);
+            const float ContactR = SuicideDiveTargetRadius + 115.f;
+            const float DiveT = FMath::Clamp(1.f - (DiveDist2D / 3200.f), 0.f, 1.f);
+            TargetAirPitch = FMath::Lerp(-35.f, -55.f, DiveT);
+
+            const float AltDiveT = FMath::Clamp(1.f - FMath::Max(0.f, DiveDist2D - ContactR) / FMath::Max(200.f, 3200.f - ContactR), 0.f, 1.f);
+            const float TargetImpactZ = static_cast<float>(SuicideDiveTargetPos.Z) + 40.f;
+            TargetDiveAltOffset = FMath::Lerp(0.f, TargetImpactZ - BaseZ, FMath::Pow(AltDiveT, 0.85f));
+        }
+        else if (bIsDrone && DroneDiveAltitudeOffset < -45.f)
+        {
+            // Carrier rail-launch climbout: pitch nose up cleanly as drone climbs to cruise altitude!
+            TargetAirPitch = FMath::Clamp((-DroneDiveAltitudeOffset / 600.f) * 20.f, 4.f, 22.f);
+            TargetDiveAltOffset = 0.f;
+        }
         else if (bIsJet || bIsDrone)
         {
             bool bAttackPass = false;
-            float TargetDist2D = 99999.f;
             if (AWW3Entity* T = AttackTarget.Get(); T && T->IsAlive())
             {
-                const FVector DeltaT = T->GetActorLocation() - MyLoc;
-                TargetDist2D = static_cast<float>(DeltaT.Size2D());
-                const FVector ToT = DeltaT.GetSafeNormal2D();
+                const FVector ToT = (T->GetActorLocation() - MyLoc).GetSafeNormal2D();
                 bAttackPass = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToT) > 0.35f;
             }
-            if (bIsDrone && bIsLoiteringMunition && bAttackPass && TargetDist2D < 2600.f)
+            if (bIsJet)
             {
-                // Authentic Shahed/FPV steep dive-attack pitch (-22 to -34 deg) + terminal altitude dip!
-                const float DiveT = FMath::Clamp(1.f - (TargetDist2D / 2600.f), 0.f, 1.f);
-                TargetAirPitch = FMath::Lerp(-18.f, -34.f, DiveT);
-                TargetDiveAltOffset = -FMath::Lerp(80.f, 340.f, DiveT);
+                if (JetBreakawayTimer > 1.2f)
+                {
+                    TargetAirPitch = 6.5f; // Climbing banked breakaway after ordnance release
+                }
+                else
+                {
+                    TargetAirPitch = bAttackPass ? -8.f : -1.5f;
+                }
             }
             else
             {
-                TargetAirPitch = bAttackPass ? (bIsDrone ? -12.f : -9.f) : (bIsJet ? -2.5f : -5.f);
+                TargetAirPitch = bAttackPass ? -12.f : -5.f;
             }
         }
-        DroneDiveAltitudeOffset = FMath::FInterpTo(DroneDiveAltitudeOffset, TargetDiveAltOffset, ClampedDt, 3.2f);
-        AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, TargetAirPitch, ClampedDt, bIsHeli ? 4.4f : 4.2f);
+        const float DiveAltInterp = (bIsSuicideDrone && bKamikazeDiving) ? 11.f : ((DroneDiveAltitudeOffset < -45.f) ? 1.8f : 3.2f);
+        DroneDiveAltitudeOffset = FMath::FInterpTo(DroneDiveAltitudeOffset, TargetDiveAltOffset, ClampedDt, DiveAltInterp);
+        AircraftPitchDeg = FMath::FInterpTo(AircraftPitchDeg, TargetAirPitch, ClampedDt, (bIsSuicideDrone && bKamikazeDiving) ? 6.5f : (bIsHeli ? 4.4f : 4.2f));
         if (bIsJet && JetAfterburnerComp)
         {
-            const float JetAirSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(250.f, MaxSpeed), 0.25f, 1.25f);
+            const float JetAirSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(250.f, MaxSpeed), 0.45f, 1.25f);
             UpdateJetAfterburnerPlumes(TimeSec, JetAirSpeedNorm);
         }
     }
@@ -6487,8 +6875,9 @@ void AWW3Entity::TickMovement(float Dt)
     }
     else if (Def.Category == EWW3Category::Aircraft)
     {
-        // Unique per-unit hover/bob phase + smooth loitering-munition dive altitude dip!
-        Loc.Z = BaseZ + DroneDiveAltitudeOffset + FMath::Sin(TimeSec * 1.65f + UnitPhase) * (bIsJet ? 16.f : (bIsDrone ? 14.f : 22.f));
+        // Unique per-unit hover/bob phase + smooth kamikaze dive descent all the way to TargetLoc.Z + 40 UU!
+        const float BobAmp = (bIsSuicideDrone && bKamikazeDiving) ? 2.f : (bIsJet ? 16.f : (bIsDrone ? 14.f : 22.f));
+        Loc.Z = BaseZ + DroneDiveAltitudeOffset + FMath::Sin(TimeSec * 1.65f + UnitPhase) * BobAmp;
     }
     else
     {
@@ -6517,6 +6906,26 @@ void AWW3Entity::TickMovement(float Dt)
     }
 
     SetActorLocation(Loc);
+
+    // Post-step tunnel-proof contact detonation check for kamikaze drones (<= TargetRadius + 115 UU)
+    if (bIsSuicideDrone && bHasSuicideDiveTarget)
+    {
+        const float ContactR = SuicideDiveTargetRadius + 115.f;
+        const FVector2D SegA(static_cast<float>(MyLoc.X), static_cast<float>(MyLoc.Y));
+        const FVector2D SegB(static_cast<float>(Loc.X), static_cast<float>(Loc.Y));
+        const FVector2D PtT(static_cast<float>(SuicideDiveTargetPos.X), static_cast<float>(SuicideDiveTargetPos.Y));
+        const FVector2D AB = SegB - SegA;
+        const float ABLenSq = static_cast<float>(AB.SizeSquared());
+        const float SegT = (ABLenSq > 1.f) ? FMath::Clamp(static_cast<float>(FVector2D::DotProduct(PtT - SegA, AB)) / ABLenSq, 0.f, 1.f) : 1.f;
+        const FVector2D Closest2D = SegA + AB * SegT;
+        if (static_cast<float>(FVector2D::DistSquared(Closest2D, PtT)) <= FMath::Square(ContactR))
+        {
+            const FVector ImpactLoc(SuicideDiveTargetPos.X, SuicideDiveTargetPos.Y, SuicideDiveTargetPos.Z + 40.f);
+            SetActorLocation(ImpactLoc);
+            DetonateKamikaze(ImpactLoc, SuicideDiveTargetEnt);
+            return;
+        }
+    }
 
     // Persistent weathered tank & wheeled vehicle track ruts on dirt/sand every ~1.5 m (150 cm) traveled
     if (Def.Category == EWW3Category::Vehicle && NavDom == EWW3NavDomain::GroundVehicle && bIsCurrentlyMoving && GM)
@@ -6566,7 +6975,7 @@ AWW3Entity* AWW3Entity::FindTarget() const
     if (!GM || EWDisabledTimer > 0.f || bPoweredOffline) return nullptr;
     const float Range = RangeUU() * FMath::Max(0.5f, GM->CurrentWeather.Vis);
     const bool bAntiDroneKit = (Def.Category == EWW3Category::Infantry && InfantryKit == EWW3InfantryKit::AntiDrone);
-    const float ScanR = FMath::Max(Range, 1950.f);
+    const float ScanR = FMath::Max(Range, IsSuicideDrone() ? 3200.f : 1950.f);
     const float MinRngUU = (Def.MinRange > 0.f) ? (Def.MinRange * GM->UUPerSimPx) : 0.f;
     AWW3Entity* Best = nullptr;
     float BestScore = TNumericLimits<float>::Max();
@@ -6767,6 +7176,15 @@ void AWW3Entity::TickCombat(float Dt)
         if (DistToGround <= RangeUU())
         {
             FaceTargetHullIfStationary(ForceFireLocation);
+            if (IsJetAircraft())
+            {
+                const FVector ToGround2D = (ForceFireLocation - GetActorLocation()).GetSafeNormal2D();
+                const bool bJetAligned = !ToGround2D.IsNearlyZero() && FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToGround2D) > 0.35f;
+                if (JetBreakawayTimer > 0.f || !bJetAligned)
+                {
+                    return;
+                }
+            }
             if (Cooldown <= 0.f)
             {
                 FireAtPoint(ForceFireLocation, true);
@@ -6862,12 +7280,176 @@ void AWW3Entity::TickCombat(float Dt)
 
     // Realistic combat facing rules — NEVER snap-spin vehicle hulls or jets at 540 deg/s!
     FaceTargetHullIfStationary(T->GetActorLocation());
+    if (IsJetAircraft())
+    {
+        // Fighter jets release ordnance only during straight-in attack passes (never backward during banked breakaway!)
+        const FVector ToT2D = (T->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+        const bool bJetAligned = !ToT2D.IsNearlyZero() && FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToT2D) > 0.35f;
+        if (JetBreakawayTimer > 0.f || !bJetAligned)
+        {
+            return;
+        }
+    }
     if (Cooldown <= 0.f) FireAt(T);
+}
+
+void AWW3Entity::DetonateKamikaze(const FVector& ImpactLoc, AWW3Entity* DirectTarget)
+{
+    if (bDead || !GM) return;
+    UWorld* W = GetWorld();
+
+    // Compute authentic single-use warhead damage honoring faction/doctrine/veterancy/upgrade multipliers
+    const FWW3FactionDef* F = GM->GetFaction(FactionKey);
+    const FWW3TeamState* TeamSt = GM->GetTeamConst(Team);
+    float UpgDmg = TeamSt ? TeamSt->UpgradeDamageMult : 1.f;
+    if (TeamSt)
+    {
+        UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.AllDamageMult);
+        UpgDmg *= FMath::Max(0.5f, TeamSt->ActiveMods.MomentumDmgMult);
+        UpgDmg *= FMath::Max(0.25f, TeamSt->ActiveMods.AirDamageMult);
+        if (TeamSt->ActivePosture == EWW3StrategicPosture::Blitz) UpgDmg *= 1.10f;
+        if (TeamSt->PermanentPlan == EWW3BattlePlan::DeepStrikeDoctrine) UpgDmg *= 1.18f;
+        if (!TeamSt->bCommanderLost && F) UpgDmg *= (1.f + F->Commander.DmgBonus);
+    }
+    const float VetDmg = WW3CombatRules::GetVetDamageMult(VetRank);
+    const float BaseWarheadDmg = FMath::Max(120.f, Def.Weapon.Damage) * (F ? F->DamageMod : 1.f) * UpgDmg * VetDmg;
+    const float SplashSim = (Def.Weapon.Splash > 0.f) ? Def.Weapon.Splash : 65.f;
+    const float SplashRadiusUU = FMath::Clamp(SplashSim * GM->UUPerSimPx, 650.f, 760.f);
+    const float SplashRadiusSq = SplashRadiusUU * SplashRadiusUU;
+
+    // 1. Direct contact hit (honors directional armor, cover, Iron Dome, APS, SlatCage, MineRoller & kill XP/Momentum!)
+    if (DirectTarget && IsValid(DirectTarget) && DirectTarget->IsAlive() && DirectTarget != this)
+    {
+        const FName DirectArmor = DirectTarget->Def.Category == EWW3Category::Aircraft
+            ? FName(TEXT("air"))
+            : (DirectTarget->IsBuilding() ? FName(TEXT("bld")) : DirectTarget->Def.Armor);
+        const float DirectDmg = BaseWarheadDmg * GM->DamageMultiplier(TEXT("boom"), DirectArmor);
+        FVector ImpactDir = (DirectTarget->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+        if (ImpactDir.IsNearlyZero()) ImpactDir = FVector(0.f, 0.f, -1.f);
+        DirectTarget->ApplyHit(DirectDmg, this, TEXT("boom"), ImpactDir);
+    }
+
+    // 2. AoE explosive splash (650-720 UU, honoring damage matrix, armor/cover & Battle-mode 0.5x friendly fire!)
+    TArray<AWW3Entity*> SplashVictims;
+    GM->QueryEntitiesInRadius(ImpactLoc, SplashRadiusUU, SplashVictims);
+    for (AWW3Entity* E : SplashVictims)
+    {
+        if (!IsValid(E) || E == this || E == DirectTarget || !E->IsAlive()) continue;
+        const float DistFrac = FMath::Clamp(static_cast<float>(FVector::Dist2D(E->GetActorLocation(), ImpactLoc)) / FMath::Max(1.f, SplashRadiusUU), 0.f, 1.f);
+        const float Falloff = FMath::Lerp(0.85f, 0.35f, DistFrac);
+        const FName VicArmor = E->Def.Category == EWW3Category::Aircraft
+            ? FName(TEXT("air"))
+            : (E->IsBuilding() ? FName(TEXT("bld")) : E->Def.Armor);
+        const float SplashDmg = BaseWarheadDmg * GM->DamageMultiplier(TEXT("boom"), VicArmor) * Falloff;
+        const FVector SplashDir = (E->GetActorLocation() - ImpactLoc).GetSafeNormal();
+        if (GM->AreEnemies(Team, E->Team))
+        {
+            E->ApplyHit(SplashDmg, this, TEXT("boom"), SplashDir);
+        }
+        else if (GM->MatchMode == EWW3MatchMode::Battle && !E->IsBuilding())
+        {
+            E->ApplyHit(SplashDmg * WW3CombatRules::SplashFriendlyFireMult, this, TEXT("boom"), SplashDir);
+        }
+    }
+
+    // 3. Cross-Universe Mass unit splash & destructible CoverProps
+    if (W)
+    {
+        if (UWW3MassBattleSubsystem* MassSys = W->GetSubsystem<UWW3MassBattleSubsystem>())
+        {
+            MassSys->ApplyExternalDamageInRadius(ImpactLoc, SplashRadiusUU, BaseWarheadDmg, Team, MapWeaponToMassClass(TEXT("boom")));
+        }
+    }
+    if (GM->CoverProps.Num() > 0)
+    {
+        TArray<AWW3CoverPropActor*, TInlineAllocator<16>> HitProps;
+        for (AWW3CoverPropActor* Prop : GM->CoverProps)
+        {
+            if (IsValid(Prop) && FVector::DistSquared2D(Prop->GetActorLocation(), ImpactLoc) < SplashRadiusSq)
+            {
+                HitProps.Add(Prop);
+            }
+        }
+        for (AWW3CoverPropActor* Prop : HitProps)
+        {
+            if (IsValid(Prop)) Prop->ApplyExplosiveDamage(BaseWarheadDmg * 0.65f);
+        }
+    }
+
+    // 4. Multi-layered kamikaze impact VFX + Mach shockwave + persistent ground crater + explosion audio!
+    const EWW3VfxSurface ImpactSurf = (DirectTarget && DirectTarget->Def.Category == EWW3Category::Vehicle)
+        ? EWW3VfxSurface::Metal
+        : ((DirectTarget && DirectTarget->IsBuilding()) ? EWW3VfxSurface::Concrete : EWW3VfxSurface::Sand);
+    if (UWW3VfxDirector* VfxDir = W ? W->GetSubsystem<UWW3VfxDirector>() : nullptr)
+    {
+        VfxDir->PlayExplosion(EWW3VfxExplosionSize::Large, ImpactLoc, ImpactSurf);
+    }
+    GM->SpawnImpactFX(ImpactLoc, 460.f, FLinearColor(1.f, 0.46f, 0.08f, 1.f), 1.35f);
+    GM->SpawnMachShockwaveFX(ImpactLoc, EWW3OrdnanceKind::CruiseMissile);
+    GM->ApplyExplosionShockwaveToNearby(ImpactLoc, FMath::Max(680.f, SplashRadiusUU * 1.25f), FMath::Clamp(BaseWarheadDmg * 0.28f, 24.f, 75.f));
+
+    const float CraterR = FMath::Clamp(SplashRadiusUU * 0.42f, 220.f, 320.f);
+    GM->SpawnImpactCrater(ImpactLoc, CraterR);
+    if (W)
+    {
+        if (UWW3TerritorySubsystem* TerritorySys = W->GetSubsystem<UWW3TerritorySubsystem>())
+        {
+            TerritorySys->RegisterCrater(ImpactLoc, CraterR);
+        }
+        if (UWW3AISubsystem* LAI = W->GetSubsystem<UWW3AISubsystem>())
+        {
+            LAI->StampCombatHeat(ImpactLoc, 1.6f);
+        }
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->ReportCombatEvent(0.28f);
+            Aud->PlayExplosion(IsFPVDrone() ? EWW3ExplosionSize::Medium : EWW3ExplosionSize::Large, ImpactLoc, 1.0f);
+        }
+    }
+    GM->RecordSoundtrackStrike(ImpactLoc);
+
+    // 5. Immediately destroy the single-use suicide drone cleanly (stop buzz loop, prune router, notify GameMode!)
+    Ammo = 0.f;
+    Health = 0.f;
+    bDead = true;
+    bKamikazeDiving = false;
+    ClearWaypointQueue();
+    bForceFireGround = false;
+    AttackTarget = nullptr;
+    StopDroneBuzzAudio();
+    DetachEngineAudioLoop();
+    SetSelected(false);
+    if (UniqueEntityId != 0 && W)
+    {
+        if (UWW3CommandRouterSubsystem* Router = W->GetSubsystem<UWW3CommandRouterSubsystem>())
+        {
+            Router->PruneDeadHandle(UniqueEntityId);
+        }
+    }
+    GM->OnEntityDied(this, nullptr);
+    SetActorEnableCollision(false);
+    if (SelectRing)     SelectRing->SetVisibility(false);
+    if (CoverRing)      CoverRing->SetVisibility(false);
+    if (LeaderAuraRing) LeaderAuraRing->SetVisibility(false);
+    SetActorHiddenInGame(true);
+    SetLifeSpan(0.1f);
 }
 
 void AWW3Entity::FireAt(AWW3Entity* T)
 {
     if (!T || !GM) return;
+    // Failsafe: one-way "boom" kamikaze munitions ALWAYS self-detonate on impact instead of firing projectiles!
+    if (Def.Weapon.Type == TEXT("boom") || IsSuicideDrone())
+    {
+        const FVector ImpactLoc = T->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+        SetActorLocation(ImpactLoc);
+        DetonateKamikaze(ImpactLoc, T);
+        return;
+    }
+    if (IsJetAircraft())
+    {
+        JetBreakawayTimer = 3.2f;
+    }
     UWorld* W = GetWorld();
 
     const bool bEmptyAmmoFallback = (Def.Category == EWW3Category::Infantry && IsOutOfAmmo());
@@ -7287,6 +7869,18 @@ void AWW3Entity::FireAt(AWW3Entity* T)
 void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverProps)
 {
     if (!GM) return;
+    // Failsafe: one-way "boom" kamikaze munitions ALWAYS self-detonate on impact instead of firing projectiles!
+    if (Def.Weapon.Type == TEXT("boom") || IsSuicideDrone())
+    {
+        const FVector ImpactLoc = TargetWorldPos + FVector(0.f, 0.f, 40.f);
+        SetActorLocation(ImpactLoc);
+        DetonateKamikaze(ImpactLoc, nullptr);
+        return;
+    }
+    if (IsJetAircraft())
+    {
+        JetBreakawayTimer = 3.2f;
+    }
     UWorld* W = GetWorld();
 
     const bool bEmptyAmmoFallback = (Def.Category == EWW3Category::Infantry && IsOutOfAmmo());
@@ -8116,6 +8710,7 @@ void AWW3Entity::AddMoraleShock(float Amount)
 
 void AWW3Entity::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    StopDroneBuzzAudio();
     DetachEngineAudioLoop();
     if (DustTrailVfxHandle > 0)
     {
@@ -8157,6 +8752,7 @@ void AWW3Entity::Die(AWW3Entity* Killer)
     bForceFireGround = false;
     PendingGarrisonTarget.Reset();
     bHasCoverSnapSlots = false;
+    StopDroneBuzzAudio();
     DetachEngineAudioLoop();
     if (DustTrailVfxHandle > 0)
     {

@@ -112,6 +112,12 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Aircraft") bool bKamikazeDiving = false;
     bool bKamikazeDiveSoundPlayed = false;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> DroneBuzzAudioComp = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> JetEngineAudioComp = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> TurretTraverseAudioComp = nullptr;
+
+    // --- Wave 5 Track 3: Animated Strategic Missile Silo Launch Sequence
+    void TriggerSiloLaunchSequence(float PreLaunchSec = 1.25f, int32 SalvoCount = 4);
+    bool IsSiloLaunching() const { return SiloLaunchTimer > 0.f; }
 
     // --- orders
     void OrderMove(const FVector& Dest, bool bAttackMove = false);
@@ -216,6 +222,9 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> DroneSensorComp;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerComp;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerCompR;
+    UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> SiloDoorLComp = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> SiloDoorRComp = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UPointLightComponent> SiloWarningLight = nullptr;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> MuzzleLight;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ExtraParts;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> AttachmentParts;
@@ -380,6 +389,39 @@ private:
     float DroneDiveAltitudeOffset = 0.f;
     float JetBreakawayTimer = 0.f;
     float JetOrbitTurnSign = 1.f;
+    float JetFlybyCooldown = 0.f;
+    float JetVaporPuffAccum = 0.f;
+
+    // --- Wave 5 Track 3: Animated Missile Silo, Leader Motion, Infantry Realism, Gyro Turret & Helicopter State
+    float SiloLaunchTimer = 0.f;
+    float SiloDoorOpenAlpha = 0.f;
+    float SiloDoorOpenTarget = 0.f;
+    float SiloSteamAccum = 0.f;
+    float SiloWarningPhase = 0.f;
+    float LeaderCommandGestureTimer = 0.f;
+    float LastObservedLeaderCooldown = 0.f;
+    int32 InfantryMemberShotCount[4] = { 0, 0, 0, 0 };
+    FVector2D SmoothedInfantryVel2D = FVector2D::ZeroVector;
+    float InfantryFootstepTimer = 0.f;
+    bool bHasPendingCoverSprint = false;
+    FVector PendingCoverAnchor = FVector::ZeroVector;
+    float PendingCoverFaceYaw = 0.f;
+    float LastNeutralTurnNorm = 0.f;
+    float WheeledKTurnTimer = 0.f;
+    float WheeledKTurnSign = 1.f;
+    TWeakObjectPtr<AWW3Entity> TransientTurretTarget;
+    float TransientTurretHoldTimer = 0.f;
+    float LastTurretHullYawDeg = 0.f;
+    bool bHasLastTurretHullYaw = false;
+    float CurrentTurretVelDegSec = 0.f;
+    float TurretAudioVol = 0.001f;
+    float HeliCruiseAGL = 650.f;
+    float HeliRotorRPM = 0.15f;
+    float HeliLastRightSpeed = 0.f;
+    bool bHeliCrashing = false;
+    float HeliCrashTimer = 0.f;
+    float HeliCrashSmokeAccum = 0.f;
+    FVector HeliCrashVel = FVector::ZeroVector;
 
     // --- Zero-alloc per-tick scratch & cached unit subtype
     struct FWW3NeighborMeta
@@ -420,11 +462,14 @@ private:
     void UpdateEngineAudioLoop();
     void DetachEngineAudioLoop();
     void StopDroneBuzzAudio();
+    void StopTurretTraverseAudio();
+    void StopJetEngineAudio();
     void DetonateKamikaze(const FVector& ImpactLoc, AWW3Entity* DirectTarget);
     void UpdateDeathCollapse(float Dt);
+    void UpdateHeliCrashDescent(float Dt);
 
     void BuildVisuals(const FWW3FactionDef& Faction);
-    void UpdateJetAfterburnerPlumes(float TimeSec, float AirSpeedNorm);
+    void UpdateJetAfterburnerPlumes(float TimeSec, float AirSpeedNorm, bool bFullAfterburner = false);
     void UpdateSquadAndPostureVisuals(float Dt);
     float HarvTimer = 0.f;
     FVector HarvFieldLoc = FVector::ZeroVector;

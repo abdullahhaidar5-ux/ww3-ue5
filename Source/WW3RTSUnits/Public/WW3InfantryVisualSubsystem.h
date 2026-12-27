@@ -35,6 +35,10 @@ struct FWW3InfantryPoolEntry
     float IdleYawBiasDeg = 0.f;
     float CurrentYawBiasDeg = 0.f;
     EWW3InfantryStanceArchetype StanceArchetype = EWW3InfantryStanceArchetype::StandingReady;
+    FVector CurrentLocalOffset = FVector::ZeroVector;
+    FVector TargetLocalOffset = FVector::ZeroVector;
+    bool bInCover = false;
+    bool bHasInitialOffset = false;
 };
 
 /**
@@ -65,7 +69,7 @@ public:
     void ReleaseSoldier(int32 Handle);
 
     /** Updates locomotion, crouch-idle / crouch-move cover stance, prone state, and casualty death playback. */
-    void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex);
+    void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex, bool bInCover = false);
 
     /** Plays upper-body rifle fire (or reload every 12 shots). */
     void NotifySoldierFired(int32 Handle);
@@ -75,6 +79,9 @@ public:
 
     /** Plays brief upper-body hit-react animation layer. */
     void NotifySoldierHit(int32 Handle, int32 Seed);
+
+    /** Plays directional upper-body hit-react animation layer from incoming hit direction. */
+    void NotifySoldierHit(int32 Handle, const FVector& HitDir);
 
     /** Resolves exact world-space barrel muzzle position & direction using the weapon's 'muzzle' socket. */
     bool GetSoldierMuzzleWorldLocation(int32 Handle, FVector& OutLoc, FVector& OutDir) const;

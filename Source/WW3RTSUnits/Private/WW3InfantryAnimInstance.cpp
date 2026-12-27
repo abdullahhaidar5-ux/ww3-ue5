@@ -222,8 +222,10 @@ void FWW3InfantryAnimInstanceProxy::Update(float DeltaSeconds)
     IdleTime += static_cast<double>(Dt * Rate);
 
     const bool bMoving = (Input.SpeedCmPerSec > kIdleThreshold);
+    // Eliminate 0.65 skating floor on slow start/stop + subtle deterministic per-soldier cadence (0.93..1.07)
+    const float CadenceFactor = 0.93f + 0.14f * FMath::Clamp(Input.PhaseOffset, 0.f, 1.f);
     const float StrideRate = bMoving
-        ? FMath::Clamp(Input.SpeedCmPerSec / 170.f, 0.65f, 1.95f) * Rate
+        ? FMath::Clamp(Input.SpeedCmPerSec / 165.f, 0.25f, 1.85f) * CadenceFactor
         : 0.f;
     LocoPhase += static_cast<double>(Dt * StrideRate);
 

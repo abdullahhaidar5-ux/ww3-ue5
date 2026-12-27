@@ -2951,15 +2951,19 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         }
     };
 
+    // Track transient Main Menu courtyard backdrop actors so they are cleaned up cleanly before gameplay begins
+    static TArray<TWeakObjectPtr<AWW3Entity>> GMenuBackdropUnits;
+    static int32 GMenuBackdropSmokeHandle = 0;
+
     // Keep designated open-sand forward squad pinned flat prone every tick during Stages 7, 17, 18, 19, 8 (ref3_suppression.png)
     if (GM->bIsAuthoredMap && (PlaytestStage == 7 || PlaytestStage == 17 || PlaytestStage == 18 || PlaytestStage == 19 || PlaytestStage == 8))
     {
-        const FVector PinnedAnchor(-12250.f, 1520.f, 0.f);
+        const FVector PinnedAnchor(-12350.f, 1360.f, 0.f);
         AWW3Entity* BestPinned = nullptr;
         float BestD2 = FMath::Square(950.f);
         for (AWW3Entity* E : GM->Entities)
         {
-            if (E && E->IsAlive() && E->Team == PlayerTeam && E->Def.Category == EWW3Category::Infantry && !E->Def.IsSingleModelInfantry())
+            if (E && E->IsAlive() && E->Team == PlayerTeam && E->Def.Category == EWW3Category::Infantry && !E->Def.IsSingleModelInfantry() && !E->IsHeroUnit())
             {
                 const float D2 = static_cast<float>(FVector::DistSquared2D(E->GetActorLocation(), PinnedAnchor));
                 if (D2 < BestD2)
@@ -2985,6 +2989,35 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         {
             // Wide low-angle cinematic desert vista framing the fortified West Compound walls, watchtower, dunes & distant oasis palms
             SetPlaytestCamera(GroundLoc(-14800.f, 1400.f) + FVector(0.f, 0.f, 160.f), 4100.f, -42.f, -26.f);
+
+            // Living Main Menu atmosphere: 2 patrolling infantry squads + parked Humvee/Technical & Abrams/T-72 inside courtyard + faint distant smoke beyond the wall
+            GMenuBackdropUnits.Reset();
+            if (AWW3Entity* Patrol0 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-15050.f, 1020.f), true, 18.f))
+            {
+                Patrol0->OrderMove(GroundLoc(-14250.f, 1320.f), false);
+                GMenuBackdropUnits.Add(Patrol0);
+            }
+            if (AWW3Entity* Patrol1 = GM->SpawnEntity(PlayerTeam, TEXT("inf"), false, GroundLoc(-14350.f, 1880.f), true, -145.f))
+            {
+                Patrol1->OrderMove(GroundLoc(-14950.f, 1520.f), false);
+                GMenuBackdropUnits.Add(Patrol1);
+            }
+            const FWW3FactionDef* MenuFac = GM->GetTeamFaction(PlayerTeam);
+            const FName MenuJeepKey = (MenuFac && MenuFac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("tank");
+            if (AWW3Entity* ParkedJeep = GM->SpawnEntity(PlayerTeam, MenuJeepKey, false, GroundLoc(-14620.f, 1580.f), true, -18.f))
+            {
+                ParkedJeep->OrderStop();
+                GMenuBackdropUnits.Add(ParkedJeep);
+            }
+            if (AWW3Entity* ParkedTank = GM->SpawnEntity(PlayerTeam, TEXT("tank"), false, GroundLoc(-15220.f, 1360.f), true, 12.f))
+            {
+                ParkedTank->OrderStop();
+                GMenuBackdropUnits.Add(ParkedTank);
+            }
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                GMenuBackdropSmokeHandle = VfxDir->SpawnSmokeColumn(GroundLoc(-11800.f, 2200.f), 22.f, 0.65f);
+            }
         }
         PlaytestStage = 10;
     }
@@ -3046,6 +3079,25 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         ManualPitchOffset = 0.f;
         if (GM->bIsAuthoredMap)
         {
+            // Clean up transient Main Menu courtyard backdrop actors/smoke before opening battle
+            for (const TWeakObjectPtr<AWW3Entity>& WBackdrop : GMenuBackdropUnits)
+            {
+                if (AWW3Entity* BackdropEnt = WBackdrop.Get())
+                {
+                    GM->Entities.RemoveAll([BackdropEnt](const TObjectPtr<AWW3Entity>& Item) { return Item.Get() == BackdropEnt; });
+                    BackdropEnt->Destroy();
+                }
+            }
+            GMenuBackdropUnits.Reset();
+            if (GMenuBackdropSmokeHandle > 0)
+            {
+                if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+                {
+                    VfxDir->StopEmitter(GMenuBackdropSmokeHandle);
+                }
+                GMenuBackdropSmokeHandle = 0;
+            }
+
             // Establish a real contested Blue-vs-Red frontline on both battlefield territory borders and circular minimap (ref5/ref6)
             const int32 EnemyTeam = (PlayerTeam == 0) ? 1 : 0;
             GM->SetAuthoredSectorOwner(TEXT("Sector_Compound"), PlayerTeam);
@@ -3166,21 +3218,21 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             const FVector USCoverSpots[5] = {
                 GroundLoc(-14680.f,  560.f), // Safe SW side of Interior Sandbag MG Nest (-14550, 420), clear of C_Drums3 (-13880, 520)
                 GroundLoc(-14180.f, 1520.f), // Open courtyard behind C_Hesco1 (-13920, 1650)
-                GroundLoc(-12250.f, 1520.f), // Open sand in killzone: GUARANTEED FLAT PRONE-PINNED squad (Suppression = 0.99f!)
+                GroundLoc(-12350.f, 1360.f), // Crystal-clear sunlit open sand in killzone: GUARANTEED FLAT PRONE-PINNED 4-man squad (Suppression = 0.99f!)
                 GroundLoc(-14950.f, -180.f), // Safe interior behind Breached North Wall (-15000, -400)
                 GroundLoc(-13850.f, 2220.f)  // Safe interior SE wall behind C_Sandbag4 (-14050, 2080)
             };
-            // Player vehicles cleanly staged:
-            //   [0] Lead MBT on open sand road 750 cm EAST of East Gate (-12850, 1140) -> advances slowly east to (-12350, 1140)
+            // Player vehicles cleanly staged with generous sunlit sand clearance around the prone-pinned squad at (-12350, 1360):
+            //   [0] Lead MBT on open southern lane (-12950, 880) -> advances slowly east to (-12500, 880)
             //   [1] Support MBT cleanly inside wide open courtyard (-14900, 1140) -> (-14550, 1140), 950+ cm clear of East Gate
             //   [2] Recon Humvee/Hilux on open southern approach (-13050, 2800) -> (-12550, 2800), >= 550 cm clear of SE corner & T-wall
             const FVector USVehStarts[3] = {
-                GroundLoc(-12850.f, 1140.f),
+                GroundLoc(-12950.f,  880.f),
                 GroundLoc(-14900.f, 1140.f),
                 GroundLoc(-13050.f, 2800.f)
             };
             const FVector USVehGoals[3] = {
-                GroundLoc(-12350.f, 1140.f),
+                GroundLoc(-12500.f,  880.f),
                 GroundLoc(-14550.f, 1140.f),
                 GroundLoc(-12550.f, 2800.f)
             };
@@ -3189,7 +3241,14 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             for (AWW3Entity* E : GM->Entities)
             {
                 if (!E || !E->IsAlive() || E->Team != PlayerTeam || !E->IsCombatUnit()) continue;
-                if (E->Def.Category == EWW3Category::Infantry && !E->Def.IsSingleModelInfantry() && USInfIdx < 5)
+                if (E->IsHeroUnit() || E->Def.IsForceCommanderUnit())
+                {
+                    // Move Force Commander safely behind West Compound wall so he NEVER stands next to the prone-pinned squad!
+                    E->SetActorLocation(GroundLoc(-14250.f, 1450.f));
+                    E->SetActorRotation(FRotator(0.f, 0.f, 0.f));
+                    E->OrderStop();
+                }
+                else if (E->Def.Category == EWW3Category::Infantry && !E->Def.IsSingleModelInfantry() && USInfIdx < 5)
                 {
                     E->SetActorLocation(USCoverSpots[USInfIdx]);
                     E->SetActorRotation(FRotator(0.f, 5.f, 0.f));
@@ -3292,19 +3351,21 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
                 }
             }
 
-            // Start 1 smoking burning wreck fire + scorched crater right in the killzone (ref2/ref6/ref7)
+            // Stamp 3 visible charred battle craters + 1 smoking burning vehicle wreck fire right inside the 08 frame (ref2/ref5/ref7)
             if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
             {
-                const FVector WreckLoc = GroundLoc(-11680.f, 740.f);
-                VfxDir->SpawnWreckFire(WreckLoc, 45.f, 1.15f);
-                VfxDir->StampCraterDecal(WreckLoc, 195.f, false);
+                const FVector WreckLoc = GroundLoc(-11650.f, 920.f);
+                VfxDir->SpawnWreckFire(WreckLoc, 45.f, 1.25f);
+                VfxDir->StampCraterDecal(WreckLoc, 260.f, false);
+                VfxDir->StampCraterDecal(GroundLoc(-12020.f, 1080.f), 225.f, false);
+                VfxDir->StampCraterDecal(GroundLoc(-11420.f, 1520.f), 275.f, false);
             }
 
             // Call off-map artillery barrage directly onto the OPFOR assault column outside the compound gate
             FString Msg;
             GM->TryUseGeneralPower(PlayerTeam, GroundLoc(-11400.f, 1250.f), &Msg);
             PlaytestLog += FString::Printf(TEXT("[t=%.1fs] GeneralPower(DesertCompound): %s\n"), PlaytestTimer, *Msg);
-            SetPlaytestCamera(GroundLoc(-12400.f, 1180.f), 3650.f, -18.f, -36.f);
+            SetPlaytestCamera(GroundLoc(-12150.f, 1180.f), 3600.f, -18.f, -36.f);
             PlaytestStage = 18;
         }
         else
@@ -3341,14 +3402,22 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
             PlaytestStage = 8;
         }
     }
-    // Stage 18 (Authored Map): 0.30s BEFORE 08_heavy_combat_and_barrage snaps -> detonate 2 live vivid fireballs + shockwaves + craters + crit callout!
-    else if (PlaytestStage == 18 && PlaytestTimer >= 15.70f)
+    // Stage 18 (Authored Map): 0.20s BEFORE 08_heavy_combat_and_barrage snaps -> detonate 2 crisp unobstructed fireballs + XP + crit callout!
+    else if (PlaytestStage == 18 && PlaytestTimer >= 15.80f)
     {
+        const FVector Blast1 = GroundLoc(-11750.f, 1340.f);
+        const FVector Blast2 = GroundLoc(-11200.f, 1020.f);
         if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
         {
-            VfxDir->PlayExplosion(EWW3VfxExplosionSize::Large,  GroundLoc(-11820.f, 1180.f), EWW3VfxSurface::Sand);
-            VfxDir->PlayExplosion(EWW3VfxExplosionSize::Medium, GroundLoc(-11380.f, 1480.f), EWW3VfxSurface::Sand);
+            VfxDir->PlayExplosion(EWW3VfxExplosionSize::Large,  Blast1, EWW3VfxSurface::Sand);
+            VfxDir->PlayExplosion(EWW3VfxExplosionSize::Medium, Blast2, EWW3VfxSurface::Sand);
         }
+        FWW3CombatMechanics::PushCombatWorldText(
+            W,
+            Blast1 + FVector(0.f, 0.f, 210.f),
+            TEXT("+25 XP"),
+            FLinearColor(0.36f, 0.96f, 0.28f, 1.f),
+            2.2f);
         const int32 EnemyTeam = (PlayerTeam == 0) ? 1 : 0;
         for (AWW3Entity* E : GM->Entities)
         {
@@ -3366,15 +3435,15 @@ void AWW3PlayerController::TickAutoPlaytest(float Dt)
         }
         PlaytestStage = 19;
     }
-    // Stage 19 (Authored Map): 0.12s BEFORE 08_heavy_combat_and_barrage snaps -> fire crisp active tank/rifle muzzle flashes & tracers across killzone!
-    else if (PlaytestStage == 19 && PlaytestTimer >= 15.88f)
+    // Stage 19 (Authored Map): 0.10s BEFORE 08_heavy_combat_and_barrage snaps -> fire crisp active tank/rifle muzzle flashes & tracers across killzone!
+    else if (PlaytestStage == 19 && PlaytestTimer >= 15.90f)
     {
         if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
         {
-            const FVector TankMuzzle  = GroundLoc(-12150.f, 1140.f) + FVector(0.f, 0.f, 155.f);
+            const FVector TankMuzzle  = GroundLoc(-12500.f,  880.f) + FVector(0.f, 0.f, 155.f);
             const FVector OpTankAim   = GroundLoc(-11200.f,  940.f) + FVector(0.f, 0.f, 145.f);
             const FVector OpMuzzle2   = GroundLoc(-11150.f, 1660.f) + FVector(0.f, 0.f, 145.f);
-            const FVector USGateAim   = GroundLoc(-12400.f, 1200.f) + FVector(0.f, 0.f, 130.f);
+            const FVector USGateAim   = GroundLoc(-12550.f,  920.f) + FVector(0.f, 0.f, 130.f);
             const FVector MGNestLoc   = GroundLoc(-14500.f,  520.f) + FVector(0.f, 0.f, 125.f);
             const FVector OpInfAim    = GroundLoc(-11600.f, 1280.f) + FVector(0.f, 0.f, 105.f);
 

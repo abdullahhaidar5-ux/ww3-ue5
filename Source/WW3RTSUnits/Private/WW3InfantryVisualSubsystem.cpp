@@ -273,6 +273,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         Skel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Skel->SetGenerateOverlapEvents(false);
         Skel->SetCanEverAffectNavigation(false);
+        Skel->SetReceivesDecals(false);
         Skel->CastShadow = true;
         Skel->bEnableUpdateRateOptimizations = true;
         Skel->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
@@ -293,6 +294,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         Wep->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Wep->SetGenerateOverlapEvents(false);
         Wep->SetCanEverAffectNavigation(false);
+        Wep->SetReceivesDecals(false);
         Wep->CastShadow = true;
         Wep->RegisterComponent();
 
@@ -346,6 +348,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         E.SkelComp->SetRelativeLocation(FVector::ZeroVector);
         E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f + IdleYawBiasDeg, 0.f));
         E.SkelComp->SetRelativeScale3D(FVector(Scale));
+        E.SkelComp->SetReceivesDecals(false);
         E.SkelComp->SetVisibility(true, true);
         E.SkelComp->SetHiddenInGame(false, true);
         E.SkelComp->SetComponentTickEnabled(true);
@@ -364,6 +367,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
                     FVector(FWW3InfantryAnimInstanceProxy::WeaponRelLocX, FWW3InfantryAnimInstanceProxy::WeaponRelLocY, FWW3InfantryAnimInstanceProxy::WeaponRelLocZ),
                     FRotator(FWW3InfantryAnimInstanceProxy::WeaponRelRotP, FWW3InfantryAnimInstanceProxy::WeaponRelRotY, FWW3InfantryAnimInstanceProxy::WeaponRelRotR));
             }
+            E.WeaponComp->SetReceivesDecals(false);
             E.WeaponComp->SetVisibility(DesiredWeapon != nullptr);
             E.WeaponComp->SetHiddenInGame(DesiredWeapon == nullptr);
         }

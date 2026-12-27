@@ -389,6 +389,7 @@ AWW3Entity::AWW3Entity()
     Body->SetGenerateOverlapEvents(false);
     Body->CastShadow = true;
     Body->SetCanEverAffectNavigation(false);
+    Body->SetReceivesDecals(false);
 
     TurretPivot = CreateDefaultSubobject<USceneComponent>(TEXT("TurretPivot"));
     TurretPivot->SetupAttachment(ModelPivot);
@@ -399,6 +400,7 @@ AWW3Entity::AWW3Entity()
     TurretMesh->SetGenerateOverlapEvents(false);
     TurretMesh->CastShadow = true;
     TurretMesh->SetCanEverAffectNavigation(false);
+    TurretMesh->SetReceivesDecals(false);
     TurretMesh->SetVisibility(false);
 
     GunPivot = CreateDefaultSubobject<USceneComponent>(TEXT("GunPivot"));
@@ -410,6 +412,7 @@ AWW3Entity::AWW3Entity()
     GunMesh->SetGenerateOverlapEvents(false);
     GunMesh->CastShadow = true;
     GunMesh->SetCanEverAffectNavigation(false);
+    GunMesh->SetReceivesDecals(false);
     GunMesh->SetVisibility(false);
 
     TrackMeshL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrackMeshL"));
@@ -418,6 +421,7 @@ AWW3Entity::AWW3Entity()
     TrackMeshL->SetGenerateOverlapEvents(false);
     TrackMeshL->CastShadow = true;
     TrackMeshL->SetCanEverAffectNavigation(false);
+    TrackMeshL->SetReceivesDecals(false);
     TrackMeshL->SetVisibility(false);
 
     TrackMeshR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TrackMeshR"));
@@ -426,6 +430,7 @@ AWW3Entity::AWW3Entity()
     TrackMeshR->SetGenerateOverlapEvents(false);
     TrackMeshR->CastShadow = true;
     TrackMeshR->SetCanEverAffectNavigation(false);
+    TrackMeshR->SetReceivesDecals(false);
     TrackMeshR->SetVisibility(false);
 
     SelectRing = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SelectRing"));
@@ -434,6 +439,7 @@ AWW3Entity::AWW3Entity()
     SelectRing->SetGenerateOverlapEvents(false);
     SelectRing->CastShadow = false;
     SelectRing->SetCanEverAffectNavigation(false);
+    SelectRing->SetReceivesDecals(false);
 
     CoverRing = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CoverRing"));
     CoverRing->SetupAttachment(Root);
@@ -441,6 +447,7 @@ AWW3Entity::AWW3Entity()
     CoverRing->SetGenerateOverlapEvents(false);
     CoverRing->CastShadow = false;
     CoverRing->SetCanEverAffectNavigation(false);
+    CoverRing->SetReceivesDecals(false);
 
     Tags.Add(TEXT("WW3_Entity"));
 }
@@ -2163,10 +2170,12 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 Comp->SetGenerateOverlapEvents(false);
                 Comp->CastShadow = true;
                 Comp->SetCanEverAffectNavigation(false);
+                Comp->SetReceivesDecals(false);
                 Comp->RegisterComponent();
                 ExtraParts.Add(Comp);
             }
             if (i == 0) FirstComp = Comp;
+            Comp->SetReceivesDecals(false);
             Comp->SetStaticMesh(LoadedMeshes[i]);
             const int32 NumM = Comp->GetNumMaterials();
             const bool bIsPrimitiveFallback = GM && (LoadedMeshes[i] == GM->CubeMesh || LoadedMeshes[i] == GM->CylinderMesh);
@@ -2464,6 +2473,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 WC->SetGenerateOverlapEvents(false);
                 WC->CastShadow = true;
                 WC->SetCanEverAffectNavigation(false);
+                WC->SetReceivesDecals(false);
                 WC->RegisterComponent();
                 WrapScorchMIDs(WC, nullptr);
                 const int32 CompIdx = WheelComps.Add(WC);
@@ -2574,6 +2584,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             MainRotorComp->SetRelativeScale3D(FVector(MainScale));
             MainRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             MainRotorComp->CastShadow = false;
+            MainRotorComp->SetReceivesDecals(false);
             MainRotorComp->RegisterComponent();
             CompoundProps.Add(MainRotorComp);
 
@@ -2590,6 +2601,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             TailRotorComp->SetRelativeScale3D(FVector(MainScale * 0.24f));
             TailRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             TailRotorComp->CastShadow = false;
+            TailRotorComp->SetReceivesDecals(false);
             TailRotorComp->RegisterComponent();
             CompoundProps.Add(TailRotorComp);
         }
@@ -2616,6 +2628,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 Hub->SetRelativeScale3D(FVector(0.24f, 0.24f, 0.14f));
                 Hub->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                 Hub->CastShadow = false;
+                Hub->SetReceivesDecals(false);
                 if (DarkRotorMID) Hub->SetMaterial(0, DarkRotorMID);
                 Hub->RegisterComponent();
                 CompoundProps.Add(Hub);
@@ -2633,6 +2646,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     Blade->SetRelativeScale3D(FVector(Span, 0.055f, 0.025f));
                     Blade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     Blade->CastShadow = false;
+                    Blade->SetReceivesDecals(false);
                     if (DarkRotorMID) Blade->SetMaterial(0, DarkRotorMID);
                     Blade->RegisterComponent();
                     CompoundProps.Add(Blade);
@@ -2657,6 +2671,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     TBlade->SetRelativeScale3D(FVector(TailSpan, 0.020f, 0.040f));
                     TBlade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                     TBlade->CastShadow = false;
+                    TBlade->SetReceivesDecals(false);
                     if (DarkRotorMID) TBlade->SetMaterial(0, DarkRotorMID);
                     TBlade->RegisterComponent();
                     CompoundProps.Add(TBlade);
@@ -2674,6 +2689,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             BlurDisc->SetRelativeScale3D(FVector(Span * 1.02f, Span * 1.02f, 1.f));
             BlurDisc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             BlurDisc->CastShadow = false;
+            BlurDisc->SetReceivesDecals(false);
             if (UMaterialInstanceDynamic* DiscMID = UMaterialInstanceDynamic::Create(GM->GetTacticalRingMaterial(), this))
             {
                 DiscMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.11f, 0.12f, 0.26f));
@@ -2697,6 +2713,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             DroneSensorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             DroneSensorComp->SetGenerateOverlapEvents(false);
             DroneSensorComp->CastShadow = false;
+            DroneSensorComp->SetReceivesDecals(false);
             if (UMaterialInterface* FXMat = GM->GetFXMaterial())
             {
                 DroneSensorMID = UMaterialInstanceDynamic::Create(FXMat, this);
@@ -2784,6 +2801,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 Comp->SetGenerateOverlapEvents(false);
                 Comp->CastShadow = false;
                 Comp->SetCanEverAffectNavigation(false);
+                Comp->SetReceivesDecals(false);
                 if (JetAfterburnerMID)
                 {
                     Comp->SetMaterial(0, JetAfterburnerMID);
@@ -2844,6 +2862,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         LeaderAuraRing->SetGenerateOverlapEvents(false);
         LeaderAuraRing->CastShadow = false;
         LeaderAuraRing->SetCanEverAffectNavigation(false);
+        LeaderAuraRing->SetReceivesDecals(false);
         if (UMaterialInterface* RingMat = GM->GetTacticalRingMaterial())
         {
             LeaderAuraMID = UMaterialInstanceDynamic::Create(RingMat, this);
@@ -4099,6 +4118,7 @@ void AWW3Entity::RebuildAttachmentVisuals()
         Comp->SetRelativeScale3D(SafeScale);
         Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Comp->CastShadow = true;
+        Comp->SetReceivesDecals(false);
         if (KitMat)
         {
             if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(KitMat, this))
@@ -4136,6 +4156,7 @@ void AWW3Entity::RebuildAttachmentVisuals()
         Comp->SetRelativeScale3D(FVector(S));
         Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Comp->CastShadow = true;
+        Comp->SetReceivesDecals(false);
         Comp->RegisterComponent();
         AttachmentParts.Add(Comp);
         return true;
@@ -4483,6 +4504,7 @@ void AWW3Entity::BuildCompoundDressing(const FWW3FactionDef& Faction)
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->CastShadow = true;
         C->SetCanEverAffectNavigation(false);
+        C->SetReceivesDecals(false);
         if (Mat)
         {
             if (Tint)

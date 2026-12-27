@@ -4,6 +4,7 @@
 #include "GameFramework/HUD.h"
 #include "WW3MinimapRenderer.h"
 #include "WW3HUDViewModel.h"
+#include "WW3CohHud.h"
 #include "WW3Types.h"
 #include "WW3MassBattleSubsystem.h"
 #include "WW3HUD.generated.h"
@@ -35,6 +36,11 @@ public:
     bool IsPointOverHUD(const FVector2D& ScreenPos) const;
     const FWW3MinimapRenderer& GetMinimap() const { return Minimap; }
     const FWW3HUDLayoutMetrics& GetActiveLayout() const { return ActiveLayout; }
+    const FWW3CohHudLayout& GetActiveCohLayout() const { return ActiveCohLayout; }
+
+    /** Pushes floating CoH-style world-space combat text (e.g. "+XP" green, "Pinned!" red, "Immobilized" red). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|HUD")
+    void PushWorldText(FVector WorldLoc, FText Text, FLinearColor Color, float Duration = 1.8f);
 
     /** Allows automated playtest / debug to open or switch menu subpages cleanly. */
     UPROPERTY(BlueprintReadWrite, Category = "WW3|HUD") int32 MenuSubPage = 0; // 0 = War Room, 1 = Skirmish Setup, 2 = Settings
@@ -62,15 +68,21 @@ private:
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedCommandIcons;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedPortraits;
     UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedFlags;
+    UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> CachedCohTextures;
     FString CachedMinimapTerrainKey;
     TSet<FName> MissingCommandIconKeys;
     TSet<FName> MissingPortraitKeys;
     TSet<FName> MissingFlagKeys;
+    TSet<FName> MissingCohTextureKeys;
     bool bMinimapTerrainChecked = false;
     bool bWorldMapTexChecked = false;
 
     bool bCommonMenuVisible = false;
     bool bShowExtraToolsRow = false;
+    bool bTelemetryOverlayVisible = false;
+    int32 CommandGridTab = 0; // 0=Build/Train, 1=Abilities, 2=Stances
+    TWeakObjectPtr<AWW3Entity> LastPrimarySelectedEntity;
+    float LastDrawRealTimeSec = -1.f;
     float FloatingBarTopY = 530.f;
     float ControlGroupBarTopY = 530.f;
     float TopCenterBannerY = 58.f;
@@ -92,9 +104,16 @@ private:
     };
 
     FWW3HUDLayoutMetrics ActiveLayout;
+    FWW3CohHudLayout ActiveCohLayout;
     FWW3MinimapRenderer Minimap;
     TArray<FClickableRect> ClickRects;
     TArray<FBox2D> PanelBlockerRects;
+    TArray<FWW3CohSectorPoly> CachedSectorPolys;
+    TArray<FWW3MinimapPing> CachedCohMinimapPings;
+    TArray<FWW3CohWorldTextEntry> LocalWorldTexts;
+    TMap<uint32, int32> LastSeenEntityVetRank;
+    TSet<uint32> LastSeenPinnedIds;
+    FVector4 LastHoveredButtonRect = FVector4(0.f, 0.f, 0.f, 0.f);
 
     struct FWW3AirborneMissileInfo
     {
@@ -200,11 +219,17 @@ private:
     void DrawVisionAndCameraOverlays();
     void DrawSoundtrackBar();
     void DrawTopBar();
+    void DrawCohTelemetryStrip();
     void DrawStatusToast();
     void DrawTacticalMinimap();
     void DrawTacticalAlertFeed();
     void DrawFloatingTacticalBar();
     void DrawBottomConsole();
+    void DrawCohResourceStack(const FWW3CohHudTexSet& Tex);
+    void DrawCohCallInStrip(const FWW3CohHudTexSet& Tex);
+    void DrawCohSelectionCard(const FWW3CohHudTexSet& Tex);
+    void DrawCohCommandGrid(const FWW3CohHudTexSet& Tex);
+    void UpdateAutoWorldTexts(AWW3GameMode* GM, AWW3PlayerController* PC, float Dt);
     void DrawDoctrinePanel();
     void DrawAutoBuildPanel();
     void DrawEncyclopediaPanel();

@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "tts_model": "gemini-3.8-flash-tts",
+  "notes": "Draft bark bank for WW3 CoH-parity infantry/vehicle radio comms. Do NOT run gen_barks.py until GEMINI_API_KEY is configured in the environment.",
+  "factions": {
+    "US": {
+      "label": "US Army / Marines",
+      "default_voice": "Orus",
+      "style_prefix": "Crisp American military squad leader speaking urgently over tactical combat voice:",
+      "lines": [
+        { "id": "us_sel_01", "category": "Select", "text": "Squad ready, say again.", "voice_direction": "Alert, calm, tactical", "radio": true },
+        { "id": "us_sel_02", "category": "Select", "text": "Standing by for orders.", "voice_direction": "Disciplined, steady", "radio": true },
+        { "id": "us_sel_03", "category": "Select", "text": "Go ahead, Actual.", "voice_direction": "Brief radio ack", "radio": true },
+        { "id": "us_sel_04", "category": "Select", "text": "What's the call, boss?", "voice_direction": "Gritty NCO", "radio": true },
+        { "id": "us_sel_05", "category": "Select", "text": "On line, waiting on you.", "voice_direction": "Composed, watchful", "radio": true },
+
+        { "id": "us_mov_01", "category": "Move", "text": "Copy that, moving out!", "voice_direction": "Brisk, decisive", "radio": true },
+        { "id": "us_mov_02", "category": "Move", "text": "Oscar Mike!", "voice_direction": "Punchy Marine cadence", "radio": true },
+        { "id": "us_mov_03", "category": "Move", "text": "Bound up! Move, move, move!", "voice_direction": "Urgent field shout", "radio": false },
+        { "id": "us_mov_04", "category": "Move", "text": "Double time, watch your sectors.", "voice_direction": "Commanding NCO", "radio": true },
+        { "id": "us_mov_05", "category": "Move", "text": "Roger, shifting position.", "voice_direction": "Calm radio check", "radio": true },
+
+        { "id": "us_atk_01", "category": "Attack", "text": "Engaging hostile target!", "voice_direction": "Aggressive, focused", "radio": true },
+        { "id": "us_atk_02", "category": "Attack", "text": "Light 'em up!", "voice_direction": "Loud combat shout", "radio": false },
+        { "id": "us_atk_03", "category": "Attack", "text": "Weapons free, put rounds on target!", "voice_direction": "Commanding", "radio": true },
+        { "id": "us_atk_04", "category": "Attack", "text": "Suppress that position!", "voice_direction": "Urgent shout", "radio": false },
+        { "id": "us_atk_05", "category": "Attack", "text": "Copy, opening fire now.", "voice_direction": "Focused radio ack", "radio": true },
+
+        { "id": "us_rdy_01", "category": "Ready", "text": "Rifle squad in theater, ready to roll.", "voice_direction": "Confident", "radio": true },
+        { "id": "us_rdy_02", "category": "Ready", "text": "Locked, loaded, awaiting tasking.", "voice_direction": "Crisp", "radio": true },
+        { "id": "us_rdy_03", "category": "Ready", "text": "All gear checked, green to go.", "voice_direction": "Steady", "radio": true },
+
+        { "id": "us_cnt_01", "category": "Contact", "text": "Contact front!", "voice_direction": "Sharp alarmed shout", "radio": false },
+        { "id": "us_cnt_02", "category": "Contact", "text": "Tango spotted, twelve o'clock!", "voice_direction": "Urgent", "radio": true },
+        { "id": "us_cnt_03", "category": "Contact", "text": "We got movement! Eyes open!", "voice_direction": "Tense shout", "radio": false },
+        { "id": "us_cnt_04", "category": "Contact", "text": "Taking small-arms contact!", "voice_direction": "Stressed radio call", "radio": true },
+
+        { "id": "us_pin_01", "category": "Pinned", "text": "We're pinned! Heads down!", "voice_direction": "Desperate yell under fire", "radio": false },
+        { "id": "us_pin_02", "category": "Pinned", "text": "Can't move, heavy suppression!", "voice_direction": "Strained radio shout", "radio": true },
+        { "id": "us_pin_03", "category": "Pinned", "text": "Get in cover! They got us dialed!", "voice_direction": "Panicked NCO", "radio": false },
+        { "id": "us_pin_04", "category": "Pinned", "text": "Need smoke or suppressive fire, now!", "voice_direction": "Urgent radio plea", "radio": true },
+
+        { "id": "us_tnk_01", "category": "TankSpotted", "text": "Tank spotted! Get the AT up!", "voice_direction": "Alarmed urgent shout", "radio": false },
+        { "id": "us_tnk_02", "category": "TankSpotted", "text": "Enemy armor on the field!", "voice_direction": "Urgent radio alert", "radio": true },
+        { "id": "us_tnk_03", "category": "TankSpotted", "text": "Armor! Stay low, keep out of its arc!", "voice_direction": "Intense shout", "radio": false },
+        { "id": "us_tnk_04", "category": "TankSpotted", "text": "Hostile MBT, requesting anti-tank!", "voice_direction": "Crisp urgent radio", "radio": true },
+
+        { "id": "us_md_01", "category": "ManDown", "text": "Man down! Corpsman!", "voice_direction": "Shocked, loud yell", "radio": false },
+        { "id": "us_md_02", "category": "ManDown", "text": "We took a hit! Medic up!", "voice_direction": "Urgent distressed shout", "radio": false },
+        { "id": "us_md_03", "category": "ManDown", "text": "Casualty! Cover me while I drag him!", "voice_direction": "Gritty stressed", "radio": false },
+
+        { "id": "us_rld_01", "category": "Reload", "text": "Reloading! Cover me!", "voice_direction": "Quick shout", "radio": false },
+        { "id": "us_rld_02", "category": "Reload", "text": "Changing mag!", "voice_direction": "Sharp shout", "radio": false },
+
+        { "id": "us_grn_01", "category": "Grenade", "text": "Frag out!", "voice_direction": "Loud crisp yell", "radio": false },
+        { "id": "us_grn_02", "category": "Grenade", "text": "Grenade! Heads down!", "voice_direction": "Alarmed shout", "radio": false },
+
+        { "id": "us_rpg_01", "category": "RPG", "text": "Backblast clear, firing!", "voice_direction": "Loud clipped shout", "radio": false },
+        { "id": "us_rpg_02", "category": "RPG", "text": "Rocket out! Watch the plume!", "voice_direction": "Intense shout", "radio": false },
+
+        { "id": "us_bld_01", "category": "BuildingReady", "text": "Fortification complete, sir.", "voice_direction": "Steady engineer radio", "radio": true },
+        { "id": "us_bua_01", "category": "BaseUnderAttack", "text": "Command, our perimeter is taking fire!", "voice_direction": "Urgent HQ alert", "radio": true },
+        { "id": "us_unf_01", "category": "UnderFire", "text": "Taking fire! Returning rounds!", "voice_direction": "Tense combat radio", "radio": true },
+
+        { "id": "us_ab_01", "category": "Ability", "text": "Popping smoke! Moving across!", "voice_direction": "Urgent shout", "radio": false },
+        { "id": "us_ab_02", "category": "Ability", "text": "Fire mission! Steel on the way!", "voice_direction": "Commanding radio call", "radio": true },
+        { "id": "us_ab_03", "category": "Ability", "text": "CAS inbound, clear the kill zone!", "voice_direction": "Exhilarated radio call", "radio": true },
+        { "id": "us_ab_04", "category": "Ability", "text": "Rally up! Push through the line!", "voice_direction": "Inspiring NCO shout", "radio": false }
+      ]
+    },
+    "OPFOR": {
+      "label": "Irregular Desert Militia (OPFOR)",
+      "default_voice": "Charon",
+      "style_prefix": "Battle-hardened Middle Eastern militia fighter speaking Arabic-accented English with occasional short Arabic phrases, gritty and urgent:",
+      "lines": [
+        { "id": "op_sel_01", "category": "Select", "text": "Na'am, commander. We listen.", "voice_direction": "Steady, slightly accented", "radio": true },
+        { "id": "op_sel_02", "category": "Select", "text": "Speak quickly, brothers are ready.", "voice_direction": "Gruff, alert", "radio": true },
+        { "id": "op_sel_03", "category": "Select", "text": "Tell us where to strike.", "voice_direction": "Hardened, calm", "radio": true },
+        { "id": "op_sel_04", "category": "Select", "text": "Here. Waiting on the ridge.", "voice_direction": "Low, watchful", "radio": true },
+        { "id": "op_sel_05", "category": "Select", "text": "We are holding, give orders.", "voice_direction": "Tired but resolute", "radio": true },
+
+        { "id": "op_mov_01", "category": "Move", "text": "Yalla, yalla! Move through the alley!", "voice_direction": "Urgent energetic shout", "radio": false },
+        { "id": "op_mov_02", "category": "Move", "text": "Understood, advancing now.", "voice_direction": "Firm radio ack", "radio": true },
+        { "id": "op_mov_03", "category": "Move", "text": "Run low, stay behind the walls!", "voice_direction": "Tactical shout", "radio": false },
+        { "id": "op_mov_04", "category": "Move", "text": "Moving to the flank, wait for signal.", "voice_direction": "Focused radio", "radio": true },
+        { "id": "op_mov_05", "category": "Move", "text": "Quickly, before the sky sees us!", "voice_direction": "Wary, hurried", "radio": true },
+
+        { "id": "op_atk_01", "category": "Attack", "text": "Open fire! Don't let them breathe!", "voice_direction": "Fierce combat shout", "radio": false },
+        { "id": "op_atk_02", "category": "Attack", "text": "Strike them now!", "voice_direction": "Sharp aggressive yell", "radio": false },
+        { "id": "op_atk_03", "category": "Attack", "text": "Target locked, bullets on the way.", "voice_direction": "Gritty radio ack", "radio": true },
+        { "id": "op_atk_04", "category": "Attack", "text": "Hold the trigger! Push them back!", "voice_direction": "Urgent command", "radio": false },
+        { "id": "op_atk_05", "category": "Attack", "text": "Engage from the rooftops!", "voice_direction": "Tactical radio call", "radio": true },
+
+        { "id": "op_rdy_01", "category": "Ready", "text": "Rifles clean, ammunition full. Ready.", "voice_direction": "Calm, determined", "radio": true },
+        { "id": "op_rdy_02", "category": "Ready", "text": "Cell is assembled and waiting.", "voice_direction": "Low, disciplined", "radio": true },
+        { "id": "op_rdy_03", "category": "Ready", "text": "This street belongs to us.", "voice_direction": "Defiant", "radio": true },
+
+        { "id": "op_cnt_01", "category": "Contact", "text": "Contact! Enemy straight ahead!", "voice_direction": "Alarmed shout", "radio": false },
+        { "id": "op_cnt_02", "category": "Contact", "text": "They are here! Light them up!", "voice_direction": "Sharp urgent yell", "radio": false },
+        { "id": "op_cnt_03", "category": "Contact", "text": "Soldiers spotted near the compound!", "voice_direction": "Tense radio alert", "radio": true },
+        { "id": "op_cnt_04", "category": "Contact", "text": "Ambush broken — enemy moving in!", "voice_direction": "Urgent radio", "radio": true },
+
+        { "id": "op_pin_01", "category": "Pinned", "text": "Get down! Heavy fire on us!", "voice_direction": "Desperate yell", "radio": false },
+        { "id": "op_pin_02", "category": "Pinned", "text": "We cannot lift our heads!", "voice_direction": "Strained radio plea", "radio": true },
+        { "id": "op_pin_03", "category": "Pinned", "text": "Behind the concrete! Stay low!", "voice_direction": "Panicked shout", "radio": false },
+        { "id": "op_pin_04", "category": "Pinned", "text": "They have us trapped, need fire support!", "voice_direction": "Urgent radio", "radio": true },
+
+        { "id": "op_tnk_01", "category": "TankSpotted", "text": "Dababa! Tank! Bring the RPG!", "voice_direction": "Urgent panicked shout", "radio": false },
+        { "id": "op_tnk_02", "category": "TankSpotted", "text": "Heavy armor coming down the road!", "voice_direction": "Urgent radio warning", "radio": true },
+        { "id": "op_tnk_03", "category": "TankSpotted", "text": "Tank ahead! Scatter into the buildings!", "voice_direction": "Loud intense yell", "radio": false },
+        { "id": "op_tnk_04", "category": "TankSpotted", "text": "We need anti-tank fire on this armor!", "voice_direction": "Pressed radio call", "radio": true },
+
+        { "id": "op_md_01", "category": "ManDown", "text": "Brother is hit! Pull him back!", "voice_direction": "Shocked loud yell", "radio": false },
+        { "id": "op_md_02", "category": "ManDown", "text": "Man down! Keep shooting!", "voice_direction": "Fierce, distressed", "radio": false },
+        { "id": "op_md_03", "category": "ManDown", "text": "We lost one! Cover the doorway!", "voice_direction": "Gritty urgent shout", "radio": false },
+
+        { "id": "op_rld_01", "category": "Reload", "text": "Reloading! Watch the street!", "voice_direction": "Fast shout", "radio": false },
+        { "id": "op_rld_02", "category": "Reload", "text": "New magazine, hold!", "voice_direction": "Clipped shout", "radio": false },
+
+        { "id": "op_grn_01", "category": "Grenade", "text": "Grenade! Throw it!", "voice_direction": "Loud shout", "radio": false },
+        { "id": "op_grn_02", "category": "Grenade", "text": "Incoming grenade — get away!", "voice_direction": "Alarmed yell", "radio": false },
+
+        { "id": "op_rpg_01", "category": "RPG", "text": "Clear behind! Firing RPG!", "voice_direction": "Loud intense yell", "radio": false },
+        { "id": "op_rpg_02", "category": "RPG", "text": "Rocket away — strike the hull!", "voice_direction": "Fierce shout", "radio": false },
+
+        { "id": "op_bld_01", "category": "BuildingReady", "text": "The position is built and ready.", "voice_direction": "Calm radio", "radio": true },
+        { "id": "op_bua_01", "category": "BaseUnderAttack", "text": "Our depot is under attack! Defend it!", "voice_direction": "Urgent radio alarm", "radio": true },
+        { "id": "op_unf_01", "category": "UnderFire", "text": "Taking heavy rounds! Fighting back!", "voice_direction": "Tense radio", "radio": true },
+
+        { "id": "op_ab_01", "category": "Ability", "text": "Light the smoke! Cross now!", "voice_direction": "Urgent yell", "radio": false },
+        { "id": "op_ab_02", "category": "Ability", "text": "Mortar tubes hot — fire for effect!", "voice_direction": "Commanding radio", "radio": true },
+        { "id": "op_ab_03", "category": "Ability", "text": "Drone away! Watch the screen!", "voice_direction": "Tense radio call", "radio": true },
+        { "id": "op_ab_04", "category": "Ability", "text": "Stand fast! Do not break the line!", "voice_direction": "Fierce rallying shout", "radio": false }
+      ]
+    }
+  }
+}

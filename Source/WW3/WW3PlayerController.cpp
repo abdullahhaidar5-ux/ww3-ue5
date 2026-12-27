@@ -33,6 +33,7 @@
 #include "WW3MassBattleSubsystem.h"
 #include "WW3CommandRouterSubsystem.h"
 #include "WW3ScaleTable.h"
+#include "WW3CombatMechanics.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
@@ -583,9 +584,10 @@ void AWW3PlayerController::UpdateGhost()
     }
 }
 
-bool AWW3PlayerController::TraceCursorGround(FVector& OutPoint, AWW3Entity** OutEntity) const
+bool AWW3PlayerController::TraceCursorGround(FVector& OutPoint, AWW3Entity** OutEntity, AActor** OutActor) const
 {
     if (OutEntity) *OutEntity = nullptr;
+    if (OutActor) *OutActor = nullptr;
     UWorld* W = GetWorld();
     if (!W) return false;
     FVector Orig, Dir;
@@ -596,6 +598,7 @@ bool AWW3PlayerController::TraceCursorGround(FVector& OutPoint, AWW3Entity** Out
     {
         OutPoint = Hit.ImpactPoint;
         if (OutEntity) *OutEntity = Cast<AWW3Entity>(Hit.GetActor());
+        if (OutActor) *OutActor = Hit.GetActor();
         return true;
     }
     if (!FMath::IsNearlyZero(Dir.Z))
@@ -1105,7 +1108,8 @@ void AWW3PlayerController::OnRightReleased()
 
     FVector Pt;
     AWW3Entity* HitEnt = nullptr;
-    if (!TraceCursorGround(Pt, &HitEnt)) Pt = RightDragEndWorld;
+    AActor* HitActor = nullptr;
+    if (!TraceCursorGround(Pt, &HitEnt, &HitActor)) Pt = RightDragEndWorld;
 
     const bool bQueue = IsShiftDown() || IsAltDown();
     if (IsCtrlDown())
@@ -1116,10 +1120,10 @@ void AWW3PlayerController::OnRightReleased()
 
     const float DragDistUU = FVector::Dist2D(RightDragStartWorld, Pt);
     const bool bLineDrag = !bQueue && (DragDistUU >= 320.f);
-    IssueMoveOrAttackAt(bLineDrag ? (RightDragStartWorld + Pt) * 0.5f : Pt, bLineDrag ? nullptr : HitEnt, bLineDrag, RightDragStartWorld, Pt, false, bQueue);
+    IssueMoveOrAttackAt(bLineDrag ? (RightDragStartWorld + Pt) * 0.5f : Pt, bLineDrag ? nullptr : HitEnt, bLineDrag, RightDragStartWorld, Pt, false, bQueue, bLineDrag ? nullptr : HitActor);
 }
 
-void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove, bool bQueueWaypoint)
+void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove, bool bQueueWaypoint, AActor* HitActor)
 {
     PruneSelection();
     UWW3MassBattleSubsystem* MassSys = GetWorld() ? GetWorld()->GetSubsystem<UWW3MassBattleSubsystem>() : nullptr;
@@ -1172,14 +1176,36 @@ void AWW3PlayerController::IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* Hi
 
     if (MobileUnits.Num() == 0) return;
 
-    // Play native faction VO confirmation + tactile UI confirm audio
+    // Tactile UI confirm audio (faction VO bark is now played directly by AWW3Entity::OrderMove!)
     if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
     {
-        const FName VKind = MobileUnits[0]->Def.bLeader
-            ? (bAttackTarget ? FName(TEXT("hatk")) : FName(TEXT("hmove")))
-            : (bAttackTarget ? FName(TEXT("attack")) : FName(TEXT("move")));
-        Aud->PlayFactionVO(MobileUnits[0]->FactionKey, VKind, 0.84f);
         Aud->PlayUISFX(TEXT("confirm"), 0.45f);
+    }
+
+    // Context-aware Garrison order into garrisonable buildings (IWW3Garrisonable or FWW3CombatMechanics::IsGarrisonableActor)
+    if (HitActor && !bAttackTarget)
+    {
+        int32 GarCap = 0;
+        const bool bImplementsGarrison = HitActor->GetClass()->ImplementsInterface(UWW3Garrisonable::StaticClass())
+            && IWW3Garrisonable::Execute_CanBeGarrisoned(HitActor, PlayerTeam);
+        const bool bCanGar = bImplementsGarrison || (FWW3CombatMechanics::IsGarrisonableActor(HitActor, &GarCap) && GarCap > 0);
+        if (bCanGar)
+        {
+            int32 GarrisonedCount = 0;
+            FString LastGarMsg;
+            for (AWW3Entity* E : MobileUnits)
+            {
+                if (E && E->Def.Category == EWW3Category::Infantry && E->OrderGarrison(HitActor, &LastGarMsg))
+                {
+                    ++GarrisonedCount;
+                }
+            }
+            if (GarrisonedCount > 0)
+            {
+                ShowNotice(FString::Printf(TEXT("%d squad(s) moving to garrison"), GarrisonedCount), 2.2f);
+                return;
+            }
+        }
     }
 
     // Context-aware Boarding into friendly Transports / Tunnel Networks / Mountain Fortresses!
@@ -1382,7 +1408,7 @@ void AWW3PlayerController::ApplySelection()
             {
                 if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
                 {
-                    Aud->PlayFactionVO(Direct->FactionKey, Direct->Def.bLeader ? TEXT("hsel") : TEXT("select"), 0.84f);
+                    // Faction VO select bark is now played directly by AWW3Entity::SetSelected!
                     Aud->PlayUISFX(TEXT("click"), 0.40f);
                 }
             }

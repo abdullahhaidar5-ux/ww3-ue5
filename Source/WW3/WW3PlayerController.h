@@ -256,7 +256,7 @@ private:
 
     AWW3GameMode* GetWW3GM() const;
     AWW3CameraPawn* GetCamPawn() const;
-    bool TraceCursorGround(FVector& OutPoint, AWW3Entity** OutEntity = nullptr) const;
+    bool TraceCursorGround(FVector& OutPoint, AWW3Entity** OutEntity = nullptr, AActor** OutActor = nullptr) const;
     void UpdateCamera(float Dt);
     void UpdateGhost();
     void PruneSelection();
@@ -268,7 +268,7 @@ private:
     void CollectSelectedMassIds(TArray<uint32>& OutMassIds) const;
     void UpdateCursorModeSync();
     void IssueForceFireAt(const FVector& Pt, bool bQueueWaypoint);
-    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove = false, bool bQueueWaypoint = false);
+    void IssueMoveOrAttackAt(const FVector& Pt, AWW3Entity* HitEnt, bool bLineFormation, const FVector& LineStart, const FVector& LineEnd, bool bForceAttackMove = false, bool bQueueWaypoint = false, AActor* HitActor = nullptr);
 
     // input handlers
     void OnZoomIn();

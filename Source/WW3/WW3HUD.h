@@ -115,6 +115,8 @@ private:
     TArray<FWW3MinimapPing> CachedCohMinimapPings;
     TArray<FWW3CohWorldTextEntry> LocalWorldTexts;
     TMap<uint32, int32> LastSeenEntityVetRank;
+    TMap<uint32, int32> LastSeenEntityKills;
+    TMap<uint32, uint8> LastSeenVehicleCrits;
     TSet<uint32> LastSeenPinnedIds;
     FVector4 LastHoveredButtonRect = FVector4(0.f, 0.f, 0.f, 0.f);
     FVector2D LastCoverCursorPos = FVector2D(-1.f, -1.f);

@@ -72,6 +72,58 @@ void AWW3HUD::DrawFloatingCombatTexts()
         return Y;
     };
 
+    const FLinearColor VividXpGreen = FLinearColor::FromSRGBColor(FColor(0x7C, 0xFF, 0x4F, 255));
+    const FLinearColor VividCritRed = FLinearColor::FromSRGBColor(FColor(0xFF, 0x45, 0x3A, 255));
+
+    auto ClassifyAndRestyleCombatText = [&](const FString& RawText, const FLinearColor& RawColor,
+                                            FString& OutText, FLinearColor& OutColor, float& OutScaleMul)
+    {
+        OutText = RawText;
+        OutColor = RawColor;
+        OutScaleMul = 1.f;
+
+        const bool bIsCrit =
+            RawText.Contains(TEXT("Engine Damaged"), ESearchCase::IgnoreCase) ||
+            RawText.Contains(TEXT("Immobilized"), ESearchCase::IgnoreCase) ||
+            RawText.Contains(TEXT("Driver Killed"), ESearchCase::IgnoreCase) ||
+            RawText.Contains(TEXT("Main Gun Destroyed"), ESearchCase::IgnoreCase) ||
+            RawText.Contains(TEXT("Main Gun"), ESearchCase::IgnoreCase);
+        if (bIsCrit)
+        {
+            OutColor = VividCritRed;
+            OutScaleMul = 1.05f;
+            return;
+        }
+
+        const bool bIsXp = RawText.Contains(TEXT("+XP"), ESearchCase::IgnoreCase) ||
+            RawText.Contains(TEXT(" XP"), ESearchCase::IgnoreCase) ||
+            RawText.EndsWith(TEXT("XP"), ESearchCase::IgnoreCase);
+        const bool bIsBounty = RawText.Contains(TEXT("BOUNTY"), ESearchCase::IgnoreCase);
+        const bool bIsCashGain = RawText.StartsWith(TEXT("+$"));
+        if (bIsXp || bIsBounty || bIsCashGain)
+        {
+            if (bIsBounty)
+            {
+                // Convert dull "+$22 BOUNTY" into crisp CoH "+22 XP"
+                FString Digits;
+                for (TCHAR Ch : RawText)
+                {
+                    if (FChar::IsDigit(Ch))
+                    {
+                        Digits.AppendChar(Ch);
+                    }
+                    else if (!Digits.IsEmpty())
+                    {
+                        break;
+                    }
+                }
+                OutText = Digits.IsEmpty() ? FString(TEXT("+12 XP")) : FString::Printf(TEXT("+%s XP"), *Digits);
+            }
+            OutColor = VividXpGreen;
+            OutScaleMul = 1.02f;
+        }
+    };
+
     for (const FWW3FloatingCombatText& FT : GM->FloatingTexts)
     {
         FVector2D SP;
@@ -80,10 +132,19 @@ void AWW3HUD::DrawFloatingCombatTexts()
             continue;
         }
 
-        const float Alpha = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
-        const float FloatDriftY = -(1.f - Alpha) * 14.f * S;
+        const float LifeFrac = FMath::Clamp(FT.TimeRemaining / FMath::Max(0.2f, FT.TotalTime), 0.f, 1.f);
+        // Keep floating text vivid for first 68% of lifetime before fading smoothly
+        const float Alpha = (LifeFrac < 0.32f) ? FMath::Clamp(LifeFrac / 0.32f, 0.f, 1.f) : 1.f;
+        const float FloatDriftY = -(1.f - LifeFrac) * 18.f * S;
         const bool bIsPinnedText = FT.Text.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
-        const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, FT.Text, TextScale);
+
+        FString StyledText;
+        FLinearColor StyledColor = FT.Color;
+        float StyleScaleMul = 1.f;
+        ClassifyAndRestyleCombatText(FT.Text, FT.Color, StyledText, StyledColor, StyleScaleMul);
+
+        const float EffScale = FMath::Clamp(TextScale * StyleScaleMul, 0.78f, 1.38f);
+        const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, StyledText, EffScale);
         const float TextW = FMath::Max(24.f, TxtSz.X);
         const float TextH = FMath::Max(14.f, TxtSz.Y);
         const float MinGap = bIsPinnedText ? FMath::Max(StaggerStepY, 26.f * S) : StaggerStepY;
@@ -109,12 +170,12 @@ void AWW3HUD::DrawFloatingCombatTexts()
         }
         else
         {
-            const FLinearColor Col(FT.Color.R, FT.Color.G, FT.Color.B, Alpha);
-            FWW3CohHudDraw::DrawOutlinedText(Canvas, FT.Text, DrawX, DrawY, Col, TextScale, false, false, 2.0f);
+            const FLinearColor Col(StyledColor.R, StyledColor.G, StyledColor.B, Alpha);
+            FWW3CohHudDraw::DrawOutlinedText(Canvas, StyledText, DrawX, DrawY, Col, EffScale, false, false, 2.2f);
         }
     }
 
-    // CoH-style pushed floating texts (+XP green, Pinned! red, Immobilized / Driver Killed red) with crisp 2px black outline & upward drift
+    // CoH-style pushed floating texts (+XP green, Pinned! red, Immobilized / Engine Damaged red-orange) with crisp 2px black outline & upward drift
     for (const FWW3CohWorldTextEntry& LT : LocalWorldTexts)
     {
         FVector2D SP;
@@ -125,10 +186,16 @@ void AWW3HUD::DrawFloatingCombatTexts()
 
         const float Progress = FMath::Clamp(LT.ElapsedSec / FMath::Max(0.2f, LT.DurationSec), 0.f, 1.f);
         const float DriftY = -32.f * Progress * S;
-        const FString Str = LT.Text.ToString();
-        const bool bIsPinnedText = Str.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
-        const float LScale = FMath::Clamp(TextScale * (bIsPinnedText ? 1.15f : 1.06f), 0.76f, 1.42f);
-        const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, Str, LScale);
+        const FString RawStr = LT.Text.ToString();
+        const bool bIsPinnedText = RawStr.Contains(TEXT("Pinned"), ESearchCase::IgnoreCase);
+
+        FString StyledStr;
+        FLinearColor StyledCol = LT.Color;
+        float StyleScaleMul = 1.f;
+        ClassifyAndRestyleCombatText(RawStr, LT.Color, StyledStr, StyledCol, StyleScaleMul);
+
+        const float LScale = FMath::Clamp(TextScale * (bIsPinnedText ? 1.15f : (1.02f * StyleScaleMul)), 0.80f, 1.46f);
+        const FVector2D TxtSz = FWW3TacticalHUDHelper::MeasureText(Canvas, StyledStr, LScale);
         const float TextW = FMath::Max(24.f, TxtSz.X);
         const float TextH = FMath::Max(14.f, TxtSz.Y);
         const float MinGap = bIsPinnedText ? FMath::Max(StaggerStepY, 26.f * S) : StaggerStepY;
@@ -147,7 +214,7 @@ void AWW3HUD::DrawFloatingCombatTexts()
         }
 
         PlacedCenters.Emplace(SP.X, CenterY);
-        const float Alpha = (Progress > 0.65f) ? FMath::Clamp((1.f - Progress) / 0.35f, 0.f, 1.f) : 1.f;
+        const float Alpha = (Progress > 0.68f) ? FMath::Clamp((1.f - Progress) / 0.32f, 0.f, 1.f) : 1.f;
         if (bIsPinnedText)
         {
             // Bold 2px black-outlined #FF3B30 "Pinned!" paired with crimson suppression shield (matches ref3_suppression.png)
@@ -156,8 +223,8 @@ void AWW3HUD::DrawFloatingCombatTexts()
         }
         else
         {
-            const FLinearColor Col(LT.Color.R, LT.Color.G, LT.Color.B, LT.Color.A * Alpha);
-            FWW3CohHudDraw::DrawOutlinedText(Canvas, Str, DrawX, DrawY, Col, LScale, false, false, 2.0f);
+            const FLinearColor Col(StyledCol.R, StyledCol.G, StyledCol.B, LT.Color.A * Alpha);
+            FWW3CohHudDraw::DrawOutlinedText(Canvas, StyledStr, DrawX, DrawY, Col, LScale, false, false, 2.2f);
         }
     }
 }

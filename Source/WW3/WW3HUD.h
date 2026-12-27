@@ -50,6 +50,9 @@ public:
 
     UWW3CommonMenuWidget* GetCommonMenuWidget() const { return CommonMenuWidget; }
 
+    /** Returns true when developer UI clutter (Test Lab, director strip, tactical button rows, top-right dev tools) is enabled (-WW3Dev or ww3.DevUI 1). */
+    static bool IsDevUIEnabled();
+
 private:
     UPROPERTY(Transient) TObjectPtr<UWW3CommonMenuWidget> CommonMenuWidget = nullptr;
 

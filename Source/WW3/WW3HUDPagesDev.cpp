@@ -198,6 +198,8 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
     }
 
     // 5. Top-Right Utility Strip strictly inside upper half of ActiveLayout.TopUtilityRect (ZERO overlap at 720p..4K!)
+    // Dev buttons (AUTO/DOC/CAM/MAP/TOOLS+ and extra row) stay hidden unless -WW3Dev or ww3.DevUI 1 is active.
+    const bool bDevUI = IsDevUIEnabled();
     const float StripX0 = ActiveLayout.TopUtilityRect.X;
     const float UtilW = ActiveLayout.TopUtilityRect.Z;
     const float UtilH = ActiveLayout.TopUtilityRect.W;
@@ -206,30 +208,44 @@ void AWW3HUD::DrawVisionAndCameraOverlays()
     const float BH = FMath::Max(14.f, FMath::FloorToFloat((UtilH - RowGap) * 0.5f));
     const float BtnGap = FMath::Max(2.f, FMath::RoundToFloat(3.f * ActiveLayout.HudScale));
     const float UtilBtnW = FMath::Max(34.f, (UtilW - BtnGap * 5.f) / 6.f);
-    RegisterPanelBlocker(StripX0, BarY, UtilW, BH);
-    float UX = StripX0;
-    auto AddUtilBtn = [&](const TCHAR* Lbl, float BW, bool bOn, const FLinearColor& Acc, FName Act, const TCHAR* TipT, const TCHAR* Tip1)
+    if (bDevUI)
     {
-        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, TEXT(""), UX, BarY, BW, BH, MousePos, bOn, true, Acc))
+        RegisterPanelBlocker(StripX0, BarY, UtilW, BH);
+        float UX = StripX0;
+        auto AddUtilBtn = [&](const TCHAR* Lbl, float BW, bool bOn, const FLinearColor& Acc, FName Act, const TCHAR* TipT, const TCHAR* Tip1)
         {
-            HoverTooltipTitle = TipT; HoverTooltipLine1 = Tip1; HoverTooltipAccent = Acc;
-        }
-        RegisterClickRect(UX, BarY, BW, BH, Act);
-        UX += BW + BtnGap;
-    };
+            if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, Lbl, TEXT(""), UX, BarY, BW, BH, MousePos, bOn, true, Acc))
+            {
+                HoverTooltipTitle = TipT; HoverTooltipLine1 = Tip1; HoverTooltipAccent = Acc;
+            }
+            RegisterClickRect(UX, BarY, BW, BH, Act);
+            UX += BW + BtnGap;
+        };
 
-    AddUtilBtn(TEXT("AUTO"),  UtilBtnW, PC->bShowAutoBuildPanel, FLinearColor(0.45f, 0.88f, 0.68f), TEXT("AutoBuildToggle"), TEXT("AUTO-BUILD [U]"), TEXT("Automatically maintain target counts for unit classes."));
-    AddUtilBtn(TEXT("DOC"),   UtilBtnW, PC->bShowDoctrinePanel,  FLinearColor(0.96f, 0.78f, 0.24f), TEXT("DoctrineToggle"),  TEXT("DOCTRINE & TECH [M]"), TEXT("Geopolitical Bloc track, Tech Ladder, Force Commander & High-Stakes Orders."));
-    AddUtilBtn(TEXT("CAM"),   UtilBtnW, PC->bGeneralsView,       FLinearColor(0.34f, 0.86f, 0.98f), TEXT("GenView"),         TEXT("GENERAL'S VIEW [SHIFT+TAB]"), TEXT("High-altitude strategic top-down theater overview."));
-    AddUtilBtn(TEXT("MAP"),   UtilBtnW, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
-    AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), UtilBtnW, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
-    AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), UtilBtnW, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
+        AddUtilBtn(TEXT("AUTO"),  UtilBtnW, PC->bShowAutoBuildPanel, FLinearColor(0.45f, 0.88f, 0.68f), TEXT("AutoBuildToggle"), TEXT("AUTO-BUILD [U]"), TEXT("Automatically maintain target counts for unit classes."));
+        AddUtilBtn(TEXT("DOC"),   UtilBtnW, PC->bShowDoctrinePanel,  FLinearColor(0.96f, 0.78f, 0.24f), TEXT("DoctrineToggle"),  TEXT("DOCTRINE & TECH [M]"), TEXT("Geopolitical Bloc track, Tech Ladder, Force Commander & High-Stakes Orders."));
+        AddUtilBtn(TEXT("CAM"),   UtilBtnW, PC->bGeneralsView,       FLinearColor(0.34f, 0.86f, 0.98f), TEXT("GenView"),         TEXT("GENERAL'S VIEW [SHIFT+TAB]"), TEXT("High-altitude strategic top-down theater overview."));
+        AddUtilBtn(TEXT("MAP"),   UtilBtnW, GM->bMapEditorActive,    FLinearColor(0.76f, 0.56f, 0.98f), TEXT("EditorToggle"),    TEXT("MAP EDITOR [F4]"), TEXT("15-Brush Battlefield Editor with Symmetry, Fair-Play Check & Save/Play."));
+        AddUtilBtn(bShowExtraToolsRow ? TEXT("TOOLS-") : TEXT("TOOLS+"), UtilBtnW, bShowExtraToolsRow, FLinearColor(0.68f, 0.78f, 0.88f), TEXT("ToolsToggle"), TEXT("SECONDARY TOOLS"), TEXT("Toggle compact row for Save, Medals, Encyclopedia, Optics & Photo Mode."));
+        AddUtilBtn(PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), UtilBtnW, PC->bMatchPaused, FLinearColor(0.98f, 0.62f, 0.20f), TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the battle."));
+    }
+    else
+    {
+        const float PauseW = FMath::Max(54.f, UtilBtnW);
+        const float PauseX = StripX0 + UtilW - PauseW;
+        RegisterPanelBlocker(PauseX, BarY, PauseW, BH);
+        if (FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, PC->bMatchPaused ? TEXT("RESUME") : TEXT("PAUSE"), TEXT(""), PauseX, BarY, PauseW, BH, MousePos, PC->bMatchPaused, true, FLinearColor(0.98f, 0.62f, 0.20f)))
+        {
+            HoverTooltipTitle = TEXT("PAUSE [P]"); HoverTooltipLine1 = TEXT("Pause or resume the battle."); HoverTooltipAccent = FLinearColor(0.98f, 0.62f, 0.20f);
+        }
+        RegisterClickRect(PauseX, BarY, PauseW, BH, TEXT("MatchPause"));
+    }
 
     // Native Soundtrack Bar directly below Utility Strip inside lower half of ActiveLayout.TopUtilityRect
     DrawSoundtrackBar();
 
-    // Optional compact secondary tools row cleanly below TopUtilityRect
-    if (bShowExtraToolsRow)
+    // Optional compact secondary tools row cleanly below TopUtilityRect (dev UI only)
+    if (bDevUI && bShowExtraToolsRow)
     {
         float TX = StripX0;
         const float TY = BarY + UtilH + 4.f;
@@ -371,6 +387,7 @@ void AWW3HUD::DrawSoundtrackBar()
 
 void AWW3HUD::DrawFloatingTacticalBar()
 {
+    if (!IsDevUIEnabled()) return;
     AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!GM || !PC || !Canvas) return;
@@ -769,6 +786,7 @@ void AWW3HUD::DrawAutoBuildPanel()
 
 void AWW3HUD::DrawTestRangeConsole()
 {
+    if (!IsDevUIEnabled()) return;
     AWW3GameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
     if (!GM || !PC || !Canvas) return;

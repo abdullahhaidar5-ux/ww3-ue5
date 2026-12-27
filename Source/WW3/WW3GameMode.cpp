@@ -297,6 +297,8 @@ AWW3GameMode::AWW3GameMode()
     BaseMaterial = MatF.Object;
 
     AIWavePriority = { TEXT("tank"), TEXT("inf"), TEXT("at"), TEXT("arty"), TEXT("aa"), TEXT("heli"), TEXT("jet") };
+    MaxPopCap = 200;
+    MaxUnitsPerTeam = 200;
     InitDefaultDamageLUT();
 }
 
@@ -600,6 +602,7 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
     }
 
     // Consume match configuration passed from L_MainMenu via UWW3GameInstance
+    const bool bLegacyMaps = UWW3CuratedMapConfig::ShouldUseLegacyMaps();
     if (UWW3GameInstance* GI = Cast<UWW3GameInstance>(GetGameInstance()))
     {
         if (GI->PendingMatch.bConfigured)
@@ -611,7 +614,27 @@ void AWW3GameMode::InitGame(const FString& MapName, const FString& Options, FStr
 
             if (Factions.Contains(GI->PendingMatch.PlayerFaction)) PlayerFaction = GI->PendingMatch.PlayerFaction;
             if (Factions.Contains(GI->PendingMatch.EnemyFaction))  EnemyFaction = GI->PendingMatch.EnemyFaction;
-            if (Maps.IsValidIndex(GI->PendingMatch.MapIndex))      SelectedMapIndex = GI->PendingMatch.MapIndex;
+            if (bLegacyMaps && Maps.IsValidIndex(GI->PendingMatch.MapIndex))
+            {
+                SelectedMapIndex = GI->PendingMatch.MapIndex;
+            }
+            else if (!bLegacyMaps)
+            {
+                TArray<FWW3CuratedMapEntry> Curated;
+                UWW3CuratedMapConfig::GetCuratedMaps(Curated);
+                if (Curated.IsValidIndex(GI->PendingMatch.MapIndex))
+                {
+                    const FName CuratedId = Curated[GI->PendingMatch.MapIndex].Id;
+                    for (int32 mi = 0; mi < Maps.Num(); ++mi)
+                    {
+                        if (Maps[mi].Id == CuratedId)
+                        {
+                            SelectedMapIndex = mi;
+                            break;
+                        }
+                    }
+                }
+            }
 
             AIDifficulty = FMath::Clamp(GI->PendingMatch.Difficulty, 0, 3);
             SelectedConditionIndex = GI->PendingMatch.ConditionIndex;
@@ -644,6 +667,8 @@ void AWW3GameMode::BeginPlay()
     {
         GEngine->bEnableOnScreenDebugMessages = false;
     }
+    MaxPopCap = UWW3CuratedMapConfig::GetDefaultPopCap();
+    MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
 
@@ -726,6 +751,7 @@ void AWW3GameMode::SetupEnvironment()
 {
     UWorld* W = GetWorld();
     if (!W) return;
+    DetectAndCacheAuthoredMap(nullptr);
     Sun = nullptr;
     Fog = nullptr;
     SkyLightActor = nullptr;
@@ -866,7 +892,13 @@ void AWW3GameMode::SetupEnvironment()
 
     bHasAppliedSunRot = false;
     SunUpdateAccum = 0.f;
-    ApplyConditionAndWeatherVisuals(true);
+    // Preserve hand-authored level lighting/post-process when loading an authored map under default conditions.
+    const bool bPreserveAuthoredLighting = bIsAuthoredMap && (Sun != nullptr || MasterPPV != nullptr)
+        && (SelectedConditionIndex == 1 || SelectedConditionIndex == 0);
+    if (!bPreserveAuthoredLighting)
+    {
+        ApplyConditionAndWeatherVisuals(true);
+    }
 
     if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
     {
@@ -1096,6 +1128,8 @@ void AWW3GameMode::ClearMatchActors()
     CapturableActors.Reset();
     for (AWW3TownSectorActor* TA : TownActors) { if (IsValid(TA)) TA->Destroy(); }
     TownActors.Reset();
+    AuthoredSectors.Reset();
+    NoBuildVolumes.Reset();
     for (AWW3CoverPropActor* P : CoverProps) { if (IsValid(P)) P->Destroy(); }
     CoverProps.Reset();
     for (AActor* A : BattlefieldProps) { if (IsValid(A)) A->Destroy(); }
@@ -1193,6 +1227,8 @@ void AWW3GameMode::RestartMatch(EWW3MatchMode NewMode, FName NewPlayerFaction, F
     ClearMatchActors();
     WinnerTeam = -1;
     MatchTime = 0.f;
+    MaxPopCap = UWW3CuratedMapConfig::GetDefaultPopCap();
+    MaxUnitsPerTeam = MaxPopCap;
     SetupEnvironment();
     SetupMatch();
 
@@ -1356,8 +1392,45 @@ void AWW3GameMode::SetupMatch()
         T.AIThink = 1.5f;
     }
 
-    const FVector Base0(-BaseSeparation * 0.5f, 0.f, 0.f);
-    const FVector Base1(BaseSeparation * 0.5f, 0.f, 0.f);
+    TArray<AWW3PlayerStartMarker*> StartMarkers;
+    DetectAndCacheAuthoredMap(&StartMarkers);
+
+    FVector Base0(-BaseSeparation * 0.5f, 0.f, 0.f);
+    FVector Base1(BaseSeparation * 0.5f, 0.f, 0.f);
+    float Facing0 = 0.f;
+    float Facing1 = 180.f;
+    if (bIsAuthoredMap && StartMarkers.Num() > 0)
+    {
+        const AWW3PlayerStartMarker* M0 = nullptr;
+        const AWW3PlayerStartMarker* M1 = nullptr;
+        for (const AWW3PlayerStartMarker* M : StartMarkers)
+        {
+            if (!IsValid(M)) continue;
+            if (M->TeamIndex == 0 && !M0) M0 = M;
+            else if (M->TeamIndex == 1 && !M1) M1 = M;
+        }
+        if (!M0) M0 = StartMarkers[0];
+        Base0 = M0->GetActorLocation();
+        Facing0 = M0->GetEffectiveHQFacingYaw();
+        if (M1)
+        {
+            Base1 = M1->GetActorLocation();
+            Facing1 = M1->GetEffectiveHQFacingYaw();
+        }
+        else if (StartMarkers.Num() >= 2 && StartMarkers[1] != M0)
+        {
+            Base1 = StartMarkers[1]->GetActorLocation();
+            Facing1 = StartMarkers[1]->GetEffectiveHQFacingYaw();
+        }
+        else
+        {
+            Base1 = -Base0;
+            Facing1 = FRotator::NormalizeAxis(Facing0 + 180.f);
+        }
+        UE_LOG(LogTemp, Display, TEXT("WW3_AUTHORED_MAP_DETECTED: Map='%s' Markers=%d Base0=(%.0f,%.0f,Yaw=%.0f) Base1=(%.0f,%.0f,Yaw=%.0f)"),
+            *GetActiveMapDisplayName(), StartMarkers.Num(),
+            Base0.X, Base0.Y, Facing0, Base1.X, Base1.Y, Facing1);
+    }
 
     if (UWorld* W = GetWorld())
     {
@@ -1383,10 +1456,13 @@ void AWW3GameMode::SetupMatch()
 
     PrewarmCoreAssets();
     const FWW3MapDef* MatchCurMap = GetCurrentMap();
-    LoadOsmMapData(MatchCurMap ? MatchCurMap->Id : NAME_None);
-    BuildBattlefieldTerrainAndCover(Base0, Base1);
-    BuildDistinctMapFeatures(MatchCurMap, Base0, Base1);
-    ApplyMapThemeTint();
+    if (!bIsAuthoredMap)
+    {
+        LoadOsmMapData(MatchCurMap ? MatchCurMap->Id : NAME_None);
+        BuildBattlefieldTerrainAndCover(Base0, Base1);
+        BuildDistinctMapFeatures(MatchCurMap, Base0, Base1);
+        ApplyMapThemeTint();
+    }
 
     // Build 256x200 terrain/water/bridge/slope/road Navigation Grid BEFORE spawning bases & armies!
     if (UWorld* W = GetWorld())
@@ -1395,7 +1471,7 @@ void AWW3GameMode::SetupMatch()
         {
             PathSys->ResetNavigation();
             const FWW3MapDef* CM = GetCurrentMap();
-            const bool bHasWaterTerrain = ActiveTheaterProfile.bHasSeaChannel && (CM ? CM->bHasWater : true);
+            const bool bHasWaterTerrain = !bIsAuthoredMap && ActiveTheaterProfile.bHasSeaChannel && (CM ? CM->bHasWater : true);
             PathSys->BuildNavigationGridFromWorld(bHasWaterTerrain);
         }
         if (UWW3PhysicsSubsystem* PhysSys = W->GetSubsystem<UWW3PhysicsSubsystem>())
@@ -1404,12 +1480,22 @@ void AWW3GameMode::SetupMatch()
         }
     }
 
-    // Spawn 6 symmetric 3-tier territorial towns on dry traversable ground (P0-ECO-01)
-    SpawnSymmetricTowns(Base0, Base1);
+    if (bIsAuthoredMap)
+    {
+        RegisterAuthoredMapActors();
+    }
+    else
+    {
+        // Spawn 6 symmetric 3-tier territorial towns on dry traversable ground (P0-ECO-01)
+        SpawnSymmetricTowns(Base0, Base1);
+    }
 
-    SpawnStartingBase(0, Base0, 0.f);
-    SpawnStartingBase(1, Base1, 180.f);
-    SpawnCoH3EnvironmentDressing(Base0, Base1);
+    SpawnStartingBase(0, Base0, Facing0);
+    SpawnStartingBase(1, Base1, Facing1);
+    if (!bIsAuthoredMap)
+    {
+        SpawnCoH3EnvironmentDressing(Base0, Base1);
+    }
     if (MatchMode == EWW3MatchMode::Mission)
     {
         ApplyScriptedMissionSetup(Base0, Base1);
@@ -1428,7 +1514,7 @@ void AWW3GameMode::SetupMatch()
             {
                 MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, MassUnitsPerSide, 20261225LL);
             }
-            else if (MatchMode != EWW3MatchMode::TestRange)
+            else if (!bIsAuthoredMap && MatchMode != EWW3MatchMode::TestRange)
             {
                 MassSys->SpawnCombinedArmsBattle(PlayerFaction, EnemyFaction, 48, 20261225LL);
             }
@@ -1457,7 +1543,7 @@ void AWW3GameMode::SetupMatch()
             Aud->NotifyMatchStarted(PlayerFaction, MatchMode == EWW3MatchMode::TestRange);
         }
     }
-    PushTacticalAlert(TEXT("OPERATIONS COMMENCED"), GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish"), Base0, FLinearColor(0.86f, 0.72f, 0.28f, 1.f), 7.f);
+    PushTacticalAlert(TEXT("OPERATIONS COMMENCED"), GetActiveMapDisplayName(), Base0, FLinearColor(0.86f, 0.72f, 0.28f, 1.f), 7.f);
 }
 
 bool AWW3GameMode::LoadOsmMapData(FName MapId)
@@ -3760,7 +3846,13 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
 void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
 {
-    const float Fwd = (Yaw == 0.f) ? 1.f : -1.f;
+    const FRotator FacingRot(0.f, Yaw, 0.f);
+    const FVector FwdDir = FRotationMatrix(FacingRot).GetUnitAxis(EAxis::X);
+    const FVector RightDir = FRotationMatrix(FacingRot).GetUnitAxis(EAxis::Y);
+    auto RelOffset = [&](float ForwardUU, float RightUU) -> FVector
+    {
+        return C + FwdDir * ForwardUU + RightDir * RightUU;
+    };
     const FWW3FactionDef* Fac = GetTeamFaction(TeamId);
 
     struct FPlacedOpening
@@ -3859,30 +3951,30 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
     };
 
     SpawnOpening(TEXT("hq"), true, C);
-    SpawnOpening(TEXT("barracks"), true, C + FVector(0.f, 2550.f, 0.f));
-    SpawnOpening(TEXT("gen"), true, C + FVector(-450.f * Fwd, -2400.f, 0.f));
-    SpawnOpening(TEXT("dozer"), false, C + FVector(1950.f * Fwd, -1250.f, 0.f));
-    AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, C + FVector(-1950.f * Fwd, 1350.f, 0.f));
+    SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 2550.f));
+    SpawnOpening(TEXT("gen"), true, RelOffset(-450.f, -2400.f));
+    SpawnOpening(TEXT("dozer"), false, RelOffset(1950.f, -1250.f));
+    AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-1950.f, 1350.f));
     if (Truck) Truck->JobPhase = 1;
 
     // Starting CoH3 combat battlegroup: 6 spaced 4-man infantry fireteams + 2 MBTs + AT squad + Faction Hero
     // Placed cleanly forward of the CoH 2360 cm HQ courtyard and clear of the Mass artillery center-lane corridor!
     for (int32 i = 0; i < 6; ++i)
     {
-        SpawnOpening(TEXT("inf"), false, C + FVector((2550.f + (i / 3) * 480.f) * Fwd, -540.f + (i % 3) * 540.f, 0.f));
+        SpawnOpening(TEXT("inf"), false, RelOffset(2550.f + (i / 3) * 480.f, -540.f + (i % 3) * 540.f));
     }
-    SpawnOpening(TEXT("tank"), false, C + FVector(3850.f * Fwd, -1320.f, 0.f));
-    SpawnOpening(TEXT("tank"), false, C + FVector(3850.f * Fwd,  1320.f, 0.f));
+    SpawnOpening(TEXT("tank"), false, RelOffset(3850.f, -1320.f));
+    SpawnOpening(TEXT("tank"), false, RelOffset(3850.f,  1320.f));
 
     if (Fac)
     {
         if (Fac->Units.Contains(TEXT("at")))
         {
-            SpawnOpening(TEXT("at"), false, C + FVector(2900.f * Fwd, 1180.f, 0.f));
+            SpawnOpening(TEXT("at"), false, RelOffset(2900.f, 1180.f));
         }
         if (Fac->Units.Contains(Fac->HeroUnitKey))
         {
-            if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, C + FVector(1950.f * Fwd, 950.f, 0.f)))
+            if (AWW3Entity* Hero = SpawnOpening(Fac->HeroUnitKey, false, RelOffset(1950.f, 950.f)))
             {
                 if (!Fac->HeroName.IsEmpty()) Hero->Def.Name = Fac->HeroName;
                 Hero->Def.bLeader = true;
@@ -4412,7 +4504,9 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     {
                         const FWW3TeamState* OwnT = GetTeamConst(TR.OwnerTeam);
                         const float RadMult = OwnT ? FMath::Max(0.5f, OwnT->ActiveMods.SupplyRadiusMult) : 1.f;
-                        Terr->RegisterSupplySource(TR.OwnerTeam, TR.Location, TR.SupplyRadiusUU * RadMult);
+                        const FWW3AuthoredSectorMeta* SecMeta = FindAuthoredSectorForTown(TR.TownId);
+                        const float BaseSupplyR = SecMeta ? FMath::Max(TR.SupplyRadiusUU, SecMeta->SupplyRadiusUU) : TR.SupplyRadiusUU;
+                        Terr->RegisterSupplySource(TR.OwnerTeam, TR.Location, BaseSupplyR * RadMult);
                     }
                 }
             }
@@ -4597,7 +4691,23 @@ void AWW3GameMode::TickEconomy(float Dt)
         if (HQ) Income += 6.f;
         if (TownSys)
         {
-            Income += TownSys->GetTeamTownIncomePerSec(T.TeamId) * FMath::Max(0.25f, T.ActiveMods.TownIncomeMult);
+            const float TownMult = FMath::Max(0.25f, T.ActiveMods.TownIncomeMult);
+            float SectorIncome = TownSys->GetTeamTownIncomePerSec(T.TeamId);
+            if (bIsAuthoredMap && AuthoredSectors.Num() > 0)
+            {
+                for (const FWW3AuthoredSectorMeta& Meta : AuthoredSectors)
+                {
+                    if (const FWW3TownRecord* TR = TownSys->GetTown(Meta.TownId))
+                    {
+                        if (TR->OwnerTeam == T.TeamId && !TR->bRazed)
+                        {
+                            // Adjust Outpost's default $16/s to the sector's authored ResourceValue.
+                            SectorIncome += (Meta.ResourceValue - 16.f);
+                        }
+                    }
+                }
+            }
+            Income += FMath::Max(0.f, SectorIncome) * TownMult;
         }
 
         for (AWW3Entity* E : Entities)
@@ -5281,6 +5391,16 @@ bool AWW3GameMode::ValidateBuildingPlacement(int32 TeamId, FName BuildingKey, co
         }
     }
 
+    // 5b. Authored no-build volumes (if placed in the level)
+    for (const TWeakObjectPtr<AWW3NoBuildVolume>& VolPtr : NoBuildVolumes)
+    {
+        if (const AWW3NoBuildVolume* Vol = VolPtr.Get(); IsValid(Vol) && Vol->OverlapsCircle2D(WorldLoc, FootprintR))
+        {
+            OutFailReason = Vol->Reason.IsEmpty() ? TEXT("Construction restricted in this zone") : Vol->Reason;
+            return false;
+        }
+    }
+
     // 6. Friendly territory / supply check (with 2800 UU base/town grace radius; skipped in TestRange sandbox)
     if (MatchMode != EWW3MatchMode::TestRange)
     {
@@ -5384,7 +5504,14 @@ bool AWW3GameMode::TryQueueUnit(AWW3Entity* Building, FName UnitKey, FString* Ou
         }
         return false;
     }
-    if (CountUnits(TeamId) >= MaxUnitsPerTeam) { if (OutReason) *OutReason = TEXT("Unit limit reached"); return false; }
+    const int32 PopCost = GetUnitPopCost(UnitKey, U);
+    const int32 PopUsed = GetTeamPopUsed(TeamId, true);
+    const int32 PopCap = GetTeamPopCap(TeamId);
+    if (PopUsed + PopCost > PopCap)
+    {
+        if (OutReason) *OutReason = FString::Printf(TEXT("Pop cap reached (%d/%d, need %d)"), PopUsed, PopCap, PopCost);
+        return false;
+    }
     if (!U->Requires.IsNone() && !HasBuilding(TeamId, U->Requires)) { if (OutReason) *OutReason = FString::Printf(TEXT("Requires %s"), *U->Requires.ToString()); return false; }
     float ModCostMult = 1.f;
     if (U->Category == EWW3Category::Infantry)      ModCostMult = T->ActiveMods.InfantryCostMult;
@@ -5428,10 +5555,16 @@ bool AWW3GameMode::CancelQueuedUnit(AWW3Entity* Building, int32 QueueIndex)
 void AWW3GameMode::OnProductionComplete(AWW3Entity* Building, FName UnitKey)
 {
     if (!Building || !Building->IsAlive()) return;
-    const float Side = Building->Team == 0 ? 1.f : -1.f;
     const float SpawnOffsetY = SimRandRange(GetWorld(), -200.f, 200.f);
-    const FVector SpawnLoc = Building->GetActorLocation() + FVector(Side * (Building->GetSelectRadius() + 280.f), SpawnOffsetY, 0.f);
-    AWW3Entity* U = SpawnEntity(Building->Team, UnitKey, false, SpawnLoc, true, Building->Team == 0 ? 0.f : 180.f);
+    FVector ForwardDir(Building->Team == 0 ? 1.f : -1.f, 0.f, 0.f);
+    if (bIsAuthoredMap)
+    {
+        const FVector ActorFwd = Building->GetActorForwardVector().GetSafeNormal2D();
+        if (!ActorFwd.IsNearlyZero()) ForwardDir = ActorFwd;
+    }
+    const FVector RightDir(-ForwardDir.Y, ForwardDir.X, 0.f);
+    const FVector SpawnLoc = Building->GetActorLocation() + ForwardDir * (Building->GetSelectRadius() + 280.f) + RightDir * SpawnOffsetY;
+    AWW3Entity* U = SpawnEntity(Building->Team, UnitKey, false, SpawnLoc, true, static_cast<float>(ForwardDir.Rotation().Yaw));
     if (U && Building->bHasRally) U->OrderMove(Building->RallyPoint, true);
     if (U && Building->Team == 0)
     {
@@ -7053,6 +7186,232 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
             if (AWW3Entity* EHQ = FindHQ(O.TeamId)) { FireSuperweapon(TeamId, EHQ->GetActorLocation()); break; }
         }
     }
+}
+
+FString AWW3GameMode::GetActiveMapDisplayName() const
+{
+    if (bIsAuthoredMap && !ActiveAuthoredMapDisplayName.IsEmpty())
+    {
+        return ActiveAuthoredMapDisplayName;
+    }
+    return GetCurrentMap() ? GetCurrentMap()->Name : TEXT("Skirmish");
+}
+
+int32 AWW3GameMode::GetUnitPopCost(FName UnitKey, const FWW3EntityDef* Def) const
+{
+    if (Def && Def->IsBuilding())
+    {
+        return 0;
+    }
+    return UWW3CuratedMapConfig::ResolvePopCost(UnitKey, Def ? Def->Cls : NAME_None, Def ? Def->IsBuilding() : false);
+}
+
+int32 AWW3GameMode::GetTeamPopUsed(int32 TeamId, bool bIncludeQueued) const
+{
+    int32 Used = 0;
+    for (const AWW3Entity* E : Entities)
+    {
+        if (!E || !E->IsAlive() || E->Team != TeamId) continue;
+        if (!E->IsBuilding())
+        {
+            Used += GetUnitPopCost(E->Def.Key, &E->Def);
+        }
+        else if (bIncludeQueued && E->Queue.Num() > 0)
+        {
+            const FWW3FactionDef* Fac = GetTeamFaction(TeamId);
+            for (const FWW3ProductionItem& Item : E->Queue)
+            {
+                const FWW3EntityDef* QDef = Fac ? Fac->Units.Find(Item.UnitKey) : nullptr;
+                Used += GetUnitPopCost(Item.UnitKey, QDef);
+            }
+        }
+    }
+    return Used;
+}
+
+const AWW3GameMode::FWW3AuthoredSectorMeta* AWW3GameMode::FindAuthoredSectorForTown(int32 TownId) const
+{
+    for (const FWW3AuthoredSectorMeta& Meta : AuthoredSectors)
+    {
+        if (Meta.TownId == TownId)
+        {
+            return &Meta;
+        }
+    }
+    return nullptr;
+}
+
+bool AWW3GameMode::DetectAndCacheAuthoredMap(TArray<AWW3PlayerStartMarker*>* OutMarkers)
+{
+    UWorld* W = GetWorld();
+    TArray<AWW3PlayerStartMarker*> FoundMarkers;
+    if (W)
+    {
+        for (TActorIterator<AWW3PlayerStartMarker> It(W); It; ++It)
+        {
+            if (IsValid(*It))
+            {
+                FoundMarkers.Add(*It);
+            }
+        }
+    }
+    FoundMarkers.Sort([](const AWW3PlayerStartMarker& A, const AWW3PlayerStartMarker& B)
+    {
+        return A.TeamIndex < B.TeamIndex;
+    });
+
+    bIsAuthoredMap = (FoundMarkers.Num() > 0);
+    if (bIsAuthoredMap && W)
+    {
+        FWW3CuratedMapEntry CuratedMatch;
+        const FString PackageName = W->GetOutermost() ? W->GetOutermost()->GetName() : W->GetMapName();
+        if (UWW3CuratedMapConfig::FindCuratedMapByLevelPath(PackageName, CuratedMatch)
+            || UWW3CuratedMapConfig::FindCuratedMapByLevelPath(W->GetMapName(), CuratedMatch))
+        {
+            ActiveAuthoredMapId = CuratedMatch.Id;
+            ActiveAuthoredMapDisplayName = CuratedMatch.DisplayName.IsEmpty() ? CuratedMatch.Id.ToString() : CuratedMatch.DisplayName;
+        }
+        else
+        {
+            FString ShortName = FPackageName::GetShortName(UWorld::RemovePIEPrefix(W->GetMapName()));
+            ShortName.RemoveFromStart(TEXT("L_"));
+            ActiveAuthoredMapId = FName(*ShortName);
+            ActiveAuthoredMapDisplayName = ShortName;
+        }
+    }
+    else
+    {
+        ActiveAuthoredMapId = NAME_None;
+        ActiveAuthoredMapDisplayName.Reset();
+    }
+
+    if (OutMarkers)
+    {
+        *OutMarkers = MoveTemp(FoundMarkers);
+    }
+    return bIsAuthoredMap;
+}
+
+void AWW3GameMode::RegisterAuthoredMapActors()
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+
+    AuthoredSectors.Reset();
+    NoBuildVolumes.Reset();
+
+    UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>();
+    UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>();
+    UWW3CombatSubsystem* Combat = W->GetSubsystem<UWW3CombatSubsystem>();
+
+    if (TownSys)
+    {
+        if (TownOwnershipHandle.IsValid()) { TownSys->OnTownOwnershipChanged.Remove(TownOwnershipHandle); TownOwnershipHandle.Reset(); }
+        if (TownUpgradeHandle.IsValid()) { TownSys->OnTownTierUpgraded.Remove(TownUpgradeHandle); TownUpgradeHandle.Reset(); }
+        TownSys->ResetTowns();
+        TownOwnershipHandle = TownSys->OnTownOwnershipChanged.AddUObject(this, &AWW3GameMode::HandleTownOwnershipChanged);
+        TownUpgradeHandle   = TownSys->OnTownTierUpgraded.AddUObject(this, &AWW3GameMode::HandleTownTierUpgraded);
+    }
+
+    // 1. Sectors -> Town economy records + Territory supply road graph
+    TArray<AWW3SectorVolume*> Sectors;
+    for (TActorIterator<AWW3SectorVolume> It(W); It; ++It)
+    {
+        if (IsValid(*It)) Sectors.Add(*It);
+    }
+    Sectors.Sort([](const AWW3SectorVolume& A, const AWW3SectorVolume& B)
+    {
+        return A.SectorId.LexicalLess(B.SectorId);
+    });
+
+    TMap<FName, int32> SectorIdToRoadNode;
+    for (AWW3SectorVolume* Sector : Sectors)
+    {
+        const FString Label = !Sector->DisplayName.IsEmpty()
+            ? Sector->DisplayName
+            : (!Sector->SectorId.IsNone() ? Sector->SectorId.ToString() : Sector->GetName());
+        const FVector Loc = Sector->GetActorLocation();
+
+        int32 TownId = INDEX_NONE;
+        if (TownSys)
+        {
+            TownId = TownSys->RegisterTown(Label, Loc, Sector->InitialOwnerTeam, EWW3TownTier::Outpost, Sector);
+        }
+
+        if (Terr)
+        {
+            const int32 NodeId = Terr->AddRoadNode(Loc, Sector->InitialOwnerTeam >= 0, Sector->InitialOwnerTeam);
+            if (!Sector->SectorId.IsNone())
+            {
+                SectorIdToRoadNode.Add(Sector->SectorId, NodeId);
+            }
+        }
+
+        FWW3AuthoredSectorMeta Meta;
+        Meta.TownId = TownId;
+        Meta.SectorId = Sector->SectorId;
+        Meta.ResourceType = Sector->ResourceType;
+        Meta.ResourceValue = Sector->ResourceValue;
+        Meta.SupplyRadiusUU = Sector->SupplyRadiusUU;
+        Meta.bVictoryPoint = Sector->bVictoryPoint;
+        Meta.SectorActor = Sector;
+        AuthoredSectors.Add(Meta);
+    }
+
+    if (Terr)
+    {
+        for (const AWW3SectorVolume* Sector : Sectors)
+        {
+            const int32* NodeAPtr = SectorIdToRoadNode.Find(Sector->SectorId);
+            if (!NodeAPtr) continue;
+            for (const FName& NeighborId : Sector->NeighborSectorIds)
+            {
+                if (const int32* NodeBPtr = SectorIdToRoadNode.Find(NeighborId))
+                {
+                    if (*NodeAPtr != *NodeBPtr)
+                    {
+                        Terr->ConnectRoadNodes(*NodeAPtr, *NodeBPtr);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Optional directional cover hints -> CombatSubsystem cover points
+    int32 CoverPointCount = 0;
+    if (Combat)
+    {
+        for (TActorIterator<AWW3CoverHint> It(W); It; ++It)
+        {
+            const AWW3CoverHint* Hint = *It;
+            if (!IsValid(Hint)) continue;
+            const FVector Center = Hint->GetActorLocation();
+            const FVector Normal = Hint->GetCoverNormal();
+            const FVector Tangent(-Normal.Y, Normal.X, 0.f);
+            const int32 Samples = FMath::Clamp(FMath::RoundToInt(Hint->LengthUU / 160.f), 1, 7);
+            for (int32 s = 0; s < Samples; ++s)
+            {
+                const float Alpha = (Samples == 1) ? 0.f : (static_cast<float>(s) / static_cast<float>(Samples - 1) - 0.5f);
+                const FVector Pt = Center + Tangent * (Alpha * Hint->LengthUU);
+                Combat->RegisterCoverPoint(Pt, Normal, Hint->CoverLevel);
+                ++CoverPointCount;
+                if (Hint->bBothSides)
+                {
+                    Combat->RegisterCoverPoint(Pt, -Normal, Hint->CoverLevel);
+                    ++CoverPointCount;
+                }
+            }
+        }
+    }
+
+    // 3. No-build volumes cached for ValidateBuildingPlacement
+    for (TActorIterator<AWW3NoBuildVolume> It(W); It; ++It)
+    {
+        if (IsValid(*It)) NoBuildVolumes.Add(*It);
+    }
+
+    UE_LOG(LogTemp, Display, TEXT("WW3_AUTHORED_MAP_REGISTERED: Sectors=%d CoverPoints=%d NoBuildVolumes=%d"),
+        AuthoredSectors.Num(), CoverPointCount, NoBuildVolumes.Num());
 }
 
 void AWW3GameMode::SpawnSymmetricTowns(const FVector& Base0, const FVector& Base1)

@@ -5,6 +5,7 @@
 #include "Styling/SlateTypes.h"
 #include "WW3HUDViewModel.h"
 #include "WW3RootMenuLayout.h"
+#include "WW3MapAuthoring.h"
 #include "WW3CommonMenuWidget.generated.h"
 
 class SScrollBox;
@@ -44,6 +45,8 @@ struct WW3RTSUI_API FWW3MenuLaunchRequest
     int32 MassUnitsPerSide = 500;
     int32 MissionIndex = 0;
     bool bFogOfWar = true;
+    /** Optional authored level package path (e.g. /Game/Maps/Slice/L_DesertStorm). */
+    FString LevelPath;
 };
 
 DECLARE_DELEGATE_OneParam(FOnWW3MenuLaunch, const FWW3MenuLaunchRequest&);
@@ -133,6 +136,10 @@ private:
     TArray<FName> FactionKeys;
     TArray<FString> FactionNames;
     TArray<FString> MapNames;
+    TArray<FString> LegacyMapNames;
+    TArray<FWW3CuratedMapEntry> CuratedMaps;
+    mutable TArray<FWW3MenuMapMeta> CuratedMapMetaCache;
+    bool bUseLegacyMaps = false;
     int32 PlayerFacIdx = 0;
     int32 EnemyFacIdx = 5;
     int32 SelectedMapIdx = 0;
@@ -250,6 +257,7 @@ private:
     static FString DeriveRegionForMap(const FString& MapId, const FString& MapName, const FString& Theme);
     static bool DoesMapMatchRegionFilter(int32 FilterIdx, const FString& MapId, const FString& MapName, const FString& Theme);
     TArray<int32> GetFilteredBattleSetupMapIndices() const;
+    void MaybeOpenCuratedLevel(const FString& LevelPath) const;
     void RebuildCurrentScreenSlate();
     void PlayClickAudio() const;
     void EnsureRootMenuLayout();

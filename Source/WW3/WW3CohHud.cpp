@@ -363,7 +363,7 @@ UTexture2D* FWW3CohHudDraw::ResolveUnitPortrait(TMap<FName, TObjectPtr<UTexture2
             Combined.Contains(TEXT("hq")) || Combined.Contains(TEXT("fob")) || Combined.Contains(TEXT("hangar")) ||
             Combined.Contains(TEXT("barracks")) || Combined.Contains(TEXT("factory")) || Combined.Contains(TEXT("base")))
         {
-            PortraitStem = TEXT("T_UnitPort_Bld_FOB");
+            PortraitStem = bWestern ? TEXT("T_UnitPort_Bld_FOB") : TEXT("T_UnitPort_Bld_Compound");
         }
         else
         {
@@ -496,6 +496,28 @@ void FWW3CohHudDraw::DrawCoverShieldIcon(UCanvas* Canvas, float CenterX, float T
     FWW3TacticalHUDHelper::DrawLine2D(Canvas, X0 + W, Y0 + BodyH, CX, Y0 + H, RimCol, 1.2f);
 }
 
+void FWW3CohHudDraw::DrawGroundCoverDot(UCanvas* Canvas, float ScreenX, float ScreenY, bool bHeavyCover, float Scale)
+{
+    if (!Canvas) return;
+    const float S = FMath::Clamp(Scale, 0.72f, 2.2f);
+    const float R = 4.2f * S;
+    const float RimR = R + 1.5f * S;
+    const float HiR = FMath::Max(1.35f, R * 0.36f);
+
+    const FLinearColor DarkRim(0.015f, 0.020f, 0.022f, 0.94f);
+    const FLinearColor FillCol = bHeavyCover
+        ? CohSRGB(0x34, 0xE6, 0x5E, 0.96f)  // CoH heavy cover emerald green (#34E65E)
+        : CohSRGB(0xFF, 0xD2, 0x36, 0.96f); // CoH light cover amber-yellow (#FFD236)
+    const FLinearColor InnerHi = bHeavyCover
+        ? CohSRGB(0xB4, 0xFF, 0xC6, 0.90f)
+        : CohSRGB(0xFF, 0xF4, 0xB8, 0.90f);
+
+    DrawFilledCircle(Canvas, ScreenX, ScreenY + 0.8f * S, RimR + 0.5f * S, FLinearColor(0.f, 0.f, 0.f, 0.42f), 14);
+    DrawFilledCircle(Canvas, ScreenX, ScreenY, RimR, DarkRim, 14);
+    DrawFilledCircle(Canvas, ScreenX, ScreenY, R, FillCol, 14);
+    DrawFilledCircle(Canvas, ScreenX - R * 0.22f, ScreenY - R * 0.22f, HiR, InnerHi, 10);
+}
+
 void FWW3CohHudDraw::DrawTex(UCanvas* Canvas, UTexture2D* Tex, float X, float Y, float W, float H,
                              const FLinearColor& Tint, bool bTiled, float TilePx)
 {
@@ -565,35 +587,56 @@ void FWW3CohHudDraw::DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float 
             FLinearColor(0.74f * TintMul, 0.73f * TintMul, 0.70f * TintMul, 0.68f), true, 180.f);
     }
 
-    // Heavy cast gunmetal steel 3-pass beveled framing (3px dark outer bevel + 2px warm brushed-steel highlight!)
-    const FLinearColor& OuterGroove = CohOuterGrooveCol();
-    const FLinearColor WarmBrushedHi = CohSRGB(0x78, 0x7E, 0x82, 0.96f);
-    const FLinearColor& InnerDivider = CohInnerDividerCol();
-    const FLinearColor& SteelShadow = CohDeepShadowCol();
-
-    // Pass 1: 3.2px deep #090B0D cast outer bevel
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X + W, Y, OuterGroove, 3.2f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X, Y + H, OuterGroove, 3.2f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y + H, X + W, Y + H, OuterGroove, 3.2f);
-    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, OuterGroove, 3.2f);
-
-    // Pass 2: 2.2px warm brushed-steel top/left highlight + 3.0px deep bottom/right cast shadow
-    if (W > 10.f && H > 10.f)
+    // Unified brushed metallic horizontal highlight sheen + lower forged weight gradient across every bottom-bar plate
+    if (W > 14.f && H > 14.f)
     {
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + 2.6f, X + W - 2.6f, Y + 2.6f, WarmBrushedHi, 2.2f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + 2.6f, X + 2.6f, Y + H - 2.6f, WarmBrushedHi, 2.0f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + H - 2.6f, X + W - 2.6f, Y + H - 2.6f, SteelShadow, 3.0f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W - 2.6f, Y + 2.6f, X + W - 2.6f, Y + H - 2.6f, SteelShadow, 3.0f);
+        const float SheenH = FMath::Clamp(H * 0.22f, 5.f, 24.f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 4.f, Y + 4.f, W - 8.f, SheenH,
+            CohSRGB(0x64, 0x6B, 0x74, 0.085f));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 5.f, Y + 4.f + SheenH * 0.35f, W - 10.f, 1.2f,
+            CohSRGB(0x9A, 0xA2, 0xAC, 0.09f));
+        const float WeightH = FMath::Clamp(H * 0.24f, 6.f, 22.f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 4.f, Y + H - 4.f - WeightH, W - 8.f, WeightH,
+            CohSRGB(0x0B, 0x0D, 0x10, 0.28f));
     }
 
-    // Pass 3: Heavy recessed inner armor plate seam (#090B0D groove + #3E444B warm steel-grey inner edge)
+    // Unified cast gunmetal steel 3-pass beveled framing (#646B74 machined highlight, #0B0D10 deep drop bevel, weathered bronze-steel outer rim)
+    const FLinearColor OuterDropBevel   = CohSRGB(0x0B, 0x0D, 0x10, 0.99f);
+    const FLinearColor MachinedHiBevel  = CohSRGB(0x64, 0x6B, 0x74, 0.96f);
+    const FLinearColor BronzeSteelRim   = CohSRGB(0x74, 0x66, 0x4E, 0.68f);
+    const FLinearColor& OuterGroove     = CohOuterGrooveCol();
+    const FLinearColor& InnerDivider    = CohInnerDividerCol();
+
+    // Pass 1: 2.8px deep #0B0D10 cast outer bevel + subtle weathered bronze-steel perimeter rim matching the circular minimap bezel
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X + W, Y, OuterDropBevel, 2.8f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y, X, Y + H, OuterDropBevel, 2.8f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X, Y + H, X + W, Y + H, OuterDropBevel, 3.0f);
+    FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W, Y, X + W, Y + H, OuterDropBevel, 3.0f);
+    if (W > 8.f && H > 8.f)
+    {
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 1.2f, Y + 1.2f, X + W - 1.2f, Y + 1.2f, BronzeSteelRim, 1.1f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 1.2f, Y + H - 1.2f, X + W - 1.2f, Y + H - 1.2f, BronzeSteelRim, 1.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 1.2f, Y + 1.2f, X + 1.2f, Y + H - 1.2f, BronzeSteelRim, 1.1f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W - 1.2f, Y + 1.2f, X + W - 1.2f, Y + H - 1.2f, BronzeSteelRim, 1.0f);
+    }
+
+    // Pass 2: Crisp machined 2px bevels (#646B74 top/left highlight + #0B0D10 deep bottom/right drop bevel)
+    if (W > 10.f && H > 10.f)
+    {
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + 2.6f, X + W - 2.6f, Y + 2.6f, MachinedHiBevel, 2.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + 2.6f, X + 2.6f, Y + H - 2.6f, MachinedHiBevel, 2.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + 2.6f, Y + H - 2.6f, X + W - 2.6f, Y + H - 2.6f, OuterDropBevel, 2.4f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W - 2.6f, Y + 2.6f, X + W - 2.6f, Y + H - 2.6f, OuterDropBevel, 2.4f);
+    }
+
+    // Pass 3: Recessed inner armor plate seam
     if (W > 20.f && H > 20.f)
     {
-        const float Seam = 5.5f;
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + Seam, X + W - Seam, Y + Seam, OuterGroove, 1.8f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + Seam, X + Seam, Y + H - Seam, OuterGroove, 1.8f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + H - Seam, X + W - Seam, Y + H - Seam, InnerDivider, 1.5f);
-        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W - Seam, Y + Seam, X + W - Seam, Y + H - Seam, InnerDivider, 1.5f);
+        const float Seam = 5.2f;
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + Seam, X + W - Seam, Y + Seam, OuterGroove, 1.6f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + Seam, X + Seam, Y + H - Seam, OuterGroove, 1.6f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + Seam, Y + H - Seam, X + W - Seam, Y + H - Seam, InnerDivider, 1.4f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, X + W - Seam, Y + Seam, X + W - Seam, Y + H - Seam, InnerDivider, 1.4f);
     }
 
     if (TopAccent.A > 0.01f)
@@ -601,23 +644,20 @@ void FWW3CohHudDraw::DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float 
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 5.f, Y + 4.f, FMath::Max(1.f, W - 10.f), 2.0f, TopAccent);
     }
 
-    // Heavy machined cast-steel corner rivets (R >= 3.0px with dark recessed ring & metallic highlight dot!)
+    // Machined cast-steel corner rivets strictly at the 4 outer corners (ZERO mid-edge rivets that could overlap text!)
     if (bRivets && W >= 48.f && H >= 32.f)
     {
-        const float RivR = FMath::Clamp(FMath::Min(W, H) * 0.042f, 3.0f, 5.0f);
+        const float RivScale = FMath::Clamp(FMath::Min(W, H) / 140.f, 0.78f, 1.45f);
+        const float RivR = FMath::Clamp(3.1f * RivScale, 2.5f, 4.4f);
         const float RivSz = RivR * 2.f;
-        const float Off = FMath::Max(5.5f, RivR * 1.45f);
+        const float Off = 3.5f * RivScale;
 
-        TArray<FVector2D, TInlineAllocator<8>> RivetCenters;
-        RivetCenters.Emplace(X + Off + RivR, Y + Off + RivR);
-        RivetCenters.Emplace(X + W - Off - RivR, Y + Off + RivR);
-        RivetCenters.Emplace(X + Off + RivR, Y + H - Off - RivR);
-        RivetCenters.Emplace(X + W - Off - RivR, Y + H - Off - RivR);
-        if (W >= 420.f)
-        {
-            RivetCenters.Emplace(X + W * 0.5f, Y + Off + RivR);
-            RivetCenters.Emplace(X + W * 0.5f, Y + H - Off - RivR);
-        }
+        const FVector2D RivetCenters[4] = {
+            FVector2D(X + Off + RivR, Y + Off + RivR),
+            FVector2D(X + W - Off - RivR, Y + Off + RivR),
+            FVector2D(X + Off + RivR, Y + H - Off - RivR),
+            FVector2D(X + W - Off - RivR, Y + H - Off - RivR)
+        };
 
         const FLinearColor RivCollarCol = CohSRGB(0x16, 0x19, 0x1D, 0.96f);
         const FLinearColor RivCapCol    = CohSRGB(0x5E, 0x64, 0x6B, 0.98f);
@@ -625,8 +665,8 @@ void FWW3CohHudDraw::DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float 
         for (const FVector2D& RC : RivetCenters)
         {
             // Dark recessed socket ring + directional cast shadow
-            DrawFilledCircle(Canvas, RC.X + 0.7f, RC.Y + 0.9f, RivR + 1.5f, OuterGroove, 14);
-            DrawFilledCircle(Canvas, RC.X, RC.Y, RivR + 0.9f, RivCollarCol, 14);
+            DrawFilledCircle(Canvas, RC.X + 0.7f, RC.Y + 0.9f, RivR + 1.4f, OuterGroove, 14);
+            DrawFilledCircle(Canvas, RC.X, RC.Y, RivR + 0.8f, RivCollarCol, 14);
             if (IsTextureReadyForCanvas(Tex.Rivet))
             {
                 DrawTex(Canvas, Tex.Rivet, RC.X - RivR, RC.Y - RivR, RivSz, RivSz, FLinearColor(0.96f, 0.95f, 0.91f, 0.96f));
@@ -636,7 +676,7 @@ void FWW3CohHudDraw::DrawGunmetalPanel(UCanvas* Canvas, float X, float Y, float 
                 DrawFilledCircle(Canvas, RC.X, RC.Y, RivR, RivCapCol, 14);
             }
             // Crisp top-left specular metallic highlight dot
-            DrawFilledCircle(Canvas, RC.X - RivR * 0.30f, RC.Y - RivR * 0.30f, FMath::Max(1.25f, RivR * 0.38f), RivGlintCol, 10);
+            DrawFilledCircle(Canvas, RC.X - RivR * 0.30f, RC.Y - RivR * 0.30f, FMath::Max(1.2f, RivR * 0.38f), RivGlintCol, 10);
         }
     }
 }
@@ -753,16 +793,19 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
                          FMath::Clamp(IconCategoryTint.B * 0.90f, 0.f, 1.f), bEnabled ? 0.78f : 0.34f));
     }
 
-    // Inset unit/ability icon (strict 1:1 square aspect ratio with CoH tactical category tint!)
+    // Inset unit/ability icon (strict 1:1 square aspect ratio clamped cleanly between top hotkey/lock band and bottom cost band!)
     const float Pad = FMath::Max(2.f, FMath::RoundToFloat(3.f * S));
+    const float TopReserve = (!Hotkey.IsEmpty() || !LockTag.IsEmpty()) ? FMath::Min(H * 0.28f, 13.f * S) : 0.f;
+    const float BottomReserve = BottomTag.IsEmpty() ? 0.f : FMath::Min(H * 0.28f, 13.f * S);
+    const float ContentTopY = Y + FMath::Max(Pad, TopReserve + 2.f);
+    const float ContentBotY = Y + H - FMath::Max(Pad, BottomReserve + 2.f);
+    const float AvailH = FMath::Max(8.f, ContentBotY - ContentTopY);
     if (IsTextureReadyForCanvas(IconTex))
     {
         const float AvailW = FMath::Max(8.f, W - Pad * 2.f);
-        const float BottomReserve = BottomTag.IsEmpty() ? 0.f : FMath::Min(H * 0.28f, 12.f * S);
-        const float AvailH = FMath::Max(8.f, H - Pad * 2.f - BottomReserve);
         const float IconDim = FMath::Min(AvailW, AvailH);
         const float IconX = X + (W - IconDim) * 0.5f;
-        const float IconY = Y + Pad + (AvailH - IconDim) * 0.5f;
+        const float IconY = ContentTopY + (AvailH - IconDim) * 0.5f;
         const FLinearColor IconTint = bEnabled
             ? (bHasCatTint
                 ? FLinearColor(IconCategoryTint.R * 1.15f, IconCategoryTint.G * 1.15f, IconCategoryTint.B * 1.15f, 1.0f)
@@ -784,7 +827,7 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
                                FMath::Clamp(IconCategoryTint.B * 0.88f, 0.2f, 1.f), 1.0f)
                 : CohSRGB(0xF0, 0xEC, 0xE0, 0.98f))
             : FLinearColor(0.62f, 0.62f, 0.60f, 0.86f);
-        DrawCrispSmallText(Canvas, Short, X + W * 0.5f, Y + (H - Sz.Y) * 0.44f, TxtCol, FScale, true, true);
+        DrawCrispSmallText(Canvas, Short, X + W * 0.5f, ContentTopY + (AvailH - Sz.Y) * 0.5f, TxtCol, FScale, true, true);
     }
 
     // Bottom subtle weathered brass accent bar for ready / active / hovered state (never cyan!)
@@ -810,13 +853,10 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         DrawCooldownSweep(Canvas, X + 2.f, Y + 2.f, W - 4.f, H - 4.f, CooldownFrac01);
     }
 
-    // Disabled / tech lock tint + crisp legible lock tag
+    // Subtle disabled / tech lock wash (lock badge itself is pinned to top-right corner so center icon stays unobstructed!)
     if (!LockTag.IsEmpty())
     {
-        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, W - 4.f, H - 4.f, FLinearColor(0.04f, 0.015f, 0.015f, 0.34f));
-        const float LScale = FMath::Clamp(0.84f * S, 0.80f, 1.20f);
-        const FVector2D LSz = MeasureCrispSmallText(Canvas, LockTag, LScale);
-        DrawCrispSmallText(Canvas, LockTag, X + W * 0.5f, Y + (H - LSz.Y) * 0.42f, CohSRGB(0xFF, 0x5A, 0x48, 1.0f), LScale, true, true);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, W - 4.f, H - 4.f, FLinearColor(0.04f, 0.015f, 0.015f, 0.28f));
     }
 
     // Heavy cast gunmetal steel & weathered brass bevel rim on every button (ZERO cyan wireframe!)
@@ -839,11 +879,32 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
     {
         const float HkScale = FMath::Clamp(0.84f * S, 0.80f, 1.18f);
         const FVector2D HkSz = MeasureCrispSmallText(Canvas, Hotkey, HkScale);
-        const float BoxW = FMath::Min(W - 4.f, FMath::Max(14.f * S, HkSz.X + 5.f));
-        const float BoxH = FMath::Min(H * 0.45f, FMath::Max(12.f, HkSz.Y + 2.f));
+        const float MaxHkW = LockTag.IsEmpty() ? (W - 4.f) : (W * 0.44f);
+        const float BoxW = FMath::Min(MaxHkW, FMath::Max(14.f * S, HkSz.X + 5.f));
+        const float BoxH = FMath::Min(H * 0.32f, FMath::Max(12.f, HkSz.Y + 1.f));
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, Y + 2.f, BoxW, BoxH, FLinearColor(0.012f, 0.015f, 0.020f, 0.95f));
         DrawCrispSmallText(Canvas, Hotkey, X + 2.f + BoxW * 0.5f, Y + 2.f + (BoxH - HkSz.Y) * 0.5f,
             CohSRGB(0xFA, 0xDF, 0x7A, 1.0f), HkScale, true, true);
+    }
+
+    // Crisp top-right tech-lock corner pill (T2 / T3) — keeps center icon 100% unobstructed!
+    if (!LockTag.IsEmpty())
+    {
+        const float LScale = FMath::Clamp(0.82f * S, 0.80f, 1.14f);
+        const FVector2D LSz = MeasureCrispSmallText(Canvas, LockTag, LScale);
+        const float PillW = FMath::Min(W * 0.46f, FMath::Max(18.f * S, LSz.X + 6.f));
+        const float PillH = FMath::Min(H * 0.32f, FMath::Max(12.f, LSz.Y + 1.f));
+        const float PillX = X + W - PillW - 2.f;
+        const float PillY = Y + 2.f;
+        const FLinearColor PillBg = CohSRGB(0x10, 0x04, 0x04, 0.96f);
+        const FLinearColor PillRim = CohSRGB(0x9E, 0x3E, 0x32, 0.96f);
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, PillX, PillY, PillW, PillH, PillBg);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY, PillX + PillW, PillY, PillRim, 1.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY + PillH, PillX + PillW, PillY + PillH, PillRim, 1.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX, PillY, PillX, PillY + PillH, PillRim, 1.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, PillX + PillW, PillY, PillX + PillW, PillY + PillH, PillRim, 1.0f);
+        DrawCrispSmallText(Canvas, LockTag, PillX + PillW * 0.5f, PillY + (PillH - LSz.Y) * 0.5f,
+            CohSRGB(0xFF, 0x6A, 0x58, 1.0f), LScale, true, true);
     }
 
     // Crisp legible bottom cost / countdown / status pill (bottom-right, >= 0.80 scale with bold dark shadow backing!)
@@ -852,7 +913,7 @@ bool FWW3CohHudDraw::DrawCohButton(UCanvas* Canvas, float X, float Y, float W, f
         const float BtScale = FMath::Clamp(0.84f * S, 0.80f, 1.18f);
         const FString SafeTag = TruncateCrispSmallText(Canvas, BottomTag, FMath::Max(18.f, W - 6.f), BtScale);
         const FVector2D BtSz = MeasureCrispSmallText(Canvas, SafeTag, BtScale);
-        const float BarH = FMath::Min(H * 0.44f, FMath::Max(12.f, BtSz.Y + 2.f));
+        const float BarH = FMath::Min(H * 0.32f, FMath::Max(12.f, BtSz.Y + 1.f));
         const float BY = Y + H - BarH - 2.f;
         FWW3TacticalHUDHelper::DrawRectFill(Canvas, X + 2.f, BY, W - 4.f, BarH, FLinearColor(0.010f, 0.013f, 0.018f, 0.94f));
         const FLinearColor TagCol = (CooldownFrac01 > 0.005f)

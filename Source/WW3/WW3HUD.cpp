@@ -18,6 +18,9 @@
 #include "WW3FX.h"
 #include "WW3CommonMenuWidget.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/DecalComponent.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
@@ -31,6 +34,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "UObject/SoftObjectPath.h"
 
 namespace
 {
@@ -518,6 +522,8 @@ void AWW3HUD::DrawHUD()
     SyncCommonMenuVisibility(bWantMenu);
     if (bWantMenu)
     {
+        HideFrontlineDecals();
+        CachedFrontlineSig = 0;
         if (CommonMenuWidget && !CommonMenuWidget->IsPauseMenuMode() && GM->bIsAuthoredMap)
         {
             UpdateAuthoredMenuVistaCamera(GM, PC, DrawDt);
@@ -3403,8 +3409,8 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
         const float VScale = FMath::Clamp(0.95f * S, 0.68f, 1.88f);
         const float RScale = FMath::Clamp(0.71f * S, 0.54f, 1.40f);
         const FVector2D RSz = FWW3TacticalHUDHelper::MeasureText(Canvas, RateStr, RScale);
-        const float RateX = RX + InnerW - 4.f * S - RSz.X;
-        const float MaxValW = FMath::Max(24.f, RateX - TxtX - 3.f * S);
+        const float RateX = RX + InnerW - 8.f * S - RSz.X;
+        const float MaxValW = FMath::Max(24.f, RateX - TxtX - 4.f * S);
         const FString SafeVal = FWW3TacticalHUDHelper::TruncateToWidth(Canvas, ValStr, MaxValW, VScale);
         const FVector2D VSz = FWW3TacticalHUDHelper::MeasureText(Canvas, SafeVal, VScale);
         const float MidY = RY + (RowH - VSz.Y) * 0.44f;
@@ -3425,7 +3431,7 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     // Row 1: Manpower -> War Funds (+income/s)
     DrawResRow(0, Tex.IconManpower, TEXT("$"),
         FString::Printf(TEXT("%d"), FMath::FloorToInt(T->Funds)),
-        FString::Printf(TEXT("+%.0f"), T->LastIncomePerSec),
+        FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(T->LastIncomePerSec))),
         FLinearColor(0.96f, 0.86f, 0.44f, 1.f),
         bLowPower ? FLinearColor(0.90f, 0.64f, 0.24f, 1.f) : FLinearColor(0.32f, 0.90f, 0.44f, 1.f),
         TEXT("MANPOWER / WAR FUNDS"),
@@ -3435,7 +3441,7 @@ void AWW3HUD::DrawCohResourceStack(const FWW3CohHudTexSet& Tex)
     // Row 2: Munitions -> Battle/Command Points (+rate)
     DrawResRow(1, Tex.IconMunitions, TEXT("M"),
         FString::Printf(TEXT("%d"), FMath::FloorToInt(T->BattlePoints)),
-        FString::Printf(TEXT("+%.1f"), 0.85f * CdMul),
+        FString::Printf(TEXT("+%d"), FMath::Max(0, FMath::RoundToInt(0.85f * CdMul))),
         FLinearColor(0.96f, 0.66f, 0.30f, 1.f),
         FLinearColor(0.32f, 0.90f, 0.44f, 1.f),
         TEXT("MUNITIONS / COMMAND"),
@@ -3512,14 +3518,66 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
             R.X + Pad + FlagW * 0.5f, SlotY + SlotH * 0.25f, FLinearColor::White, 0.56f * S, false, true);
     }
 
-    // Reserve right end for slim match utility buttons (SCORE / PAUSE / MENU) so top screen stays uncluttered
+    // Reserve right end for wide non-overlapping match utility buttons (STATS / PAUSE / MENU)
     const float UtilH = SlotH;
-    const float UtilW = FMath::RoundToFloat(46.f * S);
+    const float UtilW = FMath::RoundToFloat(58.f * S);
     const float UtilTotalW = UtilW * 3.f + Gap * 2.f;
     float UX = R.X + R.Z - Pad - UtilTotalW;
     auto DrawStripUtil = [&](const TCHAR* Lbl, const TCHAR* Hk, bool bOn, FName Act, const TCHAR* TipT, const TCHAR* Tip1, const FLinearColor& Acc)
     {
-        if (FWW3CohHudDraw::DrawCohButton(Canvas, UX, SlotY, UtilW, UtilH, MousePos, Tex, nullptr, Lbl, Hk, FString(), true, bOn, false, 0.f, Acc, S * 0.92f))
+        const bool bHoverUtil = (MousePos.X >= UX && MousePos.X <= UX + UtilW && MousePos.Y >= SlotY && MousePos.Y <= SlotY + UtilH);
+        const FLinearColor SlotBg = bOn
+            ? FLinearColor::FromSRGBColor(FColor(0x18, 0x1D, 0x22, 248))
+            : (bHoverUtil ? FLinearColor::FromSRGBColor(FColor(0x30, 0x36, 0x3C, 248)) : FLinearColor::FromSRGBColor(FColor(0x22, 0x27, 0x2C, 248)));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, UX + 1.f, SlotY + 1.f, FMath::Max(1.f, UtilW - 2.f), FMath::Max(1.f, UtilH - 2.f), SlotBg);
+
+        UTexture2D* BgUtilTex = bOn ? Tex.BtnPressed : (bHoverUtil ? Tex.BtnHover : Tex.BtnNormal);
+        if (IsTextureReadyForCanvas(BgUtilTex))
+        {
+            FWW3CohHudDraw::DrawTex(Canvas, BgUtilTex, UX + 1.f, SlotY + 1.f, FMath::Max(1.f, UtilW - 2.f), FMath::Max(1.f, UtilH - 2.f),
+                FLinearColor(0.94f, 0.93f, 0.89f, 0.48f));
+        }
+
+        // Subtle dark upper hotkey strip so top hotkey & bottom label sit in clean distinct rows
+        const float TopStripH = FMath::RoundToFloat(FMath::Clamp(UtilH * 0.36f, 13.f, 19.f * S));
+        FWW3TacticalHUDHelper::DrawRectFill(Canvas, UX + 2.f, SlotY + 2.f, FMath::Max(1.f, UtilW - 4.f), TopStripH,
+            FLinearColor(0.012f, 0.015f, 0.020f, 0.72f));
+
+        // Machined gunmetal / brass bevel rim
+        const FLinearColor RimOuter = FLinearColor::FromSRGBColor(FColor(0x0B, 0x0D, 0x10, 255));
+        const FLinearColor RimTop = bHoverUtil
+            ? FLinearColor::FromSRGBColor(FColor(0xC8, 0xAA, 0x64, 250))
+            : (bOn ? FLinearColor::FromSRGBColor(FColor(0xA6, 0x8B, 0x52, 250)) : FLinearColor::FromSRGBColor(FColor(0x64, 0x6B, 0x74, 240)));
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY, UX + UtilW, SlotY, RimOuter, 1.8f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY, UX, SlotY + UtilH, RimOuter, 1.8f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + 1.3f, SlotY + 1.3f, UX + UtilW - 1.3f, SlotY + 1.3f, RimTop, bHoverUtil ? 1.9f : 1.4f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + 1.3f, SlotY + 1.3f, UX + 1.3f, SlotY + UtilH - 1.3f, RimTop, 1.3f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX, SlotY + UtilH, UX + UtilW, SlotY + UtilH, RimOuter, 2.0f);
+        FWW3TacticalHUDHelper::DrawLine2D(Canvas, UX + UtilW, SlotY, UX + UtilW, SlotY + UtilH, RimOuter, 1.9f);
+        if (bOn || bHoverUtil)
+        {
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, UX + 2.f, SlotY + UtilH - 3.f, FMath::Max(1.f, UtilW - 4.f), 2.f,
+                FLinearColor::FromSRGBColor(FColor(0xC6, 0xA6, 0x5E, 250)));
+        }
+
+        // Top row: amber-gold hotkey (Y + 3*S); Bottom row: crisp off-white label (Y + H - 15*S) with >= 4px guaranteed vertical separation
+        const float HkScale = FMath::Clamp(0.82f * S, 0.80f, 1.15f);
+        const float LblScale = FMath::Clamp(0.86f * S, 0.80f, 1.20f);
+        const FVector2D HkSz = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, Hk, HkScale);
+        const FVector2D LblSz = FWW3CohHudDraw::MeasureCrispSmallText(Canvas, Lbl, LblScale);
+        const float HkY = SlotY + FMath::RoundToFloat(3.f * S);
+        const float IdealLblY = SlotY + UtilH - FMath::RoundToFloat(15.f * S);
+        const float MinLblY = HkY + HkSz.Y + 4.f;
+        const float MaxLblY = FMath::Max(MinLblY, SlotY + UtilH - LblSz.Y - 2.f);
+        const float LblY = FMath::Clamp(IdealLblY, MinLblY, MaxLblY);
+        const float BtnCX = UX + UtilW * 0.5f;
+
+        FWW3CohHudDraw::DrawCrispSmallText(Canvas, Hk, BtnCX, HkY,
+            FLinearColor::FromSRGBColor(FColor(0xFA, 0xDF, 0x7A, 255)), HkScale, true, true);
+        FWW3CohHudDraw::DrawCrispSmallText(Canvas, Lbl, BtnCX, LblY,
+            FLinearColor::FromSRGBColor(FColor(0xF0, 0xEC, 0xE0, 255)), LblScale, true, true);
+
+        if (bHoverUtil)
         {
             HoverTooltipTitle = TipT;
             HoverTooltipLine1 = Tip1;
@@ -3529,8 +3587,8 @@ void AWW3HUD::DrawCohCallInStrip(const FWW3CohHudTexSet& Tex)
         RegisterClickRect(UX, SlotY, UtilW, UtilH, Act);
         UX += UtilW + Gap;
     };
-    DrawStripUtil(TEXT("STAT"), TEXT("TAB"), bForceShowScoreboard, TEXT("ToggleScoreboard"), TEXT("SCOREBOARD [TAB]"), TEXT("Toggle tactical match stats, DEFCON, strike gauge & weather."), FLinearColor(0.76f, 0.78f, 0.80f, 1.f));
-    DrawStripUtil(PC->bMatchPaused ? TEXT("PLAY") : TEXT("PAUS"), TEXT("P"), PC->bMatchPaused, TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the match."), FLinearColor(0.95f, 0.72f, 0.26f, 1.f));
+    DrawStripUtil(TEXT("STATS"), TEXT("TAB"), bForceShowScoreboard, TEXT("ToggleScoreboard"), TEXT("SCOREBOARD [TAB]"), TEXT("Toggle tactical match stats, DEFCON, strike gauge & weather."), FLinearColor(0.76f, 0.78f, 0.80f, 1.f));
+    DrawStripUtil(PC->bMatchPaused ? TEXT("PLAY") : TEXT("PAUSE"), TEXT("P"), PC->bMatchPaused, TEXT("MatchPause"), TEXT("PAUSE [P]"), TEXT("Pause or resume the match."), FLinearColor(0.95f, 0.72f, 0.26f, 1.f));
     DrawStripUtil(TEXT("MENU"), TEXT("ESC"), false, TEXT("MenuToggle"), TEXT("MENU [ESC]"), TEXT("Open Pause / Skirmish / Settings menu."), FLinearColor(0.86f, 0.70f, 0.28f, 1.f));
 
     // Up to 9 General's Power call-in slots (warm brass-orange strike tint; olive-emerald for field repair)
@@ -4724,92 +4782,119 @@ void AWW3HUD::UpdateAuthoredMenuVistaCamera(AWW3GameMode* GM, AWW3PlayerControll
     }
 }
 
+void AWW3HUD::HideFrontlineDecals()
+{
+    for (TObjectPtr<UDecalComponent>& Slot : FrontlineDecalPool)
+    {
+        if (UDecalComponent* DC = Slot.Get(); IsValid(DC))
+        {
+            DC->SetVisibility(false);
+        }
+    }
+}
+
 void AWW3HUD::DrawWorldTerritoryBorders()
 {
     UWorld* W = GetWorld();
     AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
-    if (!W || !GM || !GM->bIsAuthoredMap || !PC || !Canvas || CachedSectorPolys.Num() == 0) return;
-
-    FVector CamLoc = FVector::ZeroVector;
-    FRotator CamRot = FRotator::ZeroRotator;
-    PC->GetPlayerViewPoint(CamLoc, CamRot);
-    const FVector CamFwd = CamRot.Vector();
-    const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
-
-    const float MinX = 0.f;
-    const float MaxX = Canvas->ClipX;
-    const float MinY = 0.f;
-    const float MaxY = ActiveCohLayout.BottomBarRect.Y - 2.f;
-    const float MaxSegScreenLen = Canvas->ClipX * 0.55f;
-
-    // Liang-Barsky 2D segment clip to playable viewport (prevents horizon/HUD-bleed artifacts)
-    auto ClipSegment2D = [&](FVector2D& A, FVector2D& B) -> bool
+    if (!W || !GM || !GM->bIsAuthoredMap || !PC || CachedSectorPolys.Num() == 0)
     {
-        float T0 = 0.f, T1 = 1.f;
-        const float DX = B.X - A.X;
-        const float DY = B.Y - A.Y;
-        auto ClipTest = [&](float P, float Q) -> bool
+        HideFrontlineDecals();
+        CachedFrontlineSig = 0;
+        return;
+    }
+
+    // Lazy-load terrain-only CoH deferred decal frontline materials (buildings/walls/vehicles/soldiers have bReceivesDecals = false!)
+    if (!bFrontlineMatsChecked)
+    {
+        bFrontlineMatsChecked = true;
+        auto LoadFrontlineMat = [](const TCHAR* PkgPath) -> UMaterialInterface*
         {
-            if (FMath::IsNearlyZero(P)) return (Q >= 0.f);
-            const float R = Q / P;
-            if (P < 0.f)
+            if (FPackageName::IsValidLongPackageName(PkgPath) && FPackageName::DoesPackageExist(PkgPath))
             {
-                if (R > T1) return false;
-                if (R > T0) T0 = R;
+                const FString ObjPath = FString::Printf(TEXT("%s.%s"), PkgPath, *FPackageName::GetShortName(PkgPath));
+                FSoftObjectPath SoftPath(ObjPath);
+                if (UMaterialInterface* Mat = Cast<UMaterialInterface>(SoftPath.TryLoad()))
+                {
+                    const UMaterial* BaseM = Mat->GetMaterial();
+                    if (!BaseM || BaseM->MaterialDomain == MD_DeferredDecal)
+                    {
+                        return Mat;
+                    }
+                }
             }
-            else
-            {
-                if (R < T0) return false;
-                if (R < T1) T1 = R;
-            }
-            return true;
+            return nullptr;
         };
-        if (!ClipTest(-DX, A.X - MinX) || !ClipTest(DX, MaxX - A.X) ||
-            !ClipTest(-DY, A.Y - MinY) || !ClipTest(DY, MaxY - A.Y))
+        FrontlineBlueMat = LoadFrontlineMat(TEXT("/Game/Environment/Desert/Materials/M_Decal_FrontlineBlue"));
+        FrontlineRedMat  = LoadFrontlineMat(TEXT("/Game/Environment/Desert/Materials/M_Decal_FrontlineRed"));
+    }
+
+    // Gracefully skip if deferred decal materials are absent (ZERO floating 2D screen-space DrawLine sticks!)
+    if (!IsValid(FrontlineBlueMat) && !IsValid(FrontlineRedMat))
+    {
+        HideFrontlineDecals();
+        return;
+    }
+
+    // Collect HQ / Barracks / starting base apron positions for strict 2600 cm exclusion
+    TArray<FVector, TInlineAllocator<12>> ExclusionLocs;
+    for (TActorIterator<AWW3PlayerStartMarker> It(W); It; ++It)
+    {
+        if (const AWW3PlayerStartMarker* Marker = *It; IsValid(Marker))
         {
-            return false;
+            ExclusionLocs.Add(Marker->GetActorLocation());
         }
-        const FVector2D OrigA = A;
-        A = FVector2D(OrigA.X + T0 * DX, OrigA.Y + T0 * DY);
-        B = FVector2D(OrigA.X + T1 * DX, OrigA.Y + T1 * DY);
-        return true;
-    };
-
-    constexpr float InsetUU = 65.f;
-    constexpr float DashUU = 240.f;
-    constexpr float GapUU = 155.f;
-    constexpr float MaxWorldDistSq = 30000.f * 30000.f;
-    // Only suppress home-HQ edges broadly during opening HQ camera focus (< 3.5s); during midfield combat keep HQ exclusion tight (1250 cm) so Sector_Compound vs Sector_WadiCrossing frontline ALWAYS renders!
-    const bool bOpeningHqPhase = (GM->MatchTime < 3.5f);
-    const float HQExclusionRadiusUU = bOpeningHqPhase ? 2400.f : 1250.f;
-
-    // Collect HQ / starting base positions so non-contested back edges don't clutter starting troops
-    TArray<FVector, TInlineAllocator<4>> HQLocs;
+    }
     for (const AWW3Entity* E : GM->Entities)
     {
-        if (E && E->IsAlive() && E->IsBuilding() && E->Def.Key == TEXT("hq"))
+        if (E && E->IsAlive() && E->IsBuilding() &&
+            (E->Def.Key == TEXT("hq") || E->Def.Key == TEXT("barracks")))
         {
-            HQLocs.Add(E->GetActorLocation());
-        }
-    }
-    if (HQLocs.Num() == 0)
-    {
-        for (TActorIterator<AWW3PlayerStartMarker> It(W); It; ++It)
-        {
-            if (const AWW3PlayerStartMarker* M = *It; IsValid(M))
-            {
-                HQLocs.Add(M->GetActorLocation());
-            }
+            ExclusionLocs.Add(E->GetActorLocation());
         }
     }
 
-    FVector MapSectorCentroid = FVector::ZeroVector;
-    for (const FWW3CohSectorPoly& SPoly : CachedSectorPolys)
+    // Rebuild pooled UDecalComponents ONLY when sector ownership, sector count, or HQ/Barracks footprint changes (zero per-frame spawn overhead!)
+    uint32 Sig = 2166136261u;
+    auto MixU32 = [&Sig](uint32 V)
     {
-        MapSectorCentroid += SPoly.CenterWorld;
+        Sig ^= V;
+        Sig *= 16777619u;
+    };
+    MixU32(static_cast<uint32>(PC->PlayerTeam + 17));
+    MixU32(static_cast<uint32>(CachedSectorPolys.Num()));
+    for (const FWW3CohSectorPoly& Sec : CachedSectorPolys)
+    {
+        MixU32(static_cast<uint32>(Sec.OwnerTeam + 8));
+        MixU32(Sec.bRazed ? 1u : 0u);
+        MixU32(Sec.bVictoryPoint ? 1u : 0u);
+        MixU32(static_cast<uint32>(Sec.WorldVerts.Num()));
+        MixU32(static_cast<uint32>(FMath::RoundToInt(Sec.CenterWorld.X * 0.01f)));
+        MixU32(static_cast<uint32>(FMath::RoundToInt(Sec.CenterWorld.Y * 0.01f)));
     }
-    MapSectorCentroid /= static_cast<float>(FMath::Max(1, CachedSectorPolys.Num()));
+    MixU32(static_cast<uint32>(ExclusionLocs.Num()));
+    for (const FVector& ExLoc : ExclusionLocs)
+    {
+        MixU32(static_cast<uint32>(FMath::RoundToInt(ExLoc.X * 0.01f)));
+        MixU32(static_cast<uint32>(FMath::RoundToInt(ExLoc.Y * 0.01f)));
+    }
+    if (Sig == 0u) Sig = 1u;
+
+    if (Sig == CachedFrontlineSig)
+    {
+        return;
+    }
+    CachedFrontlineSig = Sig;
+
+    const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+    constexpr float HQExclusionRadiusUU = 2600.f;
+    constexpr float InsetUU = 65.f;
+    constexpr float StepUU = 520.f;
+    constexpr float DashUU = 310.f;
+    constexpr float HalfWidthUU = 34.f;
+    constexpr float ParallelOffsetUU = 42.f;
+    constexpr int32 MaxFrontlineDecals = 360;
 
     auto PointToSegDist2D = [](const FVector& P, const FVector& A, const FVector& B) -> float
     {
@@ -4821,44 +4906,91 @@ void AWW3HUD::DrawWorldTerritoryBorders()
         return FVector2D::Distance(FVector2D(P.X, P.Y), Closest);
     };
 
-    // Calibrated CoH frontline tactical blue (#4A90E2) & crimson (#E0483E)
-    const FLinearColor FrontlineBlue = FLinearColor::FromSRGBColor(FColor(0x4A, 0x90, 0xE2, 255));
-    const FLinearColor FrontlineRed  = FLinearColor::FromSRGBColor(FColor(0xE0, 0x48, 0x3E, 255));
-    const FLinearColor NeutralDust   = FLinearColor::FromSRGBColor(FColor(0xD0, 0xC8, 0xB4, 255));
+    int32 UsedDecals = 0;
+    FCollisionQueryParams GroundQueryParams(SCENE_QUERY_STAT(WW3FrontlineGround), false);
+
+    auto PlaceDecalDash = [&](const FVector& P0, const FVector& P1, UMaterialInterface* Mat)
+    {
+        if (!IsValid(Mat) || UsedDecals >= MaxFrontlineDecals) return;
+        const float SegLen = FVector::Dist2D(P0, P1);
+        if (SegLen < 40.f) return;
+
+        // Strictly exclude any dash passing within 2600 cm of any HQ / Barracks / Start_Team apron
+        for (const FVector& ExLoc : ExclusionLocs)
+        {
+            if (PointToSegDist2D(ExLoc, P0, P1) < HQExclusionRadiusUU)
+            {
+                return;
+            }
+        }
+
+        const FVector MidXY((P0.X + P1.X) * 0.5f, (P0.Y + P1.Y) * 0.5f, 0.f);
+        const float FallbackZ = PathSys ? PathSys->SampleTerrainHeightZ(MidXY, true) : 0.f;
+        float GroundZ = FallbackZ + 10.f;
+
+        FHitResult GroundHit;
+        const FVector TraceStart(MidXY.X, MidXY.Y, FallbackZ + 4000.f);
+        const FVector TraceEnd(MidXY.X, MidXY.Y, FallbackZ - 4000.f);
+        if (W->LineTraceSingleByChannel(GroundHit, TraceStart, TraceEnd, ECC_WorldStatic, GroundQueryParams))
+        {
+            // Keep decal anchored on desert terrain surface even if a wall/rock sits above the sample point
+            if (!PathSys || FMath::Abs(GroundHit.ImpactPoint.Z - FallbackZ) <= 180.f)
+            {
+                GroundZ = GroundHit.ImpactPoint.Z + 10.f;
+            }
+        }
+
+        const FVector SegDir = (P1 - P0) / SegLen;
+        const float YawDeg = FMath::RadiansToDegrees(FMath::Atan2(SegDir.Y, SegDir.X));
+        const float HalfSegLen = FMath::Clamp(SegLen * 0.5f, 30.f, 240.f);
+
+        UDecalComponent* DC = nullptr;
+        if (UsedDecals < FrontlineDecalPool.Num())
+        {
+            DC = FrontlineDecalPool[UsedDecals].Get();
+        }
+        if (!IsValid(DC))
+        {
+            DC = NewObject<UDecalComponent>(this);
+            if (!DC) return;
+            DC->SetMobility(EComponentMobility::Movable);
+            DC->SetUsingAbsoluteLocation(true);
+            DC->SetUsingAbsoluteRotation(true);
+            DC->SetUsingAbsoluteScale(true);
+            DC->SetFadeScreenSize(0.0004f);
+            DC->SortOrder = 2;
+            DC->RegisterComponent();
+            if (UsedDecals < FrontlineDecalPool.Num())
+            {
+                FrontlineDecalPool[UsedDecals] = DC;
+            }
+            else
+            {
+                FrontlineDecalPool.Add(DC);
+            }
+        }
+
+        DC->SetDecalMaterial(Mat);
+        DC->DecalSize = FVector(280.f, HalfWidthUU, HalfSegLen);
+        DC->SortOrder = 2;
+        DC->SetWorldLocationAndRotation(FVector(MidXY.X, MidXY.Y, GroundZ), FRotator(-90.f, YawDeg, 0.f));
+        DC->SetVisibility(true);
+        DC->MarkRenderStateDirty();
+        ++UsedDecals;
+    };
 
     for (int32 SecIdx = 0; SecIdx < CachedSectorPolys.Num(); ++SecIdx)
     {
         const FWW3CohSectorPoly& Sec = CachedSectorPolys[SecIdx];
         const int32 N = Sec.WorldVerts.Num();
-        if (N < 3) continue;
+        if (N < 3 || Sec.bRazed) continue;
 
-        FLinearColor BaseCol = NeutralDust;
-        float BaseAlpha = 0.56f;
-        if (Sec.bRazed)
-        {
-            BaseCol = FLinearColor(0.48f, 0.49f, 0.50f, 1.f);
-            BaseAlpha = 0.44f;
-        }
-        else if (Sec.OwnerTeam == PC->PlayerTeam)
-        {
-            BaseCol = FrontlineBlue;
-            BaseAlpha = 0.88f;
-        }
-        else if (Sec.OwnerTeam >= 0)
-        {
-            BaseCol = FrontlineRed;
-            BaseAlpha = 0.88f;
-        }
-
-        const bool bHomeHqSector = (!Sec.bVictoryPoint && Sec.OwnerTeam >= 0);
-
-        // Inset polygon slightly inward toward sector center
         TArray<FVector, TInlineAllocator<12>> InsetVerts;
         InsetVerts.Reserve(N);
         for (int32 i = 0; i < N; ++i)
         {
             const FVector& V = Sec.WorldVerts[i];
-            FVector ToCenter(Sec.CenterWorld.X - V.X, Sec.CenterWorld.Y - V.Y, 0.f);
+            const FVector ToCenter(Sec.CenterWorld.X - V.X, Sec.CenterWorld.Y - V.Y, 0.f);
             const float Len = ToCenter.Size2D();
             const FVector IV = (Len > InsetUU * 2.f) ? (V + (ToCenter / Len) * InsetUU) : V;
             InsetVerts.Add(IV);
@@ -4869,7 +5001,7 @@ void AWW3HUD::DrawWorldTerritoryBorders()
             const FVector& V0 = InsetVerts[i];
             const FVector& V1 = InsetVerts[(i + 1) % N];
             const float EdgeLen = FVector::Dist2D(V0, V1);
-            if (EdgeLen < 40.f) continue;
+            if (EdgeLen < 120.f) continue;
 
             const FVector EdgeDir = (V1 - V0) / EdgeLen;
             const FVector EdgeMid = (V0 + V1) * 0.5f;
@@ -4879,156 +5011,90 @@ void AWW3HUD::DrawWorldTerritoryBorders()
                 OutPerp = -OutPerp;
             }
 
-            // Classify whether this edge faces a differently-owned or neutral midfield sector (contested CoH frontline!)
+            // Skip outer map-perimeter edges: require a valid neighboring interior sector in the outward normal direction
+            int32 NeighborIdx = INDEX_NONE;
             int32 NeighborOwner = -2;
-            float BestNeighborDist = 1e9f;
+            float BestNeighborDist = 28000.f;
             for (int32 OtherIdx = 0; OtherIdx < CachedSectorPolys.Num(); ++OtherIdx)
             {
                 if (OtherIdx == SecIdx) continue;
                 const FWW3CohSectorPoly& Other = CachedSectorPolys[OtherIdx];
                 const FVector ToOther = Other.CenterWorld - Sec.CenterWorld;
                 const float DistToOther = ToOther.Size2D();
-                if (DistToOther < 100.f) continue;
-                if (FVector::DotProduct(ToOther / DistToOther, OutPerp) > 0.32f && DistToOther < BestNeighborDist)
+                if (DistToOther < 100.f || DistToOther >= BestNeighborDist) continue;
+                if (FVector::DotProduct(ToOther / DistToOther, OutPerp) > 0.35f)
                 {
                     BestNeighborDist = DistToOther;
+                    NeighborIdx = OtherIdx;
                     NeighborOwner = Other.OwnerTeam;
                 }
             }
+            if (NeighborIdx == INDEX_NONE) continue;
 
+            // Emit parallel blue + red contested CoH frontline bands on every contested interior boundary
             const bool bContestedFrontline =
-                !Sec.bRazed && (NeighborOwner != -2) &&
                 ((Sec.OwnerTeam >= 0 && NeighborOwner != Sec.OwnerTeam) ||
                  (Sec.OwnerTeam == -1 && NeighborOwner >= 0));
+            if (!bContestedFrontline) continue;
 
-            // Suppress non-contested edges near HQs (and home-HQ outer map edges), while ALWAYS keeping contested midfield frontlines once past opening HQ shot!
-            bool bSkipEdge = false;
-            if (!bContestedFrontline || bOpeningHqPhase)
+            UMaterialInterface* InnerMat = nullptr;
+            UMaterialInterface* OuterMat = nullptr;
+            if (Sec.OwnerTeam == PC->PlayerTeam)
             {
-                for (const FVector& HQLoc : HQLocs)
-                {
-                    if (PointToSegDist2D(HQLoc, V0, V1) < HQExclusionRadiusUU)
-                    {
-                        bSkipEdge = true;
-                        break;
-                    }
-                }
+                InnerMat = FrontlineBlueMat;
+                OuterMat = FrontlineRedMat;
             }
-            if (bSkipEdge) continue;
-
-            if (bHomeHqSector && !bContestedFrontline)
+            else if (Sec.OwnerTeam >= 0)
             {
-                const FVector OutFromSec = (EdgeMid - Sec.CenterWorld).GetSafeNormal2D();
-                const FVector ToMidfield = (MapSectorCentroid - Sec.CenterWorld).GetSafeNormal2D();
-                if (FVector::DotProduct(OutFromSec, ToMidfield) < 0.15f)
-                {
-                    continue;
-                }
+                InnerMat = FrontlineRedMat;
+                OuterMat = FrontlineBlueMat;
             }
-
-            // Determine dual-band CoH frontline colors (inner band = side closer to Sec.CenterWorld, outer band = opposing side)
-            bool bDrawDualBand = false;
-            FLinearColor InnerBandCol = BaseCol;
-            FLinearColor OuterBandCol = BaseCol;
-            if (bContestedFrontline)
+            else if (NeighborOwner >= 0)
             {
-                if (Sec.OwnerTeam == PC->PlayerTeam)
-                {
-                    bDrawDualBand = true;
-                    InnerBandCol = FrontlineBlue;
-                    OuterBandCol = FrontlineRed;
-                }
-                else if (Sec.OwnerTeam >= 0)
-                {
-                    bDrawDualBand = true;
-                    InnerBandCol = FrontlineRed;
-                    OuterBandCol = FrontlineBlue;
-                }
-                else if (NeighborOwner >= 0 && BestNeighborDist > 1200.f)
-                {
-                    // Neutral midfield sector facing an owned sector (e.g. Wadi Crossing West/East edges)
-                    bDrawDualBand = true;
-                    InnerBandCol = (NeighborOwner == PC->PlayerTeam) ? FrontlineRed : FrontlineBlue;
-                    OuterBandCol = (NeighborOwner == PC->PlayerTeam) ? FrontlineBlue : FrontlineRed;
-                }
+                InnerMat = (NeighborOwner == PC->PlayerTeam) ? FrontlineRedMat : FrontlineBlueMat;
+                OuterMat = (NeighborOwner == PC->PlayerTeam) ? FrontlineBlueMat : FrontlineRedMat;
             }
+            if (!InnerMat && !OuterMat) continue;
 
-            // Deterministic gentle terrain-following organic curve wobble (+/- 165 cm, vanishing smoothly at corners!)
+            // Gentle organic desert contour wobble vanishing smoothly at corners
             const float Phase = FMath::Fmod((V0.X + V1.X) * 0.00073f + (V0.Y + V1.Y) * 0.00117f, 2.f * PI);
-            const float WobbleScale = FMath::Min(1.f, EdgeLen / 2000.f);
-            auto EvalOrganicPoint = [&](float U, float BandOffsetUU) -> FVector
+            const float WobbleScale = FMath::Min(1.f, EdgeLen / 2200.f);
+            auto EvalFrontlinePt = [&](float U, float BandOffsetUU) -> FVector
             {
                 const float ClampedU = FMath::Clamp(U, 0.f, 1.f);
                 const float Env = FMath::Sin(PI * ClampedU);
                 const float Perturb = Env * WobbleScale *
-                    (124.f * FMath::Sin(2.f * PI * ClampedU * 1.5f + Phase) +
-                      44.f * FMath::Sin(2.f * PI * ClampedU * 3.5f - Phase * 0.7f));
+                    (105.f * FMath::Sin(2.f * PI * ClampedU * 1.5f + Phase) +
+                      36.f * FMath::Sin(2.f * PI * ClampedU * 3.5f - Phase * 0.7f));
                 return FMath::Lerp(V0, V1, ClampedU) + OutPerp * (Perturb + BandOffsetUU);
             };
 
-            auto DrawDashBand = [&](const FLinearColor& BandCol, float BandOffsetUU, float BandAlpha, float StrokeThick, float PhaseShiftUU)
+            auto EmitDashedBand = [&](UMaterialInterface* BandMat, float BandOffsetUU, float PhaseShiftUU)
             {
-                for (float Pos = PhaseShiftUU; Pos < EdgeLen; Pos += (DashUU + GapUU))
+                if (!IsValid(BandMat)) return;
+                for (float Pos = PhaseShiftUU; Pos < EdgeLen; Pos += StepUU)
                 {
                     const float StartPos = FMath::Max(0.f, Pos);
                     const float EndPos = FMath::Min(EdgeLen, Pos + DashUU);
-                    if (EndPos <= StartPos + 10.f) continue;
-
-                    FVector P0 = EvalOrganicPoint(StartPos / EdgeLen, BandOffsetUU);
-                    FVector P1 = EvalOrganicPoint(EndPos / EdgeLen, BandOffsetUU);
-
-                    const FVector Mid = (P0 + P1) * 0.5f;
-                    const float DistSq = FVector::DistSquared(Mid, CamLoc);
-                    if (DistSq > MaxWorldDistSq) continue;
-
-                    if (PathSys)
-                    {
-                        P0.Z = PathSys->SampleTerrainHeightZ(P0, true) + 16.f;
-                        P1.Z = PathSys->SampleTerrainHeightZ(P1, true) + 16.f;
-                    }
-                    else
-                    {
-                        P0.Z += 16.f;
-                        P1.Z += 16.f;
-                    }
-
-                    // Strictly in front of camera near plane so projection never blows up behind camera
-                    if (FVector::DotProduct(P0 - CamLoc, CamFwd) < 160.f ||
-                        FVector::DotProduct(P1 - CamLoc, CamFwd) < 160.f)
-                    {
-                        continue;
-                    }
-
-                    FVector2D S0, S1;
-                    if (!PC->ProjectWorldLocationToScreen(P0, S0, true) ||
-                        !PC->ProjectWorldLocationToScreen(P1, S1, true))
-                    {
-                        continue;
-                    }
-                    if (FVector2D::DistSquared(S0, S1) > MaxSegScreenLen * MaxSegScreenLen) continue;
-                    if (!ClipSegment2D(S0, S1)) continue;
-                    if (FVector2D::DistSquared(S0, S1) < 2.25f) continue;
-
-                    const float Dist = FMath::Sqrt(DistSq);
-                    const float FarFade = FMath::Clamp(1.f - (Dist - 12500.f) / 16500.f, 0.30f, 1.f);
-                    const float Alpha = BandAlpha * FarFade;
-
-                    // Crisp dark outline + bright weathered tactical frontline stroke (ref5-ref7)
-                    DrawLine(S0.X, S0.Y + 0.9f, S1.X, S1.Y + 0.9f, FLinearColor(0.015f, 0.018f, 0.024f, Alpha * 0.85f), StrokeThick + 1.8f);
-                    DrawLine(S0.X, S0.Y, S1.X, S1.Y, FLinearColor(BandCol.R, BandCol.G, BandCol.B, Alpha), StrokeThick);
+                    if (EndPos <= StartPos + 45.f) continue;
+                    const FVector P0 = EvalFrontlinePt(StartPos / EdgeLen, BandOffsetUU);
+                    const FVector P1 = EvalFrontlinePt(EndPos / EdgeLen, BandOffsetUU);
+                    PlaceDecalDash(P0, P1, BandMat);
                 }
             };
 
-            if (bDrawDualBand)
-            {
-                // Iconic CoH parallel dual-band dashed blue + dashed red frontline right across the midfield ground!
-                DrawDashBand(InnerBandCol, -56.f, 0.92f, 2.6f, 0.f);
-                DrawDashBand(OuterBandCol, +56.f, 0.92f, 2.6f, 45.f);
-            }
-            else
-            {
-                DrawDashBand(BaseCol, 0.f, BaseAlpha, bContestedFrontline ? 2.4f : 1.95f, 0.f);
-            }
+            // Parallel blue + red bands offset cleanly by +/- 42 cm perpendicular to the border edge
+            EmitDashedBand(InnerMat, -ParallelOffsetUU, 0.f);
+            EmitDashedBand(OuterMat, +ParallelOffsetUU, 40.f);
+        }
+    }
+
+    // Hide any surplus pooled decals
+    for (int32 idx = UsedDecals; idx < FrontlineDecalPool.Num(); ++idx)
+    {
+        if (UDecalComponent* DC = FrontlineDecalPool[idx].Get(); IsValid(DC))
+        {
+            DC->SetVisibility(false);
         }
     }
 }
@@ -5036,10 +5102,128 @@ void AWW3HUD::DrawWorldTerritoryBorders()
 void AWW3HUD::DrawWorldCoverHints()
 {
     UWorld* W = GetWorld();
+    AWW3GameMode* GM = W ? W->GetAuthGameMode<AWW3GameMode>() : nullptr;
     AWW3PlayerController* PC = Cast<AWW3PlayerController>(GetOwningPlayerController());
-    if (!W || !PC || !Canvas || PC->Selected.Num() == 0) return;
+    if (!W || !GM || !PC || !Canvas) return;
 
-    // Require at least one alive friendly infantry squad selected
+    // Collect authored cover hints once for this frame
+    TArray<const AWW3CoverHint*, TInlineAllocator<48>> CoverHints;
+    for (TActorIterator<AWW3CoverHint> It(W); It; ++It)
+    {
+        const AWW3CoverHint* Hint = *It;
+        if (IsValid(Hint) && Hint->CoverLevel != EWW3CoverLevel::None)
+        {
+            CoverHints.Add(Hint);
+        }
+    }
+    if (CoverHints.Num() == 0) return;
+
+    FVector CamLoc = FVector::ZeroVector;
+    FRotator CamRot = FRotator::ZeroRotator;
+    PC->GetPlayerViewPoint(CamLoc, CamRot);
+    const FVector CamFwd = CamRot.Vector();
+    const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
+    const float MaxDrawY = ActiveCohLayout.BottomBarRect.Y - 8.f;
+    const float S = ActiveCohLayout.Scale;
+
+    // 1. CoH Ground Cover Indicator Dots along walls/sandbags for selected friendly infantry or infantry actively in cover
+    if (GM->bIsAuthoredMap)
+    {
+        constexpr float SquadCoverRadiusSq = 450.f * 450.f;
+        constexpr float MaxCamDistSq = 16000.f * 16000.f;
+        constexpr int32 MaxSquadClusters = 8;
+
+        TSet<uint64> DrawnCoverBuckets;
+        int32 ClustersDrawn = 0;
+
+        for (const AWW3Entity* E : GM->Entities)
+        {
+            if (ClustersDrawn >= MaxSquadClusters) break;
+            if (!E || !E->IsAlive() || E->Team != PC->PlayerTeam || E->IsBuilding() || E->Def.Category != EWW3Category::Infantry)
+            {
+                continue;
+            }
+            const bool bInCover = (E->CoverState != EWW3CombatCoverState::Exposed || E->CurrentCover != EWW3CoverLevel::None);
+            if (!E->bSelected && !bInCover)
+            {
+                continue;
+            }
+
+            const FVector ELoc = E->GetActorLocation();
+            if (FVector::DotProduct(ELoc - CamLoc, CamFwd) < 160.f) continue;
+            if (FVector::DistSquared(ELoc, CamLoc) > MaxCamDistSq) continue;
+
+            const AWW3CoverHint* BestHint = nullptr;
+            float BestDistSq = SquadCoverRadiusSq;
+            float BestAlong = 0.f;
+            FVector BestClosestPt = FVector::ZeroVector;
+
+            for (const AWW3CoverHint* Hint : CoverHints)
+            {
+                const FVector HLoc = Hint->GetActorLocation();
+                const FVector HTangent = Hint->GetActorRightVector().GetSafeNormal2D();
+                const float HHalfLen = FMath::Max(60.f, Hint->LengthUU * 0.5f);
+                const float ProjAlong = FMath::Clamp(FVector::DotProduct(ELoc - HLoc, HTangent), -HHalfLen, HHalfLen);
+                const FVector ClosestPt = HLoc + HTangent * ProjAlong;
+                const float DSq = FVector::DistSquared2D(ELoc, ClosestPt);
+                if (DSq <= BestDistSq)
+                {
+                    BestDistSq = DSq;
+                    BestHint = Hint;
+                    BestAlong = ProjAlong;
+                    BestClosestPt = ClosestPt;
+                }
+            }
+            if (!BestHint) continue;
+
+            const int32 BucketIdx = FMath::RoundToInt(BestAlong / 320.f);
+            const uint64 BucketKey = (static_cast<uint64>(BestHint->GetUniqueID()) << 16) ^ static_cast<uint64>(BucketIdx + 1024);
+            if (DrawnCoverBuckets.Contains(BucketKey)) continue;
+            DrawnCoverBuckets.Add(BucketKey);
+
+            const FVector HintLoc = BestHint->GetActorLocation();
+            const FVector Tangent = BestHint->GetActorRightVector().GetSafeNormal2D();
+            FVector CoverN = BestHint->GetCoverNormal();
+            if (BestHint->bBothSides && FVector::DotProduct((ELoc - BestClosestPt).GetSafeNormal2D(), CoverN) < 0.f)
+            {
+                CoverN = -CoverN;
+            }
+
+            const float HalfLen = FMath::Max(60.f, BestHint->LengthUU * 0.5f);
+            const float SpanHalf = FMath::Min(HalfLen, 165.f);
+            const float CenterAlong = (HalfLen > SpanHalf)
+                ? FMath::Clamp(BestAlong, -HalfLen + SpanHalf, HalfLen - SpanHalf)
+                : 0.f;
+            const int32 NumDots = FMath::Clamp(FMath::RoundToInt((SpanHalf * 2.f) / 85.f) + 1, 3, 5);
+            const bool bHeavy = (BestHint->CoverLevel == EWW3CoverLevel::Heavy);
+
+            bool bAnyDotVisible = false;
+            for (int32 d = 0; d < NumDots; ++d)
+            {
+                const float Frac = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
+                const float Along = CenterAlong + (Frac - 0.5f) * 2.f * SpanHalf;
+                FVector Pt = HintLoc + Tangent * Along + CoverN * 48.f;
+                Pt.Z = (PathSys ? PathSys->SampleTerrainHeightZ(Pt, true) : ELoc.Z) + 8.f;
+                if (FVector::DotProduct(Pt - CamLoc, CamFwd) < 160.f) continue;
+
+                FVector2D SP;
+                if (!PC->ProjectWorldLocationToScreen(Pt, SP, true)) continue;
+                if (SP.X < 10.f || SP.X > Canvas->ClipX - 10.f || SP.Y < 10.f || SP.Y > MaxDrawY) continue;
+
+                FWW3CohHudDraw::DrawGroundCoverDot(Canvas, SP.X, SP.Y, bHeavy, S);
+                bAnyDotVisible = true;
+            }
+
+            if (bAnyDotVisible)
+            {
+                ++ClustersDrawn;
+            }
+        }
+    }
+
+    // 2. Contextual hover-cursor cover-snap preview when player selects friendly infantry & moves mouse over cover
+    if (PC->Selected.Num() == 0) return;
+
     bool bHasSelectedInfantry = false;
     for (const TWeakObjectPtr<AWW3Entity>& WeakE : PC->Selected)
     {
@@ -5054,8 +5238,6 @@ void AWW3HUD::DrawWorldCoverHints()
     }
     if (!bHasSelectedInfantry) return;
 
-    // Strictly contextual cover-snap dots: ONLY when mouse cursor hovers over the battlefield within 700 cm of a cover hint
-    // (or right-mouse is held to place a move order) — NEVER ambiently plastered across walls/tanks during combat or -WW3Playtest!
     float MX = 0.f, MY = 0.f;
     if (!PC->GetMousePosition(MX, MY)) return;
     if (MX <= 2.f || MY <= 2.f || MX >= Canvas->ClipX - 2.f || MY >= ActiveCohLayout.BottomBarRect.Y - 2.f) return;
@@ -5088,33 +5270,29 @@ void AWW3HUD::DrawWorldCoverHints()
         return;
     }
     const FVector CursorWorld = Hit.ImpactPoint;
+    constexpr float HoverRadiusSq = 700.f * 700.f;
 
-    FVector CamLoc = FVector::ZeroVector;
-    FRotator CamRot = FRotator::ZeroRotator;
-    PC->GetPlayerViewPoint(CamLoc, CamRot);
-    const FVector CamFwd = CamRot.Vector();
-    const UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>();
-    const float MaxDrawY = ActiveCohLayout.BottomBarRect.Y - 8.f;
-    constexpr float HoverRadiusSq = 700.f * 700.f; // Strictly 700 cm (7 m) around hovered cursor
-
-    const AWW3CoverHint* BestHint = nullptr;
-    float BestDistSq = HoverRadiusSq;
-    for (TActorIterator<AWW3CoverHint> It(W); It; ++It)
+    const AWW3CoverHint* HoverHint = nullptr;
+    float HoverBestDistSq = HoverRadiusSq;
+    for (const AWW3CoverHint* Hint : CoverHints)
     {
-        const AWW3CoverHint* Hint = *It;
-        if (!IsValid(Hint) || Hint->CoverLevel == EWW3CoverLevel::None) continue;
-        const float DSq = FVector::DistSquared2D(Hint->GetActorLocation(), CursorWorld);
-        if (DSq <= BestDistSq)
+        const FVector HLoc = Hint->GetActorLocation();
+        const FVector HTangent = Hint->GetActorRightVector().GetSafeNormal2D();
+        const float HHalfLen = FMath::Max(60.f, Hint->LengthUU * 0.5f);
+        const float ProjAlong = FMath::Clamp(FVector::DotProduct(CursorWorld - HLoc, HTangent), -HHalfLen, HHalfLen);
+        const FVector ClosestPt = HLoc + HTangent * ProjAlong;
+        const float DSq = FVector::DistSquared2D(CursorWorld, ClosestPt);
+        if (DSq <= HoverBestDistSq)
         {
-            BestDistSq = DSq;
-            BestHint = Hint;
+            HoverBestDistSq = DSq;
+            HoverHint = Hint;
         }
     }
-    if (!BestHint) return;
+    if (!HoverHint) return;
 
-    const FVector HintLoc = BestHint->GetActorLocation();
-    FVector CoverN = BestHint->GetCoverNormal();
-    if (BestHint->bBothSides)
+    const FVector HintLoc = HoverHint->GetActorLocation();
+    FVector CoverN = HoverHint->GetCoverNormal();
+    if (HoverHint->bBothSides)
     {
         const FVector ToCursor = (CursorWorld - HintLoc).GetSafeNormal2D();
         if (FVector::DotProduct(ToCursor, CoverN) < 0.f)
@@ -5122,18 +5300,10 @@ void AWW3HUD::DrawWorldCoverHints()
             CoverN = -CoverN;
         }
     }
-    const FVector Tangent = BestHint->GetActorRightVector().GetSafeNormal2D();
-    const float HalfLen = FMath::Max(60.f, BestHint->LengthUU * 0.5f);
-    const int32 NumDots = FMath::Clamp(FMath::RoundToInt(BestHint->LengthUU / 160.f), 3, 9);
-
-    const bool bHeavy = (BestHint->CoverLevel == EWW3CoverLevel::Heavy);
-    const FLinearColor DotFill = bHeavy
-        ? FLinearColor(0.18f, 0.88f, 0.36f, 0.94f)  // CoH Heavy cover green
-        : FLinearColor(0.96f, 0.78f, 0.16f, 0.94f); // CoH Light cover amber-yellow
-    const FLinearColor DotCore = bHeavy
-        ? FLinearColor(0.74f, 1.00f, 0.80f, 0.95f)
-        : FLinearColor(1.00f, 0.94f, 0.62f, 0.95f);
-    const FLinearColor DarkRim(0.02f, 0.03f, 0.03f, 0.92f);
+    const FVector Tangent = HoverHint->GetActorRightVector().GetSafeNormal2D();
+    const float HalfLen = FMath::Max(60.f, HoverHint->LengthUU * 0.5f);
+    const int32 NumDots = FMath::Clamp(FMath::RoundToInt(HoverHint->LengthUU / 160.f), 3, 9);
+    const bool bHeavy = (HoverHint->CoverLevel == EWW3CoverLevel::Heavy);
 
     const int32 MidIdx = NumDots / 2;
     bool bHasMidScreen = false;
@@ -5141,23 +5311,17 @@ void AWW3HUD::DrawWorldCoverHints()
 
     for (int32 d = 0; d < NumDots; ++d)
     {
-        const float T = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
-        const float Along = (T - 0.5f) * 2.f * HalfLen;
+        const float Frac = (NumDots > 1) ? (static_cast<float>(d) / static_cast<float>(NumDots - 1)) : 0.5f;
+        const float Along = (Frac - 0.5f) * 2.f * HalfLen;
         FVector Pt = HintLoc + Tangent * Along + CoverN * 48.f;
-        if (PathSys)
-        {
-            Pt.Z = PathSys->SampleTerrainHeightZ(Pt, true) + 12.f;
-        }
+        Pt.Z = (PathSys ? PathSys->SampleTerrainHeightZ(Pt, true) : HintLoc.Z) + 8.f;
         if (FVector::DotProduct(Pt - CamLoc, CamFwd) < 160.f) continue;
 
         FVector2D SP;
         if (!PC->ProjectWorldLocationToScreen(Pt, SP, true)) continue;
         if (SP.X < 10.f || SP.X > Canvas->ClipX - 10.f || SP.Y < 10.f || SP.Y > MaxDrawY) continue;
 
-        // Crisp CoH cover-snap pip circle on the ground
-        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 5.2f, DarkRim, 14);
-        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 3.8f, DotFill, 14);
-        FWW3CohHudDraw::DrawFilledCircle(Canvas, SP.X, SP.Y, 1.5f, DotCore, 10);
+        FWW3CohHudDraw::DrawGroundCoverDot(Canvas, SP.X, SP.Y, bHeavy, S);
 
         if (d == MidIdx)
         {
@@ -5166,7 +5330,6 @@ void AWW3HUD::DrawWorldCoverHints()
         }
     }
 
-    // Crisp directional cover shield pip above the hovered cover line midpoint (matches ref1)
     if (bHasMidScreen)
     {
         FWW3CohHudDraw::DrawCoverShieldIcon(Canvas, MidScreen.X, MidScreen.Y - 19.f, 13.f,

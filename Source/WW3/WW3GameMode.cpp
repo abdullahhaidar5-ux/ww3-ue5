@@ -781,9 +781,16 @@ void AWW3GameMode::SetupEnvironment()
     }
     MasterPPVActor = MasterPPV;
 
+    // Preserve hand-authored level lighting/post-process when loading an authored map under default Day/Clear conditions.
+    // Computed BEFORE any Sun / SkyLight / MasterPPV / Fog mutation so L_DesertStorm's desaturated 0.74 CoH grade & soft shadows are untouched!
+    const bool bPreserveAuthoredLighting = bIsAuthoredMap && (Sun != nullptr || MasterPPV != nullptr)
+        && (SelectedConditionIndex == 1 || SelectedConditionIndex == 0);
+
     // SelectedConditionIndex: 0=Random, 1=Day, 2=Dusk, 3=Night, 4=Live day, 5=Rain, 6=Sandstorm, 7=Snow
-    ActiveConditionIndex = (SelectedConditionIndex == 0) ? SimRandInt(W, 1, 7) : FMath::Clamp(SelectedConditionIndex, 1, 7);
-    bLiveDayCycleEnabled = (ActiveConditionIndex == 4);
+    ActiveConditionIndex = bPreserveAuthoredLighting
+        ? 1
+        : ((SelectedConditionIndex == 0) ? SimRandInt(W, 1, 7) : FMath::Clamp(SelectedConditionIndex, 1, 7));
+    bLiveDayCycleEnabled = !bPreserveAuthoredLighting && (ActiveConditionIndex == 4);
 
     auto PickWeather = [&](FName Key)
     {
@@ -836,69 +843,65 @@ void AWW3GameMode::SetupEnvironment()
         break;
     }
 
-    if (Sun)
-    {
-        if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
-        {
-            DLC->SetMobility(EComponentMobility::Movable);
-            DLC->SetAtmosphereSunLight(true);
-            DLC->bUseTemperature = true;
-            // Subtle cinematic golden-hour light shafts (god rays) & crisp contact shadows
-            DLC->SetEnableLightShaftOcclusion(true);
-            DLC->SetOcclusionMaskDarkness(0.25f);
-            DLC->SetEnableLightShaftBloom(true);
-            DLC->SetBloomScale(0.16f);
-            DLC->SetBloomThreshold(2.0f);
-            DLC->ContactShadowLength = 0.10f;
-            DLC->MarkRenderStateDirty();
-        }
-    }
-    if (SkyLightActor)
-    {
-        if (USkyLightComponent* SLC = SkyLightActor->GetLightComponent())
-        {
-            if (SLC->Mobility == EComponentMobility::Static)
-            {
-                SLC->SetMobility(EComponentMobility::Movable);
-            }
-            SLC->SetRealTimeCapture(true);
-        }
-    }
-    if (MasterPPV)
-    {
-        FPostProcessSettings& PP = MasterPPV->Settings;
-        PP.bOverride_FilmSlope = true;
-        PP.FilmSlope = 0.88f;
-        PP.bOverride_FilmToe = true;
-        PP.FilmToe = 0.55f;
-        PP.bOverride_VignetteIntensity = true;
-        PP.VignetteIntensity = 0.18f;
-        PP.bOverride_BloomIntensity = true;
-        PP.BloomIntensity = 0.16f;
-        PP.bOverride_AmbientOcclusionIntensity = true;
-        PP.AmbientOcclusionIntensity = 0.72f;
-        PP.bOverride_AmbientOcclusionRadius = true;
-        PP.AmbientOcclusionRadius = 150.f;
-        PP.bOverride_ColorSaturation = true;
-        PP.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1.0);
-        PP.bOverride_ColorContrast = true;
-        PP.ColorContrast = FVector4(1.06, 1.06, 1.06, 1.0);
-    }
-    if (Fog)
-    {
-        if (UExponentialHeightFogComponent* FC = Fog->GetComponent())
-        {
-            FC->SetMobility(EComponentMobility::Movable);
-        }
-    }
-
     bHasAppliedSunRot = false;
     SunUpdateAccum = 0.f;
-    // Preserve hand-authored level lighting/post-process when loading an authored map under default conditions.
-    const bool bPreserveAuthoredLighting = bIsAuthoredMap && (Sun != nullptr || MasterPPV != nullptr)
-        && (SelectedConditionIndex == 1 || SelectedConditionIndex == 0);
     if (!bPreserveAuthoredLighting)
     {
+        if (Sun)
+        {
+            if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
+            {
+                DLC->SetMobility(EComponentMobility::Movable);
+                DLC->SetAtmosphereSunLight(true);
+                DLC->bUseTemperature = true;
+                // Subtle cinematic golden-hour light shafts (god rays) & crisp contact shadows
+                DLC->SetEnableLightShaftOcclusion(true);
+                DLC->SetOcclusionMaskDarkness(0.25f);
+                DLC->SetEnableLightShaftBloom(true);
+                DLC->SetBloomScale(0.16f);
+                DLC->SetBloomThreshold(2.0f);
+                DLC->ContactShadowLength = 0.10f;
+                DLC->MarkRenderStateDirty();
+            }
+        }
+        if (SkyLightActor)
+        {
+            if (USkyLightComponent* SLC = SkyLightActor->GetLightComponent())
+            {
+                if (SLC->Mobility == EComponentMobility::Static)
+                {
+                    SLC->SetMobility(EComponentMobility::Movable);
+                }
+                SLC->SetRealTimeCapture(true);
+            }
+        }
+        if (MasterPPV)
+        {
+            FPostProcessSettings& PP = MasterPPV->Settings;
+            PP.bOverride_FilmSlope = true;
+            PP.FilmSlope = 0.88f;
+            PP.bOverride_FilmToe = true;
+            PP.FilmToe = 0.55f;
+            PP.bOverride_VignetteIntensity = true;
+            PP.VignetteIntensity = 0.18f;
+            PP.bOverride_BloomIntensity = true;
+            PP.BloomIntensity = 0.16f;
+            PP.bOverride_AmbientOcclusionIntensity = true;
+            PP.AmbientOcclusionIntensity = 0.72f;
+            PP.bOverride_AmbientOcclusionRadius = true;
+            PP.AmbientOcclusionRadius = 150.f;
+            PP.bOverride_ColorSaturation = true;
+            PP.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1.0);
+            PP.bOverride_ColorContrast = true;
+            PP.ColorContrast = FVector4(1.06, 1.06, 1.06, 1.0);
+        }
+        if (Fog)
+        {
+            if (UExponentialHeightFogComponent* FC = Fog->GetComponent())
+            {
+                FC->SetMobility(EComponentMobility::Movable);
+            }
+        }
         ApplyConditionAndWeatherVisuals(true);
     }
 
@@ -910,6 +913,15 @@ void AWW3GameMode::SetupEnvironment()
 
 void AWW3GameMode::ApplyConditionAndWeatherVisuals(bool bForceSunUpdate)
 {
+    // Never overwrite hand-authored map lighting/post-process/fog under default Day/Clear conditions
+    const bool bDefaultClearWx = (CurrentWeather.Key.IsNone() || CurrentWeather.Key == TEXT("clear"));
+    if (bIsAuthoredMap && (Sun != nullptr || MasterPPVActor != nullptr)
+        && (SelectedConditionIndex == 1 || SelectedConditionIndex == 0)
+        && !bLiveDayCycleEnabled && ActiveConditionIndex == 1 && bDefaultClearWx)
+    {
+        return;
+    }
+
     const bool bIsDusk = (ActiveConditionIndex == 2) || (bLiveDayCycleEnabled && ((TimeOfDayHours >= 17.4f && TimeOfDayHours < 20.2f) || (TimeOfDayHours >= 5.5f && TimeOfDayHours < 7.5f)));
     const bool bIsNight = (ActiveConditionIndex == 3) || (bLiveDayCycleEnabled && (TimeOfDayHours >= 20.2f || TimeOfDayHours < 5.5f));
     const FName ActiveConditionKey = bIsNight ? TEXT("night") : (bIsDusk ? TEXT("dusk") : TEXT("day"));
@@ -4079,7 +4091,9 @@ void AWW3GameMode::SpawnStartingBase(int32 TeamId, const FVector& C, float Yaw)
         SpawnOpening(TEXT("hq"), true, C);
         SpawnOpening(TEXT("barracks"), true, RelOffset(0.f, 1400.f));
         SpawnOpening(TEXT("gen"), true, RelOffset(-150.f, -1100.f));
-        SpawnOpening(TEXT("dozer"), false, RelOffset(950.f, -850.f));
+        // Replace legacy dark dozer with CoH Desert Storm light tactical vehicle (M1151_Humvee for US / Hilux_DShK for OPFOR)
+        const FName OpeningSupportKey = (Fac && Fac->Units.Contains(TEXT("jeep"))) ? TEXT("jeep") : TEXT("inf");
+        SpawnOpening(OpeningSupportKey, false, RelOffset(950.f, -850.f));
         AWW3Entity* Truck = SpawnOpening(TEXT("harv"), false, RelOffset(-850.f, 850.f));
         if (Truck) Truck->JobPhase = 1;
 
@@ -5055,6 +5069,11 @@ void AWW3GameMode::TickDayNight(float Dt)
 
 void AWW3GameMode::TickWeather(float Dt)
 {
+    // Preserve authored map lighting/atmosphere under default Day/Clear conditions
+    if (bIsAuthoredMap && (SelectedConditionIndex == 1 || SelectedConditionIndex == 0))
+    {
+        return;
+    }
     WeatherAccum += Dt;
     if (WeatherAccum < WeatherCycleSec) return;
     WeatherAccum = 0.f;
@@ -5823,7 +5842,10 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
         const FWW3LeaderAbilityDef A = Abs.Num() > 0 ? Abs[0] : FWW3LeaderAbilityDef();
         Mor->TriggerLeaderBuff(TeamId, Anchor->GetActorLocation(), A.RadiusUU * 1.35f, FMath::Max(20.f, A.DurationSec), FMath::Max(0.22f, A.DamageBonus), true);
         T->LeaderAbilityCooldown = A.CooldownSec;
-        SpawnImpactFX(Anchor->GetActorLocation() + FVector(0, 0, 140.f), 580.f, FLinearColor(1.f, 0.85f, 0.22f), 1.5f);
+        if (!bIsAuthoredMap)
+        {
+            SpawnImpactFX(Anchor->GetActorLocation() + FVector(0, 0, 140.f), 580.f, FLinearColor(1.f, 0.85f, 0.22f), 1.5f);
+        }
         // Also reinforce with 2 rapid airborne/guard infantry squads around the commander!
         for (int32 k = 0; k < 2; ++k)
         {
@@ -5832,14 +5854,22 @@ bool AWW3GameMode::TryActivateLeaderAbility(int32 TeamId, FString* OutMsg)
             const FVector Drop = Anchor->GetActorLocation() + FVector(Dx, Dy, 0.f);
             SpawnEntity(TeamId, TEXT("inf"), false, Drop, true, TeamId == 0 ? 0.f : 180.f);
         }
-        PushTacticalAlert(TEXT("LAST STAND ACTIVATED"), FString::Printf(TEXT("%s: %s"), *F->Commander.Name, *F->Commander.LastStandName), Anchor->GetActorLocation(), FLinearColor(1.f, 0.82f, 0.24f, 1.f), 9.f);
+        if (!bIsAuthoredMap)
+        {
+            PushTacticalAlert(TEXT("LAST STAND ACTIVATED"), FString::Printf(TEXT("%s: %s"), *F->Commander.Name, *F->Commander.LastStandName), Anchor->GetActorLocation(), FLinearColor(1.f, 0.82f, 0.24f, 1.f), 9.f);
+        }
         if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
         {
             Aud->PlayBarkByName(T->Faction, TEXT("hab"), Anchor->GetActorLocation(), static_cast<int32>(Anchor->GetUniqueID() & 0x7FFFFFFFu), 0.95f);
             Aud->PlayUISFX(TEXT("capture"), 0.70f);
             if (TeamId == 0) Aud->NotifySoundtrackEvent(EWW3SoundtrackEvent::MajorVictoryMoment);
         }
-        if (OutMsg) *OutMsg = FString::Printf(TEXT("LAST STAND: %s (%s)! +22%% DMG, Fearless & Reinforcements!"), *F->Commander.LastStandName, *F->Commander.Name);
+        if (OutMsg)
+        {
+            *OutMsg = bIsAuthoredMap
+                ? FString()
+                : FString::Printf(TEXT("LAST STAND: %s (%s)! +22%% DMG, Fearless & Reinforcements!"), *F->Commander.LastStandName, *F->Commander.Name);
+        }
         return true;
     }
     return false;
@@ -6331,7 +6361,7 @@ void AWW3GameMode::SpawnScorchMark(const FVector& Loc, float SizeUU)
     {
         if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
         {
-            VfxDir->StampCraterDecal(Loc, FMath::Clamp(SizeUU * 0.5f, 95.f, 520.f), true);
+            VfxDir->StampCraterDecal(Loc, FMath::Clamp(SizeUU * 0.30f, 55.f, 185.f), true);
             return;
         }
     }
@@ -6446,6 +6476,16 @@ void AWW3GameMode::SpawnImpactCrater(const FVector& WorldPos, float RadiusUU)
 
     GLastCraterFrame = GFrameCounter;
     GLastCraterPos = HitPos;
+
+    // On authored maps, route impact craters through WW3VfxDirector's crisp M_Decal_Crater pool (never legacy oversized pitch-black scorch smears!)
+    if (bIsAuthoredMap)
+    {
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            VfxDir->StampCraterDecal(HitPos, FMath::Clamp(RadiusUU * 0.55f, 65.f, 210.f), false);
+            return;
+        }
+    }
 
     if (!IsValid(ImpactCraterHost))
     {
@@ -6569,10 +6609,10 @@ void AWW3GameMode::SpawnTrackMark(const FVector& WorldLoc, float YawDeg, float W
     }
 
     const float ClampedWidth = FMath::Clamp(WidthUU, 45.f, 480.f);
-    // Prefer pooled M_Decal_TireRuts battle-scar ring buffer (max 256, zero SpawnActor churn!)
+    // Prefer pooled M_Decal_TireRuts battle-scar ring buffer (dedicated 128-slot track pool, zero SpawnActor churn!)
     if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
     {
-        if (VfxDir->StampTrackRut(HitPos, YawDeg, ClampedWidth, 320.f))
+        if (VfxDir->StampTrackRut(HitPos, YawDeg, ClampedWidth, 210.f))
         {
             return;
         }

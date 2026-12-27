@@ -35,6 +35,8 @@ namespace
     FCachedOrdnanceMesh GOrdnanceMeshes[static_cast<int32>(EMissileSlot::Count)];
     TWeakObjectPtr<UMaterialInterface> GCachedRocketExhaustMat;
     bool GAttemptedExhaustMatLoad = false;
+    TWeakObjectPtr<UMaterialInterface> GCachedOrdnanceBodyMat;
+    bool GAttemptedOrdnanceBodyMatLoad = false;
 
     UStaticMesh* TryLoadStaticMeshSafe(const FString& PkgPath)
     {
@@ -187,6 +189,33 @@ namespace
         return GCachedRocketExhaustMat.Get();
     }
 
+    UMaterialInterface* GetCachedOrdnanceBodyMaterial()
+    {
+        if (!GCachedOrdnanceBodyMat.IsValid() && !GAttemptedOrdnanceBodyMatLoad)
+        {
+            GAttemptedOrdnanceBodyMatLoad = true;
+            static const TCHAR* Candidates[] = {
+                TEXT("/Game/Materials/M_WW3_Gunmetal"),
+                TEXT("/Game/Materials/M_WW3_CoH3_Wreck"),
+                TEXT("/Engine/BasicShapes/BasicShapeMaterial")
+            };
+            for (const TCHAR* Pkg : Candidates)
+            {
+                const FString PkgStr(Pkg);
+                if (FPackageName::DoesPackageExist(PkgStr))
+                {
+                    const FString Short = FPackageName::GetShortName(PkgStr);
+                    if (UMaterialInterface* Loaded = LoadObject<UMaterialInterface>(nullptr, *(PkgStr + TEXT(".") + Short), nullptr, LOAD_NoWarn | LOAD_Quiet))
+                    {
+                        GCachedOrdnanceBodyMat = Loaded;
+                        break;
+                    }
+                }
+            }
+        }
+        return GCachedOrdnanceBodyMat.Get();
+    }
+
     // Lightweight per-frame contrail guard to keep 60+ FPS even during massive saturation barrages
     uint64 GLastContrailFrame = 0;
     int32 GContrailsThisFrame = 0;
@@ -312,21 +341,47 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
     if (MissileMesh)
     {
         ShellMesh->SetStaticMesh(MissileMesh);
-        // Unmistakable RTS camera visibility: Cruise/Ballistic 240-360cm, ATGM/SAM/Rocket 165-230cm!
+        ShellMesh->SetVisibility(true);
+        // Realistic modern military ordnance proportions (NEVER giant cartoon red-and-white rockets!):
+        // Ballistic: max 300 cm, Cruise: max 240 cm, ATGM/SAM: max 125 cm, Artillery/Rocket: max 75 cm
         if (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 5.2f, 290.f, 360.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 3.4f, 185.f, 300.f);
         }
         else if (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 4.6f, 240.f, 320.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 3.2f, 165.f, 240.f);
+        }
+        else if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack || OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
+        {
+            VisualLengthUU = FMath::Clamp(ScaleUU * 2.0f, 88.f, 125.f);
         }
         else
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 3.4f, 165.f, 230.f);
+            // ArtilleryShell / RocketUnguided / mortar / RPG
+            VisualLengthUU = FMath::Clamp(ScaleUU * 1.20f, 55.f, 75.f);
         }
-        const float UniformS = FMath::Clamp(VisualLengthUU / FMath::Max(1.f, MissileMaxAxis), 0.15f, 45.f);
+        const float UniformS = FMath::Clamp(VisualLengthUU / FMath::Max(1.f, MissileMaxAxis), 0.05f, 12.f);
         ShellMesh->SetWorldScale3D(FVector(UniformS));
+
+        // Override any bright red-and-white clown stripe material slots with matte olive-drab / tactical gunmetal
+        if (UMaterialInterface* BodyBaseMat = GetCachedOrdnanceBodyMaterial())
+        {
+            if (UMaterialInstanceDynamic* BodyMID = UMaterialInstanceDynamic::Create(BodyBaseMat, this))
+            {
+                const FLinearColor OliveDrab(0.22f, 0.24f, 0.20f, 1.0f);
+                BodyMID->SetVectorParameterValue(TEXT("BaseColor"), OliveDrab);
+                BodyMID->SetVectorParameterValue(TEXT("Color"), OliveDrab);
+                BodyMID->SetVectorParameterValue(TEXT("Tint"), OliveDrab);
+                BodyMID->SetScalarParameterValue(TEXT("Roughness"), 0.65f);
+                BodyMID->SetScalarParameterValue(TEXT("Metallic"), 0.25f);
+                const int32 NumMats = FMath::Max(1, ShellMesh->GetNumMaterials());
+                for (int32 SlotIdx = 0; SlotIdx < NumMats; ++SlotIdx)
+                {
+                    ShellMesh->SetMaterial(SlotIdx, BodyMID);
+                }
+            }
+        }
     }
     else
     {
@@ -334,6 +389,11 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
         {
             ShellMesh->SetStaticMesh(FallbackMesh);
         }
+
+        // Prevent double tracers: hide bulky ShellMesh for BulletTracer when WW3VfxDirector spawns the sleek SpawnTracer streak
+        const bool bUseSleekVfxTracer = (!bIsTankDart && OrdnanceKind == EWW3OrdnanceKind::BulletTracer
+            && GetWorld() && GetWorld()->GetSubsystem<UWW3VfxDirector>() != nullptr);
+        ShellMesh->SetVisibility(!bUseSleekVfxTracer);
 
         if (bIsTankDart)
         {
@@ -350,7 +410,7 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
             ShellMesh->SetWorldScale3D(FVector(Len * 4.6f, Len * 0.024f, Len * 0.024f));
         }
 
-        if (TracerMat)
+        if (TracerMat && !bUseSleekVfxTracer)
         {
             if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(TracerMat, this))
             {
@@ -470,8 +530,8 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
         : (0.84f + 0.32f * FMath::Abs(FMath::Sin(Elapsed * 68.f + CorkscrewPhase)));
     const bool bHeavy = (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile);
 
-    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.74f : (bIsMLRSRocket ? 0.68f : 0.60f)) * BoostMul * Flicker;
-    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.16f : (bIsMLRSRocket ? 0.15f : 0.135f)) * (0.90f + 0.16f * Flicker);
+    const float FlameLenUU = VisualLengthUU * (bHeavy ? 0.44f : (bIsMLRSRocket ? 0.40f : 0.38f)) * BoostMul * Flicker;
+    const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.105f : (bIsMLRSRocket ? 0.10f : 0.095f)) * (0.90f + 0.16f * Flicker);
 
     const FVector TailPos = Pos - DirNorm * (VisualLengthUU * 0.50f + FlameLenUU * 0.38f);
     const FQuat VelQ = DirNorm.ToOrientationQuat();

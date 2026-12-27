@@ -1747,6 +1747,10 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     : (bResolvedCycle10InfantryHD
                         ? 182.f
                         : (Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm)));
+            if (GM && GM->bIsAuthoredMap)
+            {
+                TargetDim *= 0.72f; // True CoH military scale on authored Desert Storm map (~1/4 of 2-storey house, ~1/5 of Abrams length)
+            }
             bScaleByHeight = true;
             VisualRadius = Def.IsSingleModelInfantry() ? (bResolvedCycle9LeaderHD ? 92.f : 78.f) : 128.f;
             VisualHeight = TargetDim + 28.f;
@@ -2267,11 +2271,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
         const bool bSingleModel = Def.IsSingleModelInfantry();
         const int32 NumSoldiers = bSingleModel ? 1 : 4;
+        const bool bAuthoredInfScale = (GM && GM->bIsAuthoredMap);
+        const float SpreadScale = bAuthoredInfScale ? 0.85f : 1.0f;
+        const float AuthoredSkelScale = bAuthoredInfScale ? 0.72f : 1.0f;
         const FVector NomOffsets[4] = {
-            FVector( 115.f,  -20.f, 0.f),  // Pointman (loose CoH squad spread)
-            FVector( -15.f, -135.f, 0.f),  // Left flanker
-            FVector( -25.f,  130.f, 0.f),  // Right flanker
-            FVector(-130.f,   30.f, 0.f)   // Squad NCO
+            FVector( 115.f,  -20.f, 0.f) * SpreadScale,  // Pointman (tight CoH sandbag-compatible organic spread)
+            FVector( -15.f, -135.f, 0.f) * SpreadScale,  // Left flanker
+            FVector( -25.f,  130.f, 0.f) * SpreadScale,  // Right flanker
+            FVector(-130.f,   30.f, 0.f) * SpreadScale   // Squad NCO
         };
         const float NomYaws[4] = { -6.f, -24.f, 22.f, 11.f };
         const float NomStiffness[4] = { 8.1f, 7.1f, 6.4f, 5.7f };
@@ -2280,7 +2287,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         {
             BaseSquadOffsets[s] = bSingleModel
                 ? FVector::ZeroVector
-                : (NomOffsets[s] + FVector(FMath::FRandRange(-32.f, 32.f), FMath::FRandRange(-32.f, 32.f), 0.f));
+                : (NomOffsets[s] + FVector(FMath::FRandRange(-32.f, 32.f) * SpreadScale, FMath::FRandRange(-32.f, 32.f) * SpreadScale, 0.f));
             DefaultSquadOffsets[s]   = BaseSquadOffsets[s];
             CoverSnapLocalOffsets[s] = BaseSquadOffsets[s];
             BaseSquadYaws[s]         = bSingleModel ? 0.f : (NomYaws[s] + FMath::FRandRange(-12.f, 12.f));
@@ -2320,7 +2327,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
                 {
-                    SkelHandle = InfSys->AcquireSoldier(Piv, FactionKey, s, 1.f);
+                    SkelHandle = InfSys->AcquireSoldier(Piv, FactionKey, s, AuthoredSkelScale);
                     if (SkelHandle != INDEX_NONE && SoldierMeshComp)
                     {
                         SoldierMeshComp->SetVisibility(false, false);
@@ -4720,9 +4727,10 @@ void AWW3Entity::SyncGarrisonVisibility(bool bHiddenInGarrison)
         {
             if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
             {
+                const float ReacquireScale = (GM && GM->bIsAuthoredMap) ? 0.72f : 1.0f;
                 for (int32 i = 0; i < SquadPivots.Num(); ++i)
                 {
-                    const int32 H = SquadPivots[i] ? InfSys->AcquireSoldier(SquadPivots[i], FactionKey, i, BaseSquadScales[i]) : INDEX_NONE;
+                    const int32 H = SquadPivots[i] ? InfSys->AcquireSoldier(SquadPivots[i], FactionKey, i, ReacquireScale) : INDEX_NONE;
                     InfantryVisualHandles.Add(H);
                     if (H != INDEX_NONE && SquadMeshComps.IsValidIndex(i) && SquadMeshComps[i])
                     {
@@ -5994,19 +6002,19 @@ void AWW3Entity::TickMovement(float Dt)
 
     SetActorLocation(Loc);
 
-    // Persistent weathered tank tread track ruts on dirt/sand every ~3 m (300 cm) traveled
-    if (Def.Category == EWW3Category::Vehicle && VehiclePhys.bTrackedNeutralTurn && bIsCurrentlyMoving && GM)
+    // Persistent weathered tank & wheeled vehicle track ruts on dirt/sand every ~1.5 m (150 cm) traveled
+    if (Def.Category == EWW3Category::Vehicle && NavDom == EWW3NavDomain::GroundVehicle && bIsCurrentlyMoving && GM)
     {
         if (!bHasLastTrackMarkPos || bOnBridge)
         {
             LastTrackMarkPos = Loc;
             bHasLastTrackMarkPos = true;
         }
-        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(300.f))
+        else if (FVector::DistSquared2D(Loc, LastTrackMarkPos) >= FMath::Square(150.f))
         {
             const float TrackWidthUU = (bResolvedCohVehicle && CohTrackHalfGaugeCm > 30.f)
                 ? (CohTrackHalfGaugeCm * 2.15f)
-                : (VisualRadius * 0.92f);
+                : (bResolvedCohVehicle ? FMath::Clamp(VisualRadius * 0.96f, 165.f, 340.f) : (VisualRadius * 0.92f));
             GM->SpawnTrackMark(Loc, static_cast<float>(GetActorRotation().Yaw), TrackWidthUU);
             LastTrackMarkPos = Loc;
         }

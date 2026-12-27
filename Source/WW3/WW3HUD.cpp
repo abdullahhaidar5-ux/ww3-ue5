@@ -41,6 +41,15 @@
 #include "Misc/Parse.h"
 #include "UObject/SoftObjectPath.h"
 
+bool WW3IsInGameHelpOpen();
+void WW3SetInGameHelpOpen(bool bInOpen);
+void WW3ToggleInGameHelp();
+int32 WW3GetInGameHelpPage();
+void WW3StepInGameHelpPage(int32 Delta);
+void WW3SetInGameHelpPage(int32 PageIdx);
+void WW3SyncInGameHelpMenuState(bool bInMainMenu);
+bool WW3HandleInGameHelpEscape(AWW3GameMode* GM, AWW3PlayerController* PC, UWorld* W);
+
 namespace
 {
 #if WW3_CHANNEL < 2
@@ -533,7 +542,13 @@ void AWW3HUD::DrawHUD()
     const float DrawDt = (LastDrawRealTimeSec >= 0.f) ? FMath::Clamp(RealNow - LastDrawRealTimeSec, 0.f, 0.25f) : 0.f;
     LastDrawRealTimeSec = RealNow;
 
+    WW3HandleInGameHelpEscape(GM, PC, W);
     const bool bWantMenu = (GM && GM->bInMainMenu);
+    WW3SyncInGameHelpMenuState(bWantMenu);
+    if (bWantMenu)
+    {
+        WW3SetInGameHelpOpen(false);
+    }
     const bool bWantTestRangePanel = !bWantMenu
         && !(PC && PC->bPhotoMode)
         && (GM && GM->MatchMode == EWW3MatchMode::TestRange)
@@ -631,6 +646,126 @@ void AWW3HUD::DrawHUD()
     if (PC && PC->bShowEncyclopediaPanel) DrawEncyclopediaPanel();
     if (PC && PC->bShowMedalsProfilePanel) DrawMedalsProfilePanel();
     if (GM && GM->bMapEditorActive && UWW3FeatureGate::IsVisible(TEXT("MapEditor"))) DrawMapEditorOverlay();
+
+    if (WW3IsInGameHelpOpen())
+    {
+        const FWW3CohHudTexSet HelpTex = FWW3CohHudDraw::ResolveTextures(CachedCohTextures, MissingCohTextureKeys);
+        const float HS = FMath::Clamp(ActiveCohLayout.Scale, 0.80f, 1.35f);
+        float MX = 0.f, MY = 0.f;
+        if (PC) PC->GetMousePosition(MX, MY);
+        const FVector2D HelpMouse(MX, MY);
+
+        const float MinTopY = FMath::Max(TopCenterBannerY + 4.f, ActiveCohLayout.TopScoreBarRect.Y + ActiveCohLayout.TopScoreBarRect.W + 10.f);
+        const float MaxBottomY = (bDevUI ? FloatingBarTopY : ActiveCohLayout.BottomBarRect.Y) - 8.f;
+        const float PW = FMath::Clamp(660.f * HS, 460.f, Canvas->ClipX - 28.f);
+        const float PH = FMath::Clamp(376.f * HS, 290.f, FMath::Max(290.f, MaxBottomY - MinTopY));
+        const float PX = FMath::RoundToFloat((Canvas->ClipX - PW) * 0.5f);
+        const float PY = FMath::RoundToFloat(FMath::Clamp((Canvas->ClipY - PH) * 0.48f, MinTopY, FMath::Max(MinTopY, MaxBottomY - PH)));
+
+        const FLinearColor BrassAcc = FLinearColor::FromSRGBColor(FColor(0xC8, 0xA8, 0x58, 255));
+        const FLinearColor GoldTxt  = FLinearColor::FromSRGBColor(FColor(0xFF, 0xE2, 0x7A, 255));
+        const FLinearColor IvoryTxt = FLinearColor::FromSRGBColor(FColor(0xF6, 0xF4, 0xEC, 255));
+        const FLinearColor CyanTxt  = FLinearColor::FromSRGBColor(FColor(0x8C, 0xE0, 0xFF, 255));
+        const int32 Page = WW3GetInGameHelpPage();
+
+        static const TCHAR* HelpTabTitles[4] = {
+            TEXT("1. CAMERA"), TEXT("2. SELECT"), TEXT("3. BUILD"), TEXT("4. TACTICS")
+        };
+        static const TCHAR* HelpPageHeads[4] = {
+            TEXT("PAGE 1 / 4  —  CAMERA & BATTLEFIELD"),
+            TEXT("PAGE 2 / 4  —  SELECT & COMMAND"),
+            TEXT("PAGE 3 / 4  —  BUILD, TRAIN & POWERS"),
+            TEXT("PAGE 4 / 4  —  TACTICS & OBJECTIVE")
+        };
+
+        RegisterPanelBlocker(PX, PY, PW, PH);
+        FWW3CohHudDraw::DrawGunmetalPanel(Canvas, PX, PY, PW, PH, HelpTex, true, 0.98f, BrassAcc);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, TEXT("QUICK HOTKEY GUIDE  //  FIELD MANUAL"), PX + 16.f * HS, PY + 10.f * HS, GoldTxt, 0.94f * HS);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, HelpPageHeads[Page], PX + 16.f * HS, PY + 30.f * HS, CyanTxt, 0.74f * HS);
+
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("X"), TEXT(""), PX + PW - 34.f * HS, PY + 10.f * HS, 24.f * HS, 24.f * HS, HelpMouse, false, true, FLinearColor(0.96f, 0.30f, 0.22f));
+        RegisterClickRect(PX + PW - 34.f * HS, PY + 10.f * HS, 24.f * HS, 24.f * HS, TEXT("HelpClose"));
+
+        const float TabY = PY + 52.f * HS;
+        const float TabH = 26.f * HS;
+        const float TabGap = 6.f * HS;
+        const float TabW = (PW - 32.f * HS - TabGap * 3.f) / 4.f;
+        for (int32 ti = 0; ti < 4; ++ti)
+        {
+            const float TX = PX + 16.f * HS + ti * (TabW + TabGap);
+            FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, HelpTabTitles[ti], TEXT(""), TX, TabY, TabW, TabH, HelpMouse, Page == ti, true, Page == ti ? GoldTxt : FLinearColor(0.54f, 0.64f, 0.72f));
+            RegisterClickRect(TX, TabY, TabW, TabH, TEXT("HelpPage"), ti);
+        }
+
+        const float BodyX = PX + 16.f * HS;
+        const float BodyY = TabY + TabH + 8.f * HS;
+        const float BodyW = PW - 32.f * HS;
+        const float FootH = 30.f * HS;
+        const float FootY = PY + PH - FootH - 12.f * HS;
+        const float BodyH = FMath::Max(120.f, FootY - BodyY - 8.f * HS);
+        FWW3CohHudDraw::DrawInsetBox(Canvas, BodyX, BodyY, BodyW, BodyH, FLinearColor(0.02f, 0.025f, 0.032f, 0.96f));
+
+        struct FHelpRow { const TCHAR* Key; const TCHAR* Desc; FLinearColor KeyCol; };
+        TArray<FHelpRow, TInlineAllocator<8>> Rows;
+        if (Page == 0)
+        {
+            Rows.Add({ TEXT("WASD / ARROWS"), TEXT("Scroll camera smoothly across the theater"), GoldTxt });
+            Rows.Add({ TEXT("WHEEL / + / -"), TEXT("Zoom camera altitude in and out"), GoldTxt });
+            Rows.Add({ TEXT("Q  |  HOME"), TEXT("Rotate camera yaw (Home resets North-Up)"), GoldTxt });
+            Rows.Add({ TEXT("H"), TEXT("Jump camera immediately to Command HQ"), GoldTxt });
+            Rows.Add({ TEXT("SPACE"), TEXT("Jump camera to the latest tactical alert"), GoldTxt });
+            Rows.Add({ TEXT("MINIMAP CLICK"), TEXT("LMB pans camera; RMB orders selected units"), GoldTxt });
+        }
+        else if (Page == 1)
+        {
+            Rows.Add({ TEXT("LEFT-CLICK"), TEXT("Select a squad, vehicle, or production building"), GoldTxt });
+            Rows.Add({ TEXT("LEFT-DRAG"), TEXT("Box-select multiple friendly units"), GoldTxt });
+            Rows.Add({ TEXT("DBL-CLICK / T"), TEXT("Select all visible units of the same type"), GoldTxt });
+            Rows.Add({ TEXT("CTRL + A"), TEXT("Select your entire combat army"), GoldTxt });
+            Rows.Add({ TEXT("1-9 | CTRL+1-9"), TEXT("Recall or assign tactical control groups"), GoldTxt });
+            Rows.Add({ TEXT("RIGHT-CLICK"), TEXT("Move, attack, garrison, or capture sector/town"), GoldTxt });
+            Rows.Add({ TEXT("RIGHT-DRAG"), TEXT("Deploy selected units in a line formation"), GoldTxt });
+        }
+        else if (Page == 2)
+        {
+            Rows.Add({ TEXT("DOZER BUILD"), TEXT("Select Dozer, pick structure, LMB place (RMB cancel)"), GoldTxt });
+            Rows.Add({ TEXT("BASE GRID"), TEXT("Power Plant (+30), Barracks, Factory, Airfield, Depot"), GoldTxt });
+            Rows.Add({ TEXT("TRAIN & RALLY"), TEXT("Select production building to queue units & set rally"), GoldTxt });
+            Rows.Add({ TEXT("GEN POWERS"), TEXT("[B] Barrage  [C] Airborne  [Y] Repair  [N] Buster  [J] Nation"), GoldTxt });
+            Rows.Add({ TEXT("M — DOCTRINE"), TEXT("Open Tech Ladder (T1/T2/T3), Bloc Upgrades & Perks"), GoldTxt });
+        }
+        else
+        {
+            Rows.Add({ TEXT("COMBAT ORDERS"), TEXT("[F] Attack-Move  [G] Guard  [X] Halt  [R] Retreat"), GoldTxt });
+            Rows.Add({ TEXT("FIELD TOOLS"), TEXT("[K] Smoke  [I] Dig-In  [L] Supply Lines overlay"), GoldTxt });
+            Rows.Add({ TEXT("FLANK ARMOR"), TEXT("Directional armor damage: Side +20%, Rear +60%"), GoldTxt });
+            Rows.Add({ TEXT("COVER & SURGE"), TEXT("Cover -35% dmg; 100% Surge -> +12% DMG/ROF for 20s"), GoldTxt });
+            Rows.Add({ TEXT("OBJECTIVE"), TEXT("Build economy, power defenses & destroy all enemy buildings"), FLinearColor(0.42f, 0.96f, 0.60f, 1.f) });
+        }
+
+        const float RowStep = (BodyH - 12.f * HS) / FMath::Max(1, Rows.Num());
+        const float KeyColW = 136.f * HS;
+        const float RowFont = FMath::Clamp(0.76f * HS, 0.62f, 1.05f);
+        for (int32 ri = 0; ri < Rows.Num(); ++ri)
+        {
+            const float RY = BodyY + 6.f * HS + ri * RowStep;
+            FWW3TacticalHUDHelper::DrawRectFill(Canvas, BodyX + 8.f * HS, RY + 2.f, KeyColW, RowStep - 5.f, FLinearColor(0.07f, 0.09f, 0.12f, 0.95f));
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas, Rows[ri].Key, BodyX + 14.f * HS, RY + (RowStep - 16.f * HS) * 0.45f, Rows[ri].KeyCol, RowFont * 0.92f);
+            FWW3TacticalHUDHelper::DrawTextStyled(Canvas,
+                FWW3TacticalHUDHelper::TruncateToWidth(Canvas, Rows[ri].Desc, BodyW - KeyColW - 28.f * HS, RowFont),
+                BodyX + KeyColW + 18.f * HS, RY + (RowStep - 16.f * HS) * 0.45f, IvoryTxt, RowFont);
+        }
+
+        const float NavW = 92.f * HS;
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("< PREV"), TEXT(""), BodyX, FootY, NavW, FootH, HelpMouse, false, true, CyanTxt);
+        RegisterClickRect(BodyX, FootY, NavW, FootH, TEXT("HelpStep"), -1);
+        FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FString::Printf(TEXT("PAGE %d / 4"), Page + 1), PX + PW * 0.5f, FootY + 6.f * HS, GoldTxt, 0.84f * HS, false, true);
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("NEXT >"), TEXT(""), BodyX + NavW + 8.f * HS, FootY, NavW, FootH, HelpMouse, false, true, CyanTxt);
+        RegisterClickRect(BodyX + NavW + 8.f * HS, FootY, NavW, FootH, TEXT("HelpStep"), +1);
+        FWW3TacticalHUDHelper::DrawTacticalButton(Canvas, TEXT("CLOSE [ESC]"), TEXT(""), BodyX + BodyW - 118.f * HS, FootY, 118.f * HS, FootH, HelpMouse, true, true, BrassAcc);
+        RegisterClickRect(BodyX + BodyW - 118.f * HS, FootY, 118.f * HS, FootH, TEXT("HelpClose"));
+    }
+
     DrawHoverTooltip();
 
     if (bShowTabScoreboard)
@@ -1473,7 +1608,32 @@ bool AWW3HUD::HandleLeftClick(const FVector2D& ScreenPos)
             else if (R.Action == TEXT("Stance"))      PC->SetSelectedStance(static_cast<EWW3TacticalStance>(R.Param));
             else if (R.Action == TEXT("Revetment"))   PC->DeployRevetmentAtSelection(static_cast<EWW3RevetmentKind>(R.Param));
             else if (R.Action == TEXT("VehKit"))      PC->BuyKitForSelected(static_cast<EWW3VehicleKit>(R.Param));
+            else if (R.Action == TEXT("InfKit"))
+            {
+                const EWW3InfantryKit Kit = static_cast<EWW3InfantryKit>(R.Param);
+                FString Msg;
+                int32 Bought = 0;
+                for (const TWeakObjectPtr<AWW3Entity>& WeakE : PC->Selected)
+                {
+                    if (AWW3Entity* U = WeakE.Get(); U && U->IsAlive() && U->Team == PC->PlayerTeam && U->Def.Category == EWW3Category::Infantry)
+                    {
+                        if (GM->TryBuyInfantryKit(U, Kit, &Msg)) ++Bought;
+                    }
+                }
+                if (Bought == 0)
+                {
+                    if (AWW3Entity* Prim = PC->GetPrimarySelectedEntity(); Prim && Prim->IsAlive() && Prim->Team == PC->PlayerTeam && Prim->Def.Category == EWW3Category::Infantry)
+                    {
+                        if (GM->TryBuyInfantryKit(Prim, Kit, &Msg)) ++Bought;
+                    }
+                }
+                PC->ShowNotice(Bought > 0 ? FString::Printf(TEXT("Equipped infantry refit on %d squad(s)"), Bought) : (Msg.IsEmpty() ? TEXT("Select infantry squad for $120 refit") : Msg), 2.5f);
+            }
             else if (R.Action == TEXT("RoofTurret"))  PC->BuyRoofTurretForSelected(static_cast<EWW3RoofTurret>(R.Param));
+            else if (R.Action == TEXT("ToggleHelp"))  { WW3ToggleInGameHelp(); return true; }
+            else if (R.Action == TEXT("HelpPage"))    { WW3SetInGameHelpPage(R.Param); return true; }
+            else if (R.Action == TEXT("HelpStep"))    { WW3StepInGameHelpPage(R.Param); return true; }
+            else if (R.Action == TEXT("HelpClose"))   { WW3SetInGameHelpOpen(false); return true; }
             else if (R.Action == TEXT("TechTier"))    { FString M; GM->TryUnlockTechTier(PC->PlayerTeam, R.Param, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("TechFork"))    { FString M; GM->TryUnlockTechFork(PC->PlayerTeam, R.Param != 0, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
             else if (R.Action == TEXT("BlocUpgrade")) { FString M; GM->TryUnlockBlocUpgrade(PC->PlayerTeam, R.Payload, &M); if (!M.IsEmpty()) PC->ShowNotice(M, 3.f); }
@@ -2477,6 +2637,28 @@ void AWW3HUD::DrawTopBar()
         HoverTooltipLine1 = FString::Printf(TEXT("Sectors: Allied %d  |  Hostile %d  |  Total %d"), PlyVP, EneVP, TotVP);
         HoverTooltipLine2 = TEXT("Hold [TAB] for Scoreboard, DEFCON & Weather  |  [F10] Telemetry");
         HoverTooltipAccent = FLinearColor(0.86f, 0.70f, 0.28f, 1.f);
+    }
+
+    // Compact "?" Quick Hotkey Guide toggle button tucked cleanly right of TopScoreBarRect
+    const float HelpW = FMath::Clamp(FMath::RoundToFloat(28.f * S), 22.f, 44.f);
+    const float HelpH = FMath::Max(20.f, BarH - FMath::RoundToFloat(10.f * S));
+    const float HelpMaxX = ActiveLayout.TopUtilityRect.X - HelpW - 4.f;
+    const float HelpX = FMath::Min(X0 + BarW + FMath::RoundToFloat(6.f * S), HelpMaxX);
+    const float HelpY = Y0 + FMath::RoundToFloat((BarH - HelpH) * 0.5f);
+    if (HelpX > X0 + BarW - 2.f)
+    {
+        const bool bHelpOn = WW3IsInGameHelpOpen();
+        const FLinearColor HelpBrass = FLinearColor::FromSRGBColor(FColor(0xC8, 0xA8, 0x58, 255));
+        RegisterPanelBlocker(HelpX, HelpY, HelpW, HelpH);
+        if (FWW3CohHudDraw::DrawCohButton(Canvas, HelpX, HelpY, HelpW, HelpH, FVector2D(MX, MY), Tex, nullptr,
+            TEXT("?"), FString(), FString(), true, bHelpOn, false, 0.f, HelpBrass, S * 0.90f))
+        {
+            HoverTooltipTitle = TEXT("QUICK HOTKEY GUIDE [?]");
+            HoverTooltipLine1 = TEXT("Toggle the 4-page battlefield controls, economy & tactics card (Esc closes).");
+            HoverTooltipAccent = HelpBrass;
+            LastHoveredButtonRect = FVector4(HelpX, HelpY, HelpW, HelpH);
+        }
+        RegisterClickRect(HelpX, HelpY, HelpW, HelpH, TEXT("ToggleHelp"));
     }
 }
 
@@ -5121,10 +5303,23 @@ void AWW3HUD::DrawCohCommandGrid(const FWW3CohHudTexSet& Tex)
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("guard")), TEXT("GURD"), TEXT("G"), TEXT(""), bHasSel, Primary && Primary->bGuardOrder, false, 0.f, FLinearColor(0.36f, 0.88f, 0.52f, 1.f), TEXT("GuardArea"), 0, TEXT("GUARD SECTOR"), TEXT("Patrol and defend target area."), 0, FString(), FString(), true, TintStances);
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("repair")), TEXT("RVRP"), TEXT(""), TEXT("$320"), bHasSel && T->Funds >= 320, false, false, 0.f, FLinearColor(0.32f, 0.88f, 0.50f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::Repair, TEXT("REPAIR REVETMENT"), TEXT("+12 HP/s repair & ammo refill nearby."), 320, FString(), FString(), true, TintStances);
             DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("ew")), TEXT("RVEW"), TEXT(""), TEXT("$320"), bHasSel && T->Funds >= 320, false, false, 0.f, FLinearColor(0.68f, 0.54f, 0.94f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::ElectronicWarfare, TEXT("EW REVETMENT"), TEXT("Jams drones & weakens missiles -30%."), 320, FString(), FString(), true, TintStances);
-            if (Primary && Primary->Def.Category == EWW3Category::Vehicle && s <= 9)
+            if (Primary && Primary->Def.Cls == TEXT("dozer"))
+            {
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("aa")), TEXT("RVAA"), TEXT(""), TEXT("$320"), T->Funds >= 320, false, false, 0.f, FLinearColor(0.36f, 0.86f, 0.98f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::AntiAir, TEXT("REV:AA $320"), TEXT("Anti-air fortified sandbag position."), 320, FString(), FString(), true, TintStances);
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("at")), TEXT("RVAT"), TEXT(""), TEXT("$320"), T->Funds >= 320, false, false, 0.f, FLinearColor(0.98f, 0.62f, 0.22f, 1.f), TEXT("Revetment"), (int32)EWW3RevetmentKind::AntiTank, TEXT("REV:AT $320"), TEXT("Anti-tank fortified sandbag firing pit."), 320, FString(), FString(), true, TintStances);
+            }
+            if (Primary && Primary->Def.Category == EWW3Category::Infantry && s < 12)
+            {
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("barrage")), TEXT("THRM"), TEXT(""), TEXT("$120"), T->Funds >= 120, Primary->InfantryKit == EWW3InfantryKit::Thermobaric, false, 0.f, FLinearColor(0.98f, 0.52f, 0.20f, 1.f), TEXT("InfKit"), (int32)EWW3InfantryKit::Thermobaric, TEXT("THERMO $120"), TEXT("Thermobaric breacher rounds vs cover & garrisons."), 120, FString(), FString(), true, TintAbilities);
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("drone")), TEXT("ADRN"), TEXT(""), TEXT("$120"), T->Funds >= 120, Primary->InfantryKit == EWW3InfantryKit::AntiDrone, false, 0.f, FLinearColor(0.42f, 0.86f, 0.98f, 1.f), TEXT("InfKit"), (int32)EWW3InfantryKit::AntiDrone, TEXT("A-DRONE $120"), TEXT("Counter-UAS anti-drone jammer & rifle optics."), 120, FString(), FString(), true, TintAbilities);
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("at")), TEXT("ATRK"), TEXT(""), TEXT("$120"), T->Funds >= 120, Primary->InfantryKit == EWW3InfantryKit::AntiTank, false, 0.f, FLinearColor(0.96f, 0.78f, 0.26f, 1.f), TEXT("InfKit"), (int32)EWW3InfantryKit::AntiTank, TEXT("AT-ROCK $120"), TEXT("Shoulder-fired anti-tank rocket launcher."), 120, FString(), FString(), true, TintAbilities);
+            }
+            else if (Primary && Primary->Def.Category == EWW3Category::Vehicle && Primary->Def.Cls != TEXT("dozer") && s < 12)
             {
                 DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("dozer")), TEXT("BLDE"), TEXT(""), TEXT("$250"), T->Funds >= 250, Primary->VehicleKit == EWW3VehicleKit::DozerBlade, false, 0.f, FLinearColor(0.92f, 0.74f, 0.28f, 1.f), TEXT("VehKit"), (int32)EWW3VehicleKit::DozerBlade, TEXT("DOZER BLADE"), TEXT("-15% frontal damage on vehicle."), 250, FString(), FString(), true, TintAbilities);
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("tank")), TEXT("HARM"), TEXT(""), TEXT("$250"), T->Funds >= 250, Primary->VehicleKit == EWW3VehicleKit::HeavyArmor, false, 0.f, FLinearColor(0.92f, 0.74f, 0.28f, 1.f), TEXT("VehKit"), (int32)EWW3VehicleKit::HeavyArmor, TEXT("HEAVY ARMOR"), TEXT("+12% max HP & reinforced hull plating."), 250, FString(), FString(), true, TintAbilities);
                 DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("upgrade")), TEXT("SLAT"), TEXT(""), TEXT("$250"), T->Funds >= 250, Primary->VehicleKit == EWW3VehicleKit::SlatCage, false, 0.f, FLinearColor(0.92f, 0.74f, 0.28f, 1.f), TEXT("VehKit"), (int32)EWW3VehicleKit::SlatCage, TEXT("SLAT CAGE"), TEXT("-25% incoming AT/drone damage."), 250, FString(), FString(), true, TintAbilities);
+                DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("fort")), TEXT("ROLL"), TEXT(""), TEXT("$250"), T->Funds >= 250, Primary->VehicleKit == EWW3VehicleKit::HeavyMineRoller, false, 0.f, FLinearColor(0.92f, 0.74f, 0.28f, 1.f), TEXT("VehKit"), (int32)EWW3VehicleKit::HeavyMineRoller, TEXT("ROLLER $250"), TEXT("+8% max HP & twin steel mine-roller drums."), 250, FString(), FString(), true, TintAbilities);
                 DrawGridSlot(s++, GetRootedCommandIcon(GM, TEXT("sam")), TEXT("RSAM"), TEXT(""), TEXT("$650"), T->Funds >= 650, Primary->RoofTurret == EWW3RoofTurret::SAM, false, 0.f, FLinearColor(0.46f, 0.78f, 0.94f, 1.f), TEXT("RoofTurret"), (int32)EWW3RoofTurret::SAM, TEXT("ROOF SAM POD"), TEXT("Automated anti-air pod on heavy armor."), 650, FString(), FString(), true, TintAbilities);
             }
         }

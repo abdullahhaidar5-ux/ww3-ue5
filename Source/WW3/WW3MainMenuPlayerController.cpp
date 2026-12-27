@@ -43,10 +43,11 @@ void AWW3MainMenuPlayerController::BeginPlay()
 
     ConsoleCommand(TEXT("DisableAllScreenMessages"), false);
 
-    // Allow automated 500v500 stress test / playtest / Wave verification CLI flags to transition cleanly into WW3_Main (non-Release only)
+    // Allow automated 500v500 stress test / playtest / Wave & P9 verification CLI flags to transition cleanly into WW3_Main (non-Release only)
     if (WW3DebugCli::Param(TEXT("WW3StressTest500")) ||
         WW3DebugCli::Param(TEXT("WW3Playtest")) ||
-        WW3DebugCli::Contains(TEXT("WW3VerifyWave")))
+        WW3DebugCli::Contains(TEXT("WW3VerifyWave")) ||
+        WW3DebugCli::Param(TEXT("WW3VerifyP9")))
     {
         UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/WW3_Main"));
         return;
@@ -226,6 +227,8 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 Inst->PendingMatch.MassUnitsPerSide = Req.MassUnitsPerSide;
                 Inst->PendingMatch.MissionIndex = Req.MissionIndex;
                 Inst->PendingMatch.bFogOfWar = Req.bFogOfWar;
+                Inst->PendingMatch.LevelPath = TargetLevel;
+                Inst->PendingMatch.LoadSlotName.Reset();
             }
             if (UWorld* World = WeakW.Get())
             {
@@ -251,34 +254,119 @@ void AWW3MainMenuPlayerController::BeginPlay()
                 return;
             }
 
-            int32 ResolvedMapIndex = Slot.MapIndex;
+            UWW3GameInstance* Inst = WeakGI.Get();
+            FWW3SaveSlotSummary LoadedSummary = Slot;
+            FString SavedLevelPath;
+            FName SavedMapId = NAME_None;
+            int32 SavedConditionIndex = 1;
+            int32 SavedSeasonIndex = 0;
+            bool bSavedFogOfWar = true;
+            bool bHasSnapshotMeta = false;
+
+            if (Inst && !Slot.SlotName.IsEmpty())
+            {
+                FWW3SaveSlotSummary DiskSummary;
+                if (Inst->LoadMatchSummary(Slot.SlotName, DiskSummary) && DiskSummary.bValid)
+                {
+                    LoadedSummary = DiskSummary;
+                }
+                bHasSnapshotMeta = Inst->ReadSnapshotHeaderMeta(
+                    LoadedSummary.SlotName,
+                    SavedLevelPath,
+                    SavedMapId,
+                    SavedConditionIndex,
+                    SavedSeasonIndex,
+                    bSavedFogOfWar);
+            }
+
+            int32 ResolvedMapIndex = LoadedSummary.MapIndex;
             FString TargetLevel = TEXT("/Game/Maps/WW3_Main");
             FString OpenOptions;
+
+            // 1) Prefer exact LevelPath persisted in the v2 snapshot header when package exists
+            bool bResolvedLevel = false;
+            if (!SavedLevelPath.IsEmpty() && FPackageName::DoesPackageExist(SavedLevelPath))
+            {
+                TargetLevel = SavedLevelPath;
+                if (!TargetLevel.Equals(TEXT("/Game/Maps/WW3_Main"), ESearchCase::IgnoreCase))
+                {
+                    OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                }
+                bResolvedLevel = true;
+            }
+
+            // 2) Otherwise resolve via curated map registry (by MapId first, then MapIndex)
             if (!UWW3CuratedMapConfig::ShouldUseLegacyMaps())
             {
+                if (!bResolvedLevel && !SavedMapId.IsNone())
+                {
+                    FWW3CuratedMapEntry EntryById;
+                    if (UWW3CuratedMapConfig::FindCuratedMapById(SavedMapId, EntryById)
+                        && !EntryById.LevelPath.IsEmpty()
+                        && FPackageName::DoesPackageExist(EntryById.LevelPath))
+                    {
+                        TargetLevel = EntryById.LevelPath;
+                        if (!TargetLevel.Equals(TEXT("/Game/Maps/WW3_Main"), ESearchCase::IgnoreCase))
+                        {
+                            OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                        }
+                        bResolvedLevel = true;
+                    }
+                }
+
                 TArray<FWW3CuratedMapEntry> VisibleMaps;
                 UWW3CuratedMapConfig::GetVisibleCuratedMaps(VisibleMaps);
                 if (VisibleMaps.Num() > 0)
                 {
-                    ResolvedMapIndex = VisibleMaps.IsValidIndex(Slot.MapIndex) ? Slot.MapIndex : 0;
-                    const FString& ChosenPath = VisibleMaps[ResolvedMapIndex].LevelPath;
-                    if (!ChosenPath.IsEmpty() && FPackageName::DoesPackageExist(ChosenPath))
+                    bool bMatchedIdx = false;
+                    if (!SavedMapId.IsNone())
                     {
-                        TargetLevel = ChosenPath;
-                        OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                        for (int32 i = 0; i < VisibleMaps.Num(); ++i)
+                        {
+                            if (VisibleMaps[i].Id == SavedMapId)
+                            {
+                                ResolvedMapIndex = i;
+                                bMatchedIdx = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!bMatchedIdx)
+                    {
+                        ResolvedMapIndex = VisibleMaps.IsValidIndex(LoadedSummary.MapIndex) ? LoadedSummary.MapIndex : 0;
+                    }
+                    if (!bResolvedLevel)
+                    {
+                        const FString& ChosenPath = VisibleMaps[ResolvedMapIndex].LevelPath;
+                        if (!ChosenPath.IsEmpty() && FPackageName::DoesPackageExist(ChosenPath))
+                        {
+                            TargetLevel = ChosenPath;
+                            if (!TargetLevel.Equals(TEXT("/Game/Maps/WW3_Main"), ESearchCase::IgnoreCase))
+                            {
+                                OpenOptions = TEXT("game=/Script/WW3.WW3GameMode");
+                            }
+                        }
                     }
                 }
             }
 
-            if (UWW3GameInstance* Inst = WeakGI.Get())
+            if (Inst)
             {
                 Inst->PendingMatch.bConfigured = true;
-                Inst->PendingMatch.PlayerFaction = Slot.PlayerFaction;
-                Inst->PendingMatch.EnemyFaction = Slot.EnemyFaction;
+                Inst->PendingMatch.PlayerFaction = LoadedSummary.PlayerFaction;
+                Inst->PendingMatch.EnemyFaction = LoadedSummary.EnemyFaction;
                 Inst->PendingMatch.MapIndex = ResolvedMapIndex;
-                Inst->PendingMatch.Difficulty = Slot.Difficulty;
-                Inst->PendingMatch.ModeIndex = Slot.ModeIndex;
-                Inst->PendingMatch.MissionIndex = Slot.MissionIndex;
+                Inst->PendingMatch.Difficulty = LoadedSummary.Difficulty;
+                Inst->PendingMatch.ModeIndex = LoadedSummary.ModeIndex;
+                Inst->PendingMatch.MissionIndex = LoadedSummary.MissionIndex;
+                if (bHasSnapshotMeta)
+                {
+                    Inst->PendingMatch.ConditionIndex = SavedConditionIndex;
+                    Inst->PendingMatch.SeasonIndex = SavedSeasonIndex;
+                    Inst->PendingMatch.bFogOfWar = bSavedFogOfWar;
+                }
+                Inst->PendingMatch.LevelPath = TargetLevel;
+                Inst->PendingMatch.LoadSlotName = LoadedSummary.SlotName;
             }
             if (UWorld* World = WeakW.Get())
             {
@@ -287,8 +375,10 @@ void AWW3MainMenuPlayerController::BeginPlay()
                     Aud->PlayUISFX(TEXT("confirm"), 0.75f);
                 }
             }
-            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LOAD_MATCH: Slot=%s Player=%s Enemy=%s Map=%d Level=%s Mode=%d Diff=%d"),
-                *Slot.SlotName, *Slot.PlayerFaction.ToString(), *Slot.EnemyFaction.ToString(), ResolvedMapIndex, *TargetLevel, Slot.ModeIndex, Slot.Difficulty);
+            UE_LOG(LogTemp, Display, TEXT("WW3_MENU_LOAD_MATCH: Slot=%s Player=%s Enemy=%s Map=%d Level=%s Mode=%d Diff=%d FullSnapshot=%d"),
+                *LoadedSummary.SlotName, *LoadedSummary.PlayerFaction.ToString(), *LoadedSummary.EnemyFaction.ToString(),
+                ResolvedMapIndex, *TargetLevel, LoadedSummary.ModeIndex, LoadedSummary.Difficulty,
+                (Inst && Inst->HasFullBattleSnapshot(LoadedSummary.SlotName)) ? 1 : 0);
             if (AWW3MainMenuPlayerController* Self = WeakPC.Get())
             {
                 UGameplayStatics::OpenLevel(Self, FName(*TargetLevel), true, OpenOptions);

@@ -25,6 +25,10 @@ struct WW3_API FWW3PendingMatchConfig
     UPROPERTY(BlueprintReadWrite) int32 MissionIndex = 0;
     UPROPERTY(BlueprintReadWrite) bool bFogOfWar = true;
     UPROPERTY(BlueprintReadWrite) EWW3AIStyle AIStyle = EWW3AIStyle::Balanced;
+    /** Empty = fresh match; non-empty = restore Saved/Saves/<LoadSlotName>.json after map boot. */
+    UPROPERTY(BlueprintReadWrite) FString LoadSlotName;
+    /** Optional explicit level package path carried across Main Menu -> Match travel. */
+    UPROPERTY(BlueprintReadWrite) FString LevelPath;
 };
 
 /** Persistent WW3 GameInstance:
@@ -81,6 +85,21 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "WW3|Save")
     bool LoadMatchFromSlot(const FString& SlotName, FWW3SaveSlotSummary& OutSummary) const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool LoadMatchSummary(const FString& SlotName, FWW3SaveSlotSummary& OutSummary) const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool HasFullBattleSnapshot(const FString& SlotName) const;
+
+    UFUNCTION(BlueprintCallable, Category = "WW3|Save")
+    bool ReadSnapshotHeaderMeta(
+        const FString& SlotName,
+        FString& OutLevelPath,
+        FName& OutMapId,
+        int32& OutConditionIndex,
+        int32& OutSeasonIndex,
+        bool& OutFogOfWar) const;
 
     UFUNCTION(BlueprintCallable, Category = "WW3|Save")
     TArray<FWW3SaveSlotSummary> ListSavedMatches() const;

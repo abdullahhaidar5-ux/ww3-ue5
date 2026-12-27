@@ -2,6 +2,7 @@
 #include "WW3FeatureGate.h"
 #include "WW3AudioSubsystem.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -22,6 +23,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/SInvalidationPanel.h"
 #include "Engine/Engine.h"
@@ -151,6 +153,14 @@ void UWW3CommonMenuWidget::InitButtonStyles()
     DangerBtnStyle.SetPressed(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::DangerPress, FLinearColor(0.96f, 0.40f, 0.32f, 1.0f), 1.4f));
 
     StepBtnStyle = SecondaryBtnStyle;
+
+    InputBoxStyle = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+    InputBoxStyle.SetBackgroundImageNormal(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::InsetBg, WW3MenuStyle::SteelBorder, 1.0f));
+    InputBoxStyle.SetBackgroundImageHovered(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::CardNormal, WW3MenuStyle::OliveBorder, 1.2f));
+    InputBoxStyle.SetBackgroundImageFocused(WW3MenuStyle::MakeSolidBrush(WW3MenuStyle::InsetBg, WW3MenuStyle::GoldAccent, 1.4f));
+    InputBoxStyle.SetForegroundColor(WW3MenuStyle::CrispWhite);
+    InputBoxStyle.SetFocusedForegroundColor(WW3MenuStyle::CrispWhite);
+    InputBoxStyle.SetPadding(FMargin(6.f, 4.f));
 
     FallbackFlagBrush = WW3MenuStyle::MakeSolidBrush(FLinearColor(0.06f, 0.07f, 0.08f, 0.95f), WW3MenuStyle::SteelBorder, 1.f);
     FallbackFlagBrush.ImageSize = FVector2D(48.f, 30.f);
@@ -495,6 +505,93 @@ TArray<int32> UWW3CommonMenuWidget::GetFilteredBattleSetupMapIndices() const
         for (int32 i = 0; i < MapNames.Num(); ++i) Out.Add(i);
     }
     return Out;
+}
+
+TArray<int32> UWW3CommonMenuWidget::GetTestRangeMapIndices() const
+{
+    TArray<int32> Out;
+    if (!bUseLegacyMaps && CuratedMaps.Num() > 0)
+    {
+        Out.Reserve(CuratedMaps.Num());
+        for (int32 i = 0; i < CuratedMaps.Num(); ++i)
+        {
+            if (CuratedMaps[i].Players <= 2)
+            {
+                Out.Add(i);
+            }
+        }
+    }
+    if (Out.IsEmpty() && MapNames.Num() > 0)
+    {
+        Out.Reserve(MapNames.Num());
+        for (int32 i = 0; i < MapNames.Num(); ++i)
+        {
+            Out.Add(i);
+        }
+    }
+    return Out;
+}
+
+void UWW3CommonMenuWidget::LoadTestRangePrefs()
+{
+    if (!GConfig)
+    {
+        return;
+    }
+    const TCHAR* Section = TEXT("/Script/WW3.TestRangePrefs");
+    FString StoredPlayerFac;
+    if (GConfig->GetString(Section, TEXT("PlayerFaction"), StoredPlayerFac, GGameUserSettingsIni) && !StoredPlayerFac.IsEmpty())
+    {
+        const int32 FoundP = FactionKeys.IndexOfByKey(FName(*StoredPlayerFac));
+        if (FoundP != INDEX_NONE)
+        {
+            PlayerFacIdx = FoundP;
+        }
+    }
+    FString StoredEnemyFac;
+    if (GConfig->GetString(Section, TEXT("EnemyFaction"), StoredEnemyFac, GGameUserSettingsIni) && !StoredEnemyFac.IsEmpty())
+    {
+        const int32 FoundE = FactionKeys.IndexOfByKey(FName(*StoredEnemyFac));
+        if (FoundE != INDEX_NONE)
+        {
+            EnemyFacIdx = FoundE;
+        }
+    }
+    int32 StoredMapIdx = INDEX_NONE;
+    if (GConfig->GetInt(Section, TEXT("MapIndex"), StoredMapIdx, GGameUserSettingsIni))
+    {
+        if (MapNames.IsValidIndex(StoredMapIdx))
+        {
+            SelectedMapIdx = StoredMapIdx;
+        }
+    }
+}
+
+void UWW3CommonMenuWidget::SaveTestRangePrefs() const
+{
+    if (!GConfig)
+    {
+        return;
+    }
+    const TCHAR* Section = TEXT("/Script/WW3.TestRangePrefs");
+    const FString PFac = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx].ToString() : TEXT("IR");
+    const FString EFac = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx].ToString() : TEXT("US");
+    GConfig->SetString(Section, TEXT("PlayerFaction"), *PFac, GGameUserSettingsIni);
+    GConfig->SetString(Section, TEXT("EnemyFaction"), *EFac, GGameUserSettingsIni);
+    GConfig->SetInt(Section, TEXT("MapIndex"), SelectedMapIdx, GGameUserSettingsIni);
+    GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+FString UWW3CommonMenuWidget::FindFactionSummary(FName Key) const
+{
+    for (const FWW3MenuFactionMeta& FM : FactionCatalog)
+    {
+        if (FM.Key == Key)
+        {
+            return !FM.HeroName.IsEmpty() ? FM.HeroName : FM.Doctrine;
+        }
+    }
+    return TEXT("Combined Arms");
 }
 
 void UWW3CommonMenuWidget::MaybeOpenCuratedLevel(const FString& LevelPath) const
@@ -1112,6 +1209,7 @@ void UWW3CommonMenuWidget::ResetToRootScreen()
     ScreenStack.Reset();
     CurrentScreen = EWW3MenuScreen::TopLevel;
     StatusBannerText.Reset();
+    CustomYouTubeStatusMsg.Reset();
     EnsureRootMenuLayout();
     if (RootMenuLayout)
     {
@@ -1380,6 +1478,11 @@ void UWW3CommonMenuWidget::NavigateToScreen(EWW3MenuScreen NewScreen)
         CurrentScreen = NewScreen;
     }
     StatusBannerText.Reset();
+    CustomYouTubeStatusMsg.Reset();
+    if (CurrentScreen == EWW3MenuScreen::TestRange)
+    {
+        LoadTestRangePrefs();
+    }
     PlayClickAudio();
     RebuildCurrentScreenSlate();
     if (PanelScrollBox.IsValid())
@@ -1399,6 +1502,7 @@ bool UWW3CommonMenuWidget::PopScreen()
             RootMenuLayout->PopMenuScreenTag();
         }
         StatusBannerText.Reset();
+        CustomYouTubeStatusMsg.Reset();
         PlayClickAudio();
         RebuildCurrentScreenSlate();
         if (PanelScrollBox.IsValid())
@@ -1416,6 +1520,7 @@ bool UWW3CommonMenuWidget::PopScreen()
             RootMenuLayout->PushMenuScreenTag(MenuScreenToTag(EWW3MenuScreen::TopLevel));
         }
         StatusBannerText.Reset();
+        CustomYouTubeStatusMsg.Reset();
         PlayClickAudio();
         RebuildCurrentScreenSlate();
         if (PanelScrollBox.IsValid())
@@ -1503,6 +1608,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                 if (const UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {
                     bWideScreen = (Self->CurrentScreen == EWW3MenuScreen::BattleSetup
+                        || Self->CurrentScreen == EWW3MenuScreen::TestRange
                         || Self->CurrentScreen == EWW3MenuScreen::Settings
                         || Self->CurrentScreen == EWW3MenuScreen::ExtrasEncyclopedia
                         || Self->CurrentScreen == EWW3MenuScreen::ExtrasMapInfo
@@ -1557,7 +1663,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                 ]
             ]
         ]
-        // Compact ww3rts.pages.dev Soundtrack Control Strip (dev UI only — hidden on clean player menu unless -WW3Dev / ww3.DevUI 1)
+        // Compact ww3rts.pages.dev Soundtrack Control Strip (gated by YouTubeSoundtrack feature flag)
         + SOverlay::Slot()
         .HAlign(HAlign_Right)
         .VAlign(VAlign_Top)
@@ -1566,7 +1672,7 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
             SNew(SBorder)
             .Visibility_Lambda([]()
             {
-                return WW3MenuStyle::IsMenuDevUIEnabled() ? EVisibility::Visible : EVisibility::Collapsed;
+                return UWW3FeatureGate::IsVisible(TEXT("YouTubeSoundtrack")) ? EVisibility::Visible : EVisibility::Collapsed;
             })
             .BorderImage(WhiteBrush)
             .BorderBackgroundColor(FLinearColor(0.88f, 0.72f, 0.28f, 0.72f))
@@ -1697,6 +1803,29 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::RebuildWidget()
                                 }
                                 return FText::FromString(TEXT("Mix"));
                             })
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(SButton)
+                        .ButtonStyle(&StepBtnStyle)
+                        .ContentPadding(FMargin(6.f, 3.f))
+                        .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+                        {
+                            if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                            {
+                                if (UWorld* W = Self->GetWorld()) if (UWW3AudioSubsystem* A = W->GetSubsystem<UWW3AudioSubsystem>()) A->ToggleYouTubeVideoOverlay();
+                                Self->PlayClickAudio();
+                            }
+                            return FReply::Handled();
+                        }))
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(TEXT("YT")))
                             .Font(WW3MenuStyle::Font(11, true))
                             .ColorAndOpacity(WW3MenuStyle::GoldAccent)
                             .ShadowOffset(WW3MenuStyle::TextShadowOffset)
@@ -1928,6 +2057,87 @@ TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionOptionRow(const FString& La
         ];
 }
 
+TSharedRef<SWidget> UWW3CommonMenuWidget::MakeFactionMatchupCard(
+    const FString& RoleTag,
+    const FString& FacLabel,
+    const FString& CmdrSub,
+    const FSlateBrush* PortBrush,
+    const FSlateBrush* FlgBrush,
+    const FLinearColor& Accent) const
+{
+    const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    return SNew(SBorder)
+        .BorderImage(WhiteBrush)
+        .BorderBackgroundColor(Accent)
+        .Padding(FMargin(1.f))
+        [
+            SNew(SBorder)
+            .BorderImage(WhiteBrush)
+            .BorderBackgroundColor(WW3MenuStyle::InsetBg)
+            .Padding(FMargin(6.f, 5.f))
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+                [
+                    SNew(SBorder)
+                    .BorderImage(WhiteBrush)
+                    .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
+                    .Padding(FMargin(1.f))
+                    [
+                        SNew(SBox).WidthOverride(42.f).HeightOverride(42.f)
+                        [
+                            SNew(SImage).Image(PortBrush ? PortBrush : &FallbackPortraitBrush)
+                        ]
+                    ]
+                ]
+                + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                [
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
+                        [
+                            SNew(SBox).WidthOverride(24.f).HeightOverride(15.f)
+                            [
+                                SNew(SImage).Image(FlgBrush ? FlgBrush : &FallbackFlagBrush)
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                        [
+                            SNew(STextBlock)
+                            .Text(FText::FromString(RoleTag))
+                            .Font(WW3MenuStyle::Font(11, true))
+                            .ColorAndOpacity(Accent)
+                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                        ]
+                    ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+                    [
+                        SNew(STextBlock)
+                        .Text(FText::FromString(FacLabel))
+                        .Font(WW3MenuStyle::Font(13, true))
+                        .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                        .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                        .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                        .AutoWrapText(true)
+                    ]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(STextBlock)
+                        .Text(FText::FromString(CmdrSub))
+                        .Font(WW3MenuStyle::Font(11, false))
+                        .ColorAndOpacity(WW3MenuStyle::MutedText)
+                        .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                        .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                        .AutoWrapText(true)
+                    ]
+                ]
+            ]
+        ];
+}
+
 void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 {
     if (!DynamicPanelBox.IsValid()) return;
@@ -1942,6 +2152,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         }
     }
     DynamicPanelBox->ClearChildren();
+    CustomYouTubeUrlBox.Reset();
 
     const TWeakObjectPtr<UWW3CommonMenuWidget> WeakThis(this);
 
@@ -2079,7 +2290,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("WORLD WAR III // MODERN COMBAT"), FString::Printf(TEXT("TACTICAL COMBINED-ARMS RTS  |  200 POP  |  %s"), *TheaterLabel))
+            MakeSectionHeader(TEXT("WORLD WAR III // MODERN COMBAT"), FString::Printf(TEXT("TACTICAL COMBINED-ARMS RTS  |  500 UNITS  |  %s"), *TheaterLabel))
         ];
 
         if (VisibleTop.Contains(TEXT("Continue")) && SavedMatches.Num() > 0)
@@ -2189,7 +2400,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             DynamicPanelBox->AddSlot().AutoHeight()
             [
-                MakeMenuButton(TEXT("Test Range"), TEXT("Sandbox with unlimited ammo & funds up to 500v500 scale"), false, FOnClicked::CreateLambda([WeakThis]()
+                MakeMenuButton(TEXT("Test Range"), TEXT("Proving ground with unlimited funds & ammo — spawn any unit, test AI & god mode"), false, FOnClicked::CreateLambda([WeakThis]()
                 {
                     if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                     {
@@ -2354,18 +2565,6 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         const FSlateBrush* MinimapBrush = GetOrLoadMinimapBrush(SelectedMapIdx, MName);
         const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush("WhiteBrush");
 
-        auto FindFactionSummary = [&](FName Key) -> FString
-        {
-            for (const FWW3MenuFactionMeta& FM : FactionCatalog)
-            {
-                if (FM.Key == Key)
-                {
-                    return !FM.HeroName.IsEmpty() ? FM.HeroName : FM.Doctrine;
-                }
-            }
-            return TEXT("Combined Arms");
-        };
-
         DynamicPanelBox->AddSlot().AutoHeight()
         [
             MakeSectionHeader(TEXT("Battle Setup"),
@@ -2374,88 +2573,12 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     : FString::Printf(TEXT("SKIRMISH COMMAND  |  %s  |  200 POP RULES"), *MName.ToUpper()))
         ];
 
-        // CoH-style Side-by-Side Faction Matchup Cards (Commander Portrait + Flag + Name)
-        auto MakeMatchupCard = [&](const FString& RoleTag, const FString& FacLabel, const FString& CmdrSub,
-                                   const FSlateBrush* PortBrush, const FSlateBrush* FlgBrush, const FLinearColor& Accent) -> TSharedRef<SWidget>
-        {
-            return SNew(SBorder)
-                .BorderImage(WhiteBrush)
-                .BorderBackgroundColor(Accent)
-                .Padding(FMargin(1.f))
-                [
-                    SNew(SBorder)
-                    .BorderImage(WhiteBrush)
-                    .BorderBackgroundColor(WW3MenuStyle::InsetBg)
-                    .Padding(FMargin(6.f, 5.f))
-                    [
-                        SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
-                        [
-                            SNew(SBorder)
-                            .BorderImage(WhiteBrush)
-                            .BorderBackgroundColor(WW3MenuStyle::OliveBorder)
-                            .Padding(FMargin(1.f))
-                            [
-                                SNew(SBox).WidthOverride(42.f).HeightOverride(42.f)
-                                [
-                                    SNew(SImage).Image(PortBrush ? PortBrush : &FallbackPortraitBrush)
-                                ]
-                            ]
-                        ]
-                        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-                        [
-                            SNew(SVerticalBox)
-                            + SVerticalBox::Slot().AutoHeight()
-                            [
-                                SNew(SHorizontalBox)
-                                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
-                                [
-                                    SNew(SBox).WidthOverride(24.f).HeightOverride(15.f)
-                                    [
-                                        SNew(SImage).Image(FlgBrush ? FlgBrush : &FallbackFlagBrush)
-                                    ]
-                                ]
-                                + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-                                [
-                                    SNew(STextBlock)
-                                    .Text(FText::FromString(RoleTag))
-                                    .Font(WW3MenuStyle::Font(11, true))
-                                    .ColorAndOpacity(Accent)
-                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
-                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
-                                ]
-                            ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
-                            [
-                                SNew(STextBlock)
-                                .Text(FText::FromString(FacLabel))
-                                .Font(WW3MenuStyle::Font(13, true))
-                                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
-                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
-                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
-                                .AutoWrapText(true)
-                            ]
-                            + SVerticalBox::Slot().AutoHeight()
-                            [
-                                SNew(STextBlock)
-                                .Text(FText::FromString(CmdrSub))
-                                .Font(WW3MenuStyle::Font(11, false))
-                                .ColorAndOpacity(WW3MenuStyle::MutedText)
-                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
-                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
-                                .AutoWrapText(true)
-                            ]
-                        ]
-                    ]
-                ];
-        };
-
         DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
         [
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1.f)
             [
-                MakeMatchupCard(TEXT("PLAYER"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
+                MakeFactionMatchupCard(TEXT("PLAYER"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
             ]
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(5.f, 0.f))
             [
@@ -2468,7 +2591,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             ]
             + SHorizontalBox::Slot().FillWidth(1.f)
             [
-                MakeMatchupCard(TEXT("HOSTILE AI"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(1.00f, 0.40f, 0.34f, 1.0f))
+                MakeFactionMatchupCard(TEXT("HOSTILE AI"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(1.00f, 0.40f, 0.34f, 1.0f))
             ]
         ];
 
@@ -2805,35 +2928,100 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     }
     else if (CurrentScreen == EWW3MenuScreen::TestRange)
     {
-        static const TCHAR* ScaleLabels[3] = { TEXT("Standard (60v60)"), TEXT("Heavy Clash (200v200)"), TEXT("500v500 Full Scale (1,000 Units)") };
-        static const int32 ScaleCounts[3] = { 60, 200, 500 };
+        LoadSpecManifestMetadata();
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
-        const int32 NumMap = FMath::Max(1, MapNames.Num());
+        const TArray<int32> RangeMapIndices = GetTestRangeMapIndices();
+        if (RangeMapIndices.Num() > 0 && !RangeMapIndices.Contains(SelectedMapIdx))
+        {
+            SelectedMapIdx = RangeMapIndices[0];
+        }
+
+        const FName PKey = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : FName(TEXT("IR"));
+        const FName EKey = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : FName(TEXT("US"));
+        const FString PName = FactionNames.IsValidIndex(PlayerFacIdx) ? FactionNames[PlayerFacIdx] : TEXT("[IR] Iran");
+        const FString EName = FactionNames.IsValidIndex(EnemyFacIdx) ? FactionNames[EnemyFacIdx] : TEXT("[US] United States");
+        const FString MName = MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Desert Storm");
+
+        const FSlateBrush* PlayerFlagBrush = GetOrLoadFlagBrush(PKey);
+        const FSlateBrush* EnemyFlagBrush = GetOrLoadFlagBrush(EKey);
+        const FSlateBrush* PlayerPortBrush = GetOrLoadCommanderPortraitBrush(PKey);
+        const FSlateBrush* EnemyPortBrush = GetOrLoadCommanderPortraitBrush(EKey);
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Test range"), TEXT("Unlimited funds & ammo — test combined arms up to 500v500"))
+            MakeSectionHeader(TEXT("Test range"), TEXT("Unlimited funds & ammo — spawn any unit, test AI & god mode"))
         ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Your Nation"), FactionNames.IsValidIndex(PlayerFacIdx) ? FactionNames[PlayerFacIdx] : TEXT("[IR] Iran"),
-            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Target Nation"), FactionNames.IsValidIndex(EnemyFacIdx) ? FactionNames[EnemyFacIdx] : TEXT("[US] United States"),
-            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MapNames.IsValidIndex(SelectedMapIdx) ? MapNames[SelectedMapIdx] : TEXT("Straits of Thunder"),
-            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + NumMap - 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis, NumMap]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->SelectedMapIdx = (Self->SelectedMapIdx + 1) % NumMap; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
-        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Unit Scale"), ScaleLabels[TestRangeScaleIdx % 3],
-            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->TestRangeScaleIdx = (Self->TestRangeScaleIdx + 2) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-            FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->TestRangeScaleIdx = (Self->TestRangeScaleIdx + 1) % 3; Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+
+        DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.f)
+            [
+                MakeFactionMatchupCard(TEXT("YOUR NATION"), PName, FindFactionSummary(PKey), PlayerPortBrush, PlayerFlagBrush, FLinearColor(0.38f, 0.76f, 1.00f, 1.0f))
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(5.f, 0.f))
+            [
+                SNew(STextBlock)
+                .Text(FText::FromString(TEXT("VS")))
+                .Font(WW3MenuStyle::Font(12, true))
+                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.f)
+            [
+                MakeFactionMatchupCard(TEXT("TARGET NATION"), EName, FindFactionSummary(EKey), EnemyPortBrush, EnemyFlagBrush, FLinearColor(1.00f, 0.40f, 0.34f, 1.0f))
+            ]
+        ];
+
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeFactionOptionRow(TEXT("Your Nation"), PName, PlayerFlagBrush,
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + NumFac - 1) % NumFac; Self->SaveTestRangePrefs(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->PlayerFacIdx = (Self->PlayerFacIdx + 1) % NumFac; Self->SaveTestRangePrefs(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeFactionOptionRow(TEXT("Target Nation"), EName, EnemyFlagBrush,
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + NumFac - 1) % NumFac; Self->SaveTestRangePrefs(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+            FOnClicked::CreateLambda([WeakThis, NumFac]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { Self->EnemyFacIdx = (Self->EnemyFacIdx + 1) % NumFac; Self->SaveTestRangePrefs(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+        DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Map"), MName,
+            FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    const TArray<int32> List = Self->GetTestRangeMapIndices();
+                    if (List.Num() > 0)
+                    {
+                        const int32 CurPos = FMath::Max(0, List.IndexOfByKey(Self->SelectedMapIdx));
+                        Self->SelectedMapIdx = List[(CurPos + List.Num() - 1) % List.Num()];
+                    }
+                    Self->SaveTestRangePrefs();
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
+                return FReply::Handled();
+            }),
+            FOnClicked::CreateLambda([WeakThis]()
+            {
+                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                {
+                    const TArray<int32> List = Self->GetTestRangeMapIndices();
+                    if (List.Num() > 0)
+                    {
+                        const int32 CurPos = FMath::Max(0, List.IndexOfByKey(Self->SelectedMapIdx));
+                        Self->SelectedMapIdx = List[(CurPos + 1) % List.Num()];
+                    }
+                    Self->SaveTestRangePrefs();
+                    Self->PlayClickAudio();
+                    Self->RebuildCurrentScreenSlate();
+                }
+                return FReply::Handled();
+            })) ];
 
         DynamicPanelBox->AddSlot().FillHeight(1.f)[ SNew(SSpacer) ];
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Enter Test Range"), TEXT("Launch live 3D Mass Entity proving ground"), true, FOnClicked::CreateLambda([WeakThis]()
+            MakeMenuButton(TEXT("Start Test Range"), TEXT("Launch live 3D Mass Entity proving ground"), true, FOnClicked::CreateLambda([WeakThis]()
             {
                 if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {
+                    Self->SaveTestRangePrefs();
                     Self->PlayClickAudio();
                     FWW3MenuLaunchRequest Req;
                     Req.ModeIndex = 1;
@@ -2844,7 +3032,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     {
                         Req.LevelPath = Self->CuratedMaps[Self->SelectedMapIdx].LevelPath;
                     }
-                    Req.MassUnitsPerSide = ScaleCounts[Self->TestRangeScaleIdx % 3];
+                    Req.MassUnitsPerSide = 500;
                     Req.bFogOfWar = false;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
                 }
@@ -3022,14 +3210,29 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                 FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->VoiceVol, -0.1f); return FReply::Handled(); }),
                 FOnClicked::CreateLambda([WeakThis, StepVol]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) StepVol(Self, Self->VoiceVol, +0.1f); return FReply::Handled(); })) ];
 
-            // Native Intelligent Faction Soundtrack controls (100% native audio, zero WebBrowser/CEF)
+            // Intelligent Faction & YouTube Soundtrack controls
             UWW3AudioSubsystem* Aud = GetWorld() ? GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr;
             const FWW3SoundtrackUIState St = Aud ? Aud->GetSoundtrackUIState() : FWW3SoundtrackUIState();
-            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Action matching"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always Faction"),
-                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
-                FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
             const FString StyleStr = Aud ? Aud->GetModeDisplayLabel() : TEXT("Mix");
-            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Soundtrack style"), StyleStr,
+            const bool bShowYouTubeControls = UWW3FeatureGate::IsVisible(TEXT("YouTubeSoundtrack"));
+
+            if (bShowYouTubeControls)
+            {
+                DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("YouTube soundtrack"), St.bYouTubeEnabled ? TEXT("On") : TEXT("Off"),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetYouTubeSoundtrackEnabled(!A->GetSoundtrackUIState().bYouTubeEnabled); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+                DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Mode"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always YouTube"),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+            }
+            else
+            {
+                DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(TEXT("Action matching"), St.bActionMatching ? TEXT("Match Action") : TEXT("Always Faction"),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); }),
+                    FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SetActionMatchingEnabled(!A->GetSoundtrackUIState().bActionMatching); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ];
+            }
+
+            DynamicPanelBox->AddSlot().AutoHeight()[ MakeOptionRow(bShowYouTubeControls ? TEXT("Style") : TEXT("Soundtrack style"), StyleStr,
                 FOnClicked::CreateLambda([WeakThis]() {
                     if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                     {
@@ -3051,12 +3254,128 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     }
                     return FReply::Handled();
                 })) ];
-            DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
-            [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
-                [ MakeMenuButton(TEXT("Next Track"), TEXT("Skip to next native soundtrack cue"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); Self->PlayClickAudio(); } return FReply::Handled(); })) ]
-            ];
+
+            if (bShowYouTubeControls)
+            {
+                DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+                    [ MakeMenuButton(TEXT("Next Track"), TEXT("Skip to next soundtrack cue"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); Self->PlayClickAudio(); } return FReply::Handled(); })) ]
+                    + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+                    [ MakeMenuButton(St.bVideoExpanded ? TEXT("Hide YT Player") : TEXT("Show YT Player"), TEXT("Toggle embedded YouTube mini-player"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->ToggleYouTubeVideoOverlay(); Self->PlayClickAudio(); Self->RebuildCurrentScreenSlate(); } return FReply::Handled(); })) ]
+                ];
+
+                const FString ExistingUrl = Aud ? Aud->GetCustomYouTubeUrl(TEXT("gen")) : FString();
+                DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+                [
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 3.f))
+                    [
+                        SNew(STextBlock)
+                        .Text(FText::FromString(TEXT("Custom Menu YouTube URL")))
+                        .Font(WW3MenuStyle::Font(12, true))
+                        .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+                        .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                        .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                    ]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+                        [
+                            SAssignNew(CustomYouTubeUrlBox, SEditableTextBox)
+                            .Style(&InputBoxStyle)
+                            .Font(WW3MenuStyle::Font(11, false))
+                            .Text(FText::FromString(ExistingUrl))
+                            .HintText(FText::FromString(TEXT("Paste YouTube URL or 11-char ID...")))
+                            .ClearKeyboardFocusOnCommit(true)
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(2.f, 0.f))
+                        [
+                            SNew(SButton)
+                            .ButtonStyle(&PrimaryBtnStyle)
+                            .ContentPadding(FMargin(10.f, 5.f))
+                            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+                            {
+                                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                                {
+                                    const FString RawUrl = Self->CustomYouTubeUrlBox.IsValid()
+                                        ? Self->CustomYouTubeUrlBox->GetText().ToString().TrimStartAndEnd()
+                                        : FString();
+                                    if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                                    {
+                                        const bool bOk = A->SetCustomYouTubeUrl(TEXT("gen"), RawUrl);
+                                        Self->CustomYouTubeStatusMsg = bOk
+                                            ? TEXT("Custom Menu YouTube URL applied.")
+                                            : TEXT("Invalid YouTube URL or video ID.");
+                                    }
+                                    Self->PlayClickAudio();
+                                    Self->RebuildCurrentScreenSlate();
+                                }
+                                return FReply::Handled();
+                            }))
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString(TEXT("Apply")))
+                                .Font(WW3MenuStyle::Font(11, true))
+                                .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(2.f, 0.f, 0.f, 0.f))
+                        [
+                            SNew(SButton)
+                            .ButtonStyle(&SecondaryBtnStyle)
+                            .ContentPadding(FMargin(10.f, 5.f))
+                            .OnClicked(FOnClicked::CreateLambda([WeakThis]()
+                            {
+                                if (UWW3CommonMenuWidget* Self = WeakThis.Get())
+                                {
+                                    if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                                    {
+                                        A->ClearCustomYouTubeUrl(TEXT("gen"));
+                                        Self->CustomYouTubeStatusMsg = TEXT("Custom Menu YouTube URL cleared.");
+                                    }
+                                    Self->PlayClickAudio();
+                                    Self->RebuildCurrentScreenSlate();
+                                }
+                                return FReply::Handled();
+                            }))
+                            [
+                                SNew(STextBlock)
+                                .Text(FText::FromString(TEXT("Clear")))
+                                .Font(WW3MenuStyle::Font(11, true))
+                                .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                                .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                            ]
+                        ]
+                    ]
+                ];
+
+                if (!CustomYouTubeStatusMsg.IsEmpty())
+                {
+                    DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
+                    [
+                        SNew(STextBlock)
+                        .Text(FText::FromString(CustomYouTubeStatusMsg))
+                        .Font(WW3MenuStyle::Font(11, true))
+                        .ColorAndOpacity(WW3MenuStyle::SubtitleSilver)
+                        .AutoWrapText(true)
+                    ];
+                }
+            }
+            else
+            {
+                DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 6.f, 0.f, 2.f))
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(2.f))
+                    [ MakeMenuButton(TEXT("Next Track"), TEXT("Skip to next native soundtrack cue"), false, FOnClicked::CreateLambda([WeakThis]() { if (UWW3CommonMenuWidget* Self = WeakThis.Get()) { if (UWW3AudioSubsystem* A = Self->GetWorld() ? Self->GetWorld()->GetSubsystem<UWW3AudioSubsystem>() : nullptr) A->SoundtrackNextTrack(); Self->PlayClickAudio(); } return FReply::Handled(); })) ]
+                ];
+            }
             DynamicPanelBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
             [
                 SNew(STextBlock)

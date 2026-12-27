@@ -11,6 +11,7 @@
 
 class SScrollBox;
 class SVerticalBox;
+class SEditableTextBox;
 class UTexture2D;
 
 /** Browser 1:1 Menu Screen IDs mirroring _BrowserSource/CLAUDE.md & Content/Data/ww3_menu_schema.json. */
@@ -165,7 +166,6 @@ private:
     int32 ConditionIdx = 1;        // Random / Day / Dusk / Night / Live day / Rain / Sandstorm / Snow
     int32 SeasonIdx = 0;           // Map default / Summer / Autumn mud / Winter snow
     int32 PlayerCountIdx = 0;      // 1v1 (500 cap) / 2v2 (500 cap) / 4v4 (300 cap)
-    int32 TestRangeScaleIdx = 2;   // Standard / Heavy Clash (200v200) / 500v500 Full Scale
     bool bFogOfWar = true;
 
     // Settings state
@@ -259,21 +259,30 @@ private:
     TArray<FString> CreditLines;
     FString StatusBannerText;
 
-    // Persistent high-contrast Slate button styles (Normal / Hovered / Pressed)
+    // Persistent high-contrast Slate button & input styles (Normal / Hovered / Pressed)
     FButtonStyle PrimaryBtnStyle;
     FButtonStyle SecondaryBtnStyle;
     FButtonStyle DangerBtnStyle;
     FButtonStyle StepBtnStyle;
+    FEditableTextBoxStyle InputBoxStyle;
     bool bStylesInitialized = false;
 
     // Slate root container rebuilt cleanly on screen transitions inside SScrollBox
     TSharedPtr<SScrollBox> PanelScrollBox;
     TSharedPtr<SVerticalBox> DynamicPanelBox;
+    TSharedPtr<SEditableTextBox> CustomYouTubeUrlBox;
+    FString CustomYouTubeStatusMsg;
 
     void InitButtonStyles();
     void LoadMenuSchemaJson();
     void LoadSpecManifestMetadata();
     void LoadPlayerProfileMedals();
+    void LoadTestRangePrefs();
+    void SaveTestRangePrefs() const;
+    TArray<int32> GetTestRangeMapIndices() const;
+    FString FindFactionSummary(FName Key) const;
+    TSharedRef<SWidget> MakeFactionMatchupCard(const FString& RoleTag, const FString& FacLabel, const FString& CmdrSub,
+                                               const FSlateBrush* PortBrush, const FSlateBrush* FlgBrush, const FLinearColor& Accent) const;
     const FWW3MenuMapMeta* FindMapMeta(int32 MapIdx, const FString& MapName) const;
     static FString CleanTagString(const FString& InTag);
     static FString DeriveRegionForMap(const FString& MapId, const FString& MapName, const FString& Theme);

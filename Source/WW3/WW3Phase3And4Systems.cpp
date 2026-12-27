@@ -100,7 +100,14 @@ void AWW3GameMode::PopulateAll40MapsAndMedals()
         { TEXT("mumbai_harbor"),        TEXT("Mumbai Harbor - Gateway of India"),     TEXT("coastal"),   2, 4, true  },
         { TEXT("rio_guanabara"),        TEXT("Rio de Janeiro - Guanabara Bay"),       TEXT("coastal"),   2, 4, true  },
         { TEXT("kashmir_siachen"),      TEXT("Kashmir - Siachen Glacier Ridge"),      TEXT("snow"),      2, 4, false },
-        { TEXT("singapore_malacca"),    TEXT("Singapore - Malacca Strait Gate"),      TEXT("coastal"),   2, 4, true  }
+        { TEXT("singapore_malacca"),    TEXT("Singapore - Malacca Strait Gate"),      TEXT("coastal"),   2, 4, true  },
+        // Cycle-9 New Iconic Global Conflict Maps (6 new maps -> 132 total)
+        { TEXT("new_york_harbor"),      TEXT("New York Harbor - Statue of Liberty"),  TEXT("urban"),     2, 4, true  },
+        { TEXT("athens_piraeus"),       TEXT("Athens - Piraeus & Acropolis"),         TEXT("coastal"),   2, 4, true  },
+        { TEXT("barcelona_port"),       TEXT("Barcelona - Port & Sagrada Familia"),   TEXT("urban"),     2, 4, true  },
+        { TEXT("yucatan_cancun"),       TEXT("Yucatan - Cancun & Chichen Itza"),      TEXT("coastal"),   2, 4, true  },
+        { TEXT("bosphorus_black_sea"),  TEXT("Bosphorus - Black Sea Strait"),         TEXT("coastal"),   2, 4, true  },
+        { TEXT("taiwan_kaohsiung"),     TEXT("Taiwan - Kaohsiung Naval Port"),        TEXT("coastal"),   2, 4, true  }
     };
 
     TSet<FName> Existing;

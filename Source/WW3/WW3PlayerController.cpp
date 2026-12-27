@@ -3749,16 +3749,16 @@ void AWW3PlayerController::TickAuditWorldMaps(float Dt)
     }
 
     static const TCHAR* AuditMapIds[10] = {
+        TEXT("new_york_harbor"),
+        TEXT("athens_piraeus"),
+        TEXT("barcelona_port"),
+        TEXT("yucatan_cancun"),
+        TEXT("bosphorus_black_sea"),
+        TEXT("taiwan_kaohsiung"),
         TEXT("berlin_spree"),
         TEXT("washington_potomac"),
         TEXT("mumbai_harbor"),
-        TEXT("rio_guanabara"),
-        TEXT("kashmir_siachen"),
-        TEXT("singapore_malacca"),
-        TEXT("london_thames"),
-        TEXT("tokyo_bay"),
-        TEXT("sydney_harbor"),
-        TEXT("rome_tiber")
+        TEXT("rio_guanabara")
     };
     constexpr int32 NumAuditMaps = 10;
 

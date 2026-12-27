@@ -58913,6 +58913,60 @@
       "desc": "Strategic Atlantic-side Panama Canal triple lock chambers, tropical jungle embankments, and Cristobal container port causeways.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "berlin_spree",
+      "name": "Berlin: Spree Government Quarter",
+      "theme": "urban",
+      "tag": "berlin · spree · brandenburg",
+      "desc": "Neoclassical Pariser Platz colonnade, Spree River crossings, Tiergarten avenues, and fortified Reichstag government boulevards.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "washington_potomac",
+      "name": "Washington: Potomac Bridges",
+      "theme": "urban",
+      "tag": "washington · potomac · pentagon",
+      "desc": "Pentagon concentric defense citadel, Arlington Memorial Bridge approaches, Potomac riverfront parks, and federal monument avenues.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "mumbai_harbor",
+      "name": "Mumbai: Arabian Sea Port",
+      "theme": "coastal",
+      "tag": "mumbai · arabian · gateway",
+      "desc": "Colaba waterfront basalt triumphal arch, Apollo Bunder ferry slips, Ballard Estate container piers, and Arabian Sea naval approaches.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "rio_guanabara",
+      "name": "Rio: Guanabara Bay",
+      "theme": "coastal",
+      "tag": "rio · guanabara · corcovado",
+      "desc": "Steep Atlantic granite coastal peaks crowned by the Corcovado monument, Copacabana causeways, and Guanabara Bay naval berths.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "kashmir_siachen",
+      "name": "Kashmir: High-Altitude Pass",
+      "theme": "snow",
+      "tag": "kashmir · siachen · glacier",
+      "desc": "Glacial Himalayan razorback ridges, fortified high-altitude concrete bunkers, avalanche switchbacks, and frozen helipad supply depots.",
+      "status": "pending",
+      "has_water": false
+    },
+    {
+      "id": "singapore_malacca",
+      "name": "Malacca Strait: Container Hub",
+      "theme": "coastal",
+      "tag": "singapore · malacca · strait",
+      "desc": "Ultra-dense container mega-terminal piers, Keppel Harbor shipping lanes, Marina Bay skyline towers, and Malacca Strait choke point.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

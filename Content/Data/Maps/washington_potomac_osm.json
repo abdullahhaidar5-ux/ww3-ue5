@@ -1,0 +1,1432 @@
+{
+  "map_id": "washington_potomac",
+  "display_name": "Washington: Potomac Bridges",
+  "lat": 38.8719,
+  "lon": -77.0563,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_washington_potomac",
+  "town_names": [
+    "Arlington",
+    "Foggy Bottom",
+    "Rosslyn",
+    "Crystal City",
+    "National Mall",
+    "Georgetown"
+  ],
+  "districts": [
+    {
+      "name": "Arlington",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6635.5,
+          "y": 1716.5,
+          "yaw": 90.0,
+          "scale_cm": 1144.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5212.4,
+          "y": 1774.8,
+          "yaw": 270.0,
+          "scale_cm": 1034.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3827.9,
+          "y": 1801.2,
+          "yaw": 270.0,
+          "scale_cm": 1030.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6608.6,
+          "y": 3070.2,
+          "yaw": 90.0,
+          "scale_cm": 1074.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5233.5,
+          "y": 3137.7,
+          "yaw": 180.0,
+          "scale_cm": 1209.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3791.2,
+          "y": 3059.4,
+          "yaw": 180.0,
+          "scale_cm": 1189.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6557.5,
+          "y": 4402.7,
+          "yaw": 180.0,
+          "scale_cm": 1142.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3848.6,
+          "y": 4483.8,
+          "yaw": 270.0,
+          "scale_cm": 1154.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -4661.0,
+          "y": 4434.0,
+          "yaw": 270.0,
+          "scale_cm": 1105.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3312.4,
+          "y": 2406.6,
+          "yaw": 180.0,
+          "scale_cm": 1108.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Foggy Bottom",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3878.7,
+          "y": 1806.4,
+          "yaw": 180.0,
+          "scale_cm": 1032.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5136.9,
+          "y": 1676.6,
+          "yaw": 180.0,
+          "scale_cm": 1186.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6549.4,
+          "y": 1671.6,
+          "yaw": 270.0,
+          "scale_cm": 1089.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3861.2,
+          "y": 3147.8,
+          "yaw": 0.0,
+          "scale_cm": 991.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5223.7,
+          "y": 3045.9,
+          "yaw": 90.0,
+          "scale_cm": 1171.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6544.0,
+          "y": 3037.9,
+          "yaw": 0.0,
+          "scale_cm": 1063.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3806.2,
+          "y": 4487.5,
+          "yaw": 90.0,
+          "scale_cm": 1135.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5209.3,
+          "y": 4446.8,
+          "yaw": 180.0,
+          "scale_cm": 1004.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3304.9,
+          "y": 2449.8,
+          "yaw": 0.0,
+          "scale_cm": 997.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5883.2,
+          "y": 2422.3,
+          "yaw": 90.0,
+          "scale_cm": 1070.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Rosslyn",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6574.5,
+          "y": -4516.2,
+          "yaw": 0.0,
+          "scale_cm": 996.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5196.5,
+          "y": -4416.7,
+          "yaw": 270.0,
+          "scale_cm": 1011.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3859.0,
+          "y": -4485.4,
+          "yaw": 270.0,
+          "scale_cm": 973.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6601.9,
+          "y": -3095.9,
+          "yaw": 180.0,
+          "scale_cm": 1021.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5259.1,
+          "y": -3036.8,
+          "yaw": 0.0,
+          "scale_cm": 939.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3830.0,
+          "y": -3135.1,
+          "yaw": 180.0,
+          "scale_cm": 969.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6566.9,
+          "y": -1702.6,
+          "yaw": 180.0,
+          "scale_cm": 1000.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5190.1,
+          "y": -1746.8,
+          "yaw": 180.0,
+          "scale_cm": 1034.7
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Crystal City",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3837.0,
+          "y": -4394.3,
+          "yaw": 270.0,
+          "scale_cm": 1243.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5264.3,
+          "y": -4481.9,
+          "yaw": 180.0,
+          "scale_cm": 1011.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6648.6,
+          "y": -4454.7,
+          "yaw": 0.0,
+          "scale_cm": 1326.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3812.9,
+          "y": -3034.0,
+          "yaw": 270.0,
+          "scale_cm": 1004.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5205.9,
+          "y": -3046.1,
+          "yaw": 0.0,
+          "scale_cm": 1197.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6520.5,
+          "y": -3168.8,
+          "yaw": 90.0,
+          "scale_cm": 979.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3883.4,
+          "y": -1761.8,
+          "yaw": 0.0,
+          "scale_cm": 1166.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5260.0,
+          "y": -1769.1,
+          "yaw": 270.0,
+          "scale_cm": 1051.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6531.5,
+          "y": -1720.3,
+          "yaw": 180.0,
+          "scale_cm": 1186.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "National Mall",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15992.0,
+          "y": 3224.4,
+          "yaw": 90.0,
+          "scale_cm": 895.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14568.6,
+          "y": 3267.1,
+          "yaw": 0.0,
+          "scale_cm": 880.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13251.6,
+          "y": 3307.1,
+          "yaw": 0.0,
+          "scale_cm": 857.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15988.3,
+          "y": 4542.3,
+          "yaw": 0.0,
+          "scale_cm": 954.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14603.4,
+          "y": 4622.9,
+          "yaw": 270.0,
+          "scale_cm": 910.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13165.7,
+          "y": 4638.6,
+          "yaw": 0.0,
+          "scale_cm": 919.7
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15951.6,
+          "y": 5951.5,
+          "yaw": 270.0,
+          "scale_cm": 893.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14598.9,
+          "y": 5906.7,
+          "yaw": 270.0,
+          "scale_cm": 945.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13273.6,
+          "y": 5953.6,
+          "yaw": 270.0,
+          "scale_cm": 977.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16507.1,
+          "y": 5283.1,
+          "yaw": 270.0,
+          "scale_cm": 865.7
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Georgetown",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13195.7,
+          "y": -5909.9,
+          "yaw": 180.0,
+          "scale_cm": 1010.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14617.6,
+          "y": -5965.4,
+          "yaw": 180.0,
+          "scale_cm": 907.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15956.7,
+          "y": -6026.6,
+          "yaw": 180.0,
+          "scale_cm": 888.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13227.0,
+          "y": -4641.9,
+          "yaw": 0.0,
+          "scale_cm": 923.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14644.8,
+          "y": -4566.4,
+          "yaw": 90.0,
+          "scale_cm": 993.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15999.5,
+          "y": -4631.0,
+          "yaw": 270.0,
+          "scale_cm": 940.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13236.9,
+          "y": -3258.3,
+          "yaw": 180.0,
+          "scale_cm": 997.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14597.3,
+          "y": -3274.5,
+          "yaw": 180.0,
+          "scale_cm": 968.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16001.1,
+          "y": -3192.6,
+          "yaw": 90.0,
+          "scale_cm": 1036.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Pentagon Citadel",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_tower",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Potomac Command Quay",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 0.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "I-395 Potomac Crossing",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Memorial Bridge Causeway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Constitution Avenue",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "George Washington Pkwy",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 110 Pentagon Loop",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "pentagon_citadel",
+  "hero_landmark_pos": [
+    -4840.6,
+    8325.1,
+    296.2
+  ],
+  "road_polylines": [
+    {
+      "name": "I-395 Potomac Crossing Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1146.5
+        ],
+        [
+          -15675.0,
+          1917.0
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2412.7
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2412.7
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1917.0
+        ],
+        [
+          16200.0,
+          -1146.5
+        ]
+      ]
+    },
+    {
+      "name": "Memorial Bridge Causeway Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5781.8,
+          4143.4
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5194.7,
+          6915.4
+        ],
+        [
+          -5090.6,
+          7805.1
+        ],
+        [
+          -4057.2,
+          7490.4
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1369.3,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5828.7
+        ],
+        [
+          5200.0,
+          4573.2
+        ],
+        [
+          6656.2,
+          3691.2
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Constitution Avenue Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3634.9
+        ],
+        [
+          -5200.0,
+          -4473.2
+        ],
+        [
+          -3956.2,
+          -5772.4
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "George Washington Pkwy Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Route 110 Pentagon Loop Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15613.7,
+      "y": 2459.5,
+      "yaw": 212.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13026.4,
+      "y": 2029.5,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8148.9,
+      "y": 888.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15318.3,
+      "y": -2611.6,
+      "yaw": 212.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3150.0,
+      "y": 390.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9538.6,
+      "y": -2516.9,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5472.7,
+      "y": 1005.2,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3163.5,
+      "y": -364.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4632.1,
+      "y": 83.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11832.8,
+      "y": -2691.2,
+      "yaw": 347.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14489.4,
+      "y": -2163.1,
+      "yaw": 174.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4833.2,
+      "y": 6054.3,
+      "yaw": 89.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2831.6,
+      "y": 6308.1,
+      "yaw": 319.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5189.0,
+      "y": 5102.9,
+      "yaw": 134.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4853.7,
+      "y": -5362.8,
+      "yaw": 313.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4384.2,
+      "y": -8417.2,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5650.7,
+      "y": -6091.7,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7707.6,
+      "y": -4578.8,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5522.7,
+      "y": 6994.4,
+      "yaw": 83.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3057.6,
+      "y": 7035.3,
+      "yaw": 319.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6109.3,
+      "y": 3630.8,
+      "yaw": 148.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": 6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -7836.9,
+      "y": 3333.5,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -5199.6,
+      "y": 5710.7,
+      "yaw": 89.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 7075.4,
+      "y": 4521.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -3190.9,
+      "y": -1829.3,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -15123.6,
+      "y": 2764.9,
+      "yaw": 32.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3767.9,
+      "y": 607.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4549.4,
+      "y": -767.5,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 12972.7,
+      "y": -2029.6,
+      "yaw": 354.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 15819.2,
+      "y": -2323.0,
+      "yaw": 212.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    }
+  ]
+}

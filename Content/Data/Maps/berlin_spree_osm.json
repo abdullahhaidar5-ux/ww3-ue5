@@ -1,0 +1,1441 @@
+{
+  "map_id": "berlin_spree",
+  "display_name": "Berlin: Spree Government Quarter",
+  "lat": 52.5163,
+  "lon": 13.3777,
+  "terrain_archetype": "DniproUrban",
+  "biome": "urban_river",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_berlin_spree",
+  "town_names": [
+    "Mitte",
+    "Tiergarten",
+    "Moabit",
+    "Kreuzberg",
+    "Potsdamer Platz",
+    "Spreebogen"
+  ],
+  "districts": [
+    {
+      "name": "Mitte",
+      "kind": "urban",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6519.5,
+          "y": 1692.8,
+          "yaw": 90.0,
+          "scale_cm": 1145.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5221.4,
+          "y": 1760.2,
+          "yaw": 180.0,
+          "scale_cm": 1040.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3884.5,
+          "y": 1796.1,
+          "yaw": 270.0,
+          "scale_cm": 1114.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6555.7,
+          "y": 3114.5,
+          "yaw": 0.0,
+          "scale_cm": 1004.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5217.5,
+          "y": 3107.7,
+          "yaw": 270.0,
+          "scale_cm": 1038.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3823.0,
+          "y": 3053.4,
+          "yaw": 90.0,
+          "scale_cm": 1163.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -6578.3,
+          "y": 4498.1,
+          "yaw": 0.0,
+          "scale_cm": 1194.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5145.6,
+          "y": 4463.1,
+          "yaw": 0.0,
+          "scale_cm": 1038.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5928.5,
+          "y": 2395.8,
+          "yaw": 90.0,
+          "scale_cm": 1012.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -3282.5,
+          "y": 2405.2,
+          "yaw": 180.0,
+          "scale_cm": 1121.6
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Tiergarten",
+      "kind": "urban",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3759.8,
+          "y": 1676.6,
+          "yaw": 180.0,
+          "scale_cm": 1050.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5269.8,
+          "y": 1726.8,
+          "yaw": 90.0,
+          "scale_cm": 1145.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 6516.9,
+          "y": 1773.5,
+          "yaw": 180.0,
+          "scale_cm": 1017.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3862.9,
+          "y": 3037.4,
+          "yaw": 0.0,
+          "scale_cm": 1004.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5133.5,
+          "y": 3068.3,
+          "yaw": 0.0,
+          "scale_cm": 1097.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6600.9,
+          "y": 3036.4,
+          "yaw": 180.0,
+          "scale_cm": 1201.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3800.8,
+          "y": 4401.1,
+          "yaw": 270.0,
+          "scale_cm": 1012.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5214.2,
+          "y": 4430.2,
+          "yaw": 270.0,
+          "scale_cm": 1147.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6617.1,
+          "y": 4422.9,
+          "yaw": 180.0,
+          "scale_cm": 1052.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 3285.7,
+          "y": 3758.3,
+          "yaw": 0.0,
+          "scale_cm": 1025.8
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Moabit",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6550.4,
+          "y": -4431.8,
+          "yaw": 0.0,
+          "scale_cm": 1026.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5163.5,
+          "y": -4401.1,
+          "yaw": 90.0,
+          "scale_cm": 895.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3755.1,
+          "y": -4521.2,
+          "yaw": 180.0,
+          "scale_cm": 1001.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6584.3,
+          "y": -3152.7,
+          "yaw": 90.0,
+          "scale_cm": 914.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5240.4,
+          "y": -3111.2,
+          "yaw": 0.0,
+          "scale_cm": 1025.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3848.0,
+          "y": -3052.0,
+          "yaw": 270.0,
+          "scale_cm": 939.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6557.0,
+          "y": -1767.7,
+          "yaw": 90.0,
+          "scale_cm": 929.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5269.9,
+          "y": -1725.3,
+          "yaw": 0.0,
+          "scale_cm": 968.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3818.6,
+          "y": -1803.3,
+          "yaw": 270.0,
+          "scale_cm": 899.0
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Kreuzberg",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3876.3,
+          "y": -4466.2,
+          "yaw": 180.0,
+          "scale_cm": 1262.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5235.7,
+          "y": -4471.2,
+          "yaw": 180.0,
+          "scale_cm": 1075.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6567.8,
+          "y": -4464.8,
+          "yaw": 270.0,
+          "scale_cm": 1196.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3839.9,
+          "y": -3119.0,
+          "yaw": 180.0,
+          "scale_cm": 978.3
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5236.4,
+          "y": -3133.3,
+          "yaw": 0.0,
+          "scale_cm": 1341.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6603.7,
+          "y": -3101.2,
+          "yaw": 180.0,
+          "scale_cm": 958.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 3859.6,
+          "y": -1742.1,
+          "yaw": 180.0,
+          "scale_cm": 1276.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5243.9,
+          "y": -1706.4,
+          "yaw": 0.0,
+          "scale_cm": 1069.7
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6597.6,
+          "y": -1693.4,
+          "yaw": 270.0,
+          "scale_cm": 1212.5
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Potsdamer Platz",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "suburb_house",
+          "x": -15948.3,
+          "y": 3172.9,
+          "yaw": 270.0,
+          "scale_cm": 918.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14619.2,
+          "y": 3190.5,
+          "yaw": 180.0,
+          "scale_cm": 852.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13266.3,
+          "y": 3233.1,
+          "yaw": 90.0,
+          "scale_cm": 901.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15944.6,
+          "y": 4621.4,
+          "yaw": 270.0,
+          "scale_cm": 894.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14598.6,
+          "y": 4665.2,
+          "yaw": 180.0,
+          "scale_cm": 953.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13261.0,
+          "y": 4652.7,
+          "yaw": 180.0,
+          "scale_cm": 884.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16032.5,
+          "y": 5931.4,
+          "yaw": 0.0,
+          "scale_cm": 905.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14597.0,
+          "y": 6012.7,
+          "yaw": 90.0,
+          "scale_cm": 887.8
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -13283.5,
+          "y": 5891.3,
+          "yaw": 270.0,
+          "scale_cm": 964.0
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -16550.7,
+          "y": 3957.3,
+          "yaw": 180.0,
+          "scale_cm": 880.0
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Spreebogen",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 13264.0,
+          "y": -5978.9,
+          "yaw": 270.0,
+          "scale_cm": 956.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14625.4,
+          "y": -5891.1,
+          "yaw": 270.0,
+          "scale_cm": 1038.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 15931.4,
+          "y": -5945.6,
+          "yaw": 180.0,
+          "scale_cm": 987.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13269.1,
+          "y": -4545.1,
+          "yaw": 180.0,
+          "scale_cm": 893.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14588.1,
+          "y": -4615.9,
+          "yaw": 270.0,
+          "scale_cm": 945.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16030.7,
+          "y": -4594.3,
+          "yaw": 90.0,
+          "scale_cm": 957.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 13242.9,
+          "y": -3187.0,
+          "yaw": 0.0,
+          "scale_cm": 1020.2
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 14621.6,
+          "y": -3183.6,
+          "yaw": 270.0,
+          "scale_cm": 896.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 16026.6,
+          "y": -3286.5,
+          "yaw": 270.0,
+          "scale_cm": 949.2
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Brandenburg Gate",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_fortress",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    },
+    {
+      "name": "Reichstag Citadel",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Strasse des 17. Juni",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Unter den Linden",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Friedrichstrasse",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Wilhelmstrasse",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Moltke Bridge Crossing",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "brandenburg_gate",
+  "hero_landmark_pos": [
+    -4701.5,
+    8369.9,
+    293.8
+  ],
+  "road_polylines": [
+    {
+      "name": "Strasse des 17. Juni Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1188.7
+        ],
+        [
+          -15675.0,
+          1938.1
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2410.1
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2410.1
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1938.1
+        ],
+        [
+          16200.0,
+          -1188.7
+        ]
+      ]
+    },
+    {
+      "name": "Unter den Linden Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5790.5,
+          4140.6
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5116.5,
+          6940.6
+        ],
+        [
+          -4951.5,
+          7849.9
+        ],
+        [
+          -3979.0,
+          7515.6
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1378.0,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5840.6
+        ],
+        [
+          5200.0,
+          4594.4
+        ],
+        [
+          6656.2,
+          3703.1
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Friedrichstrasse Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3646.8
+        ],
+        [
+          -5200.0,
+          -4494.4
+        ],
+        [
+          -3956.2,
+          -5784.3
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Wilhelmstrasse Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Moltke Bridge Crossing Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15591.3,
+      "y": 2488.8,
+      "yaw": 211.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12998.7,
+      "y": 2024.8,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8121.3,
+      "y": 879.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5444.7,
+      "y": 998.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3135.1,
+      "y": -369.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4660.1,
+      "y": 76.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11861.8,
+      "y": -2695.6,
+      "yaw": 347.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14519.0,
+      "y": -2165.7,
+      "yaw": 174.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4807.2,
+      "y": 6034.4,
+      "yaw": 86.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2879.7,
+      "y": 6271.0,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5238.5,
+      "y": 5072.5,
+      "yaw": 134.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4857.3,
+      "y": -5375.7,
+      "yaw": 314.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4388.6,
+      "y": -8419.1,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5653.1,
+      "y": -6087.5,
+      "yaw": 240.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7711.5,
+      "y": -4575.9,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15342.9,
+      "y": -2606.4,
+      "yaw": 211.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5443.5,
+      "y": 7015.0,
+      "yaw": 79.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 3101.6,
+      "y": 6999.5,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6167.1,
+      "y": 3609.7,
+      "yaw": 148.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3351.5,
+      "y": 7919.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -6051.5,
+      "y": 7919.9,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9543.4,
+      "y": -2515.7,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -9100.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": -4200.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2540.0,
+      "y": 9100.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 7818.2,
+      "y": -4041.2,
+      "yaw": 36.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": 5332.7,
+      "y": -7335.8,
+      "yaw": 58.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -4027.0,
+      "y": 4785.6,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3739.5,
+      "y": 602.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4577.4,
+      "y": -774.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13002.5,
+      "y": -2030.2,
+      "yaw": 354.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -12777.1,
+      "y": 4111.6,
+      "yaw": 176.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -7308.7,
+      "y": 2845.6,
+      "yaw": 167.3,
+      "scale": 1.0
+    }
+  ]
+}

@@ -128,6 +128,11 @@ public:
     FVector2D GetVelocity2D() const { return CurrentVel2D; }
 
     bool IsBuilding() const { return Def.IsBuilding(); }
+    bool IsHeroUnit() const
+    {
+        return Def.Category == EWW3Category::Infantry
+            && (Def.Key == TEXT("hero") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
+    }
     bool IsAlive() const { return !bDead && Health > 0.f; }
     bool IsCombatUnit() const { return !IsBuilding() && !Def.bNoAttack && Def.Weapon.Damage > 0.f; }
     bool IsSuppressed() const;
@@ -158,6 +163,7 @@ public:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> TurretMesh;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> SelectRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> CoverRing;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> LeaderAuraRing;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> DroneSensorComp;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerComp;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> JetAfterburnerCompR;
@@ -176,6 +182,8 @@ private:
     UPROPERTY() TObjectPtr<AWW3GameMode> GM;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CoverRingMID;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LeaderAuraMID;
+    float LeaderAuraYawDeg = 0.f;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DroneSensorMID;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> JetAfterburnerMID;
     uint8 JetAfterburnerLongAxis = 0; // 0=X, 1=Y, 2=Z

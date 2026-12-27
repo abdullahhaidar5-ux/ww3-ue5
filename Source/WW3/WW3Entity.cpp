@@ -183,6 +183,7 @@ namespace
         return PathName.Contains(TEXT("/Assets/Infantry/SM_WW3_Inf_"))
             || Name.StartsWith(TEXT("SM_WW3_Inf_"))
             || PathName.Contains(TEXT("/Assets/Cycle1/SM_WW3_Leader_"))
+            || PathName.Contains(TEXT("/Assets/Cycle9/SM_WW3_Leader_"))
             || Name.StartsWith(TEXT("SM_WW3_Leader_"));
     }
 
@@ -451,6 +452,9 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     bool bResolvedCycle8LandingCraftHD = false;
     bool bResolvedCycle8EWVehicleHD = false;
     bool bResolvedCycle8SuperTankHD = false;
+    bool bResolvedCycle9LeaderHD = false;
+    bool bResolvedCycle9AutocannonBunkerHD = false;
+    bool bResolvedCycle9MissileBatteryHD = false;
     bIsHeavySPGHowitzer = false;
     bHasApsSystem = false;
     bIsEWVehicleUnit = false;
@@ -516,6 +520,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const FString KeyL = Def.Key.ToString().ToLower();
         const FString NameL = Def.Name.ToLower();
 
+        // Cycle 9 HD Frontline Base Defenses (Autocannon Bunker & Stationary SAM Missile Battery) +
         // Cycle 4 HD Radar Site (buildings with b_radar / radar key) + Wave 5 Bloc Buildings
         if (Def.Category == EWW3Category::Building)
         {
@@ -530,6 +535,38 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     SeenMeshes.Add(RadarHDMesh);
                     LoadedMeshes.Add(RadarHDMesh);
                     bResolvedCycle4RadarSiteHD = true;
+                }
+            }
+            if (LoadedMeshes.Num() == 0)
+            {
+                const bool bWantsSAMBatteryHD =
+                    KeyL == TEXT("sam") || KeyL == TEXT("dsam") || KeyL == TEXT("idome")
+                    || KeyL == TEXT("s400") || KeyL == TEXT("bavar") || KeyL == TEXT("hq9")
+                    || Def.bIronDome;
+                const bool bWantsAutocannonBunkerHD = !bWantsSAMBatteryHD && (
+                    KeyL == TEXT("turret") || KeyL == TEXT("gun")
+                    || KeyL == TEXT("bunker") || KeyL == TEXT("pillbox"));
+                if (bWantsSAMBatteryHD)
+                {
+                    const FString SamDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_MissileBattery_HD"));
+                    if (UStaticMesh* SamDefHDMesh = ResolveWave5Mesh(SamDefHDPath))
+                    {
+                        SeenKeys.Add(SamDefHDPath.ToLower());
+                        SeenMeshes.Add(SamDefHDMesh);
+                        LoadedMeshes.Add(SamDefHDMesh);
+                        bResolvedCycle9MissileBatteryHD = true;
+                    }
+                }
+                else if (bWantsAutocannonBunkerHD)
+                {
+                    const FString GunDefHDPath(TEXT("/Game/Assets/Cycle9/SM_WW3_Def_AutocannonBunker_HD"));
+                    if (UStaticMesh* GunDefHDMesh = ResolveWave5Mesh(GunDefHDPath))
+                    {
+                        SeenKeys.Add(GunDefHDPath.ToLower());
+                        SeenMeshes.Add(GunDefHDMesh);
+                        LoadedMeshes.Add(GunDefHDMesh);
+                        bResolvedCycle9AutocannonBunkerHD = true;
+                    }
                 }
             }
             if (LoadedMeshes.Num() == 0)
@@ -1042,7 +1079,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
 
         // CoH3 Infantry: standard Rifleman squads prefer articulated human GSoldierPoseCache (sol_w/e/m idle+run0..5+crouch) FIRST;
-        // Bloc Leaders resolve Cycle-1 SM_WW3_Leader_{West,East,Axis,Pac} FIRST (fallback SM_WW3_Inf_Commander);
+        // Bloc Leaders resolve Cycle-9 HD SM_WW3_Leader_{West,East,Axis,Pac}_HD FIRST (graceful fallback to Cycle-1 SM_WW3_Leader_* -> SM_WW3_Inf_Commander);
         // specialized roles (ATGM, Sniper, Engineer) use real-human kitbashed SM_WW3_Inf_* meshes FIRST!
         if (Def.Category == EWW3Category::Infantry)
         {
@@ -1053,7 +1090,18 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             {
                 if (!bIsHeroLeader && InfRole != EWW3InfantryRole::Commander) return false;
                 const EWW3VisualBloc Bloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
-                const FString LeaderPath = FString::Printf(TEXT("/Game/Assets/Cycle1/SM_WW3_Leader_%s"), FWW3FactionVisualRegistry::GetBlocFolder(Bloc));
+                const TCHAR* BlocFolder = FWW3FactionVisualRegistry::GetBlocFolder(Bloc);
+                const FString LeaderHDPath = FString::Printf(TEXT("/Game/Assets/Cycle9/SM_WW3_Leader_%s_HD"), BlocFolder);
+                if (UStaticMesh* LeaderHDMesh = ResolveWave5Mesh(LeaderHDPath))
+                {
+                    SoldierArchetypeKey = NAME_None;
+                    SeenKeys.Add(LeaderHDPath.ToLower());
+                    SeenMeshes.Add(LeaderHDMesh);
+                    LoadedMeshes.Add(LeaderHDMesh);
+                    bResolvedCycle9LeaderHD = true;
+                    return true;
+                }
+                const FString LeaderPath = FString::Printf(TEXT("/Game/Assets/Cycle1/SM_WW3_Leader_%s"), BlocFolder);
                 if (UStaticMesh* LeaderMesh = ResolveWave5Mesh(LeaderPath))
                 {
                     SoldierArchetypeKey = NAME_None;
@@ -1181,10 +1229,12 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
     switch (Def.Category)
     {
         case EWW3Category::Infantry:
-            // Authoritative CoH metric scale: 178 cm infantry / 186 cm Force Commander
-            TargetDim = Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm;
+            // Authoritative CoH metric scale: 178 cm infantry / 186 cm Force Commander / 205 cm Cycle 9 HD 3D Bloc Leader
+            TargetDim = bResolvedCycle9LeaderHD
+                ? 205.f
+                : (Def.IsForceCommanderUnit() ? FWW3ScaleTable::LeaderHeightCm : FWW3ScaleTable::InfantryHeightCm);
             bScaleByHeight = true;
-            VisualRadius = Def.IsSingleModelInfantry() ? 78.f : 128.f;
+            VisualRadius = Def.IsSingleModelInfantry() ? (bResolvedCycle9LeaderHD ? 92.f : 78.f) : 128.f;
             VisualHeight = TargetDim + 28.f;
             break;
         case EWW3Category::Vehicle:
@@ -1290,6 +1340,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         default:
             // True CoH 2.1x-3.2x MBT building proportions (Barracks 1580, WarFactory 2080, HQ 2360, Airfield 3200, Shipyard 2650)
             TargetDim = FWW3ScaleTable::ResolveBuildingSizeCm(Def.Key, Def.Footprint);
+            if (bResolvedCycle9AutocannonBunkerHD)
+            {
+                TargetDim = 540.f; // Cycle 9 HD reinforced autocannon pillbox/bunker (~540 cm)
+            }
+            else if (bResolvedCycle9MissileBatteryHD)
+            {
+                TargetDim = 600.f; // Cycle 9 HD stationary SAM/AA missile battery (~600 cm)
+            }
             VisualRadius = TargetDim * 0.54f;
             VisualHeight = FMath::Clamp(TargetDim * 0.52f, 380.f, 1180.f);
             break;
@@ -1317,7 +1375,7 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         {
             SafeMinXY = 0.f;
             SafeMaxXY = 260.f;
-            SafeMinH  = 155.f;
+            SafeMinH  = bResolvedCycle9LeaderHD ? 195.f : 155.f;
             SafeMaxH  = 240.f;
         }
         else if (Def.Category == EWW3Category::Vehicle)
@@ -1498,6 +1556,22 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
         BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
         GroundClearanceBiasZ = -18.f;
+    }
+    else if (bResolvedCycle9LeaderHD && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Cycle 9 HD 3D Bloc Leader: exact boot-bottom grounding at Min.Z = 0 so commanders stand cleanly on terrain!
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
+        BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
+        GroundClearanceBiasZ = 0.f;
+    }
+    else if ((bResolvedCycle9AutocannonBunkerHD || bResolvedCycle9MissileBatteryHD) && LoadedMeshes.Num() > 0 && LoadedMeshes[0])
+    {
+        // Cycle 9 HD Frontline Base Defenses: seat concrete base flush onto compound pad (zero floating!)
+        const FBoxSphereBounds B = LoadedMeshes[0]->GetBounds();
+        const float PreciseMinZ = static_cast<float>(B.Origin.Z - B.BoxExtent.Z);
+        BottomZ = PreciseMinZ * static_cast<float>(MeshScale.Z);
+        GroundClearanceBiasZ = 2.f;
     }
     else if (Def.Category == EWW3Category::Vehicle && LoadedMeshes.Num() > 0 && LoadedMeshes[0]
         && (Def.MeshKey.Contains(TEXT("humvee"), ESearchCase::IgnoreCase) || LoadedMeshes[0]->GetName().Contains(TEXT("humvee"), ESearchCase::IgnoreCase)))
@@ -2011,6 +2085,36 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
         }
         SelectRing->SetVisibility(false);
         CoverRing->SetVisibility(false);
+    }
+
+    // 4b. Cycle 9 CoH3 / Zero Hour Authoritative Brass-Gold Commander Aura Ring (Hero / 3D Bloc Commander units only, zero-GC & headless guarded)
+    if (IsHeroUnit() && !LeaderAuraRing && GM && GM->PlaneMesh && GM->GetTacticalRingMaterial() && FApp::CanEverRender())
+    {
+        LeaderAuraRing = NewObject<UStaticMeshComponent>(this, TEXT("LeaderAuraRing"));
+        LeaderAuraRing->SetupAttachment(Root);
+        LeaderAuraRing->SetStaticMesh(GM->PlaneMesh);
+        LeaderAuraRing->SetRelativeLocation(FVector(0.f, 0.f, 4.f));
+        const float AuraDim = (FMath::Max(VisualRadius, 92.f) * 1.42f) / 100.f;
+        LeaderAuraRing->SetRelativeScale3D(FVector(AuraDim, AuraDim, 1.f));
+        LeaderAuraRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        LeaderAuraRing->SetGenerateOverlapEvents(false);
+        LeaderAuraRing->CastShadow = false;
+        LeaderAuraRing->SetCanEverAffectNavigation(false);
+        if (UMaterialInterface* RingMat = GM->GetTacticalRingMaterial())
+        {
+            LeaderAuraMID = UMaterialInstanceDynamic::Create(RingMat, this);
+            if (LeaderAuraMID)
+            {
+                const FLinearColor AuraCol = (Team == 0)
+                    ? FLinearColor(0.95f, 0.76f, 0.24f, 0.72f)
+                    : FLinearColor(0.92f, 0.34f, 0.20f, 0.68f);
+                LeaderAuraMID->SetVectorParameterValue(TEXT("Color"), AuraCol);
+                LeaderAuraRing->SetMaterial(0, LeaderAuraMID);
+            }
+        }
+        LeaderAuraRing->RegisterComponent();
+        LeaderAuraRing->SetVisibility(true);
+        LeaderAuraYawDeg = 0.f;
     }
 }
 
@@ -3123,6 +3227,13 @@ void AWW3Entity::ConvertToTeam(int32 NewTeam)
         ? (Def.IsForceCommanderUnit() ? FLinearColor(0.86f, 0.72f, 0.24f, 0.62f) : FLinearColor(0.18f, 0.78f, 0.42f, 0.62f))
         : FLinearColor(0.82f, 0.24f, 0.20f, 0.62f);
     if (RingMID) RingMID->SetVectorParameterValue(TEXT("Color"), FactionRingColor);
+    if (LeaderAuraMID)
+    {
+        const FLinearColor AuraCol = (Team == 0)
+            ? FLinearColor(0.95f, 0.76f, 0.24f, 0.72f)
+            : FLinearColor(0.92f, 0.34f, 0.20f, 0.68f);
+        LeaderAuraMID->SetVectorParameterValue(TEXT("Color"), AuraCol);
+    }
     GM->PushFloatingCombatText(IsBuilding() ? TEXT("BUILDING CAPTURED!") : TEXT("VEHICLE HIJACKED!"), GetActorLocation() + FVector(0, 0, VisualHeight + 80.f), FLinearColor(0.24f, 0.96f, 0.52f, 1.f), 2.4f);
 }
 
@@ -3533,6 +3644,13 @@ void AWW3Entity::Tick(float Dt)
     if (GM->MatchMode == EWW3MatchMode::TestRange && GM->bTestRangeStageFreeze)
     {
         return;
+    }
+
+    // Cycle 9 CoH3 / Zero Hour Commander Aura Ring gentle rotation (18 deg/s, zero-GC & headless guarded)
+    if (LeaderAuraRing && FApp::CanEverRender())
+    {
+        LeaderAuraYawDeg = FMath::Fmod(LeaderAuraYawDeg + Dt * 18.f, 360.f);
+        LeaderAuraRing->SetRelativeRotation(FRotator(0.f, LeaderAuraYawDeg, 0.f));
     }
 
     if (EWDisabledTimer > 0.f)
@@ -5775,8 +5893,9 @@ void AWW3Entity::Die(AWW3Entity* Killer)
     }
 
     SetActorEnableCollision(false);
-    if (SelectRing) SelectRing->SetVisibility(false);
-    if (CoverRing)  CoverRing->SetVisibility(false);
+    if (SelectRing)     SelectRing->SetVisibility(false);
+    if (CoverRing)      CoverRing->SetVisibility(false);
+    if (LeaderAuraRing) LeaderAuraRing->SetVisibility(false);
 
     if (Def.Category == EWW3Category::Infantry && SquadPivots.Num() > 0)
     {

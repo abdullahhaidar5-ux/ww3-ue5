@@ -78,6 +78,7 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float SellTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") bool bGuardOrder = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") FVector GuardAnchor = FVector::ZeroVector;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") TWeakObjectPtr<AWW3Entity> GuardFollowTarget;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") EWW3SpyJob ActiveSpyJob = EWW3SpyJob::StealFunds;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float DisabledTimer = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3") float EWDisabledTimer = 0.f;
@@ -100,6 +101,8 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") TArray<FWW3UnifiedWaypoint> WaypointQueue;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") bool bForceFireGround = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") FVector ForceFireLocation = FVector::ZeroVector;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") bool bForceFireEntity = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Orders") TWeakObjectPtr<AWW3Entity> ForceFireTarget;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Turret") bool bHasIndependentTurret = false;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Turret") float TurretYawDeg = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Turret") float TurretTurnRateDegSec = 115.f;
@@ -115,10 +118,14 @@ public:
     void ClearWaypointQueue();
     const TArray<FWW3UnifiedWaypoint>& GetWaypointQueue() const { return WaypointQueue; }
     void OrderForceFireGround(const FVector& TargetLoc);
+    void OrderForceFireEntity(AWW3Entity* Target);
     void OrderAttack(AWW3Entity* Target);
     void OrderGuard(const FVector& Anchor);
+    void OrderGuardEntity(AWW3Entity* FriendlyTarget);
+    void OrderScatter(const FVector& AwayFromOrigin, int32 ScatterIdx = 0, int32 ScatterTotal = 1);
     void OrderStop();
     void OrderBuild(AWW3Entity* Site);
+    void OrderRepairBuilding(AWW3Entity* FriendlyBld);
     bool OrderDigIn();
     void OrderRetreat();
     void TriggerMoraleRout();
@@ -176,7 +183,7 @@ public:
     EWW3SuppressionState GetSuppressionState() const;
     bool IsRouting() const { return RoutTimer > 0.f; }
     bool IsMoving() const { return bIsCurrentlyMoving; }
-    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid() && !bForceFireGround; }
+    bool IsIdle() const { return !bHasMove && !AttackTarget.IsValid() && !BuildSite.IsValid() && !RepairBuildingTarget.IsValid() && !bForceFireGround && !bForceFireEntity; }
     bool HasMoveOrder() const { return bHasMove; }
     bool IsAttackMoveOrder() const { return bAttackMove; }
     FVector GetMoveTarget() const { return MoveTarget; }
@@ -235,6 +242,7 @@ private:
 
     TWeakObjectPtr<AWW3Entity> AttackTarget;
     TWeakObjectPtr<AWW3Entity> BuildSite;
+    TWeakObjectPtr<AWW3Entity> RepairBuildingTarget;
     TWeakObjectPtr<AWW3CoverPropActor> DugoutProp;
     TWeakObjectPtr<AActor> PendingGarrisonTarget;
     FVector MoveTarget = FVector::ZeroVector;
@@ -279,6 +287,7 @@ private:
     bool bExplicitAttackOrder = false;
     bool bAttackMove = false;
     bool bIsCurrentlyMoving = false;
+    bool bEngagingMassTarget = false;
     float Cooldown = 0.f;
     float ScanTimer = 0.f;
     float CoverTimer = 0.f;

@@ -21,9 +21,59 @@ void UWW3MoraleSubsystem::Deinitialize()
 EWW3MoraleDoctrine UWW3MoraleSubsystem::ResolveDoctrine(FName MoraleKey)
 {
     if (MoraleKey == TEXT("zeal")) return EWW3MoraleDoctrine::Zealous;
-    if (MoraleKey == TEXT("pro"))  return EWW3MoraleDoctrine::Professional;
+    if (MoraleKey == TEXT("prof") || MoraleKey == TEXT("pro")) return EWW3MoraleDoctrine::Professional;
     if (MoraleKey == TEXT("fire")) return EWW3MoraleDoctrine::FirepowerReliant;
     return EWW3MoraleDoctrine::HomeDefenders;
+}
+
+FWW3MoraleDoctrineProfile UWW3MoraleSubsystem::GetDoctrineProfile(EWW3MoraleDoctrine Doctrine)
+{
+    FWW3MoraleDoctrineProfile P;
+    switch (Doctrine)
+    {
+        case EWW3MoraleDoctrine::Zealous:
+            P.RoutThreshold         = 0.0f;
+            P.RoutThresholdInSupply = 0.0f;
+            P.Courage               = 1.60f;
+            P.LossMult              = 0.20f;
+            P.ArtillerySuppMult     = 1.0f;
+            P.OfficerRallyMult      = 1.0f;
+            P.LonePenalty           = 1.0f;
+            P.DamageTakenMult       = 1.07f;
+            break;
+        case EWW3MoraleDoctrine::Professional:
+            P.RoutThreshold         = 0.15f;
+            P.RoutThresholdInSupply = 0.15f;
+            P.Courage               = 1.25f;
+            P.LossMult              = 1.30f;
+            P.ArtillerySuppMult     = 0.70f;
+            P.OfficerRallyMult      = 1.90f;
+            P.LonePenalty           = 1.0f;
+            P.DamageTakenMult       = 1.00f;
+            break;
+        case EWW3MoraleDoctrine::FirepowerReliant:
+            P.RoutThreshold         = 0.25f;
+            P.RoutThresholdInSupply = 0.25f;
+            P.Courage               = 0.85f;
+            P.LossMult              = 1.15f;
+            P.ArtillerySuppMult     = 1.0f;
+            P.OfficerRallyMult      = 1.0f;
+            P.LonePenalty           = 1.50f;
+            P.DamageTakenMult       = 0.95f;
+            break;
+        case EWW3MoraleDoctrine::HomeDefenders:
+        default:
+            P.RoutThreshold         = 0.20f;
+            P.RoutThresholdInSupply = 0.08f;
+            P.Courage               = 1.00f;
+            P.LossMult              = 1.00f;
+            P.ArtillerySuppMult     = 1.0f;
+            P.OfficerRallyMult      = 1.0f;
+            P.LonePenalty           = 1.0f;
+            P.DamageTakenMult       = 1.00f;
+            break;
+    }
+    return P;
 }
 
 bool UWW3MoraleSubsystem::ShouldUnitRout(EWW3MoraleDoctrine Doctrine, float CurrentMorale01, bool bInSupplyArea, bool bInLeaderAura, bool bFearlessBuffActive) const
@@ -32,14 +82,8 @@ bool UWW3MoraleSubsystem::ShouldUnitRout(EWW3MoraleDoctrine Doctrine, float Curr
     if (Doctrine == EWW3MoraleDoctrine::Zealous) return false;
     if (bInLeaderAura || bFearlessBuffActive) return false;
 
-    float Threshold = 0.15f;
-    switch (Doctrine)
-    {
-        case EWW3MoraleDoctrine::Professional:     Threshold = 0.15f; break;
-        case EWW3MoraleDoctrine::HomeDefenders:    Threshold = bInSupplyArea ? 0.08f : 0.20f; break;
-        case EWW3MoraleDoctrine::FirepowerReliant: Threshold = 0.25f; break;
-        default:                                   Threshold = 0.15f; break;
-    }
+    const FWW3MoraleDoctrineProfile Profile = GetDoctrineProfile(Doctrine);
+    const float Threshold = bInSupplyArea ? Profile.RoutThresholdInSupply : Profile.RoutThreshold;
     return CurrentMorale01 <= Threshold;
 }
 

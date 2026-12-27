@@ -5,6 +5,37 @@
 #include "WW3CoreTypes.h"
 #include "WW3MoraleSubsystem.generated.h"
 
+/** Spec profile for one of the 4 authoritative WW3 morale doctrines. */
+USTRUCT(BlueprintType)
+struct WW3RTSCORE_API FWW3MoraleDoctrineProfile
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float RoutThreshold = 0.20f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float RoutThresholdInSupply = 0.20f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float Courage = 1.00f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float LossMult = 1.00f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float ArtillerySuppMult = 1.00f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float OfficerRallyMult = 1.00f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float LonePenalty = 1.00f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Morale")
+    float DamageTakenMult = 1.00f;
+};
+
 /** Authoritative WW3 Morale & Leader Subsystem:
  *  - Enforces 4 morale doctrines: Zealous (NEVER routs, fervor stacks), Professional (15%), Home Defenders (8% supplied / 20% outside), Firepower-Reliant (25%)
  *  - Manages Leader auras & active Leader abilities (Ayatollah / Dear Leader / Sub-leaders). */
@@ -18,6 +49,7 @@ public:
     virtual void Deinitialize() override;
 
     static EWW3MoraleDoctrine ResolveDoctrine(FName MoraleKey);
+    static FWW3MoraleDoctrineProfile GetDoctrineProfile(EWW3MoraleDoctrine Doctrine);
 
     /** Returns true ONLY if the unit is allowed to rout under WW3 standing rules.
      *  GUARANTEE: Zealous factions (IR, RS, DW, RV, KP, OB) NEVER rout under any condition. */

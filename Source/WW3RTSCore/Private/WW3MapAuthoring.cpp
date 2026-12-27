@@ -85,65 +85,6 @@ namespace
         return (DX * DX + DY * DY) <= (Pad * Pad);
     }
 
-    int32 GetBuiltinCoHPopCost(FName UnitKey, FName UnitClass, bool bIsBuilding)
-    {
-        if (bIsBuilding)
-        {
-            return 0;
-        }
-
-        const FString K = UnitKey.ToString().ToLower();
-        const FString C = UnitClass.ToString().ToLower();
-
-        // Key-specific CoH-style costs (rifle squad 6-8, AT 4, MG 5, light veh 6-8, IFV 10, MBT 14-16, heli 12)
-        if (K == TEXT("at") || K == TEXT("atk") || K == TEXT("fpvt"))            return 4;
-        if (K == TEXT("mg") || K == TEXT("hmg") || K == TEXT("mortar"))          return 5;
-        if (K == TEXT("inf") || K == TEXT("guer") || K == TEXT("recon") ||
-            K == TEXT("sapper") || K == TEXT("medic") || K == TEXT("spy") ||
-            K == TEXT("hacker") || K == TEXT("commissar") || K == TEXT("saka") ||
-            K == TEXT("officer") || K == TEXT("hero") || K == TEXT("cleric"))    return 6;
-        if (K == TEXT("champ"))                                                  return 8;
-
-        if (K == TEXT("dozer") || K == TEXT("harv") || K == TEXT("ammot"))       return 4;
-        if (K == TEXT("jeep") || K == TEXT("atgm"))                              return 6;
-        if (K == TEXT("raidlead"))                                               return 8;
-
-        if (K == TEXT("ifv") || K == TEXT("apc") || K == TEXT("aa") ||
-            K == TEXT("dsam") || K == TEXT("ew") || K == TEXT("idome") ||
-            K == TEXT("cbr"))                                                    return 10;
-        if (K == TEXT("arty") || K == TEXT("darty") || K == TEXT("krb") ||
-            K == TEXT("bmt"))                                                    return 12;
-        if (K == TEXT("tank") || K == TEXT("dtank"))                             return 14;
-        if (K == TEXT("super_tank") || K == TEXT("dreadnought"))                 return 16;
-
-        if (K == TEXT("drone"))                                                  return 4;
-        if (K == TEXT("tb2"))                                                    return 6;
-        if (K == TEXT("heli") || K == TEXT("gunship") || K == TEXT("airlift"))   return 12;
-        if (K == TEXT("jet"))                                                    return 14;
-
-        if (K == TEXT("boat") || K == TEXT("fast") || K == TEXT("minel") ||
-            K == TEXT("sweep") || K == TEXT("lander"))                           return 8;
-        if (K == TEXT("sub") || K == TEXT("ship"))                               return 14;
-        if (K == TEXT("carrier") || K == TEXT("drone_carrier"))                  return 18;
-
-        // Class fallbacks
-        if (C == TEXT("at"))                                                     return 4;
-        if (C == TEXT("mg") || C == TEXT("mortar"))                              return 5;
-        if (C == TEXT("inf") || C == TEXT("hero") || C == TEXT("hacker"))        return 6;
-        if (C == TEXT("dozer") || C == TEXT("harv") || C == TEXT("ammot"))       return 4;
-        if (C == TEXT("jeep") || C == TEXT("atgm"))                              return 6;
-        if (C == TEXT("raidlead"))                                               return 8;
-        if (C == TEXT("ifv") || C == TEXT("aa"))                                 return 10;
-        if (C == TEXT("arty"))                                                   return 12;
-        if (C == TEXT("tank"))                                                   return 14;
-        if (C == TEXT("drone"))                                                  return 4;
-        if (C == TEXT("heli"))                                                   return 12;
-        if (C == TEXT("jet"))                                                    return 14;
-        if (C == TEXT("boat"))                                                   return 8;
-        if (C == TEXT("sub") || C == TEXT("ship"))                               return 14;
-        return 6;
-    }
-
     FString StripLevelNameToPackageKey(const FString& InPathOrName)
     {
         FString Clean = UWorld::RemovePIEPrefix(InPathOrName);
@@ -242,33 +183,17 @@ bool UWW3CuratedMapConfig::FindCuratedMapById(FName MapId, FWW3CuratedMapEntry& 
 int32 UWW3CuratedMapConfig::GetDefaultPopCap()
 {
     const UWW3CuratedMapConfig* Cfg = GetDefault<UWW3CuratedMapConfig>();
-    return (Cfg && Cfg->DefaultPopCap > 0) ? Cfg->DefaultPopCap : 200;
+    return (Cfg && Cfg->DefaultPopCap >= 300) ? Cfg->DefaultPopCap : 500;
 }
 
-int32 UWW3CuratedMapConfig::ResolvePopCost(FName UnitKey, FName UnitClass, bool bIsBuilding)
+int32 UWW3CuratedMapConfig::GetUnitCapForPlayerCount(int32 PlayerCount)
 {
-    if (bIsBuilding)
-    {
-        return 0;
-    }
-    if (const UWW3CuratedMapConfig* Cfg = GetDefault<UWW3CuratedMapConfig>())
-    {
-        for (const FWW3PopCostEntry& Entry : Cfg->PopCostByKey)
-        {
-            if (Entry.Key == UnitKey && Entry.PopCost >= 0)
-            {
-                return Entry.PopCost;
-            }
-        }
-        for (const FWW3PopCostEntry& Entry : Cfg->PopCostByClass)
-        {
-            if (Entry.Key == UnitClass && Entry.PopCost >= 0)
-            {
-                return Entry.PopCost;
-            }
-        }
-    }
-    return GetBuiltinCoHPopCost(UnitKey, UnitClass, bIsBuilding);
+    return (PlayerCount >= 5) ? 300 : 500;
+}
+
+int32 UWW3CuratedMapConfig::ResolvePopCost(FName /*UnitKey*/, FName /*UnitClass*/, bool bIsBuilding)
+{
+    return bIsBuilding ? 0 : 1;
 }
 
 // -----------------------------------------------------------------------------

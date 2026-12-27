@@ -77,7 +77,7 @@ public:
     TArray<FWW3CuratedMapEntry> CuratedMaps;
 
     UPROPERTY(Config, EditAnywhere, Category = "WW3|Population")
-    int32 DefaultPopCap = 200;
+    int32 DefaultPopCap = 500;
 
     UPROPERTY(Config, EditAnywhere, Category = "WW3|Population")
     TArray<FWW3PopCostEntry> PopCostByKey;
@@ -100,11 +100,14 @@ public:
     /** Looks up a curated entry by Id (case-insensitive). */
     static bool FindCuratedMapById(FName MapId, FWW3CuratedMapEntry& OutEntry);
 
-    /** Returns the configured per-player population cap (defaults to 200). */
+    /** Returns the configured per-player population cap (defaults to 500). */
     static int32 GetDefaultPopCap();
 
-    /** Resolves a CoH-style population cost using DefaultGame.ini overrides and sensible defaults. */
-    static int32 ResolvePopCost(FName UnitKey, FName UnitClass, bool bIsBuilding);
+    /** Returns the per-player unit cap for a match player count (500 for 1v1..4p, 300 for 5..8p). */
+    static int32 GetUnitCapForPlayerCount(int32 PlayerCount);
+
+    /** Resolves population cost: 1 per non-building combat unit, 0 for buildings (500-unit scale). */
+    static int32 ResolvePopCost(FName UnitKey, FName UnitClass, bool bIsBuilding = false);
 };
 
 /**

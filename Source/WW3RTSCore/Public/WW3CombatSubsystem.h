@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "WW3CoreTypes.h"
+#include "WW3CombatRules.h"
 #include "WW3SpatialHashGrid.h"
 #include "Cover/FTactixCoverSystem.h"
 #include "WW3CombatSubsystem.generated.h"
@@ -15,9 +16,9 @@ class WW3RTSCORE_API UWW3CombatSubsystem : public UWorldSubsystem
     GENERATED_BODY()
 
 public:
-    static constexpr float SuppressedThreshold = 0.40f;
-    static constexpr float PinnedThreshold     = 0.75f;
-    static constexpr float SuppressionDecaySec = 0.14f;
+    static constexpr float SuppressedThreshold = WW3CombatRules::SuppressedThreshold;
+    static constexpr float PinnedThreshold     = WW3CombatRules::PinnedThreshold;
+    static constexpr float SuppressionDecaySec = WW3CombatRules::SuppressionDecayPerSec;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
@@ -36,12 +37,14 @@ public:
     UFUNCTION(BlueprintCallable, Category = "WW3|Combat")
     bool FindBestCoverPosition(const FVector& FromLoc, const FVector& ThreatLoc, float MaxRangeUU, FVector& OutCoverLoc) const;
 
-    // --- CoH3 cover & suppression modifiers
+    // --- CoH3 cover, directional armor & suppression modifiers (delegated to WW3CombatRules)
     static float GetCoverDamageMultiplier(EWW3CoverLevel Cover, FName WeaponType);
     static float GetCoverSuppressionMultiplier(EWW3CoverLevel Cover);
+    static float GetDirectionalArmorMultiplier(const FVector& TargetForward, const FVector& ShotTravelDir, bool bHeavyArmor, bool bHullDown = false, uint8* OutFacing = nullptr);
     static EWW3SuppressionState ClassifySuppression(float Suppression01);
     static float GetSuppressionSpeedMultiplier(EWW3SuppressionState State);
     static float GetSuppressionFireRateMultiplier(EWW3SuppressionState State);
+    static float GetSuppressionDamageTakenMultiplier(float Suppression01);
 
     /** Computes weapon suppression added per shot based on weapon archetype. */
     static float GetWeaponSuppressionImpulse(FName WeaponType, float BaseDamage);

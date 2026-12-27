@@ -3,21 +3,28 @@
   "display_name": "Khyber Pass: Gate of Fortresses",
   "lat": 34.09,
   "lon": 71.14,
+  "archetype": "SalangPass",
   "terrain_archetype": "SalangPass",
   "biome": "alpine_mountain",
   "has_water": false,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_khyber",
   "town_names": [
-    "Lahore",
-    "Multan",
-    "Rawalpindi",
-    "Peshawar",
-    "Amritsar",
-    "Sukkur"
+    "Torkham",
+    "Landi Kotal",
+    "Jamrud",
+    "Ali Masjid",
+    "Michni Post",
+    "Shagai Fort"
+  ],
+  "hero_landmark": "alpine_bunker_fort",
+  "hero_landmark_pos": [
+    -3400.0,
+    -4400.0,
+    145.0
   ],
   "districts": [
     {
-      "name": "Lahore",
+      "name": "Torkham",
       "kind": "suburb",
       "x": -5200.0,
       "y": 3100.0,
@@ -91,7 +98,7 @@
       "building_count": 9
     },
     {
-      "name": "Multan",
+      "name": "Landi Kotal",
       "kind": "suburb",
       "x": 5200.0,
       "y": 3100.0,
@@ -158,7 +165,7 @@
       "building_count": 8
     },
     {
-      "name": "Rawalpindi",
+      "name": "Jamrud",
       "kind": "village",
       "x": -5200.0,
       "y": -3100.0,
@@ -225,7 +232,7 @@
       "building_count": 8
     },
     {
-      "name": "Peshawar",
+      "name": "Ali Masjid",
       "kind": "industrial",
       "x": 5200.0,
       "y": -3100.0,
@@ -278,7 +285,7 @@
       "building_count": 6
     },
     {
-      "name": "Amritsar",
+      "name": "Michni Post",
       "kind": "suburb",
       "x": -14600.0,
       "y": 4600.0,
@@ -352,7 +359,7 @@
       "building_count": 9
     },
     {
-      "name": "Sukkur",
+      "name": "Shagai Fort",
       "kind": "village",
       "x": 14600.0,
       "y": -4600.0,
@@ -419,7 +426,7 @@
       "building_count": 8
     },
     {
-      "name": "Jamrud Fort",
+      "name": "Shagai Khyber Fortress",
       "kind": "landmark",
       "x": -4800.0,
       "y": 9400.0,
@@ -437,7 +444,7 @@
       "building_count": 1
     },
     {
-      "name": "Badshahi Mosque",
+      "name": "Ali Masjid Ridge Citadel",
       "kind": "landmark",
       "x": 4800.0,
       "y": -9400.0,
@@ -457,7 +464,7 @@
   ],
   "road_spines": [
     {
-      "name": "Grand Trunk Road N-5",
+      "name": "Khyber Pass Highway AH1",
       "width_cm": 680.0,
       "points": [
         [
@@ -483,7 +490,7 @@
       ]
     },
     {
-      "name": "Khyber Pass Highway",
+      "name": "Landi Kotal Switchback",
       "width_cm": 420.0,
       "points": [
         [
@@ -509,7 +516,7 @@
       ]
     },
     {
-      "name": "Indus Canal Rd",
+      "name": "Torkham Gorge Approach",
       "width_cm": 420.0,
       "points": [
         [
@@ -535,7 +542,7 @@
       ]
     },
     {
-      "name": "M-2 Motorway",
+      "name": "Jamrud Ridge Corridor",
       "width_cm": 360.0,
       "points": [
         [
@@ -557,7 +564,7 @@
       ]
     },
     {
-      "name": "East Industrial Spur",
+      "name": "Michni Border Spur",
       "width_cm": 360.0,
       "points": [
         [
@@ -579,15 +586,9 @@
       ]
     }
   ],
-  "hero_landmark": "alpine_bunker_fort",
-  "hero_landmark_pos": [
-    -4754.2,
-    8304.3,
-    296.9
-  ],
   "road_polylines": [
     {
-      "name": "Grand Trunk Road N-5 Expressway",
+      "name": "Khyber Pass Highway AH1",
       "class": "arterial",
       "width_cm": 560.0,
       "points": [
@@ -678,7 +679,7 @@
       ]
     },
     {
-      "name": "Khyber Pass Highway Boulevard",
+      "name": "Landi Kotal Switchback",
       "class": "arterial",
       "width_cm": 440.0,
       "points": [
@@ -761,7 +762,7 @@
       ]
     },
     {
-      "name": "Indus Canal Rd Parkway",
+      "name": "Torkham Gorge Approach",
       "class": "arterial",
       "width_cm": 440.0,
       "points": [
@@ -836,7 +837,7 @@
       ]
     },
     {
-      "name": "M-2 Motorway Street",
+      "name": "Jamrud Ridge Corridor",
       "class": "residential",
       "width_cm": 340.0,
       "points": [
@@ -919,7 +920,7 @@
       ]
     },
     {
-      "name": "East Industrial Spur Connector",
+      "name": "Michni Border Spur",
       "class": "residential",
       "width_cm": 340.0,
       "points": [
@@ -986,7 +987,7 @@
       ]
     },
     {
-      "name": "Cross-Theater Avenue",
+      "name": "Ali Masjid Pass Road",
       "class": "residential",
       "width_cm": 360.0,
       "points": [

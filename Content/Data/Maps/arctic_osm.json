@@ -3,21 +3,28 @@
   "display_name": "Arctic Front: Frozen Armies",
   "lat": 68.97,
   "lon": 33.08,
-  "terrain_archetype": "GibraltarRock",
+  "archetype": "AlpineMountain",
+  "terrain_archetype": "AlpineMountain",
   "biome": "arctic_tundra",
   "has_water": true,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_arctic",
   "town_names": [
-    "Murmansk",
+    "Murmansk Port",
     "Severomorsk",
+    "Kola Bay",
     "Polyarny",
-    "Kola",
-    "Svolvær",
-    "Narvik"
+    "Pechenga",
+    "Nikel"
+  ],
+  "hero_landmark": "kremlin_tower",
+  "hero_landmark_pos": [
+    3800.0,
+    5200.0,
+    215.0
   ],
   "districts": [
     {
-      "name": "Murmansk",
+      "name": "Murmansk Port",
       "kind": "suburb",
       "x": -5200.0,
       "y": 3100.0,
@@ -151,7 +158,7 @@
       "building_count": 8
     },
     {
-      "name": "Polyarny",
+      "name": "Kola Bay",
       "kind": "village",
       "x": -5200.0,
       "y": -3100.0,
@@ -218,7 +225,7 @@
       "building_count": 8
     },
     {
-      "name": "Kola",
+      "name": "Polyarny",
       "kind": "industrial",
       "x": 5200.0,
       "y": -3100.0,
@@ -271,7 +278,7 @@
       "building_count": 6
     },
     {
-      "name": "Svolvær",
+      "name": "Pechenga",
       "kind": "suburb",
       "x": -14600.0,
       "y": 4600.0,
@@ -345,7 +352,7 @@
       "building_count": 9
     },
     {
-      "name": "Narvik",
+      "name": "Nikel",
       "kind": "village",
       "x": 14600.0,
       "y": -4600.0,
@@ -412,7 +419,7 @@
       "building_count": 8
     },
     {
-      "name": "Northern Fleet Crane",
+      "name": "Northern Fleet Radar Bastion",
       "kind": "landmark",
       "x": -4800.0,
       "y": 9400.0,
@@ -444,7 +451,7 @@
       "building_count": 3
     },
     {
-      "name": "Murmansk Comms Tower",
+      "name": "Severomorsk Naval Quay",
       "kind": "landmark",
       "x": 4800.0,
       "y": -9400.0,
@@ -599,12 +606,6 @@
         ]
       ]
     }
-  ],
-  "hero_landmark": "gibraltar_bastion",
-  "hero_landmark_pos": [
-    -4817.9,
-    8282.9,
-    304.6
   ],
   "road_polylines": [
     {
@@ -1158,22 +1159,6 @@
     {
       "prop": "streetlamp",
       "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 2892.7,
-      "y": 6258.3,
-      "yaw": 319.7,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 5248.4,
-      "y": 5054.1,
-      "yaw": 134.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
       "x": 6971.4,
       "y": 3121.3,
       "yaw": 332.4,
@@ -1326,14 +1311,6 @@
     {
       "prop": "harbor_pier",
       "mesh": "SM_WW3_Prop_HarborPier",
-      "x": 2540.0,
-      "y": 4200.0,
-      "yaw": 180.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "harbor_pier",
-      "mesh": "SM_WW3_Prop_HarborPier",
       "x": -2540.0,
       "y": 9100.0,
       "yaw": 0.0,
@@ -1352,14 +1329,6 @@
       "mesh": "SM_WW3_Prop_SuburbFenceYard",
       "x": -6353.7,
       "y": 4865.9,
-      "yaw": 270.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": 4074.9,
-      "y": 4764.1,
       "yaw": 270.0,
       "scale": 1.0
     },
@@ -1417,14 +1386,6 @@
       "x": -9822.2,
       "y": 4368.9,
       "yaw": 339.6,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 3458.7,
-      "y": 6728.9,
-      "yaw": 319.7,
       "scale": 1.0
     }
   ]

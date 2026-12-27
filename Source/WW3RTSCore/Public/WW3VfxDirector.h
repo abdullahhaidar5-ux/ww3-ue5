@@ -5,6 +5,7 @@
 #include "WW3VfxDirector.generated.h"
 
 class AActor;
+class UDecalComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 class UNiagaraComponent;
@@ -77,10 +78,14 @@ struct FWW3VfxParticle
     float Lifetime = 1.f;
     float StartSizeCm = 100.f;
     float EndSizeCm = 200.f;
+    float AspectX = 1.f;           // Non-uniform width scale multiplier
+    float AspectY = 1.f;           // Non-uniform height scale multiplier (taller > 1 for smoke columns)
     float Drag = 0.f;
     float GravityZ = 0.f;
     float BuoyancyZ = 0.f;
     float WindScale = 1.f;
+    float WindShearPer1000Cm = 0.f; // Extra wind multiplier per 10 m rise above OriginZ
+    float OriginZ = 0.f;
     float RollDeg = 0.f;
     float RollSpeedDeg = 0.f;
     float PeakAlpha = 1.f;
@@ -139,6 +144,20 @@ struct FWW3VfxFlashLight
     bool bActive = false;
 };
 
+/** Pooled persistent battle-scar decal slot (ring buffer, hard cap: MaxBattleScars = 256). */
+USTRUCT()
+struct FWW3VfxDecalSlot
+{
+    GENERATED_BODY()
+
+    UPROPERTY(Transient)
+    TObjectPtr<UDecalComponent> Decal = nullptr;
+    FVector BaseSize = FVector(120.f, 150.f, 150.f);
+    float Age = 0.f;
+    float FadeTimer = -1.f; // >= 0 while fading out ahead of ring-buffer recycle
+    bool bActive = false;
+};
+
 /**
  * CoH-MW3-parity combat VFX director (UWW3VfxDirector).
  *
@@ -164,6 +183,7 @@ public:
     static constexpr int32 MaxLiveParticles = 4000;
     static constexpr int32 MaxSmokeColumns  = 24;
     static constexpr int32 MaxFlashLights   = 4;
+    static constexpr int32 MaxBattleScars   = 256;
     static constexpr int32 NumCustomDataFloats = 8;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
@@ -217,6 +237,27 @@ public:
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
     int32 SpawnSmokeScreen(const FVector& WorldLoc, float RadiusCm = 900.f, float DurationSec = 32.f);
 
+    /** Lightweight single drifting smoke puff (exhaust wisps, damaged units, missile contrails). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnSmokePuff(const FVector& WorldLoc, float SizeCm = 140.f, float DurationSec = 2.0f,
+                        const FLinearColor& Tint = FLinearColor(0.55f, 0.53f, 0.50f, 1.0f));
+
+    /** Lightweight single dust puff (infantry falls, construction dust, rotor wash, backblast). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnDustPuff(const FVector& WorldLoc, float SizeCm = 110.f, float DurationSec = 1.4f,
+                       const FLinearColor& Tint = FLinearColor(0.92f, 0.82f, 0.65f, 1.0f));
+
+    /** Stamps a persistent crater or scorch decal into the pooled 256-slot ring buffer (skips if material missing). */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void StampCraterDecal(const FVector& WorldLoc, float RadiusCm = 180.f, bool bScorchOnly = false);
+
+    /** Stamps a persistent tank/vehicle track-rut decal oriented along YawDeg into the pooled 256-slot ring buffer. Returns true if stamped. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    bool StampTrackRut(const FVector& WorldLoc, float YawDeg, float WidthCm, float LengthCm = 320.f);
+
+    /** Returns true if M_Decal_TireRuts is loaded (loads assets lazily if needed). */
+    bool HasTrackRutDecal() const { return DecalTireRutsMat != nullptr; }
+
     /** Stops and releases a continuous emitter handle (safe on invalid/expired handles). */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
     void StopEmitter(int32 Handle);
@@ -264,6 +305,20 @@ private:
     UPROPERTY(Transient)
     TArray<FWW3VfxFlashLight> FlashLights;
 
+    UPROPERTY(Transient)
+    TArray<FWW3VfxDecalSlot> BattleScars;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> DecalCraterMat;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> DecalScorchMat;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> DecalTireRutsMat;
+
+    int32 BattleScarWriteIdx = 0;
+
     TArray<FWW3VfxParticle> Buckets[BucketCount];
     TArray<FWW3VfxEmitter> Emitters;
 
@@ -293,6 +348,8 @@ private:
     void TickEmitters(float Dt);
     void TickParticlesAndUpload(float Dt);
     void TickFlashLights(float Dt);
+    void TickBattleScars(float Dt);
+    void StampDecalInternal(UMaterialInterface* Mat, const FVector& WorldLoc, float YawDeg, const FVector& DecalSize, int32 SortOrder);
     FLinearColor GetSurfaceDustColor(EWW3VfxSurface Surface) const;
     FLinearColor GetSurfaceDebrisTint(EWW3VfxSurface Surface) const;
     UNiagaraComponent* TrySpawnNiagaraAt(EWW3VfxBucket Bucket, const FVector& Loc, const FRotator& Rot, const FVector& Scale);

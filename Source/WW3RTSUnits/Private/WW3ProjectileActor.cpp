@@ -2,6 +2,7 @@
 #include "WW3TerritorySubsystem.h"
 #include "WW3PhysicsSubsystem.h"
 #include "WW3VFXSubsystem.h"
+#include "WW3VfxDirector.h"
 #include "NiagaraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -284,6 +285,17 @@ void AWW3ProjectileActor::SetHomingTarget(AActor* TargetActor)
 
 void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMaterialInterface* TracerMat, const FLinearColor& Color, float ScaleUU)
 {
+    if (TrailVfxHandle > 0)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->StopEmitter(TrailVfxHandle);
+            }
+        }
+        TrailVfxHandle = 0;
+    }
     if (TrailNiagaraComp)
     {
         TrailNiagaraComp->Deactivate();
@@ -396,14 +408,18 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
         }
     }
 
-    // Optional Niagara ribbon rocket trail in addition to volumetric contrail smoke puffs
+    // Persistent white smoke + motor glow missile plume via WW3VfxDirector (fallback: legacy Niagara ribbon)
     if (bIsMissile)
     {
         if (UWorld* W = GetWorld())
         {
-            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+            const float TrailScale = FMath::Clamp(VisualLengthUU / 180.f, 0.85f, 2.4f);
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
             {
-                const float TrailScale = FMath::Clamp(VisualLengthUU / 180.f, 0.85f, 2.4f);
+                TrailVfxHandle = VfxDir->AttachMissilePlume(ShellMesh, TrailScale);
+            }
+            else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
+            {
                 TrailNiagaraComp = VfxSys->AttachRocketTrail(ShellMesh, TrailScale);
             }
         }
@@ -700,7 +716,11 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
         }
         else if (UWorld* W = GetWorld())
         {
-            if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->PlayExplosion(OrdnanceKind == EWW3OrdnanceKind::BallisticStrike ? EWW3VfxExplosionSize::Massive : EWW3VfxExplosionSize::Large, HitPos, EWW3VfxSurface::Sand);
+            }
+            else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
             {
                 VfxSys->SpawnExplosion(HitPos, OrdnanceKind == EWW3OrdnanceKind::BallisticStrike ? 2.4f : 1.85f, true);
             }
@@ -737,6 +757,17 @@ void AWW3ProjectileActor::TriggerImpact(const FVector& HitPos, bool bHitTerrain)
                 }
             }
         }
+    }
+    if (TrailVfxHandle > 0)
+    {
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->StopEmitter(TrailVfxHandle);
+            }
+        }
+        TrailVfxHandle = 0;
     }
     if (TrailNiagaraComp)
     {
@@ -909,7 +940,11 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 }
                 else if (W)
                 {
-                    if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
+                    if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+                    {
+                        VfxDir->SpawnSmokePuff(TailPos, PuffSize, PuffLife, FLinearColor(0.94f, 0.95f, 0.97f, 0.80f));
+                    }
+                    else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>(); VfxSys && VfxSys->GetLoadedSystemCount() > 0)
                     {
                         VfxSys->SpawnVehicleDust(TailPos, bHeavyStrategic ? 0.65f : 0.42f);
                     }

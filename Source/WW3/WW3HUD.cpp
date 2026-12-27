@@ -23,7 +23,33 @@
 #include "EngineUtils.h"
 #include "GameFramework/GameUserSettings.h"
 #include "InputCoreTypes.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+
+namespace
+{
+    TAutoConsoleVariable<int32> CVarWW3DevUI(
+        TEXT("ww3.DevUI"),
+        0,
+        TEXT("Show developer UI panels (Test Lab, director strip, stance/revetment button rows, top-right dev buttons). 0=Hidden (default), 1=Shown."),
+        ECVF_Default);
+}
+
+bool AWW3HUD::IsDevUIEnabled()
+{
+    static bool bCmdLineChecked = false;
+    if (!bCmdLineChecked)
+    {
+        bCmdLineChecked = true;
+        if (FParse::Param(FCommandLine::Get(), TEXT("WW3Dev")))
+        {
+            CVarWW3DevUI->Set(1, ECVF_SetByConsole);
+        }
+    }
+    return CVarWW3DevUI.GetValueOnGameThread() != 0;
+}
 
 AWW3HUD::AWW3HUD()
 {
@@ -327,15 +353,16 @@ void AWW3HUD::DrawHUD()
     DrawFloatingCombatTexts();
     DrawTeamPingsAndStrokes();
     DrawMarqueeAndMarkers();
+    const bool bDevUI = IsDevUIEnabled();
     DrawTopBar();
     DrawIncomingMissileBanner();
-    if (GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
+    if (bDevUI && GM && GM->MatchMode == EWW3MatchMode::TestRange) DrawTestRangeConsole();
     DrawVisionAndCameraOverlays();
     DrawTacticalKillfeed();
     DrawTacticalMinimap();
     DrawControlGroupBar();
     DrawTacticalAlertFeed();
-    DrawFloatingTacticalBar();
+    if (bDevUI) DrawFloatingTacticalBar();
     DrawBottomConsole();
     DrawPerimeterThreatChevrons();
     if (GM && GM->MatchMode == EWW3MatchMode::Tutorial) DrawTutorialOverlay();
@@ -1630,11 +1657,26 @@ void AWW3HUD::DrawTopBar()
         FlowX += MorTxtW + FlowGap;
     }
 
-    // Row 3: Tech Tier | General Points | Towns + Color-Coded Strategic Town Ownership Diamonds
+    // Row 3: Tech Tier | Pop x/200 | General Points | Towns + Color-Coded Strategic Town Ownership Diamonds
     const float Row3Y = Y0 + 36.f * S;
-    const FString MetaPrefix = FString::Printf(TEXT("T%d  |  GP:%d  |  "), CurTechTier, CurGP);
-    const FString MetaLine = FString::Printf(TEXT("%sTOWNS:%d/%d"), *MetaPrefix, TownsOwned, TownsTotal);
-    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, MetaLine, LX, Row3Y, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
+    const int32 PopUsed = GM->GetTeamPopUsed(PC->PlayerTeam, true);
+    const int32 PopCap = FMath::Max(1, GM->GetTeamPopCap(PC->PlayerTeam));
+    const float PopRatio = static_cast<float>(PopUsed) / static_cast<float>(PopCap);
+    const FLinearColor PopCol = (PopUsed >= PopCap)
+        ? FLinearColor(1.00f, 0.22f + 0.20f * (0.5f + 0.5f * FMath::Sin(RealSec * 6.8f)), 0.18f, 1.00f)
+        : ((PopRatio >= 0.85f) ? FLinearColor(0.98f, 0.72f, 0.18f, 1.00f) : FLinearColor(0.54f, 0.88f, 0.98f, 1.f));
+    const FString SegTier = FString::Printf(TEXT("T%d  |  "), CurTechTier);
+    const FString SegPop = FString::Printf(TEXT("pop %d/%d"), PopUsed, PopCap);
+    const FString SegMid = FString::Printf(TEXT("  |  GP:%d  |  "), CurGP);
+    const FString SegTowns = FString::Printf(TEXT("TOWNS:%d/%d"), TownsOwned, TownsTotal);
+    const FString MetaPrefix = SegTier + SegPop + SegMid;
+    const FString MetaLine = MetaPrefix + SegTowns;
+    float R3X = LX;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SegTier, R3X, Row3Y, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
+    R3X += FWW3TacticalHUDHelper::MeasureText(Canvas, SegTier, FontSm).X;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SegPop, R3X, Row3Y, PopCol, FontSm);
+    R3X += FWW3TacticalHUDHelper::MeasureText(Canvas, SegPop, FontSm).X;
+    FWW3TacticalHUDHelper::DrawTextStyled(Canvas, SegMid + SegTowns, R3X, Row3Y, FLinearColor(0.54f, 0.88f, 0.98f, 1.f), FontSm);
     const FVector2D MetaSz = FWW3TacticalHUDHelper::MeasureText(Canvas, MetaLine, FontSm);
     const float MetaEndX = LX + MetaSz.X;
 
@@ -1661,7 +1703,7 @@ void AWW3HUD::DrawTopBar()
 
     const int32 Mins = FMath::FloorToInt(GM->MatchTime / 60.f);
     const int32 Secs = FMath::FloorToInt(GM->MatchTime) % 60;
-    const FString MapName = GM->GetCurrentMap() ? GM->GetCurrentMap()->Name : TEXT("Skirmish");
+    const FString MapName = GM->GetActiveMapDisplayName();
     const FString ModeStr = (GM->MatchMode == EWW3MatchMode::TestRange) ? TEXT("SANDBOX") : FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
 
     // Color-coded tactical weather / visibility status micro-tag (ice-cyan snow, warm ochre sandstorm, cool slate-blue rain/night, crisp neutral silver clear)
@@ -3968,7 +4010,7 @@ void AWW3HUD::DrawBottomConsole()
 
         FWW3TacticalHUDHelper::DrawLine2D(Canvas, CardX, LowerY0, CardX + InnerW, LowerY0, FLinearColor(0.28f, 0.34f, 0.38f, 0.65f), 1.f);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
-            FString::Printf(TEXT("ACTIVE FORCES: %d  |  UPGRADES: %d"), GM->CountUnits(PC->PlayerTeam), T->ResearchedUpgrades.Num()), InnerW, FontBody),
+            FString::Printf(TEXT("pop %d/%d  |  UPGRADES: %d"), GM->GetTeamPopUsed(PC->PlayerTeam, true), GM->GetTeamPopCap(PC->PlayerTeam), T->ResearchedUpgrades.Num()), InnerW, FontBody),
             CardX, LowerY0 + 7.f * CS, FLinearColor(0.84f, 0.88f, 0.86f, 0.95f), FontBody);
         FWW3TacticalHUDHelper::DrawTextStyled(Canvas, FWW3TacticalHUDHelper::TruncateToWidth(Canvas,
             TEXT("LMB Select  |  RMB Orders  |  Ctrl+0..9 Groups"), InnerW, FontSub),
@@ -4009,7 +4051,11 @@ void AWW3HUD::DrawBottomConsole()
             const int32 Cost = FMath::RoundToInt(U->CostFunds * F->CostMod);
             const FString Sub = FString::Printf(TEXT("$%d"), Cost);
             const FString LockTag = bTechUnlocked ? FString() : FString::Printf(TEXT("[T%d]"), FMath::Clamp(U->TechTier, 2, 3));
-            const bool bCan = bTechUnlocked && (T->Funds >= Cost) && (U->Requires.IsNone() || GM->HasBuilding(PC->PlayerTeam, U->Requires));
+            const int32 UnitPopCost = GM->GetUnitPopCost(UK, U);
+            const int32 TeamPopUsed = GM->GetTeamPopUsed(PC->PlayerTeam, true);
+            const int32 TeamPopCap = GM->GetTeamPopCap(PC->PlayerTeam);
+            const bool bPopOk = (TeamPopUsed + UnitPopCost <= TeamPopCap);
+            const bool bCan = bTechUnlocked && bPopOk && (T->Funds >= Cost) && (U->Requires.IsNone() || GM->HasBuilding(PC->PlayerTeam, U->Requires));
             const float BX = CmdX + Pad + BtnSlot * (BtnW + Gap);
             UTexture2D* Ic = GetCmdIcon(UK, U->Category);
             const FString SlotHK = FString::Printf(TEXT("%d"), BtnSlot + 1);
@@ -4044,18 +4090,18 @@ void AWW3HUD::DrawBottomConsole()
                 HoveredCmdRole = ResolveTacticalRoleHint(*U);
                 if (bTrainingNow)
                 {
-                    HoveredCmdDesc = FString::Printf(TEXT("TRAINING %.0f%% (x%d QUEUED)  |  HP %.0f  |  DPS %.0f  |  Shift+Click queues x5"),
-                        TrainProgress01 * 100.f, QueuedCount, U->HP, UnitDps);
+                    HoveredCmdDesc = FString::Printf(TEXT("TRAINING %.0f%% (x%d QUEUED)  |  POP %d  |  HP %.0f  |  DPS %.0f  |  Shift+Click queues x5"),
+                        TrainProgress01 * 100.f, QueuedCount, UnitPopCost, U->HP, UnitDps);
                 }
                 else if (QueuedCount > 0)
                 {
-                    HoveredCmdDesc = FString::Printf(TEXT("QUEUED x%d  |  HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  Shift+Click queues x5"),
-                        QueuedCount, U->HP, UnitDps, U->Weapon.Range);
+                    HoveredCmdDesc = FString::Printf(TEXT("QUEUED x%d  |  POP %d  |  HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  Shift+Click queues x5"),
+                        QueuedCount, UnitPopCost, U->HP, UnitDps, U->Weapon.Range);
                 }
                 else
                 {
-                    HoveredCmdDesc = FString::Printf(TEXT("HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  ARMOR %s  |  Shift+Click queues x5"),
-                        U->HP, UnitDps, U->Weapon.Range, *U->Armor.ToString().ToUpper());
+                    HoveredCmdDesc = FString::Printf(TEXT("POP %d  |  HP %.0f  |  DPS %.0f  |  RNG %.0fm  |  ARMOR %s  |  Shift+Click queues x5"),
+                        UnitPopCost, U->HP, UnitDps, U->Weapon.Range, *U->Armor.ToString().ToUpper());
                 }
                 HoveredCmdIcon = Ic;
                 HoveredCmdAccent = bTechUnlocked ? F->Color : FLinearColor(0.96f, 0.30f, 0.22f, 1.f);
@@ -4063,6 +4109,11 @@ void AWW3HUD::DrawBottomConsole()
                 if (!bTechUnlocked)
                 {
                     HoveredCmdReqWarning = FString::Printf(TEXT("REQUIRES TECH TIER %d  —  UNLOCK IN DOCTRINE [M]"), U->TechTier);
+                    bHoveredCmdWarningCritical = true;
+                }
+                else if (!bPopOk)
+                {
+                    HoveredCmdReqWarning = FString::Printf(TEXT("POP CAP REACHED  —  %d/%d (NEED %d)"), TeamPopUsed, TeamPopCap, UnitPopCost);
                     bHoveredCmdWarningCritical = true;
                 }
                 else if (!U->Requires.IsNone() && !GM->HasBuilding(PC->PlayerTeam, U->Requires))

@@ -22,6 +22,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -408,6 +409,21 @@ TArray<int32> UWW3CommonMenuWidget::GetFilteredBattleSetupMapIndices() const
     Out.Reserve(MapNames.Num());
     for (int32 i = 0; i < MapNames.Num(); ++i)
     {
+        if (!bUseLegacyMaps && CuratedMaps.IsValidIndex(i))
+        {
+            if (BattleSetupMapFilterIdx == 0)
+            {
+                Out.Add(i);
+                continue;
+            }
+            const FString Reg = CuratedMaps[i].Region;
+            const FString Theme = Reg.Contains(TEXT("Mideast"), ESearchCase::IgnoreCase) ? TEXT("desert") : TEXT("temperate");
+            if (DoesMapMatchRegionFilter(BattleSetupMapFilterIdx, CuratedMaps[i].Id.ToString(), CuratedMaps[i].DisplayName, Theme))
+            {
+                Out.Add(i);
+            }
+            continue;
+        }
         const FWW3MenuMapMeta* Meta = FindMapMeta(i, MapNames[i]);
         const FString Id = Meta ? Meta->Id : FString();
         const FString Theme = Meta ? Meta->Theme : FString();
@@ -421,6 +437,28 @@ TArray<int32> UWW3CommonMenuWidget::GetFilteredBattleSetupMapIndices() const
         for (int32 i = 0; i < MapNames.Num(); ++i) Out.Add(i);
     }
     return Out;
+}
+
+void UWW3CommonMenuWidget::MaybeOpenCuratedLevel(const FString& LevelPath) const
+{
+    if (bUseLegacyMaps || LevelPath.IsEmpty())
+    {
+        return;
+    }
+    UWorld* W = GetWorld();
+    if (!W)
+    {
+        return;
+    }
+    if (FPackageName::DoesPackageExist(LevelPath))
+    {
+        UE_LOG(LogTemp, Display, TEXT("WW3_MENU_OPEN_AUTHORED_LEVEL: %s?game=/Script/WW3.WW3GameMode"), *LevelPath);
+        UGameplayStatics::OpenLevel(W, FName(*LevelPath), true, TEXT("game=/Script/WW3.WW3GameMode"));
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("WW3_MENU_CURATED_LEVEL_MISSING: %s does not exist on disk yet; keeping WW3_Main travel"), *LevelPath);
+    }
 }
 
 void UWW3CommonMenuWidget::LoadSpecManifestMetadata()
@@ -630,6 +668,10 @@ void UWW3CommonMenuWidget::LoadPlayerProfileMedals()
 
 const UWW3CommonMenuWidget::FWW3MenuMapMeta* UWW3CommonMenuWidget::FindMapMeta(int32 MapIdx, const FString& MapName) const
 {
+    if (!bUseLegacyMaps && CuratedMapMetaCache.IsValidIndex(MapIdx))
+    {
+        return &CuratedMapMetaCache[MapIdx];
+    }
     if (!MapName.IsEmpty())
     {
         if (const int32* FoundIdx = MapCatalogIndexByName.Find(MapName.ToLower()))
@@ -658,14 +700,40 @@ void UWW3CommonMenuWidget::ConfigureMenuData(
 {
     FactionKeys = InFactionKeys;
     FactionNames = InFactionDisplayNames;
-    MapNames = InMapNames;
+    LegacyMapNames = InMapNames;
+    bUseLegacyMaps = UWW3CuratedMapConfig::ShouldUseLegacyMaps();
+    CuratedMaps.Reset();
+    CuratedMapMetaCache.Reset();
+    if (bUseLegacyMaps)
+    {
+        MapNames = InMapNames;
+    }
+    else
+    {
+        UWW3CuratedMapConfig::GetCuratedMaps(CuratedMaps);
+        MapNames.Reset(CuratedMaps.Num());
+        CuratedMapMetaCache.Reserve(CuratedMaps.Num());
+        for (const FWW3CuratedMapEntry& Entry : CuratedMaps)
+        {
+            const FString Label = Entry.DisplayName.IsEmpty() ? Entry.Id.ToString() : Entry.DisplayName;
+            MapNames.Add(Label);
+            FWW3MenuMapMeta Meta;
+            Meta.Id = Entry.Id.ToString();
+            Meta.Name = Label;
+            Meta.Region = Entry.Region.IsEmpty() ? TEXT("Global") : Entry.Region;
+            Meta.Theme = Entry.Region.Contains(TEXT("Mideast"), ESearchCase::IgnoreCase) ? TEXT("desert") : TEXT("combined");
+            Meta.Tag = FString::Printf(TEXT("AUTHORED %dP LEVEL  |  %s"), FMath::Max(2, Entry.Players), *Entry.LevelPath);
+            Meta.bHasWater = false;
+            CuratedMapMetaCache.Add(MoveTemp(Meta));
+        }
+    }
     bHasBattleInProgress = bHasActiveBattle;
 
     const int32 FoundP = FactionKeys.IndexOfByKey(CurrentPlayerFac);
     if (FoundP != INDEX_NONE) PlayerFacIdx = FoundP;
     const int32 FoundE = FactionKeys.IndexOfByKey(CurrentEnemyFac);
     if (FoundE != INDEX_NONE) EnemyFacIdx = FoundE;
-    if (MapNames.IsValidIndex(CurrentMapIdx)) SelectedMapIdx = CurrentMapIdx;
+    SelectedMapIdx = MapNames.IsValidIndex(CurrentMapIdx) ? CurrentMapIdx : 0;
 
     LoadMenuSchemaJson();
     ResetToRootScreen();
@@ -1531,13 +1599,16 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
     }
 
     // === TOP-LEVEL MAIN MENU HUB (L_MainMenu — Clean CommonUI Stack: Skirmish/Play, Multiplayer, Tutorial, Settings, Quit) ===
-    const int32 LiveTheaterCount = FMath::Max(MapCatalog.Num(), MapNames.Num());
-    const int32 TheaterCount = (LiveTheaterCount > 0) ? LiveTheaterCount : 144;
+    const int32 LiveTheaterCount = bUseLegacyMaps ? FMath::Max(MapCatalog.Num(), MapNames.Num()) : MapNames.Num();
+    const int32 TheaterCount = (LiveTheaterCount > 0) ? LiveTheaterCount : (bUseLegacyMaps ? 144 : 1);
+    const FString TheaterLabel = bUseLegacyMaps
+        ? FString::Printf(TEXT("%d THEATERS"), TheaterCount)
+        : FString::Printf(TEXT("%d CURATED %s"), TheaterCount, TheaterCount == 1 ? TEXT("MAP") : TEXT("MAPS"));
     if (CurrentScreen == EWW3MenuScreen::TopLevel)
     {
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("WORLD WAR 3"), FString::Printf(TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  %d THEATERS"), TheaterCount))
+            MakeSectionHeader(TEXT("WORLD WAR 3"), FString::Printf(TEXT("COMBINED ARMS REAL-TIME STRATEGY  |  UE 5.8  |  %s"), *TheaterLabel))
         ];
 
         if (bHasSavedGame && SavedMatches.Num() > 0)
@@ -1583,7 +1654,11 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeMenuButton(TEXT("Skirmish / Play"), FString::Printf(TEXT("22 Nations, %d Maps, Missions & Test Range"), TheaterCount), true, FOnClicked::CreateLambda([WeakThis]()
+            MakeMenuButton(TEXT("Skirmish / Play"),
+                bUseLegacyMaps
+                    ? FString::Printf(TEXT("22 Nations, %d Maps, Missions & Test Range"), TheaterCount)
+                    : FString::Printf(TEXT("22 Nations, %d Curated %s, Missions & Test Range"), TheaterCount, TheaterCount == 1 ? TEXT("Map") : TEXT("Maps")),
+                true, FOnClicked::CreateLambda([WeakThis]()
             {
                 if (UWW3CommonMenuWidget* Self = WeakThis.Get())
                 {
@@ -1737,7 +1812,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         static const TCHAR* DiffNames[4] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Brutal") };
         static const TCHAR* CondNames[8] = { TEXT("Random"), TEXT("Day"), TEXT("Dusk"), TEXT("Night"), TEXT("Live day"), TEXT("Rain"), TEXT("Sandstorm"), TEXT("Snow") };
         static const TCHAR* SeasonNames[4] = { TEXT("Map default"), TEXT("Summer"), TEXT("Autumn mud"), TEXT("Winter snow") };
-        static const TCHAR* PlayerModes[3] = { TEXT("1v1 (500 cap)"), TEXT("2v2 (500 cap)"), TEXT("4v4 (300 cap)") };
+        static const TCHAR* PlayerModes[3] = { TEXT("1v1 (200 pop)"), TEXT("2v2 (200 pop)"), TEXT("4v4 (200 pop)") };
 
         const FName PKey = FactionKeys.IsValidIndex(PlayerFacIdx) ? FactionKeys[PlayerFacIdx] : FName(TEXT("IR"));
         const FName EKey = FactionKeys.IsValidIndex(EnemyFacIdx) ? FactionKeys[EnemyFacIdx] : FName(TEXT("US"));
@@ -1761,7 +1836,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
 
         DynamicPanelBox->AddSlot().AutoHeight()
         [
-            MakeSectionHeader(TEXT("Battle Setup"), FString::Printf(TEXT("Choose factions (22 Nations), theater (%d maps), difficulty & rules"), TotalTheaterNum))
+            MakeSectionHeader(TEXT("Battle Setup"),
+                bUseLegacyMaps
+                    ? FString::Printf(TEXT("Choose factions (22 Nations), theater (%d legacy maps), difficulty & rules"), TotalTheaterNum)
+                    : FString::Printf(TEXT("Choose factions (22 Nations), map (%d curated), difficulty & rules"), TotalTheaterNum))
         ];
 
         const int32 NumFac = FMath::Max(1, FactionNames.Num());
@@ -1826,7 +1904,9 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
             [
                 SNew(STextBlock)
-                .Text(FText::FromString(FString::Printf(TEXT("Showing %d / %d Theaters"), FilteredMapIndices.Num(), TotalTheaterNum)))
+                .Text(FText::FromString(bUseLegacyMaps
+                    ? FString::Printf(TEXT("Showing %d / %d Theaters"), FilteredMapIndices.Num(), TotalTheaterNum)
+                    : FString::Printf(TEXT("Showing %d / %d Curated Maps"), FilteredMapIndices.Num(), TotalTheaterNum)))
                 .Font(WW3MenuStyle::Font(8, true))
                 .ColorAndOpacity(FLinearColor(0.36f, 0.92f, 0.56f, 0.96f))
             ]
@@ -1988,6 +2068,10 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
                     Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
                     Req.MapIndex = Self->SelectedMapIdx;
+                    if (!Self->bUseLegacyMaps && Self->CuratedMaps.IsValidIndex(Self->SelectedMapIdx))
+                    {
+                        Req.LevelPath = Self->CuratedMaps[Self->SelectedMapIdx].LevelPath;
+                    }
                     Req.Difficulty = Self->DifficultyIdx;
                     Req.ConditionIndex = Self->ConditionIdx;
                     Req.SeasonIndex = Self->SeasonIdx;
@@ -1995,6 +2079,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.MassUnitsPerSide = (Self->PlayerCountIdx == 2) ? 300 : 500;
                     Req.bFogOfWar = Self->bFogOfWar;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
+                    Self->MaybeOpenCuratedLevel(Req.LevelPath);
                 }
                 return FReply::Handled();
             }))
@@ -2093,9 +2178,14 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                     Req.PlayerFaction = Self->FactionKeys.IsValidIndex(Self->PlayerFacIdx) ? Self->FactionKeys[Self->PlayerFacIdx] : TEXT("IR");
                     Req.EnemyFaction = Self->FactionKeys.IsValidIndex(Self->EnemyFacIdx) ? Self->FactionKeys[Self->EnemyFacIdx] : TEXT("US");
                     Req.MapIndex = Self->SelectedMapIdx;
+                    if (!Self->bUseLegacyMaps && Self->CuratedMaps.IsValidIndex(Self->SelectedMapIdx))
+                    {
+                        Req.LevelPath = Self->CuratedMaps[Self->SelectedMapIdx].LevelPath;
+                    }
                     Req.MassUnitsPerSide = ScaleCounts[Self->TestRangeScaleIdx % 3];
                     Req.bFogOfWar = false;
                     Self->OnLaunchMatch.ExecuteIfBound(Req);
+                    Self->MaybeOpenCuratedLevel(Req.LevelPath);
                 }
                 return FReply::Handled();
             }))

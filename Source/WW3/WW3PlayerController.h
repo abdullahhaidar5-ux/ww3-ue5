@@ -52,8 +52,12 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float PanSpeed = 4400.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float EdgePanMargin = 18.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float ZoomStep = 650.f;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MinArmLength = 1200.f;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MaxArmLength = 12500.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MinArmLength = 650.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float DefaultArmLength = 5400.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MaxArmLength = 12000.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float LowPitchDeg = -20.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float DefaultPitchDeg = -47.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float HighPitchDeg = -58.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float YawRotateSpeed = 95.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MouseYawSensitivity = 0.35f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Camera") float MinDragDist = 8.f;
@@ -179,8 +183,8 @@ public:
     AWW3Entity* FindBestDozer() const;
 
 private:
-    float DesiredArmLength = 4600.f;
-    float SavedArmLengthBeforeGenView = 4600.f;
+    float DesiredArmLength = 5400.f;
+    float SavedArmLengthBeforeGenView = 5400.f;
     float CameraYaw = 0.f;
     float ShakeTrauma = 0.f;
     float TacticalShakeTimer = 0.f;

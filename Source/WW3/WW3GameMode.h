@@ -7,6 +7,7 @@
 #include "WW3MassBattleSubsystem.h"
 #include "WW3TheaterConfig.h"
 #include "WW3HUDViewModel.h"
+#include "WW3MapAuthoring.h"
 #include "WW3GameMode.generated.h"
 
 class AWW3Entity;
@@ -165,7 +166,21 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "WW3|Match") bool bInMainMenu = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float UUPerSimPx = 10.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") float BaseSeparation = 22000.f;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 500;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Match") int32 MaxUnitsPerTeam = 200;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "WW3|Population") int32 MaxPopCap = 200;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") bool bIsAuthoredMap = false;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") FName ActiveAuthoredMapId = NAME_None;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|MapAuthoring") FString ActiveAuthoredMapDisplayName;
+    struct FWW3AuthoredSectorMeta
+    {
+        int32 TownId = INDEX_NONE;
+        FName SectorId = NAME_None;
+        EWW3SectorResourceType ResourceType = EWW3SectorResourceType::Mixed;
+        float ResourceValue = 16.f;
+        float SupplyRadiusUU = 2600.f;
+        bool bVictoryPoint = false;
+        TWeakObjectPtr<AWW3SectorVolume> SectorActor;
+    };
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") TArray<FWW3TeamState> Teams;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") int32 WinnerTeam = -1;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Match") float MatchTime = 0.f;
@@ -316,6 +331,12 @@ public:
     const FWW3FactionDef* GetFaction(FName Key) const { return Factions.Find(Key); }
     const FWW3FactionDef* GetTeamFaction(int32 TeamId) const;
     const FWW3MapDef* GetCurrentMap() const { return Maps.IsValidIndex(SelectedMapIndex) ? &Maps[SelectedMapIndex] : nullptr; }
+    bool IsAuthoredMap() const { return bIsAuthoredMap; }
+    FString GetActiveMapDisplayName() const;
+    int32 GetTeamPopCap(int32 TeamId) const { return MaxPopCap; }
+    int32 GetUnitPopCost(FName UnitKey, const FWW3EntityDef* Def = nullptr) const;
+    int32 GetTeamPopUsed(int32 TeamId, bool bIncludeQueued = true) const;
+    const FWW3AuthoredSectorMeta* FindAuthoredSectorForTown(int32 TownId) const;
     FWW3TeamState* GetTeam(int32 TeamId) { return Teams.IsValidIndex(TeamId) ? &Teams[TeamId] : nullptr; }
     const FWW3TeamState* GetTeamConst(int32 TeamId) const { return Teams.IsValidIndex(TeamId) ? &Teams[TeamId] : nullptr; }
     bool AreEnemies(int32 A, int32 B) const { return A != B; }
@@ -527,6 +548,10 @@ private:
     FDelegateHandle TownUpgradeHandle;
 
     void SpawnSymmetricTowns(const FVector& Base0, const FVector& Base1);
+    bool DetectAndCacheAuthoredMap(TArray<AWW3PlayerStartMarker*>* OutMarkers = nullptr);
+    void RegisterAuthoredMapActors();
+    TArray<FWW3AuthoredSectorMeta> AuthoredSectors;
+    TArray<TWeakObjectPtr<AWW3NoBuildVolume>> NoBuildVolumes;
     void HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, EWW3TownTier Tier);
     void HandleTownTierUpgraded(int32 TownId, int32 OwnerTeam, EWW3TownTier NewTier);
     void SyncTeamTechAndTownState(int32 TeamId);

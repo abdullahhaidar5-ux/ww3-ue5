@@ -95,10 +95,13 @@ void AWW3PlayerController::BeginPlay()
 
     if (AWW3CameraPawn* Cam = GetCamPawn())
     {
-        MinArmLength = 420.f;
-        MaxArmLength = 18000.f;
-        DesiredArmLength = 4600.f;
-        if (Cam->Arm) Cam->Arm->TargetArmLength = DesiredArmLength;
+        DesiredArmLength = DefaultArmLength;
+        SavedArmLengthBeforeGenView = DefaultArmLength;
+        if (Cam->Arm)
+        {
+            Cam->Arm->TargetArmLength = DesiredArmLength;
+            Cam->Arm->SetRelativeRotation(FRotator(DefaultPitchDeg, 0.f, 0.f));
+        }
         SetViewTarget(Cam);
     }
     JumpCameraToHQ();
@@ -467,13 +470,16 @@ void AWW3PlayerController::UpdateCamera(float Dt)
 
     Cam->SetActorRotation(FRotator(0.f, CameraYaw, 0.f));
 
-    // Full 360 Yaw + Full Up/Down Pitch (-89 deg satellite top-down to +12 deg ground-level horizon look-up!)
+    // Full 360 Yaw + CoH-style zoom-coupled pitch curve (-20 deg low cinematic to -47 deg default to -58 deg high tactical)
     if (Cam->Arm)
     {
         const float TargetLen = bGeneralsView ? 17200.f : DesiredArmLength;
         Cam->Arm->TargetArmLength = FMath::FInterpTo(Cam->Arm->TargetArmLength, TargetLen, Dt, 10.f);
         const float ZoomAlpha = FMath::Clamp((Cam->Arm->TargetArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.f, 1.f);
-        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(-35.f, -54.f, ZoomAlpha);
+        const float DefaultAlpha = FMath::Clamp((DefaultArmLength - MinArmLength) / FMath::Max(1.f, MaxArmLength - MinArmLength), 0.05f, 0.95f);
+        const float PitchFrac = FMath::Clamp((DefaultPitchDeg - LowPitchDeg) / FMath::Min(-1.f, HighPitchDeg - LowPitchDeg), 0.05f, 0.95f);
+        const float PitchExp = FMath::Clamp(FMath::Loge(PitchFrac) / FMath::Loge(DefaultAlpha), 0.20f, 3.0f);
+        const float BasePitch = bGeneralsView ? -78.f : FMath::Lerp(LowPitchDeg, HighPitchDeg, FMath::Pow(ZoomAlpha, PitchExp));
         const float FinalPitch = FMath::Clamp(BasePitch + ManualPitchOffset, -89.f, 12.f);
         Cam->Arm->SetRelativeRotation(FRotator(FinalPitch + ShakePitch, 0.f, ShakeRoll));
 
@@ -1778,9 +1784,17 @@ void AWW3PlayerController::JumpCameraToHQ()
     if (!GM) return;
     if (AWW3Entity* HQ = GM->FindHQ(PlayerTeam))
     {
-        // Frame HQ + starting armor + infantry fireteams in one CoH3 panoramic vista!
-        const float Side = (PlayerTeam == 0) ? 1.f : -1.f;
-        JumpCameraToWorld(HQ->GetActorLocation() + FVector(2100.f * Side, 0.f, 0.f));
+        // Frame HQ + starting armor + infantry fireteams along the HQ facing direction.
+        if (GM->IsAuthoredMap())
+        {
+            const FVector Fwd = HQ->GetActorForwardVector().GetSafeNormal2D();
+            JumpCameraToWorld(HQ->GetActorLocation() + (Fwd.IsNearlyZero() ? FVector(1600.f, 0.f, 0.f) : Fwd * 1600.f));
+        }
+        else
+        {
+            const float Side = (PlayerTeam == 0) ? 1.f : -1.f;
+            JumpCameraToWorld(HQ->GetActorLocation() + FVector(2100.f * Side, 0.f, 0.f));
+        }
     }
 }
 

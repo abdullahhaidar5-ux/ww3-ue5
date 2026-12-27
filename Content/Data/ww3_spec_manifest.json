@@ -58967,6 +58967,60 @@
       "desc": "Ultra-dense container mega-terminal piers, Keppel Harbor shipping lanes, Marina Bay skyline towers, and Malacca Strait choke point.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "new_york_harbor",
+      "name": "New York: Liberty Bay",
+      "theme": "coastal",
+      "tag": "new york · liberty · harbor",
+      "desc": "Upper New York Bay maritime approaches anchored by Liberty Island's 11-point star bastion, Red Hook container slips, and Staten Island ferry corridors.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "athens_piraeus",
+      "name": "Athens: Aegean Port",
+      "theme": "coastal",
+      "tag": "athens · piraeus · acropolis",
+      "desc": "Limestone Acropolis citadel overlooking dense Attica boulevards, Piraeus deep-water container docks, and Saronic Gulf naval approaches.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "barcelona_port",
+      "name": "Barcelona: Mediterranean Front",
+      "theme": "urban",
+      "tag": "barcelona · eixample · sagrada",
+      "desc": "Eixample gridded urban blocks crowned by Sagrada Familia's parabolic bell towers, Montjuic coastal batteries, and Port Vell logistics piers.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "yucatan_cancun",
+      "name": "Yucatan: Caribbean Landing",
+      "theme": "coastal",
+      "tag": "yucatan · cancun · kukulcan",
+      "desc": "Stepped Mesoamerican pyramid citadel inland of turquoise Caribbean barrier beaches, lagoon causeways, and amphibious landing piers.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "bosphorus_black_sea",
+      "name": "Odessa: Black Sea Grain Port",
+      "theme": "coastal",
+      "tag": "odessa · black sea · grain port",
+      "desc": "Fortified Black Sea maritime grain terminals, Arcadia coastal cliffs, massive industrial steelwork silos, and sea-mine approaches.",
+      "status": "pending",
+      "has_water": true
+    },
+    {
+      "id": "taiwan_kaohsiung",
+      "name": "Kaohsiung: Southern Naval Base",
+      "theme": "coastal",
+      "tag": "kaohsiung · zuoying · naval",
+      "desc": "Southern Taiwan's strategic Zuoying naval harbor, Cijin barrier spit, 85 Sky Tower command skyline, and deep-water submarine berths.",
+      "status": "pending",
+      "has_water": true
     }
   ]
 }

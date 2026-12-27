@@ -1,0 +1,1384 @@
+{
+  "map_id": "athens_piraeus",
+  "display_name": "Athens: Aegean Port",
+  "lat": 37.9715,
+  "lon": 23.7257,
+  "terrain_archetype": "GibraltarRock",
+  "biome": "mediterranean_coast",
+  "has_water": true,
+  "minimap_asset": "/Game/UI/Minimap/T_Minimap_athens_piraeus",
+  "town_names": [
+    "Plaka",
+    "Piraeus Port",
+    "Syntagma",
+    "Kallithea",
+    "Glyfada",
+    "Keratsini"
+  ],
+  "districts": [
+    {
+      "name": "Plaka",
+      "kind": "suburb",
+      "x": -5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -6567.2,
+          "y": 2367.4,
+          "yaw": 180.0,
+          "scale_cm": 896.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5158.0,
+          "y": 2485.7,
+          "yaw": 0.0,
+          "scale_cm": 959.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3801.7,
+          "y": 2361.1,
+          "yaw": 180.0,
+          "scale_cm": 948.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -6530.0,
+          "y": 3807.2,
+          "yaw": 90.0,
+          "scale_cm": 898.9
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5190.2,
+          "y": 3710.7,
+          "yaw": 90.0,
+          "scale_cm": 910.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3812.9,
+          "y": 3809.8,
+          "yaw": 270.0,
+          "scale_cm": 947.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4686.8,
+          "y": 4431.0,
+          "yaw": 270.0,
+          "scale_cm": 879.5
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -4679.7,
+          "y": 1759.2,
+          "yaw": 90.0,
+          "scale_cm": 928.4
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5677.5,
+          "y": 1767.5,
+          "yaw": 90.0,
+          "scale_cm": 845.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Piraeus Port",
+      "kind": "suburb",
+      "x": 5200.0,
+      "y": 3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": 3800.2,
+          "y": 2365.2,
+          "yaw": 180.0,
+          "scale_cm": 866.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5214.6,
+          "y": 2474.4,
+          "yaw": 180.0,
+          "scale_cm": 949.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6537.2,
+          "y": 2378.3,
+          "yaw": 270.0,
+          "scale_cm": 863.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3766.5,
+          "y": 3812.7,
+          "yaw": 0.0,
+          "scale_cm": 867.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5227.0,
+          "y": 3737.3,
+          "yaw": 0.0,
+          "scale_cm": 861.3
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6570.8,
+          "y": 3787.6,
+          "yaw": 180.0,
+          "scale_cm": 973.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 5669.2,
+          "y": 1717.1,
+          "yaw": 90.0,
+          "scale_cm": 843.6
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 4714.4,
+          "y": 1763.9,
+          "yaw": 90.0,
+          "scale_cm": 832.8
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Syntagma",
+      "kind": "village",
+      "x": -5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": -6528.6,
+          "y": -3752.3,
+          "yaw": 180.0,
+          "scale_cm": 906.6
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5242.6,
+          "y": -3791.2,
+          "yaw": 180.0,
+          "scale_cm": 971.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3751.2,
+          "y": -3751.7,
+          "yaw": 90.0,
+          "scale_cm": 1030.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": -6516.0,
+          "y": -2479.6,
+          "yaw": 0.0,
+          "scale_cm": 885.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": -5240.2,
+          "y": -2462.3,
+          "yaw": 90.0,
+          "scale_cm": 902.5
+        },
+        {
+          "mesh": "village_villa",
+          "x": -3776.6,
+          "y": -2354.5,
+          "yaw": 270.0,
+          "scale_cm": 931.8
+        },
+        {
+          "mesh": "village_villa",
+          "x": -4679.5,
+          "y": -1757.2,
+          "yaw": 270.0,
+          "scale_cm": 907.2
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -5700.3,
+          "y": -1785.8,
+          "yaw": 270.0,
+          "scale_cm": 996.2
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Kallithea",
+      "kind": "industrial",
+      "x": 5200.0,
+      "y": -3100.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "industrial_depot",
+          "x": 3864.3,
+          "y": -3769.8,
+          "yaw": 90.0,
+          "scale_cm": 1165.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 5226.3,
+          "y": -3773.8,
+          "yaw": 90.0,
+          "scale_cm": 1062.9
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 6565.3,
+          "y": -3731.2,
+          "yaw": 90.0,
+          "scale_cm": 1244.6
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 3836.1,
+          "y": -2364.8,
+          "yaw": 90.0,
+          "scale_cm": 939.1
+        },
+        {
+          "mesh": "industrial_depot",
+          "x": 5192.8,
+          "y": -2357.1,
+          "yaw": 90.0,
+          "scale_cm": 1263.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": 6633.7,
+          "y": -2489.9,
+          "yaw": 270.0,
+          "scale_cm": 968.6
+        }
+      ],
+      "building_count": 6
+    },
+    {
+      "name": "Glyfada",
+      "kind": "suburb",
+      "x": -14600.0,
+      "y": 4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "urban_midrise",
+          "x": -15974.0,
+          "y": 3881.0,
+          "yaw": 180.0,
+          "scale_cm": 920.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14600.4,
+          "y": 3938.8,
+          "yaw": 180.0,
+          "scale_cm": 900.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13237.5,
+          "y": 3864.6,
+          "yaw": 0.0,
+          "scale_cm": 876.4
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -16013.6,
+          "y": 5274.0,
+          "yaw": 0.0,
+          "scale_cm": 961.1
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -14652.9,
+          "y": 5237.3,
+          "yaw": 0.0,
+          "scale_cm": 967.5
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -13271.8,
+          "y": 5307.8,
+          "yaw": 90.0,
+          "scale_cm": 955.3
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -14080.2,
+          "y": 5940.0,
+          "yaw": 270.0,
+          "scale_cm": 872.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15076.4,
+          "y": 5901.9,
+          "yaw": 270.0,
+          "scale_cm": 831.9
+        },
+        {
+          "mesh": "suburb_house",
+          "x": -15107.0,
+          "y": 3262.1,
+          "yaw": 90.0,
+          "scale_cm": 919.4
+        }
+      ],
+      "building_count": 9
+    },
+    {
+      "name": "Keratsini",
+      "kind": "village",
+      "x": 14600.0,
+      "y": -4600.0,
+      "radius": 1950.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "village_villa",
+          "x": 13256.4,
+          "y": -5329.7,
+          "yaw": 180.0,
+          "scale_cm": 1014.4
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14626.5,
+          "y": -5323.1,
+          "yaw": 180.0,
+          "scale_cm": 1010.0
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15992.2,
+          "y": -5322.8,
+          "yaw": 0.0,
+          "scale_cm": 905.1
+        },
+        {
+          "mesh": "village_villa",
+          "x": 13185.3,
+          "y": -3938.9,
+          "yaw": 270.0,
+          "scale_cm": 990.7
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14652.9,
+          "y": -3852.5,
+          "yaw": 180.0,
+          "scale_cm": 927.9
+        },
+        {
+          "mesh": "village_villa",
+          "x": 15967.1,
+          "y": -3874.4,
+          "yaw": 180.0,
+          "scale_cm": 993.3
+        },
+        {
+          "mesh": "village_villa",
+          "x": 14142.6,
+          "y": -5974.3,
+          "yaw": 90.0,
+          "scale_cm": 916.1
+        },
+        {
+          "mesh": "suburb_house",
+          "x": 15139.6,
+          "y": -3255.4,
+          "yaw": 270.0,
+          "scale_cm": 956.1
+        }
+      ],
+      "building_count": 8
+    },
+    {
+      "name": "Acropolis Parthenon",
+      "kind": "landmark",
+      "x": -4800.0,
+      "y": 9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_port_crane",
+          "x": -4800.0,
+          "y": 9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1360.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -5950.0,
+          "y": 9950.0,
+          "yaw": 90.0,
+          "scale_cm": 960.0
+        },
+        {
+          "mesh": "urban_midrise",
+          "x": -3650.0,
+          "y": 8850.0,
+          "yaw": 0.0,
+          "scale_cm": 940.0
+        }
+      ],
+      "building_count": 3
+    },
+    {
+      "name": "Piraeus Container Mole",
+      "kind": "landmark",
+      "x": 4800.0,
+      "y": -9400.0,
+      "radius": 1750.0,
+      "yaw": 0.0,
+      "buildings": [
+        {
+          "mesh": "landmark_cathedral",
+          "x": 4800.0,
+          "y": -9400.0,
+          "yaw": 90.0,
+          "scale_cm": 1520.0
+        }
+      ],
+      "building_count": 1
+    }
+  ],
+  "road_spines": [
+    {
+      "name": "Syngrou Avenue",
+      "width_cm": 680.0,
+      "points": [
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Poseidonos Coastal Hwy",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Piraeus Port Expressway",
+      "width_cm": 420.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Kifisou Ring Corridor",
+      "width_cm": 360.0,
+      "points": [
+        [
+          -8200.0,
+          -11200.0
+        ],
+        [
+          -8200.0,
+          -6600.0
+        ],
+        [
+          -8200.0,
+          6600.0
+        ],
+        [
+          -8200.0,
+          11200.0
+        ]
+      ]
+    },
+    {
+      "name": "Acropolis Promenade",
+      "width_cm": 360.0,
+      "points": [
+        [
+          8200.0,
+          -11200.0
+        ],
+        [
+          8200.0,
+          -6600.0
+        ],
+        [
+          8200.0,
+          6600.0
+        ],
+        [
+          8200.0,
+          11200.0
+        ]
+      ]
+    }
+  ],
+  "hero_landmark": "acropolis_parthenon",
+  "hero_landmark_pos": [
+    -4788.1,
+    8360.5,
+    295.4
+  ],
+  "road_polylines": [
+    {
+      "name": "Syngrou Avenue Expressway",
+      "class": "arterial",
+      "width_cm": 560.0,
+      "points": [
+        [
+          -16200.0,
+          1286.9
+        ],
+        [
+          -15675.0,
+          1987.2
+        ],
+        [
+          -14600.0,
+          2600.0
+        ],
+        [
+          -12550.0,
+          2403.9
+        ],
+        [
+          -10200.0,
+          1900.0
+        ],
+        [
+          -8137.5,
+          1328.1
+        ],
+        [
+          -6200.0,
+          750.0
+        ],
+        [
+          -4425.0,
+          303.1
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1362.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1362.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          4425.0,
+          -303.1
+        ],
+        [
+          6200.0,
+          -750.0
+        ],
+        [
+          8137.5,
+          -1328.1
+        ],
+        [
+          10200.0,
+          -1900.0
+        ],
+        [
+          12550.0,
+          -2403.9
+        ],
+        [
+          14600.0,
+          -2600.0
+        ],
+        [
+          15675.0,
+          -1987.2
+        ],
+        [
+          16200.0,
+          -1286.9
+        ]
+      ]
+    },
+    {
+      "name": "Poseidonos Coastal Hwy Boulevard",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -12725.0,
+          4468.8
+        ],
+        [
+          -10400.0,
+          4200.0
+        ],
+        [
+          -8437.5,
+          3468.8
+        ],
+        [
+          -6800.0,
+          3100.0
+        ],
+        [
+          -5785.1,
+          4141.2
+        ],
+        [
+          -5200.0,
+          5600.0
+        ],
+        [
+          -5165.2,
+          6935.3
+        ],
+        [
+          -5038.1,
+          7840.5
+        ],
+        [
+          -4027.7,
+          7510.3
+        ],
+        [
+          -2700.0,
+          6900.0
+        ],
+        [
+          -1372.6,
+          6900.0
+        ],
+        [
+          0.0,
+          6900.0
+        ],
+        [
+          1362.5,
+          6900.0
+        ],
+        [
+          2700.0,
+          6900.0
+        ],
+        [
+          3956.2,
+          5868.2
+        ],
+        [
+          5200.0,
+          4643.4
+        ],
+        [
+          6656.2,
+          3730.7
+        ],
+        [
+          7800.0,
+          3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Piraeus Port Expressway Parkway",
+      "class": "arterial",
+      "width_cm": 440.0,
+      "points": [
+        [
+          -7800.0,
+          -3100.0
+        ],
+        [
+          -6656.2,
+          -3674.4
+        ],
+        [
+          -5200.0,
+          -4543.4
+        ],
+        [
+          -3956.2,
+          -5811.9
+        ],
+        [
+          -2700.0,
+          -6900.0
+        ],
+        [
+          -1362.5,
+          -6900.0
+        ],
+        [
+          0.0,
+          -6900.0
+        ],
+        [
+          1387.5,
+          -6900.0
+        ],
+        [
+          2700.0,
+          -6900.0
+        ],
+        [
+          3793.8,
+          -7762.5
+        ],
+        [
+          4800.0,
+          -8200.0
+        ],
+        [
+          5743.8,
+          -6668.8
+        ],
+        [
+          6800.0,
+          -4800.0
+        ],
+        [
+          8125.0,
+          -3812.5
+        ],
+        [
+          9800.0,
+          -3400.0
+        ],
+        [
+          12387.5,
+          -3912.5
+        ],
+        [
+          14600.0,
+          -4600.0
+        ]
+      ]
+    },
+    {
+      "name": "Kifisou Ring Corridor Street",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -6900.0,
+          3100.0
+        ],
+        [
+          -6150.0,
+          3100.0
+        ],
+        [
+          -5200.0,
+          3100.0
+        ],
+        [
+          -4303.1,
+          2956.2
+        ],
+        [
+          -3600.0,
+          3100.0
+        ],
+        [
+          -3340.6,
+          4137.5
+        ],
+        [
+          -3450.0,
+          5400.0
+        ],
+        [
+          -4003.1,
+          6506.2
+        ],
+        [
+          -4800.0,
+          7200.0
+        ],
+        [
+          -5753.1,
+          6987.5
+        ],
+        [
+          -6600.0,
+          6200.0
+        ],
+        [
+          -6975.0,
+          5100.0
+        ],
+        [
+          -7100.0,
+          3400.0
+        ],
+        [
+          -7137.5,
+          368.8
+        ],
+        [
+          -6900.0,
+          -2400.0
+        ],
+        [
+          -6137.5,
+          -3112.5
+        ],
+        [
+          -5200.0,
+          -3100.0
+        ],
+        [
+          -4293.8,
+          -3143.8
+        ],
+        [
+          -3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Acropolis Promenade Connector",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          3600.0,
+          3100.0
+        ],
+        [
+          4293.8,
+          3100.0
+        ],
+        [
+          5200.0,
+          3100.0
+        ],
+        [
+          6125.0,
+          3237.5
+        ],
+        [
+          6900.0,
+          3100.0
+        ],
+        [
+          7206.2,
+          2143.8
+        ],
+        [
+          7300.0,
+          900.0
+        ],
+        [
+          7356.2,
+          -281.2
+        ],
+        [
+          7300.0,
+          -1400.0
+        ],
+        [
+          7150.0,
+          -2393.8
+        ],
+        [
+          6800.0,
+          -3100.0
+        ],
+        [
+          6068.8,
+          -3206.2
+        ],
+        [
+          5200.0,
+          -3100.0
+        ],
+        [
+          4300.0,
+          -3100.0
+        ],
+        [
+          3600.0,
+          -3100.0
+        ]
+      ]
+    },
+    {
+      "name": "Western Promenade Rd",
+      "class": "residential",
+      "width_cm": 340.0,
+      "points": [
+        [
+          -16100.0,
+          4600.0
+        ],
+        [
+          -15450.0,
+          4600.0
+        ],
+        [
+          -14600.0,
+          4600.0
+        ],
+        [
+          -13793.8,
+          4500.0
+        ],
+        [
+          -13000.0,
+          4600.0
+        ],
+        [
+          -12412.5,
+          5325.0
+        ],
+        [
+          -11600.0,
+          6200.0
+        ],
+        [
+          -10000.0,
+          6775.0
+        ],
+        [
+          -8200.0,
+          7400.0
+        ],
+        [
+          -6487.5,
+          8475.0
+        ],
+        [
+          -5200.0,
+          9400.0
+        ]
+      ]
+    }
+  ],
+  "street_props": [
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15538.2,
+      "y": 2554.4,
+      "yaw": 209.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8058.5,
+      "y": 861.0,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5381.2,
+      "y": 982.1,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -3864.6,
+      "y": 3216.7,
+      "yaw": 76.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4559.3,
+      "y": -2845.6,
+      "yaw": 357.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 4725.0,
+      "y": 3385.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -6540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": -6540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3150.0,
+      "y": 390.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 5285.8,
+      "y": -5609.4,
+      "yaw": 60.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 9553.6,
+      "y": -2513.2,
+      "yaw": 13.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3070.7,
+      "y": -381.8,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4723.6,
+      "y": 60.0,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6960.6,
+      "y": -1420.5,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11927.9,
+      "y": -2705.2,
+      "yaw": 347.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14586.2,
+      "y": -2171.7,
+      "yaw": 174.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10750.5,
+      "y": 4608.0,
+      "yaw": 173.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8458.5,
+      "y": 3099.4,
+      "yaw": 347.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4823.2,
+      "y": 6046.7,
+      "yaw": 88.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2841.0,
+      "y": 6311.8,
+      "yaw": 320.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5214.6,
+      "y": 5141.3,
+      "yaw": 135.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6911.2,
+      "y": 3173.3,
+      "yaw": 331.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4866.0,
+      "y": -5405.4,
+      "yaw": 314.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4398.3,
+      "y": -8423.3,
+      "yaw": 336.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -9023.1,
+      "y": 6812.5,
+      "yaw": 199.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6674.1,
+      "y": 1303.7,
+      "yaw": 343.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6394.2,
+      "y": -1220.2,
+      "yaw": 163.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 15399.9,
+      "y": -2598.7,
+      "yaw": 209.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6988.6,
+      "y": 2799.1,
+      "yaw": 167.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": -2200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2540.0,
+      "y": 4200.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "highway_overpass",
+      "mesh": "SM_WW3_Prop_HighwayOverpass",
+      "x": -11880.2,
+      "y": 4371.1,
+      "yaw": 353.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6360.3,
+      "y": 4844.9,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6324.5,
+      "y": 4841.4,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -6334.8,
+      "y": -4892.2,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 15735.8,
+      "y": -6347.3,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -3675.1,
+      "y": 590.5,
+      "yaw": 349.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 4640.9,
+      "y": -790.6,
+      "yaw": 165.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": 13070.2,
+      "y": -2031.7,
+      "yaw": 354.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -9822.2,
+      "y": 4368.9,
+      "yaw": 339.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "civilian_bus",
+      "mesh": "SM_WW3_Prop_CivilianBusTruck",
+      "x": -4248.1,
+      "y": -6028.4,
+      "yaw": 134.4,
+      "scale": 1.0
+    }
+  ]
+}

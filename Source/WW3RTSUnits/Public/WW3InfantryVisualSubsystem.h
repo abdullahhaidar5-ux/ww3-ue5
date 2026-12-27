@@ -37,8 +37,9 @@ struct FWW3InfantryPoolEntry
 /**
  * Pooled animated skeletal soldier visual manager with built-in URO & distance-based
  * Animation Budget management for 150-200+ modern soldiers.
- * Falls back cleanly to legacy static meshes when cvar ww3.Infantry.Skeletal = 0
- * or when running headless (-NullRHI).
+ * Supports 1 US OCP soldier + 4 mixed OPFOR variants (red/black shemagh, cap+scarf, balaclava),
+ * C++-registered weapon_r and muzzle sockets, CC0 Quaternius crouch/throw states, and
+ * clean static-mesh fallback when cvar ww3.Infantry.Skeletal = 0 or headless (-NullRHI).
  */
 UCLASS()
 class WW3RTSUNITS_API UWW3InfantryVisualSubsystem : public UTickableWorldSubsystem
@@ -53,30 +54,33 @@ public:
     virtual void Tick(float DeltaTime) override;
     virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UWW3InfantryVisualSubsystem, STATGROUP_Tickables); }
 
-    /**
-     * Acquires a pooled animated USkeletalMeshComponent + hand-socket weapon mesh attached to ParentPivot.
-     * Returns handle index (>= 0) or INDEX_NONE if disabled/unavailable (caller uses static fallback).
-     */
+    /** Acquires a pooled animated USkeletalMeshComponent + socket-attached weapon mesh attached to ParentPivot. */
     int32 AcquireSoldier(USceneComponent* ParentPivot, FName FactionKey, int32 MemberIndex, float Scale = 1.f);
 
     /** Returns a soldier handle back to the pool cleanly (hides & stops ticking). */
     void ReleaseSoldier(int32 Handle);
 
-    /** Updates locomotion, cover kneel pose, prone state, and casualty death playback. */
+    /** Updates locomotion, crouch-idle / crouch-move cover stance, prone state, and casualty death playback. */
     void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex);
 
-    /** Plays upper-body rifle fire recoil montage/sequence layer on the specified soldier. */
+    /** Plays upper-body rifle fire (or reload every 12 shots). */
     void NotifySoldierFired(int32 Handle);
+
+    /** Plays upper-body CC0 OverhandThrow grenade throw layer. */
+    void NotifySoldierThrow(int32 Handle);
 
     /** Plays brief upper-body hit-react animation layer. */
     void NotifySoldierHit(int32 Handle, int32 Seed);
 
-    /** Optional helper: returns active skeletal component count (for telemetry/playtest reports). */
+    /** Resolves exact world-space barrel muzzle position & direction using the weapon's 'muzzle' socket. */
+    bool GetSoldierMuzzleWorldLocation(int32 Handle, FVector& OutLoc, FVector& OutDir) const;
+
     int32 GetActiveCount() const { return ActiveCount; }
     int32 GetPoolSize() const { return Pool.Num(); }
 
 private:
     bool EnsureAssetsLoaded();
+    void EnsureSocketsRegistered();
     void EnsurePoolHost();
     void RefreshBudgetLODs();
 
@@ -85,7 +89,7 @@ private:
     TArray<int32> FreeList;
 
     UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshUS = nullptr;
-    UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshOPFOR = nullptr;
+    UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshOPFOR[4] = {};
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponM4 = nullptr;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponAK = nullptr;
     UPROPERTY(Transient) FWW3InfantryAnimSet AnimSet;
@@ -93,5 +97,6 @@ private:
     bool bAssetsAttempted = false;
     bool bAssetsReady = false;
     int32 ActiveCount = 0;
+    int32 VariantCycleCounter = 0;
     float BudgetTimer = 0.f;
 };

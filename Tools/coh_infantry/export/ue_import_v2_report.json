@@ -1,0 +1,80 @@
+{
+  "soldiers": {
+    "SKM_Soldier_US": {
+      "origin": [
+        0.0,
+        2.38,
+        91.49
+      ],
+      "extent": [
+        55.7,
+        25.98,
+        91.49
+      ],
+      "lods": 3
+    },
+    "SKM_Soldier_OPFOR_V0": {
+      "origin": [
+        0.0,
+        4.16,
+        90.29
+      ],
+      "extent": [
+        55.7,
+        24.19,
+        90.29
+      ],
+      "lods": 3
+    },
+    "SKM_Soldier_OPFOR_V1": {
+      "origin": [
+        0.0,
+        4.16,
+        90.29
+      ],
+      "extent": [
+        55.7,
+        24.19,
+        90.29
+      ],
+      "lods": 3
+    },
+    "SKM_Soldier_OPFOR_V2": {
+      "origin": [
+        0.0,
+        5.42,
+        90.89
+      ],
+      "extent": [
+        55.7,
+        22.93,
+        90.89
+      ],
+      "lods": 3
+    },
+    "SKM_Soldier_OPFOR_V3": {
+      "origin": [
+        0.0,
+        5.42,
+        90.59
+      ],
+      "extent": [
+        55.7,
+        22.93,
+        90.59
+      ],
+      "lods": 3
+    }
+  },
+  "anims": {
+    "AS_UAL_Crouch_Idle": {
+      "length": 2.933
+    },
+    "AS_UAL_Crouch_Fwd": {
+      "length": 2.0
+    },
+    "AS_UAL_OverhandThrow": {
+      "length": 1.333
+    }
+  }
+}

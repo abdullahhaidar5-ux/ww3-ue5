@@ -7,7 +7,7 @@
 
 class UAnimSequence;
 
-/** Loaded UE 5.8 Mannequin + custom kneel animation set shared across all infantry. */
+/** Loaded UE 5.8 Mannequin + CC0 Quaternius UAL + custom kneel animation set shared across all infantry. */
 USTRUCT()
 struct WW3RTSUNITS_API FWW3InfantryAnimSet
 {
@@ -15,6 +15,9 @@ struct WW3RTSUNITS_API FWW3InfantryAnimSet
 
     UPROPERTY() TObjectPtr<UAnimSequence> IdleADS = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> KneelIdle = nullptr;
+    UPROPERTY() TObjectPtr<UAnimSequence> CrouchIdle = nullptr;
+    UPROPERTY() TObjectPtr<UAnimSequence> CrouchFwd = nullptr;
+    UPROPERTY() TObjectPtr<UAnimSequence> OverhandThrow = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> Fire = nullptr;
     UPROPERTY() TObjectPtr<UAnimSequence> Reload = nullptr;
     // Order: 0=Fwd, 1=FwdR, 2=Right, 3=BwdR, 4=Bwd, 5=BwdL, 6=Left, 7=FwdL
@@ -31,6 +34,9 @@ struct FWW3InfantryAnimInput
 {
     const UAnimSequence* IdleADS = nullptr;
     const UAnimSequence* KneelIdle = nullptr;
+    const UAnimSequence* CrouchIdle = nullptr;
+    const UAnimSequence* CrouchFwd = nullptr;
+    const UAnimSequence* OverhandThrow = nullptr;
     const UAnimSequence* Fire = nullptr;
     const UAnimSequence* Reload = nullptr;
     const UAnimSequence* Walk8[8] = {};
@@ -50,36 +56,51 @@ struct FWW3InfantryAnimInput
     float FireTime = -1.f;
     float ReloadTime = -1.f;
     float HitReactTime = -1.f;
+    float ThrowTime = -1.f;
     float DeathTime = 0.f;
 };
 
 /**
  * Pure C++ FAnimInstanceProxy: evaluates Idle -> 8-way Walk -> 8-way Jog locomotion,
- * Kneel-in-cover stance, upper-body Fire/Reload/HitReact layered blend per bone (spine_01+),
- * and clamped 6-variant Death playback — zero AnimBlueprint graph required.
+ * CC0 Quaternius Crouch_Idle / Crouch_Fwd in cover or suppression with upper-body
+ * rifle ADS / Fire / Reload / HitReact / OverhandThrow layered blend per bone (spine_01+),
+ * two-bone left-hand IK onto the weapon handguard, and clamped 6-variant Death playback.
  */
 struct FWW3InfantryAnimInstanceProxy : public FAnimInstanceProxy
 {
     FWW3InfantryAnimInstanceProxy() = default;
     explicit FWW3InfantryAnimInstanceProxy(UAnimInstance* InInstance) : FAnimInstanceProxy(InInstance) {}
 
+    // Shared exact weapon_r grip offset on hand_r (computed from MF_Rifle_Idle_ADS)
+    static constexpr float WeaponRelLocX = -2.033f;
+    static constexpr float WeaponRelLocY =  1.456f;
+    static constexpr float WeaponRelLocZ = -1.498f;
+    static constexpr float WeaponRelRotP = -1.946f;
+    static constexpr float WeaponRelRotY = 155.923f;
+    static constexpr float WeaponRelRotR = 19.465f;
+
     FWW3InfantryAnimInput Input;
     double LocoPhase = 0.0;
     double IdleTime = 0.0;
-    float KneelAlpha = 0.f;
+    float CrouchAlpha = 0.f;
 
     TArray<float> UpperBodyWeights;
     uint16 CachedBoneSerial = 0xFFFF;
+    FCompactPoseBoneIndex UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex HandRIdx     = FCompactPoseBoneIndex(INDEX_NONE);
 
     virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
     virtual void Update(float DeltaSeconds) override;
     virtual bool Evaluate(FPoseContext& Output) override;
 
 private:
-    void RebuildUpperBodyMaskIfNeeded(const FBoneContainer& Bones);
+    void RebuildBoneCacheIfNeeded(const FBoneContainer& Bones);
     const UAnimSequence* PickDirectional(const UAnimSequence* const Arr[8], float AngleDeg) const;
     void SampleLooping(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
     void SampleClamped(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
+    void ApplyLeftHandWeaponIK(FPoseContext& Output, float Weight) const;
 };
 
 /** Pure C++ AnimInstance subclass attached to pooled WW3 infantry USkeletalMeshComponents. */
@@ -96,6 +117,7 @@ public:
     void SetLocomotionState(float InSpeedCmPerSec, float InMoveAngleDeg, bool bInKneeling, bool bInProne);
     void TriggerFire();
     void TriggerReload();
+    void TriggerThrow();
     void TriggerHitReact(int32 Seed);
     void TriggerDeath(int32 VariantIdx);
     void ClearDeath();
@@ -125,6 +147,7 @@ private:
 
     float FireTime = -1.f;
     float ReloadTime = -1.f;
+    float ThrowTime = -1.f;
     float HitReactTime = -1.f;
     float DeathTime = 0.f;
 };

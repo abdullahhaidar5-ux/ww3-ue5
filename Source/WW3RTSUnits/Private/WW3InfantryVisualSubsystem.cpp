@@ -6,7 +6,9 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -24,7 +26,7 @@ namespace
     static TAutoConsoleVariable<int32> CVarWW3InfantryForceKneel(
         TEXT("ww3.Infantry.ForceKneel"),
         0,
-        TEXT("Debug toggle: force all skeletal infantry into kneel-in-cover pose (0/1)."),
+        TEXT("Debug toggle: force all skeletal infantry into crouch/kneel cover stance (0/1)."),
         ECVF_Default);
 
     template <typename T>
@@ -99,27 +101,81 @@ void UWW3InfantryVisualSubsystem::Deinitialize()
     Super::Deinitialize();
 }
 
+void UWW3InfantryVisualSubsystem::EnsureSocketsRegistered()
+{
+    // Register 'weapon_r' socket directly onto SK_Mannequin (hand_r) in C++
+    if (MeshUS && MeshUS->GetSkeleton())
+    {
+        USkeleton* Skel = MeshUS->GetSkeleton();
+        if (!Skel->FindSocket(TEXT("weapon_r")))
+        {
+            USkeletalMeshSocket* WepSock = NewObject<USkeletalMeshSocket>(Skel);
+            WepSock->SocketName = TEXT("weapon_r");
+            WepSock->BoneName = TEXT("hand_r");
+            WepSock->RelativeLocation = FVector(
+                FWW3InfantryAnimInstanceProxy::WeaponRelLocX,
+                FWW3InfantryAnimInstanceProxy::WeaponRelLocY,
+                FWW3InfantryAnimInstanceProxy::WeaponRelLocZ);
+            WepSock->RelativeRotation = FRotator(
+                FWW3InfantryAnimInstanceProxy::WeaponRelRotP,
+                FWW3InfantryAnimInstanceProxy::WeaponRelRotY,
+                FWW3InfantryAnimInstanceProxy::WeaponRelRotR);
+            WepSock->RelativeScale = FVector::OneVector;
+            Skel->Sockets.Add(WepSock);
+        }
+    }
+
+    // Register 'muzzle' sockets onto SM_Weapon_M4 and SM_Weapon_AK
+    if (WeaponM4 && !WeaponM4->FindSocket(TEXT("muzzle")))
+    {
+        UStaticMeshSocket* MS = NewObject<UStaticMeshSocket>(WeaponM4);
+        MS->SocketName = TEXT("muzzle");
+        MS->RelativeLocation = FVector(57.f, 0.f, 8.4f);
+        WeaponM4->AddSocket(MS);
+    }
+    if (WeaponAK && !WeaponAK->FindSocket(TEXT("muzzle")))
+    {
+        UStaticMeshSocket* MS = NewObject<UStaticMeshSocket>(WeaponAK);
+        MS->SocketName = TEXT("muzzle");
+        MS->RelativeLocation = FVector(62.5f, 0.f, 6.8f);
+        WeaponAK->AddSocket(MS);
+    }
+}
+
 bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
 {
     if (bAssetsAttempted) return bAssetsReady;
     bAssetsAttempted = true;
 
     MeshUS = LoadOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_US.SKM_Soldier_US"));
-    MeshOPFOR = LoadOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR.SKM_Soldier_OPFOR"));
     if (!MeshUS)
     {
         MeshUS = LoadOpt<USkeletalMesh>(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
     }
-    if (!MeshOPFOR)
+
+    static const TCHAR* kOpforPaths[4] = {
+        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V0.SKM_Soldier_OPFOR_V0"),
+        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V1.SKM_Soldier_OPFOR_V1"),
+        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V2.SKM_Soldier_OPFOR_V2"),
+        TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V3.SKM_Soldier_OPFOR_V3"),
+    };
+    USkeletalMesh* LegacyOpfor = LoadOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR.SKM_Soldier_OPFOR"));
+    for (int32 i = 0; i < 4; ++i)
     {
-        MeshOPFOR = MeshUS;
+        MeshOPFOR[i] = LoadOpt<USkeletalMesh>(kOpforPaths[i]);
+        if (!MeshOPFOR[i]) MeshOPFOR[i] = LegacyOpfor ? LegacyOpfor : MeshUS.Get();
     }
 
     WeaponM4 = LoadOpt<UStaticMesh>(TEXT("/Game/Characters/Weapons/SM_Weapon_M4.SM_Weapon_M4"));
     WeaponAK = LoadOpt<UStaticMesh>(TEXT("/Game/Characters/Weapons/SM_Weapon_AK.SM_Weapon_AK"));
 
+    EnsureSocketsRegistered();
+
     AnimSet.IdleADS = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
     AnimSet.KneelIdle = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_Rifle_Kneel_Idle.AS_Rifle_Kneel_Idle"));
+    AnimSet.CrouchIdle = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_Crouch_Idle.AS_UAL_Crouch_Idle"));
+    AnimSet.CrouchFwd = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_Crouch_Fwd.AS_UAL_Crouch_Fwd"));
+    AnimSet.OverhandThrow = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Soldiers/Anims/AS_UAL_OverhandThrow.AS_UAL_OverhandThrow"));
     AnimSet.Fire = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Fire.MM_Rifle_Fire"));
     AnimSet.Reload = LoadOpt<UAnimSequence>(TEXT("/Game/Characters/Mannequins/Anims/Rifle/MM_Rifle_Reload.MM_Rifle_Reload"));
 
@@ -128,26 +184,19 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
         AnimSet.Walk8[i] = LoadOpt<UAnimSequence>(kWalkPaths[i]);
         AnimSet.Jog8[i] = LoadOpt<UAnimSequence>(kJogPaths[i]);
     }
-    for (int32 i = 0; i < 6; ++i)
-    {
-        AnimSet.Deaths[i] = LoadOpt<UAnimSequence>(kDeathPaths[i]);
-    }
-    for (int32 i = 0; i < 4; ++i)
-    {
-        AnimSet.HitReacts[i] = LoadOpt<UAnimSequence>(kHitReactPaths[i]);
-    }
+    for (int32 i = 0; i < 6; ++i) AnimSet.Deaths[i] = LoadOpt<UAnimSequence>(kDeathPaths[i]);
+    for (int32 i = 0; i < 4; ++i) AnimSet.HitReacts[i] = LoadOpt<UAnimSequence>(kHitReactPaths[i]);
 
     bAssetsReady = (MeshUS != nullptr && AnimSet.IsValid());
-    UE_LOG(LogTemp, Display, TEXT("[WW3Infantry] AssetsLoaded=%d US=%s OPFOR=%s M4=%d AK=%d Idle=%d Kneel=%d Fire=%d Reload=%d"),
+    UE_LOG(LogTemp, Display, TEXT("[WW3Infantry] v2 AssetsLoaded=%d US=%s OP0=%s OP1=%s OP2=%s OP3=%s M4=%d AK=%d CrouchIdle=%d CrouchFwd=%d Throw=%d"),
         bAssetsReady ? 1 : 0,
         MeshUS ? *MeshUS->GetName() : TEXT("NULL"),
-        MeshOPFOR ? *MeshOPFOR->GetName() : TEXT("NULL"),
-        WeaponM4 ? 1 : 0,
-        WeaponAK ? 1 : 0,
-        AnimSet.IdleADS ? 1 : 0,
-        AnimSet.KneelIdle ? 1 : 0,
-        AnimSet.Fire ? 1 : 0,
-        AnimSet.Reload ? 1 : 0);
+        MeshOPFOR[0] ? *MeshOPFOR[0]->GetName() : TEXT("NULL"),
+        MeshOPFOR[1] ? *MeshOPFOR[1]->GetName() : TEXT("NULL"),
+        MeshOPFOR[2] ? *MeshOPFOR[2]->GetName() : TEXT("NULL"),
+        MeshOPFOR[3] ? *MeshOPFOR[3]->GetName() : TEXT("NULL"),
+        WeaponM4 ? 1 : 0, WeaponAK ? 1 : 0,
+        AnimSet.CrouchIdle ? 1 : 0, AnimSet.CrouchFwd ? 1 : 0, AnimSet.OverhandThrow ? 1 : 0);
     return bAssetsReady;
 }
 
@@ -224,7 +273,9 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
 
     const EWW3VisualBloc Bloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
     const bool bUseOPFOR = (Bloc == EWW3VisualBloc::AxisResistance || Bloc == EWW3VisualBloc::EasternEurasian);
-    USkeletalMesh* DesiredSkel = bUseOPFOR ? MeshOPFOR.Get() : MeshUS.Get();
+    const int32 VarIdx = (VariantCycleCounter + MemberIndex) & 3;
+    if (MemberIndex == 0) ++VariantCycleCounter;
+    USkeletalMesh* DesiredSkel = bUseOPFOR ? MeshOPFOR[VarIdx].Get() : MeshUS.Get();
     UStaticMesh* DesiredWeapon = bUseOPFOR ? WeaponAK.Get() : WeaponM4.Get();
 
     if (E.SkelComp)
@@ -239,10 +290,6 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         {
             E.AnimInst->SetAnimSet(AnimSet);
             E.AnimInst->ResetRuntimeState(FMath::FRandRange(0.f, 7.5f) + MemberIndex * 0.71f);
-        }
-        else
-        {
-            UE_LOG(LogTemp, Warning, TEXT("[WW3Infantry] AnimInstance creation returned null for %s"), DesiredSkel ? *DesiredSkel->GetName() : TEXT("NULL"));
         }
 
         // Manny faces +Y in UE -> rotate -90 deg Yaw so nose/rifle barrel points straight down SquadPivot +X forward!
@@ -264,10 +311,9 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
             E.WeaponComp->AttachToComponent(E.SkelComp, FAttachmentTransformRules::SnapToTargetNotIncludingScale, SocketName);
             if (!bHasSocket)
             {
-                // Exact grip-to-handguard transform relative to Manny's hand_r computed from MF_Rifle_Idle_ADS
                 E.WeaponComp->SetRelativeLocationAndRotation(
-                    FVector(-2.033f, 1.456f, -1.498f),
-                    FRotator(-1.946f, 155.923f, 19.465f));
+                    FVector(FWW3InfantryAnimInstanceProxy::WeaponRelLocX, FWW3InfantryAnimInstanceProxy::WeaponRelLocY, FWW3InfantryAnimInstanceProxy::WeaponRelLocZ),
+                    FRotator(FWW3InfantryAnimInstanceProxy::WeaponRelRotP, FWW3InfantryAnimInstanceProxy::WeaponRelRotY, FWW3InfantryAnimInstanceProxy::WeaponRelRotR));
             }
             E.WeaponComp->SetVisibility(DesiredWeapon != nullptr);
             E.WeaponComp->SetHiddenInGame(DesiredWeapon == nullptr);
@@ -343,6 +389,14 @@ void UWW3InfantryVisualSubsystem::NotifySoldierFired(int32 Handle)
     }
 }
 
+void UWW3InfantryVisualSubsystem::NotifySoldierThrow(int32 Handle)
+{
+    if (!Pool.IsValidIndex(Handle)) return;
+    FWW3InfantryPoolEntry& E = Pool[Handle];
+    if (!E.bInUse || E.bIsDead || !E.AnimInst) return;
+    E.AnimInst->TriggerThrow();
+}
+
 void UWW3InfantryVisualSubsystem::NotifySoldierHit(int32 Handle, int32 Seed)
 {
     if (!Pool.IsValidIndex(Handle)) return;
@@ -351,11 +405,27 @@ void UWW3InfantryVisualSubsystem::NotifySoldierHit(int32 Handle, int32 Seed)
     E.AnimInst->TriggerHitReact(Seed);
 }
 
+bool UWW3InfantryVisualSubsystem::GetSoldierMuzzleWorldLocation(int32 Handle, FVector& OutLoc, FVector& OutDir) const
+{
+    if (!Pool.IsValidIndex(Handle)) return false;
+    const FWW3InfantryPoolEntry& E = Pool[Handle];
+    if (!E.bInUse || !IsValid(E.WeaponComp) || !E.WeaponComp->GetStaticMesh()) return false;
+    if (E.WeaponComp->DoesSocketExist(TEXT("muzzle")))
+    {
+        const FTransform S = E.WeaponComp->GetSocketTransform(TEXT("muzzle"), RTS_World);
+        OutLoc = S.GetLocation();
+        OutDir = E.WeaponComp->GetForwardVector();
+        return true;
+    }
+    OutLoc = E.WeaponComp->GetComponentTransform().TransformPosition(FVector(58.f, 0.f, 7.5f));
+    OutDir = E.WeaponComp->GetForwardVector();
+    return true;
+}
+
 void UWW3InfantryVisualSubsystem::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
     if (ActiveCount <= 0) return;
-
     BudgetTimer -= DeltaTime;
     if (BudgetTimer <= 0.f)
     {
@@ -382,21 +452,9 @@ void UWW3InfantryVisualSubsystem::RefreshBudgetLODs()
             continue;
         }
         const float Dist = FVector::Dist(CamLoc, E.SkelComp->GetComponentLocation());
-        if (Dist < 2200.f * DensityTighten)
-        {
-            E.SkelComp->SetComponentTickInterval(0.f);       // Full 60Hz+
-        }
-        else if (Dist < 4200.f * DensityTighten)
-        {
-            E.SkelComp->SetComponentTickInterval(0.033f);  // 30Hz
-        }
-        else if (Dist < 6800.f * DensityTighten)
-        {
-            E.SkelComp->SetComponentTickInterval(0.066f);  // 15Hz
-        }
-        else
-        {
-            E.SkelComp->SetComponentTickInterval(0.125f);  // 8Hz distant silhouettes
-        }
+        if (Dist < 2200.f * DensityTighten)      E.SkelComp->SetComponentTickInterval(0.f);
+        else if (Dist < 4200.f * DensityTighten) E.SkelComp->SetComponentTickInterval(0.033f);
+        else if (Dist < 6800.f * DensityTighten) E.SkelComp->SetComponentTickInterval(0.066f);
+        else                                     E.SkelComp->SetComponentTickInterval(0.125f);
     }
 }

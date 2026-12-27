@@ -1,17 +1,19 @@
 #include "WW3InfantryAnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimNodeBase.h"
+#include "Animation/Skeleton.h"
 #include "AnimationRuntime.h"
 #include "BoneContainer.h"
-#include "Animation/Skeleton.h"
+#include "BonePose.h"
 #include "ReferenceSkeleton.h"
+#include "TwoBoneIK.h"
 
 namespace
 {
     constexpr float kWalkSpeedRef = 175.f;
     constexpr float kJogSpeedRef  = 345.f;
     constexpr float kIdleThreshold = 14.f;
-    constexpr float kUpperBodyBlendOutSec = 0.10f;
+    constexpr float kUpperBodyBlendOutSec = 0.12f;
 }
 
 UWW3InfantryAnimInstance::UWW3InfantryAnimInstance()
@@ -36,11 +38,12 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
     HitReactIndex = 0;
     FireTime = -1.f;
     ReloadTime = -1.f;
+    ThrowTime = -1.f;
     HitReactTime = -1.f;
     DeathTime = 0.f;
     Proxy.LocoPhase = RandomPhaseOffset;
     Proxy.IdleTime = RandomPhaseOffset;
-    Proxy.KneelAlpha = 0.f;
+    Proxy.CrouchAlpha = 0.f;
 }
 
 void UWW3InfantryAnimInstance::SetLocomotionState(float InSpeedCmPerSec, float InMoveAngleDeg, bool bInKneeling, bool bInProne)
@@ -67,6 +70,15 @@ void UWW3InfantryAnimInstance::TriggerReload()
     }
 }
 
+void UWW3InfantryAnimInstance::TriggerThrow()
+{
+    if (!bDead && AnimSet.OverhandThrow)
+    {
+        ThrowTime = 0.f;
+        FireTime = -1.f;
+    }
+}
+
 void UWW3InfantryAnimInstance::TriggerHitReact(int32 Seed)
 {
     if (!bDead && AnimSet.HitReacts[0])
@@ -87,6 +99,7 @@ void UWW3InfantryAnimInstance::TriggerDeath(int32 VariantIdx)
         DeathTime = 0.f;
         FireTime = -1.f;
         ReloadTime = -1.f;
+        ThrowTime = -1.f;
         HitReactTime = -1.f;
     }
 }
@@ -120,6 +133,12 @@ void UWW3InfantryAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
             const float Len = AnimSet.Reload ? AnimSet.Reload->GetPlayLength() : 0.f;
             if (ReloadTime >= Len) ReloadTime = -1.f;
         }
+        if (ThrowTime >= 0.f)
+        {
+            ThrowTime += Dt;
+            const float Len = AnimSet.OverhandThrow ? AnimSet.OverhandThrow->GetPlayLength() : 0.f;
+            if (ThrowTime >= Len) ThrowTime = -1.f;
+        }
         if (HitReactTime >= 0.f)
         {
             HitReactTime += Dt;
@@ -139,6 +158,9 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 
     Input.IdleADS = Inst->AnimSet.IdleADS.Get();
     Input.KneelIdle = Inst->AnimSet.KneelIdle.Get();
+    Input.CrouchIdle = Inst->AnimSet.CrouchIdle.Get();
+    Input.CrouchFwd = Inst->AnimSet.CrouchFwd.Get();
+    Input.OverhandThrow = Inst->AnimSet.OverhandThrow.Get();
     Input.Fire = Inst->AnimSet.Fire.Get();
     Input.Reload = Inst->AnimSet.Reload.Get();
     for (int32 i = 0; i < 8; ++i)
@@ -159,6 +181,7 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
     Input.HitReactIndex = Inst->HitReactIndex;
     Input.FireTime = Inst->FireTime;
     Input.ReloadTime = Inst->ReloadTime;
+    Input.ThrowTime = Inst->ThrowTime;
     Input.HitReactTime = Inst->HitReactTime;
     Input.DeathTime = Inst->DeathTime;
 }
@@ -172,11 +195,12 @@ void FWW3InfantryAnimInstanceProxy::Update(float DeltaSeconds)
         : 0.f;
     LocoPhase += Dt * StrideRate;
 
-    const float TargetKneel = (Input.bKneeling && Input.SpeedCmPerSec <= kIdleThreshold * 1.4f && Input.KneelIdle != nullptr) ? 1.f : 0.f;
-    KneelAlpha = FMath::FInterpTo(KneelAlpha, TargetKneel, Dt, 8.f);
+    const bool bHasCrouchClip = (Input.CrouchIdle != nullptr || Input.KneelIdle != nullptr);
+    const float TargetCrouch = (Input.bKneeling && bHasCrouchClip) ? 1.f : 0.f;
+    CrouchAlpha = FMath::FInterpTo(CrouchAlpha, TargetCrouch, Dt, 7.5f);
 }
 
-void FWW3InfantryAnimInstanceProxy::RebuildUpperBodyMaskIfNeeded(const FBoneContainer& Bones)
+void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContainer& Bones)
 {
     const uint16 Serial = Bones.GetSerialNumber();
     const int32 NumCompact = Bones.GetCompactPoseNumBones();
@@ -187,34 +211,42 @@ void FWW3InfantryAnimInstanceProxy::RebuildUpperBodyMaskIfNeeded(const FBoneCont
     CachedBoneSerial = Serial;
     UpperBodyWeights.Init(0.f, NumCompact);
 
+    UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
+    HandRIdx     = FCompactPoseBoneIndex(INDEX_NONE);
+
     const FReferenceSkeleton& RefSkel = Bones.GetSkeletonAsset()
         ? Bones.GetSkeletonAsset()->GetReferenceSkeleton()
         : Bones.GetReferenceSkeleton();
     const int32 SpineSkelIdx = RefSkel.FindBoneIndex(TEXT("spine_01"));
-    if (SpineSkelIdx == INDEX_NONE)
-    {
-        return;
-    }
+    const int32 UpperArmLSkel = RefSkel.FindBoneIndex(TEXT("upperarm_l"));
+    const int32 LowerArmLSkel = RefSkel.FindBoneIndex(TEXT("lowerarm_l"));
+    const int32 HandLSkel     = RefSkel.FindBoneIndex(TEXT("hand_l"));
+    const int32 HandRSkel     = RefSkel.FindBoneIndex(TEXT("hand_r"));
 
     for (FCompactPoseBoneIndex CompactIdx(0); CompactIdx < NumCompact; ++CompactIdx)
     {
         const int32 SkelBoneIdx = Bones.GetSkeletonAsset()
             ? Bones.GetSkeletonPoseIndexFromCompactPoseIndex(CompactIdx).GetInt()
             : Bones.MakeMeshPoseIndex(CompactIdx).GetInt();
-        if (SkelBoneIdx != INDEX_NONE && (SkelBoneIdx == SpineSkelIdx || RefSkel.BoneIsChildOf(SkelBoneIdx, SpineSkelIdx)))
+        if (SkelBoneIdx == INDEX_NONE) continue;
+        if (SpineSkelIdx != INDEX_NONE && (SkelBoneIdx == SpineSkelIdx || RefSkel.BoneIsChildOf(SkelBoneIdx, SpineSkelIdx)))
         {
             UpperBodyWeights[CompactIdx.GetInt()] = 1.f;
         }
+        if (SkelBoneIdx == UpperArmLSkel) UpperArmLIdx = CompactIdx;
+        if (SkelBoneIdx == LowerArmLSkel) LowerArmLIdx = CompactIdx;
+        if (SkelBoneIdx == HandLSkel)     HandLIdx     = CompactIdx;
+        if (SkelBoneIdx == HandRSkel)     HandRIdx     = CompactIdx;
     }
 }
 
 const UAnimSequence* FWW3InfantryAnimInstanceProxy::PickDirectional(const UAnimSequence* const Arr[8], float AngleDeg) const
 {
-    // Map [-180, 180] -> 8 sectors (0=Fwd, 1=FwdR, 2=Right, 3=BwdR, 4=Bwd, 5=BwdL, 6=Left, 7=FwdL)
     float Norm = FMath::Fmod(AngleDeg + 360.f + 22.5f, 360.f);
     int32 Sector = FMath::Clamp(FMath::FloorToInt(Norm / 45.f), 0, 7);
-    if (Arr[Sector]) return Arr[Sector];
-    return Arr[0];
+    return Arr[Sector] ? Arr[Sector] : Arr[0];
 }
 
 void FWW3InfantryAnimInstanceProxy::SampleLooping(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const
@@ -243,6 +275,42 @@ void FWW3InfantryAnimInstanceProxy::SampleClamped(const UAnimSequence* Seq, doub
     Seq->GetAnimationPose(PoseData, FAnimExtractContext(SampleT, false));
 }
 
+void FWW3InfantryAnimInstanceProxy::ApplyLeftHandWeaponIK(FPoseContext& Output, float Weight) const
+{
+    if (Weight <= 0.05f
+        || !UpperArmLIdx.IsValid()
+        || !LowerArmLIdx.IsValid()
+        || !HandLIdx.IsValid()
+        || !HandRIdx.IsValid())
+    {
+        return;
+    }
+
+    FCSPose<FCompactPose> CSPose;
+    CSPose.InitPose(Output.Pose);
+
+    const FTransform HandRCS = CSPose.GetComponentSpaceTransform(HandRIdx);
+    const FTransform WeaponRel(FRotator(WeaponRelRotP, WeaponRelRotY, WeaponRelRotR), FVector(WeaponRelLocX, WeaponRelLocY, WeaponRelLocZ));
+    const FTransform WeaponCS = WeaponRel * HandRCS;
+
+    // Foregrip / handguard grip point 29 cm forward along weapon +X, 5.5 cm up along weapon +Z
+    const FVector TargetCS = WeaponCS.TransformPosition(FVector(29.f, 0.f, 5.5f));
+    FTransform UpperArmCS = CSPose.GetComponentSpaceTransform(UpperArmLIdx);
+    FTransform LowerArmCS = CSPose.GetComponentSpaceTransform(LowerArmLIdx);
+    FTransform HandLCS    = CSPose.GetComponentSpaceTransform(HandLIdx);
+
+    // Elbow pole target: slightly left/outward & downward in Manny component space (+X left, -Z down)
+    const FVector ElbowTargetCS = UpperArmCS.GetLocation() + FVector(22.f, 6.f, -26.f);
+    const FVector BlendedEffector = FMath::Lerp(HandLCS.GetLocation(), TargetCS, FMath::Clamp(Weight, 0.f, 1.f));
+
+    AnimationCore::SolveTwoBoneIK(UpperArmCS, LowerArmCS, HandLCS, ElbowTargetCS, BlendedEffector, false, 1.0, 1.0);
+
+    CSPose.SetComponentSpaceTransform(UpperArmLIdx, UpperArmCS);
+    CSPose.SetComponentSpaceTransform(LowerArmLIdx, LowerArmCS);
+    CSPose.SetComponentSpaceTransform(HandLIdx, HandLCS);
+    FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(CSPose, Output.Pose);
+}
+
 bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
 {
     if (!Input.IdleADS)
@@ -252,9 +320,9 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
     }
 
     const FBoneContainer& PoseBones = Output.Pose.GetBoneContainer();
-    RebuildUpperBodyMaskIfNeeded(PoseBones);
+    RebuildBoneCacheIfNeeded(PoseBones);
 
-    // 1. Full-body Death playback (clamped at final frame so corpse stays on ground)
+    // 1. Full-body Death playback (clamped on final frame)
     if (Input.bDead)
     {
         const UAnimSequence* DeathSeq = Input.Deaths[FMath::Clamp(Input.DeathIndex, 0, 5)];
@@ -266,9 +334,10 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
         }
     }
 
-    // 2. Base Locomotion: Idle -> 8-way Walk -> 8-way Jog
+    // 2. Standing Locomotion: Idle -> 8-way Walk -> 8-way Jog
     const float Speed = Input.SpeedCmPerSec;
-    if (Speed <= kIdleThreshold)
+    const bool bMoving = (Speed > kIdleThreshold);
+    if (!bMoving)
     {
         SampleLooping(Input.IdleADS, IdleTime, Output);
     }
@@ -297,65 +366,95 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
         SampleLooping(PickDirectional(Input.Jog8, Input.MoveAngleDeg), LocoPhase, Output);
     }
 
-    // 3. Kneel-in-cover stance blend (authored on Manny skeleton!)
-    if (KneelAlpha > 0.01f && Input.KneelIdle)
+    auto BlendUpperSeq = [&](const UAnimSequence* Seq, float SeqTime, float MaxWeight, bool bLooping)
     {
-        FPoseContext KneelPose(Output);
-        SampleLooping(Input.KneelIdle, IdleTime, KneelPose);
+        if (!Seq || UpperBodyWeights.Num() == 0) return;
+        const float Len = Seq->GetPlayLength();
+        if (Len <= KINDA_SMALL_NUMBER) return;
+        float W = MaxWeight;
+        if (!bLooping)
+        {
+            if (SeqTime < 0.f || SeqTime >= Len) return;
+            const float FadeIn = FMath::Clamp(SeqTime / 0.05f, 0.f, 1.f);
+            const float FadeOut = FMath::Clamp((Len - SeqTime) / kUpperBodyBlendOutSec, 0.f, 1.f);
+            W = FMath::Min(FadeIn, FadeOut) * MaxWeight;
+        }
+        if (W <= 0.01f) return;
+
+        FPoseContext UpperPose(Output);
+        if (bLooping) SampleLooping(Seq, SeqTime, UpperPose);
+        else          SampleClamped(Seq, SeqTime, UpperPose);
         FPoseContext BaseCopy(Output);
         BaseCopy.Pose.CopyBonesFrom(Output.Pose);
         BaseCopy.Curve.CopyFrom(Output.Curve);
         FAnimationPoseData OutData(Output);
-        FAnimationRuntime::BlendTwoPosesTogether(FAnimationPoseData(BaseCopy), FAnimationPoseData(KneelPose), 1.f - KneelAlpha, OutData);
-    }
-
-    // 4. Upper-body layered blend per bone (spine_01+) for Fire / Reload / HitReact
-    auto BlendUpperSeq = [&](const UAnimSequence* Seq, float SeqTime, float MaxWeight)
-    {
-        if (!Seq || SeqTime < 0.f || UpperBodyWeights.Num() == 0) return;
-        const float Len = Seq->GetPlayLength();
-        if (Len <= KINDA_SMALL_NUMBER || SeqTime >= Len) return;
-        const float FadeIn = FMath::Clamp(SeqTime / 0.04f, 0.f, 1.f);
-        const float FadeOut = FMath::Clamp((Len - SeqTime) / kUpperBodyBlendOutSec, 0.f, 1.f);
-        const float W = FMath::Min(FadeIn, FadeOut) * MaxWeight;
-        if (W <= 0.01f) return;
-
-        FPoseContext UpperPose(Output);
-        SampleClamped(Seq, SeqTime, UpperPose);
-        FPoseContext BaseCopy(Output);
-        BaseCopy.Pose.CopyBonesFrom(Output.Pose);
-        BaseCopy.Curve.CopyFrom(Output.Curve);
         if (W >= 0.99f)
         {
-            FAnimationPoseData OutData(Output);
             FAnimationRuntime::BlendTwoPosesTogetherPerBone(FAnimationPoseData(BaseCopy), FAnimationPoseData(UpperPose), UpperBodyWeights, OutData);
         }
         else
         {
-            TArray<float> ScaledWeights;
-            ScaledWeights.SetNumUninitialized(UpperBodyWeights.Num());
-            for (int32 i = 0; i < UpperBodyWeights.Num(); ++i)
-            {
-                ScaledWeights[i] = UpperBodyWeights[i] * W;
-            }
-            FAnimationPoseData OutData(Output);
-            FAnimationRuntime::BlendTwoPosesTogetherPerBone(FAnimationPoseData(BaseCopy), FAnimationPoseData(UpperPose), ScaledWeights, OutData);
+            TArray<float> Scaled;
+            Scaled.SetNumUninitialized(UpperBodyWeights.Num());
+            for (int32 i = 0; i < UpperBodyWeights.Num(); ++i) Scaled[i] = UpperBodyWeights[i] * W;
+            FAnimationRuntime::BlendTwoPosesTogetherPerBone(FAnimationPoseData(BaseCopy), FAnimationPoseData(UpperPose), Scaled, OutData);
         }
     };
 
-    if (Input.ReloadTime >= 0.f && Input.Reload)
+    // 3. Cover / Suppressed Crouch-Idle or Crouch-Move (CC0 Quaternius UAL legs + upper-body Rifle ADS!)
+    if (CrouchAlpha > 0.01f)
     {
-        BlendUpperSeq(Input.Reload, Input.ReloadTime, 1.f);
+        const UAnimSequence* CrouchClip = bMoving
+            ? (Input.CrouchFwd ? Input.CrouchFwd : (Input.CrouchIdle ? Input.CrouchIdle : Input.KneelIdle))
+            : (Input.CrouchIdle ? Input.CrouchIdle : Input.KneelIdle);
+        if (CrouchClip)
+        {
+            FPoseContext CrouchPose(Output);
+            SampleLooping(CrouchClip, bMoving ? LocoPhase : IdleTime, CrouchPose);
+            // Layer Manny Rifle ADS upper body onto Quaternius crouch legs so rifle aims straight forward!
+            if (CrouchClip == Input.CrouchIdle || CrouchClip == Input.CrouchFwd)
+            {
+                FPoseContext AdsPose(Output);
+                SampleLooping(Input.IdleADS, IdleTime, AdsPose);
+                FPoseContext CrouchCopy(Output);
+                CrouchCopy.Pose.CopyBonesFrom(CrouchPose.Pose);
+                CrouchCopy.Curve.CopyFrom(CrouchPose.Curve);
+                FAnimationPoseData COut(CrouchPose);
+                FAnimationRuntime::BlendTwoPosesTogetherPerBone(FAnimationPoseData(CrouchCopy), FAnimationPoseData(AdsPose), UpperBodyWeights, COut);
+            }
+            FPoseContext BaseCopy(Output);
+            BaseCopy.Pose.CopyBonesFrom(Output.Pose);
+            BaseCopy.Curve.CopyFrom(Output.Curve);
+            FAnimationPoseData OutData(Output);
+            FAnimationRuntime::BlendTwoPosesTogether(FAnimationPoseData(BaseCopy), FAnimationPoseData(CrouchPose), 1.f - CrouchAlpha, OutData);
+        }
+    }
+
+    // 4. Upper-body action layers: OverhandThrow / Reload / Fire / HitReact
+    float LeftHandIKWeight = 0.88f;
+    if (Input.ThrowTime >= 0.f && Input.OverhandThrow)
+    {
+        BlendUpperSeq(Input.OverhandThrow, Input.ThrowTime, 1.f, false);
+        LeftHandIKWeight = 0.f;
+    }
+    else if (Input.ReloadTime >= 0.f && Input.Reload)
+    {
+        BlendUpperSeq(Input.Reload, Input.ReloadTime, 1.f, false);
+        LeftHandIKWeight = 0.f;
     }
     else if (Input.FireTime >= 0.f && Input.Fire)
     {
-        BlendUpperSeq(Input.Fire, Input.FireTime, 1.f);
+        BlendUpperSeq(Input.Fire, Input.FireTime, 1.f, false);
+        LeftHandIKWeight = 0.80f;
     }
     if (Input.HitReactTime >= 0.f)
     {
         const UAnimSequence* HR = Input.HitReacts[FMath::Clamp(Input.HitReactIndex, 0, 3)];
-        BlendUpperSeq(HR, Input.HitReactTime, 0.85f);
+        BlendUpperSeq(HR, Input.HitReactTime, 0.85f, false);
+        LeftHandIKWeight *= 0.35f;
     }
 
+    // 5. Two-bone left-hand IK keeping off-hand locked cleanly onto weapon handguard!
+    ApplyLeftHandWeaponIK(Output, LeftHandIKWeight);
     return true;
 }

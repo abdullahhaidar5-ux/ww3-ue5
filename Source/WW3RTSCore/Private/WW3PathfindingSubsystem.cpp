@@ -57,6 +57,7 @@ void UWW3PathfindingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     InfantryIslandId.SetNumZeroed(TotalCells);
     NavalIslandId.SetNumZeroed(TotalCells);
     StampedStaticObstacleActors.Reset();
+    RegisteredStaticObstacles.Reset();
     ActiveCongestionCells.Reset();
     bCongestionDirty = false;
     bHadActiveCongestion = false;
@@ -167,6 +168,7 @@ void UWW3PathfindingSubsystem::ResetNavigation()
     InfantryIslandId.SetNumZeroed(TotalCells);
     NavalIslandId.SetNumZeroed(TotalCells);
     StampedStaticObstacleActors.Reset();
+    RegisteredStaticObstacles.Reset();
     ActiveCongestionCells.Reset();
     bCongestionDirty = false;
     bHadActiveCongestion = false;
@@ -462,7 +464,21 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
     if (Bridges.IsEmpty())
     {
         TArray<FWW3BridgeCorridor> DiscoveredBridges;
-        for (TActorIterator<AActor> It(World); It; ++It)
+        // 1. Stamp explicitly registered building footprint OBBs (minimal padding so city streets & alleys remain cleanly passable)
+    for (FRegisteredStaticObstacleBox& Box : RegisteredStaticObstacles)
+    {
+        if (Box.bStamped) continue;
+        if (IsOnRoadOrBridge(Box.CenterWorld)) continue;
+        const FVector Half3(
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.X), 25.f, 2400.f),
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.Y), 25.f, 2400.f),
+            240.f);
+        SetBuildingObstacleOBBInternal(Box.CenterWorld, Half3, Box.YawDeg, true, true, false, 6.f);
+        Box.bStamped = true;
+        ++StampedCount;
+    }
+
+    for (TActorIterator<AActor> It(World); It; ++It)
         {
             AActor* Actor = *It;
             if (!IsValid(Actor)) continue;
@@ -970,12 +986,13 @@ void UWW3PathfindingSubsystem::SetBuildingObstacle(const FVector& WorldLoc, floa
 }
 
 void UWW3PathfindingSubsystem::SetBuildingObstacleOBBInternal(
-    const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked, bool bSkipBridgeCells, bool bRefreshDerived)
+    const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked, bool bSkipBridgeCells, bool bRefreshDerived, float PaddingUU)
 {
     if (!bGridBuilt || Cells.Num() != GridW * GridH) return;
 
-    const float PadX = FMath::Max(20.f, static_cast<float>(HalfExtentsUU.X)) + 45.f;
-    const float PadY = FMath::Max(20.f, static_cast<float>(HalfExtentsUU.Y)) + 45.f;
+    const float EffPad = FMath::Max(0.f, PaddingUU);
+    const float PadX = FMath::Max(20.f, static_cast<float>(HalfExtentsUU.X)) + EffPad;
+    const float PadY = FMath::Max(20.f, static_cast<float>(HalfExtentsUU.Y)) + EffPad;
     const float Rad = FMath::DegreesToRadians(YawDeg);
     const float CosY = FMath::Cos(Rad);
     const float SinY = FMath::Sin(Rad);
@@ -1029,6 +1046,42 @@ void UWW3PathfindingSubsystem::SetBuildingObstacleOBBInternal(
 void UWW3PathfindingSubsystem::SetBuildingObstacleOBB(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked)
 {
     SetBuildingObstacleOBBInternal(CenterWorld, HalfExtentsUU, YawDeg, bBlocked, false, true);
+}
+
+void UWW3PathfindingSubsystem::RegisterStaticObstacleBox(const FVector& CenterWorld, const FVector2D& HalfExtentsXY, float YawDeg)
+{
+    const float HX = FMath::Max(15.f, static_cast<float>(HalfExtentsXY.X));
+    const float HY = FMath::Max(15.f, static_cast<float>(HalfExtentsXY.Y));
+    FRegisteredStaticObstacleBox Box;
+    Box.CenterWorld = CenterWorld;
+    Box.HalfExtentsXY = FVector2D(HX, HY);
+    Box.YawDeg = YawDeg;
+    Box.bStamped = false;
+    RegisteredStaticObstacles.Add(Box);
+}
+
+void UWW3PathfindingSubsystem::ClearRegisteredStaticObstacles()
+{
+    bool bRemovedAnyStamped = false;
+    if (bGridBuilt && Cells.Num() == GridW * GridH)
+    {
+        for (const FRegisteredStaticObstacleBox& Box : RegisteredStaticObstacles)
+        {
+            if (Box.bStamped)
+            {
+                const FVector Half3(static_cast<float>(Box.HalfExtentsXY.X), static_cast<float>(Box.HalfExtentsXY.Y), 220.f);
+                SetBuildingObstacleOBBInternal(Box.CenterWorld, Half3, Box.YawDeg, false, true, false, 6.f);
+                bRemovedAnyStamped = true;
+            }
+        }
+    }
+    RegisteredStaticObstacles.Reset();
+    if (bRemovedAnyStamped)
+    {
+        ++NavGeneration;
+        FlowCache.Reset();
+        RebuildClearanceAndIslands();
+    }
 }
 
 void UWW3PathfindingSubsystem::StampWorldStaticObstaclesPass()
@@ -1105,6 +1158,20 @@ void UWW3PathfindingSubsystem::StampWorldStaticObstaclesPass()
         OutYawDeg = PrimaryYaw;
         return true;
     };
+
+    // 1. Stamp explicitly registered building footprint OBBs (minimal padding so city streets & alleys remain cleanly passable)
+    for (FRegisteredStaticObstacleBox& Box : RegisteredStaticObstacles)
+    {
+        if (Box.bStamped) continue;
+        if (IsOnRoadOrBridge(Box.CenterWorld)) continue;
+        const FVector Half3(
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.X), 25.f, 2400.f),
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.Y), 25.f, 2400.f),
+            240.f);
+        SetBuildingObstacleOBBInternal(Box.CenterWorld, Half3, Box.YawDeg, true, true, false, 6.f);
+        Box.bStamped = true;
+        ++StampedCount;
+    }
 
     for (TActorIterator<AActor> It(World); It; ++It)
     {

@@ -1,8 +1,10 @@
 #include "WW3TownSectorActor.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3ScaleTable.h"
 #include "Components/StaticMeshComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -10,7 +12,10 @@ namespace
     TWeakObjectPtr<UStaticMesh> GCachedTownCubeMesh;
     TWeakObjectPtr<UStaticMesh> GCachedTownCylinderMesh;
     TWeakObjectPtr<UStaticMesh> GCachedTownPlaneMesh;
+    TWeakObjectPtr<UStaticMesh> GCachedTownWavingFlagMesh;
     TWeakObjectPtr<UMaterialInterface> GCachedTownFallbackMat;
+    TWeakObjectPtr<UMaterialInterface> GCachedTownFlagBaseMat;
+    TMap<FString, TWeakObjectPtr<UTexture2D>> GCachedTownFlagTextures;
     bool GAttemptedTownFallbackAssets = false;
 
     void EnsureTownFallbackAssets()
@@ -23,11 +28,37 @@ namespace
         GCachedTownCubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"), nullptr, LOAD_NoWarn | LOAD_Quiet);
         GCachedTownCylinderMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), nullptr, LOAD_NoWarn | LOAD_Quiet);
         GCachedTownPlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        UStaticMesh* Wave7Flag = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner.SM_WW3_Prop_WavingFlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!Wave7Flag)
+        {
+            Wave7Flag = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner/StaticMeshes/SM_WW3_Prop_WavingFlagBanner.SM_WW3_Prop_WavingFlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        }
+        GCachedTownWavingFlagMesh = Wave7Flag;
+        GCachedTownFlagBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_FlagBanner.M_WW3_FlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
         GCachedTownFallbackMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_MilContainer.M_WW3_CoH3_MilContainer"), nullptr, LOAD_NoWarn | LOAD_Quiet);
         if (!GCachedTownFallbackMat.IsValid())
         {
             GCachedTownFallbackMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_NoWarn | LOAD_Quiet);
         }
+        if (!GCachedTownFlagBaseMat.IsValid())
+        {
+            GCachedTownFlagBaseMat = GCachedTownFallbackMat;
+        }
+    }
+
+    UTexture2D* LoadCachedTownFlagTexture(const FString& NationCode)
+    {
+        const FString Code = NationCode.ToUpper().TrimStartAndEnd();
+        if (Code.IsEmpty()) return nullptr;
+        if (const TWeakObjectPtr<UTexture2D>* Found = GCachedTownFlagTextures.Find(Code))
+        {
+            return Found->Get();
+        }
+        const FString TexPath = FWW3FactionVisualRegistry::ResolveFlagTexturePath(FName(*Code));
+        if (TexPath.IsEmpty()) return nullptr;
+        UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("%s.T_Flag_%s"), *TexPath, *Code), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        GCachedTownFlagTextures.Add(Code, Tex);
+        return Tex;
     }
 
     float PlaceNormalizedMesh(UStaticMeshComponent* Comp, UStaticMesh* Mesh, float TargetSpanUU,
@@ -110,7 +141,7 @@ void AWW3TownSectorActor::InitTown(int32 InTownId, const FString& InDisplayName,
     UStaticMesh* ResolvedTier2     = TownAdditionMesh  ? TownAdditionMesh  : ResolvedOutpost;
     UStaticMesh* ResolvedTier3     = FortificationMesh ? FortificationMesh : ResolvedOutpost;
     UStaticMesh* ResolvedRing      = RingMesh          ? RingMesh          : GCachedTownPlaneMesh.Get();
-    UMaterialInterface* ResolvedFlagMat = FlagBaseMat  ? FlagBaseMat       : GCachedTownFallbackMat.Get();
+    UMaterialInterface* ResolvedFlagMat = GCachedTownFlagBaseMat.IsValid() ? GCachedTownFlagBaseMat.Get() : (FlagBaseMat ? FlagBaseMat : GCachedTownFallbackMat.Get());
     UMaterialInterface* ResolvedRingMat = RingBaseMat  ? RingBaseMat       : GCachedTownFallbackMat.Get();
 
     // Authoritative CoH town hub footprints from FWW3ScaleTable (1480 / 1960 / 2480 cm)
@@ -139,15 +170,23 @@ void AWW3TownSectorActor::InitTown(int32 InTownId, const FString& InDisplayName,
         FlagPoleMesh->SetRelativeScale3D(FVector(0.10f, 0.10f, PoleHeightUU / 100.f));
     }
 
-    if (FlagBannerMesh && GCachedTownCubeMesh.IsValid())
+    if (FlagBannerMesh && (GCachedTownWavingFlagMesh.IsValid() || GCachedTownPlaneMesh.IsValid()))
     {
-        FlagBannerMesh->SetStaticMesh(GCachedTownCubeMesh.Get());
+        bUsingWave7FlagMesh = GCachedTownWavingFlagMesh.IsValid();
+        UStaticMesh* BannerMesh = bUsingWave7FlagMesh ? GCachedTownWavingFlagMesh.Get() : GCachedTownPlaneMesh.Get();
+        FlagBannerMesh->SetStaticMesh(BannerMesh);
         FlagBannerMesh->SetRelativeLocation(FVector(PoleBase.X + 78.f, PoleBase.Y, PoleHeightUU - 48.f));
-        FlagBannerMesh->SetRelativeRotation(FRotator(0.f, 12.f, 0.f));
-        FlagBannerMesh->SetRelativeScale3D(FVector(1.50f, 0.024f, 0.88f));
+        FlagBannerMesh->SetRelativeRotation(bUsingWave7FlagMesh ? FRotator(0.f, 12.f, 0.f) : FRotator(0.f, 12.f, 90.f));
+        FlagBannerMesh->SetRelativeScale3D(bUsingWave7FlagMesh ? FVector(1.20f, 1.20f, 1.20f) : FVector(1.56f, 0.96f, 1.f));
         if (ResolvedFlagMat)
         {
             FlagMID = UMaterialInstanceDynamic::Create(ResolvedFlagMat, this);
+            if (FlagMID)
+            {
+                FlagMID->SetScalarParameterValue(TEXT("WindStrength"), 1.0f);
+                FlagMID->SetScalarParameterValue(TEXT("WindSpeed"), 2.1f);
+                FlagMID->SetScalarParameterValue(TEXT("TimeOffset"), static_cast<float>(TownId) * 0.61f);
+            }
             FlagBannerMesh->SetMaterial(0, FlagMID);
         }
         FlagBannerMesh->SetVisibility(false);
@@ -221,18 +260,32 @@ void AWW3TownSectorActor::SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor
         {
             const float TierScale = (TierValue >= 3) ? 1.32f : ((TierValue == 2) ? 1.15f : 1.0f);
             const float HoistAlpha = (OwnerTeam >= 0) ? 1.f : FMath::Lerp(0.45f, 1.f, ClampedProg);
-            FlagBannerMesh->SetRelativeScale3D(FVector(1.50f * TierScale * HoistAlpha, 0.024f, 0.88f * TierScale * HoistAlpha));
+            FlagBannerMesh->SetRelativeScale3D(bUsingWave7FlagMesh
+                ? FVector(1.20f * TierScale * HoistAlpha, 1.20f * TierScale * HoistAlpha, 1.20f * TierScale * HoistAlpha)
+                : FVector(1.56f * TierScale * HoistAlpha, 0.96f * TierScale * HoistAlpha, 1.f));
 
             if (FlagMID)
             {
-                const FLinearColor BannerCol(
-                    FMath::Clamp(EffectiveColor.R * 0.88f, 0.06f, 0.92f),
-                    FMath::Clamp(EffectiveColor.G * 0.88f, 0.06f, 0.92f),
-                    FMath::Clamp(EffectiveColor.B * 0.88f, 0.06f, 0.92f),
-                    1.f);
-                FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
-                FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
-                FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.85f);
+                if (OwnerTeam >= 0 && bHasBoundFlagTexture && !bRazed)
+                {
+                    FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+                    FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+                    FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
+                }
+                else
+                {
+                    const FLinearColor NeutralCol(0.76f, 0.72f, 0.62f, 1.f);
+                    const FLinearColor BannerCol = (OwnerTeam >= 0)
+                        ? FLinearColor(
+                            FMath::Clamp(EffectiveColor.R * 0.88f, 0.06f, 0.92f),
+                            FMath::Clamp(EffectiveColor.G * 0.88f, 0.06f, 0.92f),
+                            FMath::Clamp(EffectiveColor.B * 0.88f, 0.06f, 0.92f),
+                            1.f)
+                        : NeutralCol;
+                    FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
+                    FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
+                    FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), (OwnerTeam >= 0) ? 0.85f : 0.45f);
+                }
             }
         }
     }
@@ -256,5 +309,34 @@ void AWW3TownSectorActor::SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor
             RingMID->SetVectorParameterValue(TEXT("FactionColor"), RingCol);
             RingMID->SetScalarParameterValue(TEXT("FactionTintStrength"), bRazed ? 0.35f : 0.85f);
         }
+    }
+}
+
+void AWW3TownSectorActor::SetOwnerNationCode(const FString& InNationCode)
+{
+    OwnerNationCode = InNationCode.ToUpper().TrimStartAndEnd();
+    bHasBoundFlagTexture = false;
+    if (!FlagMID) return;
+
+    if (OwnerNationCode.IsEmpty())
+    {
+        const FLinearColor NeutralCol(0.76f, 0.72f, 0.62f, 1.f);
+        FlagMID->SetVectorParameterValue(TEXT("FactionColor"), NeutralCol);
+        FlagMID->SetVectorParameterValue(TEXT("Color"), NeutralCol);
+        FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.45f);
+        return;
+    }
+
+    if (UTexture2D* FlagTex = LoadCachedTownFlagTexture(OwnerNationCode))
+    {
+        FlagMID->SetTextureParameterValue(TEXT("FlagTexture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("Texture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("BaseTexture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("Albedo"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("MainTex"), FlagTex);
+        FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+        FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+        FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
+        bHasBoundFlagTexture = true;
     }
 }

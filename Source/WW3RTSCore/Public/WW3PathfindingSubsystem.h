@@ -77,6 +77,12 @@ public:
     /** Dynamically stamps or removes an oriented box (OBB) building obstacle on the navgrid. */
     void SetBuildingObstacleOBB(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked);
 
+    /** Registers a static oriented 2D building obstacle box to be stamped cleanly into the NavGrid during StampWorldStaticObstaclesPass (preserves streets/alleys). */
+    void RegisterStaticObstacleBox(const FVector& CenterWorld, const FVector2D& HalfExtentsXY, float YawDeg);
+
+    /** Clears all explicitly registered static obstacle boxes (and removes their stamps if currently applied). */
+    void ClearRegisteredStaticObstacles();
+
     /** Scans world static/movable town, capturable, cover, and large prop actors and stamps their obstacles onto the navgrid. */
     void StampWorldStaticObstaclesPass();
 
@@ -221,7 +227,16 @@ private:
     TArray<uint16> GroundIslandId;   // Parallel connected-component reachability island IDs (0 = impassable)
     TArray<uint16> InfantryIslandId;
     TArray<uint16> NavalIslandId;
+    struct FRegisteredStaticObstacleBox
+    {
+        FVector CenterWorld = FVector::ZeroVector;
+        FVector2D HalfExtentsXY = FVector2D::ZeroVector;
+        float YawDeg = 0.f;
+        bool bStamped = false;
+    };
+
     TSet<TWeakObjectPtr<AActor>> StampedStaticObstacleActors;
+    TArray<FRegisteredStaticObstacleBox> RegisteredStaticObstacles;
     TArray<FWW3BridgeCorridor> Bridges;
     TArray<FCachedFlowField> FlowCache;
     bool bGridBuilt = false;
@@ -268,7 +283,7 @@ private:
     uint8 GetCellClearance(int32 GX, int32 GY, EWW3NavDomain Domain) const;
     uint16 GetCellIslandId(int32 GX, int32 GY, EWW3NavDomain Domain) const;
     bool FindNearestPassableCell(int32 CenterGX, int32 CenterGY, EWW3NavDomain Domain, int32 MaxRadiusCells, int32& OutGX, int32& OutGY) const;
-    void SetBuildingObstacleOBBInternal(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked, bool bSkipBridgeCells, bool bRefreshDerived);
+    void SetBuildingObstacleOBBInternal(const FVector& CenterWorld, const FVector& HalfExtentsUU, float YawDeg, bool bBlocked, bool bSkipBridgeCells, bool bRefreshDerived, float PaddingUU = 45.f);
 
     bool IsCellPassable(int32 GX, int32 GY, EWW3NavDomain Domain) const;
     float GetCellTraversalCost(int32 GX, int32 GY, EWW3NavDomain Domain, int32 ThreatTeam, bool bAvoidThreat, const UWW3AISubsystem* CachedAI = nullptr, float AgentRadiusUU = 0.f) const;

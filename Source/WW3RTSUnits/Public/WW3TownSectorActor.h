@@ -28,9 +28,12 @@ public:
     void SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor& OwnerColor, EWW3TownTier NewTier,
                          float CaptureProgress01, bool bUpgrading, bool bRazed);
 
+    void SetOwnerNationCode(const FString& InNationCode);
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Town") int32 TownId = -1;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Town") FString DisplayName;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Town") int32 OwnerTeam = -1;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Town") FString OwnerNationCode;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Town") EWW3TownTier CurrentTier = EWW3TownTier::Outpost;
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
@@ -44,4 +47,6 @@ public:
 private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FlagMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
+    bool bUsingWave7FlagMesh = false;
+    bool bHasBoundFlagTexture = false;
 };

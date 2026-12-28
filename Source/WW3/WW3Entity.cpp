@@ -18,6 +18,7 @@
 #include "WW3VFXSubsystem.h"
 #include "WW3VfxDirector.h"
 #include "WW3InfantryVisualSubsystem.h"
+#include "WW3CombatRules.h"
 #include "WW3ProjectileActor.h"
 #include "WW3CoverPropActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -28,6 +29,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
 #include "Animation/AnimSequence.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -37,6 +39,88 @@
 
 namespace
 {
+    struct FWW3IncomingDangerZone
+    {
+        FVector Pos = FVector::ZeroVector;
+        float RadiusUU = 800.f;
+        float ExpireWorldTime = 0.f;
+    };
+    TArray<FWW3IncomingDangerZone> GIncomingDangerZones;
+
+    struct FWW3ArtilleryShotRecord
+    {
+        int32 Team = 0;
+        FVector Pos = FVector::ZeroVector;
+        float WorldTime = 0.f;
+    };
+    TArray<FWW3ArtilleryShotRecord> GRecentArtilleryShots;
+
+    struct FWW3SeaMineRecord
+    {
+        int32 Team = 0;
+        FVector Pos = FVector::ZeroVector;
+        float RadiusUU = 240.f;
+        float PlacedTime = 0.f;
+    };
+    TArray<FWW3SeaMineRecord> GActiveSeaMines;
+
+    TMap<FString, TWeakObjectPtr<UTexture2D>> GCachedEntityFlagTextures;
+
+    static void RecordGlobalArtilleryShot(int32 TeamId, const FVector& ShotPos, float WorldTime)
+    {
+        // Prune stale or PIE-reset entries
+        GRecentArtilleryShots.RemoveAll([WorldTime](const FWW3ArtilleryShotRecord& R)
+        {
+            return (WorldTime < R.WorldTime) || (WorldTime - R.WorldTime > 8.f);
+        });
+        if (GRecentArtilleryShots.Num() > 64) GRecentArtilleryShots.RemoveAt(0);
+        GRecentArtilleryShots.Add({ TeamId, ShotPos, WorldTime });
+    }
+
+    static UTexture2D* LoadCachedEntityFlagTexture(const FString& NationCode)
+    {
+        const FString Code = NationCode.ToUpper().TrimStartAndEnd();
+        if (Code.IsEmpty()) return nullptr;
+        if (const TWeakObjectPtr<UTexture2D>* Found = GCachedEntityFlagTextures.Find(Code))
+        {
+            return Found->Get();
+        }
+        const FString TexPath = FWW3FactionVisualRegistry::ResolveFlagTexturePath(FName(*Code));
+        if (TexPath.IsEmpty()) return nullptr;
+        UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("%s.T_Flag_%s"), *TexPath, *Code), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        GCachedEntityFlagTextures.Add(Code, Tex);
+        return Tex;
+    }
+
+    static EWW3InfantryRoleWeapon ResolveInfantryRoleWeapon(const FWW3EntityDef& InDef, bool bIsHero)
+    {
+        if (bIsHero) return EWW3InfantryRoleWeapon::OfficerSidearm;
+        const FString KL = InDef.Key.ToString().ToLower();
+        const FString CL = InDef.Cls.ToString().ToLower();
+        if (KL == TEXT("at") || KL == TEXT("atk") || CL == TEXT("at") || KL.Contains(TEXT("rpg")) || KL.Contains(TEXT("atgm")))
+        {
+            return EWW3InfantryRoleWeapon::RPG;
+        }
+        if (KL == TEXT("sniper") || KL == TEXT("snipe") || KL == TEXT("recon") || CL == TEXT("snipe") || CL == TEXT("recon"))
+        {
+            return EWW3InfantryRoleWeapon::Sniper;
+        }
+        if (KL == TEXT("mortar") || CL == TEXT("mortar"))
+        {
+            return EWW3InfantryRoleWeapon::Mortar;
+        }
+        return EWW3InfantryRoleWeapon::Auto;
+    }
+
+    static uint8 ResolveCombatRulesArmorClass(const AWW3Entity* Ent)
+    {
+        if (!Ent) return 0;
+        if (Ent->Def.Category == EWW3Category::Aircraft) return 3;
+        if (Ent->Def.Category == EWW3Category::Infantry) return 0;
+        if (Ent->Def.Armor == TEXT("heavy") || Ent->Def.Cls == TEXT("tank") || Ent->IsBuilding()) return 2;
+        return 1;
+    }
+
     static EWW3WeaponAudioClass ResolveEntityWeaponAudioClass(const FWW3EntityDef& Def, FName WepTypeOverride, FName FactionKey)
     {
         const FString W = WepTypeOverride.ToString().ToLower();
@@ -690,7 +774,37 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
     SiloWarningPhase = 0.f;
     LeaderCommandGestureTimer = 0.f;
     LastObservedLeaderCooldown = 0.f;
-    for (int32 m = 0; m < 4; ++m) InfantryMemberShotCount[m] = 0;
+    for (int32 m = 0; m < 4; ++m)
+    {
+        InfantryMemberShotCount[m] = 0;
+        bMemberDead[m] = false;
+        LastMemberHitDir[m] = FVector::ZeroVector;
+    }
+    TargetReevalTimer = 0.6f;
+    AutoCoverSeekCooldown = 0.f;
+    StandoffKiteCooldown = 0.f;
+    SupportAuraTimer = FMath::FRandRange(0.1f, 0.5f);
+    DroneCarrierWaveCooldown = 2.0f;
+    FPVLaunchCooldown = 0.f;
+    GrenadeThrowCooldown = FMath::FRandRange(2.0f, 5.0f);
+    DecoyFireTimer = FMath::FRandRange(1.5f, 3.5f);
+    HackerStunCooldown = 4.0f;
+    MineDropTimer = FMath::FRandRange(3.0f, 6.0f);
+    SonarPulseTimer = FMath::FRandRange(0.2f, 0.6f);
+    SubCurrentDepthZ = -135.f;
+    EWJammedTimer = 0.f;
+    SpottedAccuracyBuffTimer = 0.f;
+    CommissarAuraTimer = 0.f;
+    OfficerAuraTimer = 0.f;
+    RaidLeadAuraTimer = 0.f;
+    EWEmpAutoCooldown = 0.f;
+    LastDamageSourceTimer = 0.f;
+    LastDamageSourceDir = FVector::ZeroVector;
+    LastAttackerEntity.Reset();
+    bWoundedAutoWithdrew = false;
+    bHasTandemRotors = false;
+    bIsUsingWave7FlagMesh = false;
+    TandemRearRotorPivot = nullptr;
     SmoothedInfantryVel2D = FVector2D::ZeroVector;
     InfantryFootstepTimer = FMath::FRandRange(0.15f, 0.45f);
     bHasPendingCoverSprint = false;
@@ -772,7 +886,7 @@ void AWW3Entity::InitEntity(AWW3GameMode* InGM, int32 InTeam, const FWW3FactionD
         }
         else
         {
-            BaseZ = (AirKeyL == TEXT("ac130") || AirKeyL == TEXT("c17")) ? 1080.f : 1320.f;
+            BaseZ = (AirKeyL == TEXT("ac130")) ? 950.f : ((AirKeyL == TEXT("c17")) ? 1080.f : 1320.f);
         }
         SetActorLocation(FVector(GetActorLocation().X, GetActorLocation().Y, BaseZ));
         DroneOrbitCenter = FVector2D(GetActorLocation().X, GetActorLocation().Y);
@@ -1069,7 +1183,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 }
                 else if (KeyL == TEXT("turret") || KeyL == TEXT("defense"))
                 {
-                    KitPkgPath = TEXT("/Game/Environment/Desert/Kit/Meshes/SM_Watchtower_Wood");
+                    // Skip legacy wooden watchtower on authored desert maps -> fall through to rotating Wave6_Turrets/SM_WW3_Def_AutocannonBunker_HD!
+                    KitPkgPath.Empty();
                 }
                 else if (KeyL == TEXT("bunker") || KeyL == TEXT("pillbox") || KeyL == TEXT("gun"))
                 {
@@ -1269,13 +1384,27 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                     || NameL.Contains(TEXT("raider")) || NameL.Contains(TEXT("spirit"));
                 if (bWantsHeavyBomberHD)
                 {
-                    const FString BomberHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_HeavyBomber_HD"));
-                    if (UStaticMesh* BomberHDMesh = ResolveWave5Mesh(BomberHDPath))
+                    if (KeyL == TEXT("ac130"))
                     {
-                        SeenKeys.Add(BomberHDPath.ToLower());
-                        SeenMeshes.Add(BomberHDMesh);
-                        LoadedMeshes.Add(BomberHDMesh);
-                        bResolvedCycle7HeavyBomberHD = true;
+                        const FString AC130HDPath(TEXT("/Game/Assets/Wave7/SM_WW3_Unit_AC130_Gunship_HD"));
+                        if (UStaticMesh* AC130Mesh = ResolveWave5Mesh(AC130HDPath))
+                        {
+                            SeenKeys.Add(AC130HDPath.ToLower());
+                            SeenMeshes.Add(AC130Mesh);
+                            LoadedMeshes.Add(AC130Mesh);
+                            bResolvedCycle7HeavyBomberHD = true;
+                        }
+                    }
+                    if (LoadedMeshes.Num() == 0)
+                    {
+                        const FString BomberHDPath(TEXT("/Game/Assets/Cycle7/SM_WW3_Unit_HeavyBomber_HD"));
+                        if (UStaticMesh* BomberHDMesh = ResolveWave5Mesh(BomberHDPath))
+                        {
+                            SeenKeys.Add(BomberHDPath.ToLower());
+                            SeenMeshes.Add(BomberHDMesh);
+                            LoadedMeshes.Add(BomberHDMesh);
+                            bResolvedCycle7HeavyBomberHD = true;
+                        }
                     }
                 }
                 if (LoadedMeshes.Num() == 0)
@@ -1312,19 +1441,47 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                         || ClsL == TEXT("heli"));
                 if (bWantsHeliHD)
                 {
-                    const FString GunshipHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_Gunship_HD"));
-                    if (UStaticMesh* GunshipHDMesh = ResolveWave5Mesh(GunshipHDPath))
+                    if (KeyL == TEXT("airlift"))
                     {
-                        SeenKeys.Add(GunshipHDPath.ToLower());
-                        SeenMeshes.Add(GunshipHDMesh);
-                        LoadedMeshes.Add(GunshipHDMesh);
-                        bResolvedCycle5GunshipHD = true;
+                        const FString TransHeliPath(TEXT("/Game/Assets/Wave7/SM_WW3_Unit_TransportHeli_HD"));
+                        if (UStaticMesh* TransHeliMesh = ResolveWave5Mesh(TransHeliPath))
+                        {
+                            SeenKeys.Add(TransHeliPath.ToLower());
+                            SeenMeshes.Add(TransHeliMesh);
+                            LoadedMeshes.Add(TransHeliMesh);
+                            bResolvedCycle5GunshipHD = true;
+                            bIsAirliftTransport = true;
+                        }
                     }
-                    else if (UStaticMesh* FallbackHeli = ResolveWave5Mesh(TEXT("/Game/Assets/BakedModels/heli/heli/StaticMeshes/heli")))
+                    else if (KeyL == TEXT("heavylift"))
                     {
-                        SeenKeys.Add(TEXT("/game/assets/bakedmodels/heli/heli/staticmeshes/heli"));
-                        SeenMeshes.Add(FallbackHeli);
-                        LoadedMeshes.Add(FallbackHeli);
+                        bHasTandemRotors = true;
+                        bIsAirliftTransport = true;
+                        const FString HeavyHeliPath(TEXT("/Game/Assets/Wave7/SM_WW3_Unit_HeavyLiftHeli_HD"));
+                        if (UStaticMesh* HeavyHeliMesh = ResolveWave5Mesh(HeavyHeliPath))
+                        {
+                            SeenKeys.Add(HeavyHeliPath.ToLower());
+                            SeenMeshes.Add(HeavyHeliMesh);
+                            LoadedMeshes.Add(HeavyHeliMesh);
+                            bResolvedCycle5GunshipHD = true;
+                        }
+                    }
+                    if (LoadedMeshes.Num() == 0)
+                    {
+                        const FString GunshipHDPath(TEXT("/Game/Assets/Cycle5/SM_WW3_Unit_Gunship_HD"));
+                        if (UStaticMesh* GunshipHDMesh = ResolveWave5Mesh(GunshipHDPath))
+                        {
+                            SeenKeys.Add(GunshipHDPath.ToLower());
+                            SeenMeshes.Add(GunshipHDMesh);
+                            LoadedMeshes.Add(GunshipHDMesh);
+                            bResolvedCycle5GunshipHD = true;
+                        }
+                        else if (UStaticMesh* FallbackHeli = ResolveWave5Mesh(TEXT("/Game/Assets/BakedModels/heli/heli/StaticMeshes/heli")))
+                        {
+                            SeenKeys.Add(TEXT("/game/assets/bakedmodels/heli/heli/staticmeshes/heli"));
+                            SeenMeshes.Add(FallbackHeli);
+                            LoadedMeshes.Add(FallbackHeli);
+                        }
                     }
                 }
             }
@@ -1374,8 +1531,8 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
                 }
                 else if (bIsAxisAsymSide)
                 {
-                    const bool bIsTechAA = NameL.Contains(TEXT("zu-23")) || NameL.Contains(TEXT("zu23"))
-                        || ((CohBloc == EWW3VisualBloc::AxisResistance) && (ClsL == TEXT("aa") || KeyL == TEXT("aa") || KeyL == TEXT("dsam")));
+                    const bool bIsTechAA = (KeyL != TEXT("raidlead")) && (NameL.Contains(TEXT("zu-23")) || NameL.Contains(TEXT("zu23"))
+                        || ((CohBloc == EWW3VisualBloc::AxisResistance) && (ClsL == TEXT("aa") || KeyL == TEXT("aa") || KeyL == TEXT("dsam"))));
                     const bool bIsTechnical = RawMeshKeyL.Contains(TEXT("m_hilux")) || RawMeshKeyL.Contains(TEXT("technical"))
                         || ClsL == TEXT("technical") || ClsL == TEXT("jeep") || KeyL == TEXT("jeep") || KeyL == TEXT("raidlead")
                         || (NameL.Contains(TEXT("technical")) && !RawMeshKeyL.Contains(TEXT("m_t72")));
@@ -1683,23 +1840,34 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             else if (bWantsDroneCarrierHD)
             {
-                const FString DroneCarrierHDPath(TEXT("/Game/Assets/Cycle1/SM_WW3_Unit_DroneCarrier_HD"));
-                if (UStaticMesh* DroneCarrierMesh = ResolveWave5Mesh(DroneCarrierHDPath))
+                const FString LoadedDroneCarrierPath(TEXT("/Game/Assets/Wave7/SM_WW3_Unit_DroneCarrier_Loaded_HD"));
+                if (UStaticMesh* LoadedCarrierMesh = ResolveWave5Mesh(LoadedDroneCarrierPath))
                 {
-                    SeenKeys.Add(DroneCarrierHDPath.ToLower());
-                    SeenMeshes.Add(DroneCarrierMesh);
-                    LoadedMeshes.Add(DroneCarrierMesh);
+                    SeenKeys.Add(LoadedDroneCarrierPath.ToLower());
+                    SeenMeshes.Add(LoadedCarrierMesh);
+                    LoadedMeshes.Add(LoadedCarrierMesh);
                     bResolvedCycle1DroneCarrierHD = true;
                 }
                 else
                 {
-                    const FString MlrsFallbackPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD"));
-                    if (UStaticMesh* MlrsFallbackMesh = ResolveWave5Mesh(MlrsFallbackPath))
+                    const FString DroneCarrierHDPath(TEXT("/Game/Assets/Cycle1/SM_WW3_Unit_DroneCarrier_HD"));
+                    if (UStaticMesh* DroneCarrierMesh = ResolveWave5Mesh(DroneCarrierHDPath))
                     {
-                        SeenKeys.Add(MlrsFallbackPath.ToLower());
-                        SeenMeshes.Add(MlrsFallbackMesh);
-                        LoadedMeshes.Add(MlrsFallbackMesh);
-                        bResolvedCycle4MLRSHD = true;
+                        SeenKeys.Add(DroneCarrierHDPath.ToLower());
+                        SeenMeshes.Add(DroneCarrierMesh);
+                        LoadedMeshes.Add(DroneCarrierMesh);
+                        bResolvedCycle1DroneCarrierHD = true;
+                    }
+                    else
+                    {
+                        const FString MlrsFallbackPath(TEXT("/Game/Assets/Cycle4/SM_WW3_Unit_MLRS_HD"));
+                        if (UStaticMesh* MlrsFallbackMesh = ResolveWave5Mesh(MlrsFallbackPath))
+                        {
+                            SeenKeys.Add(MlrsFallbackPath.ToLower());
+                            SeenMeshes.Add(MlrsFallbackMesh);
+                            LoadedMeshes.Add(MlrsFallbackMesh);
+                            bResolvedCycle4MLRSHD = true;
+                        }
                     }
                 }
             }
@@ -3006,14 +3174,16 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             }
             SquadMeshComps.Add(SoldierMeshComp);
 
-            // Task A3 / D1 + Wave 5 Track 3: Force Commanders / Hero Leaders NEVER get hidden and replaced by generic pooled riflemen!
+            // Wave 7: ALL infantry AND Force Commanders (cleric) use rigged skeletal human characters with bespoke role gear & nation uniform colors!
             int32 SkelHandle = INDEX_NONE;
-            const bool bAllowSkeletalSoldier = !IsHeroUnit();
+            const bool bAllowSkeletalSoldier = true;
+            const bool bIsOfficerLeader = IsHeroUnit();
+            const EWW3InfantryRoleWeapon RoleWep = ResolveInfantryRoleWeapon(Def, bIsOfficerLeader);
             if (bAllowSkeletalSoldier && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && GetWorld())
             {
                 if (UWW3InfantryVisualSubsystem* InfSys = GetWorld()->GetSubsystem<UWW3InfantryVisualSubsystem>())
                 {
-                    SkelHandle = InfSys->AcquireSoldier(Piv, FactionKey, s, AuthoredSkelScale);
+                    SkelHandle = InfSys->AcquireSoldier(Piv, FactionKey, s, AuthoredSkelScale, RoleWep, bIsOfficerLeader);
                     if (SkelHandle != INDEX_NONE && SoldierMeshComp)
                     {
                         SoldierMeshComp->SetVisibility(false, false);
@@ -3282,10 +3452,14 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
 
         RotorPivot = NewObject<USceneComponent>(this);
         RotorPivot->SetupAttachment(ModelPivot);
-        RotorPivot->SetRelativeLocation(FVector(VisualRadius * 0.04f, 0.f, RotorMastZ));
+        RotorPivot->SetRelativeLocation(bHasTandemRotors
+            ? FVector(VisualRadius * 0.44f, 0.f, RotorMastZ)
+            : FVector(VisualRadius * 0.04f, 0.f, RotorMastZ));
         RotorPivot->RegisterComponent();
 
-        const float TargetRotorSpanUU = FMath::Clamp(VisualRadius * 1.55f, 400.f, 880.f);
+        const float TargetRotorSpanUU = bHasTandemRotors
+            ? FMath::Clamp(VisualRadius * 1.25f, 380.f, 760.f)
+            : FMath::Clamp(VisualRadius * 1.55f, 400.f, 880.f);
         const float Span = TargetRotorSpanUU / 100.f;
 
         UStaticMesh* Cycle1RotorMesh = GM->ResolveMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_HeliRotorBlades"), NAME_None);
@@ -3310,22 +3484,43 @@ void AWW3Entity::BuildVisuals(const FWW3FactionDef& Faction)
             MainRotorComp->RegisterComponent();
             CompoundProps.Add(MainRotorComp);
 
-            // Tail rotor using scaled Cycle-1 rotor mesh rotated onto tail boom vertical plane
-            TailRotorPivot = NewObject<USceneComponent>(this);
-            TailRotorPivot->SetupAttachment(ModelPivot);
-            TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, TailRotorZ));
-            TailRotorPivot->RegisterComponent();
+            if (bHasTandemRotors)
+            {
+                // Twin tandem counter-rotating rear rotor mast for CH-47 / Mi-26 heavy-lift helicopters!
+                TandemRearRotorPivot = NewObject<USceneComponent>(this);
+                TandemRearRotorPivot->SetupAttachment(ModelPivot);
+                TandemRearRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.48f, 0.f, RotorMastZ + 48.f));
+                TandemRearRotorPivot->RegisterComponent();
 
-            UStaticMeshComponent* TailRotorComp = NewObject<UStaticMeshComponent>(this);
-            TailRotorComp->SetupAttachment(TailRotorPivot);
-            TailRotorComp->SetStaticMesh(Cycle1RotorMesh);
-            TailRotorComp->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
-            TailRotorComp->SetRelativeScale3D(FVector(MainScale * 0.24f));
-            TailRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            TailRotorComp->CastShadow = false;
-            TailRotorComp->SetReceivesDecals(false);
-            TailRotorComp->RegisterComponent();
-            CompoundProps.Add(TailRotorComp);
+                UStaticMeshComponent* RearRotorComp = NewObject<UStaticMeshComponent>(this);
+                RearRotorComp->SetupAttachment(TandemRearRotorPivot);
+                RearRotorComp->SetStaticMesh(Cycle1RotorMesh);
+                RearRotorComp->SetRelativeScale3D(FVector(MainScale));
+                RearRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                RearRotorComp->CastShadow = false;
+                RearRotorComp->SetReceivesDecals(false);
+                RearRotorComp->RegisterComponent();
+                CompoundProps.Add(RearRotorComp);
+            }
+            else
+            {
+                // Tail rotor using scaled Cycle-1 rotor mesh rotated onto tail boom vertical plane
+                TailRotorPivot = NewObject<USceneComponent>(this);
+                TailRotorPivot->SetupAttachment(ModelPivot);
+                TailRotorPivot->SetRelativeLocation(FVector(-VisualRadius * 0.84f, 14.f, TailRotorZ));
+                TailRotorPivot->RegisterComponent();
+
+                UStaticMeshComponent* TailRotorComp = NewObject<UStaticMeshComponent>(this);
+                TailRotorComp->SetupAttachment(TailRotorPivot);
+                TailRotorComp->SetStaticMesh(Cycle1RotorMesh);
+                TailRotorComp->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+                TailRotorComp->SetRelativeScale3D(FVector(MainScale * 0.24f));
+                TailRotorComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                TailRotorComp->CastShadow = false;
+                TailRotorComp->SetReceivesDecals(false);
+                TailRotorComp->RegisterComponent();
+                CompoundProps.Add(TailRotorComp);
+            }
         }
         else if (GM->CylinderMesh)
         {
@@ -3642,7 +3837,7 @@ void AWW3Entity::UpdateDeathCollapse(float Dt)
         {
             if (InfSys)
             {
-                InfSys->UpdateSoldierState(InfantryVisualHandles[i], 0.f, 0.f, false, false, true, i);
+                InfSys->UpdateSoldierState(InfantryVisualHandles[i], 0.f, 0.f, false, false, true, i, false, LastMemberHitDir[i]);
             }
             const float SettleZ = SoldierGroundOffsetZ[i] + SinkZ;
             Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
@@ -3679,6 +3874,25 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         const float ClampedDt = FMath::Clamp(Dt, 0.001f, 0.05f);
         const int32 NumPiv = FMath::Min(SquadPivots.Num(), 4);
         const int32 AliveCount = Def.IsSingleModelInfantry() ? (IsAlive() ? 1 : 0) : GetAliveSquadMembers();
+
+        // Keep per-member dead flags synchronized if a medic/hospital heals a squad back up
+        if (!Def.IsSingleModelInfantry())
+        {
+            int32 FlaggedAlive = 0;
+            for (int32 m = 0; m < NumPiv; ++m)
+            {
+                if (!bMemberDead[m]) ++FlaggedAlive;
+            }
+            for (int32 m = 0; m < NumPiv && FlaggedAlive < AliveCount; ++m)
+            {
+                if (bMemberDead[m])
+                {
+                    bMemberDead[m] = false;
+                    LastMemberHitDir[m] = FVector::ZeroVector;
+                    ++FlaggedAlive;
+                }
+            }
+        }
 
         // Smoothly snap members to cover slots when stationary near cover, or reform wedge when moving
         if (!Def.IsSingleModelInfantry())
@@ -3882,15 +4096,18 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
             const bool bHasSkel = (SkelHandle != INDEX_NONE);
             const bool bUseSkeletal = (InfSys != nullptr && bHasSkel);
 
-            // Individual fallen casualty: play real Mannequin death anim when skeletal, else legacy 0.45s topple
-            if (i >= AliveCount)
+            // Individual fallen casualty: play real Mannequin directional death anim on ACTUAL struck squad member!
+            const bool bThisMemberDead = Def.IsSingleModelInfantry()
+                ? (!IsAlive())
+                : (bMemberDead[i] || i >= AliveCount);
+            if (bThisMemberDead)
             {
                 Piv->SetVisibility(true, true);
                 if (bHasSkel)
                 {
                     if (InfSys)
                     {
-                        InfSys->UpdateSoldierState(SkelHandle, 0.f, 0.f, false, false, true, i);
+                        InfSys->UpdateSoldierState(SkelHandle, 0.f, 0.f, false, false, true, i, false, LastMemberHitDir[i]);
                     }
                     Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
                     Piv->SetRelativeLocation(BaseSquadOffsets[i] + FVector(SoldierLagOffset[i].X, SoldierLagOffset[i].Y, SoldierGroundOffsetZ[i]));
@@ -3925,6 +4142,14 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
                     SoldierMoveAngleDeg = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(SoldierLocalVel.Y), static_cast<float>(SoldierLocalVel.X))));
                 }
                 InfSys->UpdateSoldierState(SkelHandle, Speed2D, SoldierMoveAngleDeg, bCrouched, bPinnedNow, false, i, bInCoverNow);
+                float DesiredAimPitch = 0.f;
+                if (bEngaging && AimTarget)
+                {
+                    const FVector ToAim = AimTarget->GetActorLocation() - Piv->GetComponentLocation();
+                    const float Dist2D = FMath::Max(80.f, static_cast<float>(ToAim.Size2D()));
+                    DesiredAimPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(ToAim.Z), Dist2D)), -45.f, 60.f);
+                }
+                InfSys->SetSoldierAimPitch(SkelHandle, DesiredAimPitch);
             }
             Piv->SetRelativeScale3D(FVector(BaseSquadScales[i]));
 
@@ -4295,6 +4520,10 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
         {
             RotorPivot->AddLocalRotation(FRotator(0.f, 1680.f * RotorMul * Dt, 0.f));
         }
+        if (TandemRearRotorPivot)
+        {
+            TandemRearRotorPivot->AddLocalRotation(FRotator(0.f, -1680.f * RotorMul * Dt, 0.f));
+        }
         if (TailRotorPivot)
         {
             TailRotorPivot->AddLocalRotation(FRotator(2400.f * RotorMul * Dt, 0.f, 0.f));
@@ -4391,10 +4620,11 @@ void AWW3Entity::UpdateSquadAndPostureVisuals(float Dt)
     }
     else if (IsBuilding() && FlagBannerMesh)
     {
-        // Subtle live wind flutter on compound flagpole cloth banners
+        // Subtle live wind flutter on waving 3D cloth flagpole banners
         AnimPhase += Dt * 4.2f;
         const float FlagPhase = AnimPhase + static_cast<float>(GetUniqueID()) * 0.73f;
-        FlagBannerMesh->SetRelativeRotation(FRotator(FMath::Sin(FlagPhase * 0.7f) * 2.5f, FMath::Sin(FlagPhase) * 16.f, FMath::Cos(FlagPhase * 1.45f) * 4.0f));
+        const float BaseRoll = bIsUsingWave7FlagMesh ? 0.f : 90.f;
+        FlagBannerMesh->SetRelativeRotation(FRotator(FMath::Sin(FlagPhase * 0.7f) * 2.5f, FMath::Sin(FlagPhase) * 14.f, BaseRoll + FMath::Cos(FlagPhase * 1.45f) * 3.5f));
     }
 
     // Damaged vehicles (<50% HP) & Cycle 6 damaged buildings (<55% HP) emit CoH3 dark battle smoke & subtle rising orange embers (zero-GC, capped, skipped headless!)
@@ -4985,6 +5215,28 @@ void AWW3Entity::OrderScatter(const FVector& AwayFromOrigin, int32 ScatterIdx, i
     ExecuteMoveInternal(Dest, false, true);
 }
 
+void AWW3Entity::NotifyIncomingStrikeDanger(const FVector& StrikeWorldPos, float DangerRadiusUU)
+{
+    if (IsBuilding() || !IsAlive() || bInGarrison || IsRouting() || Def.Category == EWW3Category::Aircraft) return;
+    const float NowSec = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+    // Record short-lived danger zone so nearby units also self-evade in TickMoraleAndSupply
+    GIncomingDangerZones.RemoveAll([NowSec](const FWW3IncomingDangerZone& Z)
+    {
+        return (NowSec > Z.ExpireWorldTime) || (Z.ExpireWorldTime - NowSec > 12.f);
+    });
+    if (GIncomingDangerZones.Num() < 24)
+    {
+        GIncomingDangerZones.Add({ StrikeWorldPos, DangerRadiusUU, NowSec + 4.5f });
+    }
+    if (bForceFireGround || bForceFireEntity || bPlayerRetreating) return;
+    const float TriggerR = DangerRadiusUU + VisualRadius;
+    if (FVector::DistSquared2D(GetActorLocation(), StrikeWorldPos) <= FMath::Square(TriggerR))
+    {
+        const uint32 SeedIdx = static_cast<uint32>((UniqueEntityId != 0u ? UniqueEntityId : GetUniqueID()) % 5u);
+        OrderScatter(StrikeWorldPos, static_cast<int32>(SeedIdx), 5);
+    }
+}
+
 void AWW3Entity::OrderStop()
 {
     ClearWaypointQueue();
@@ -5032,7 +5284,8 @@ void AWW3Entity::OrderStop()
             }
         }
     }
-    if (!IsHeliAircraft() && Def.Category != EWW3Category::Vehicle)
+    // Infantry decelerate smoothly with momentum instead of snapping to zero in 1 frame
+    if (!IsHeliAircraft() && Def.Category != EWW3Category::Vehicle && Def.Category != EWW3Category::Infantry)
     {
         CurrentVel2D = FVector2D::ZeroVector;
     }
@@ -5842,16 +6095,42 @@ void AWW3Entity::BuildCompoundDressing(const FWW3FactionDef& Faction)
     AddProp(GM->CubeMesh, FVector( SlabHalf, 0.f, 5.f), FRotator::ZeroRotator, FVector(0.24f, CurbLen, 0.11f), ConcMat, &TrimCol);
     AddProp(GM->CubeMesh, FVector(-SlabHalf, 0.f, 5.f), FRotator::ZeroRotator, FVector(0.24f, CurbLen, 0.11f), ConcMat, &TrimCol);
 
-    // 3. Slender metallic flagpole with thin rippling cloth faction banner (NO thick brick cube!)
+    // 3. Slender metallic flagpole with real waving 3D cloth faction flag texture!
     if (Def.Key != TEXT("turret") && Def.Key != TEXT("sam"))
     {
         const FVector PoleBase(SlabHalf * 0.78f, -SlabHalf * 0.78f, 0.f);
         const float PoleH = FMath::Clamp(H * 1.12f, 440.f, 780.f);
         AddProp(GM->CylinderMesh, PoleBase + FVector(0.f, 0.f, PoleH * 0.5f), FRotator::ZeroRotator, FVector(0.07f, 0.07f, PoleH / 100.f), SteelMat);
-        // Use BaseMaterial (exposes Color vector parameter) for faction banner so compound flags never render solid black
-        UMaterialInterface* BannerMat = GM->BaseMaterial.Get() ? GM->BaseMaterial.Get() : SteelMat;
-        FlagBannerMesh = AddProp(GM->CubeMesh, PoleBase + FVector(-76.f, 0.f, PoleH - 56.f), FRotator::ZeroRotator, FVector(1.45f, 0.014f, 0.82f), BannerMat, &TrimCol);
-        if (FlagBannerMesh) FlagBannerMesh->CastShadow = false;
+        UStaticMesh* WavingFlagMesh = GM->ResolveMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner"), NAME_None);
+        if (!WavingFlagMesh)
+        {
+            WavingFlagMesh = GM->ResolveMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner/StaticMeshes/SM_WW3_Prop_WavingFlagBanner"), NAME_None);
+        }
+        bIsUsingWave7FlagMesh = (WavingFlagMesh != nullptr);
+        UStaticMesh* FinalFlagMesh = bIsUsingWave7FlagMesh ? WavingFlagMesh : (GM->PlaneMesh ? GM->PlaneMesh.Get() : GM->CubeMesh.Get());
+        UMaterialInterface* BannerMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_FlagBanner.M_WW3_FlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!BannerMat) BannerMat = GM->BaseMaterial.Get() ? GM->BaseMaterial.Get() : SteelMat;
+        const FVector FlagScale = bIsUsingWave7FlagMesh ? FVector(1.15f, 1.15f, 1.15f) : FVector(1.48f, 0.92f, 1.f);
+        const FRotator FlagRot = bIsUsingWave7FlagMesh ? FRotator::ZeroRotator : FRotator(0.f, 0.f, 90.f);
+        FlagBannerMesh = AddProp(FinalFlagMesh, PoleBase + FVector(-76.f, 0.f, PoleH - 56.f), FlagRot, FlagScale, BannerMat, &TrimCol);
+        if (FlagBannerMesh)
+        {
+            FlagBannerMesh->CastShadow = false;
+            if (UTexture2D* FlagTex = LoadCachedEntityFlagTexture(Faction.Key.ToString()))
+            {
+                if (UMaterialInstanceDynamic* FlagMID = Cast<UMaterialInstanceDynamic>(FlagBannerMesh->GetMaterial(0)))
+                {
+                    FlagMID->SetTextureParameterValue(TEXT("FlagTexture"), FlagTex);
+                    FlagMID->SetTextureParameterValue(TEXT("Texture"), FlagTex);
+                    FlagMID->SetTextureParameterValue(TEXT("BaseTexture"), FlagTex);
+                    FlagMID->SetTextureParameterValue(TEXT("Albedo"), FlagTex);
+                    FlagMID->SetTextureParameterValue(TEXT("MainTex"), FlagTex);
+                    FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+                    FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+                    FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
+                }
+            }
+        }
     }
 
     // 4. Compound perimeter dressing (sandbags, photogrammetry fuel drums, HQ radar dish)
@@ -5928,7 +6207,7 @@ void AWW3Entity::SyncCoverStateEnum()
     CoverState = WW3CombatConst::ToCombatCoverState(CurrentCover);
 }
 
-void AWW3Entity::RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& ArrivalDir2D)
+void AWW3Entity::RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& ArrivalDir2D, float CustomSnapRadiusUU)
 {
     if (Def.Category != EWW3Category::Infantry)
     {
@@ -5981,8 +6260,9 @@ void AWW3Entity::RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& Arr
     }
 
     const int32 MemberCount = Def.IsSingleModelInfantry() ? 1 : FMath::Clamp(SquadPivots.Num(), 1, 4);
+    const float SnapSearchR = (CustomSnapRadiusUU > 10.f) ? CustomSnapRadiusUU : WW3CombatConst::CoverSnapRadiusUU;
     FWW3CoverSnapResult Snap;
-    if (FWW3CombatMechanics::FindSnapCoverSlots(W, this, GetActorLocation(), ThreatDir2D, MemberCount, WW3CombatConst::CoverSnapRadiusUU, Snap) && Snap.bFoundCover)
+    if (FWW3CombatMechanics::FindSnapCoverSlots(W, this, GetActorLocation(), ThreatDir2D, MemberCount, SnapSearchR, Snap) && Snap.bFoundCover)
     {
         FVector SafeAnchor = Snap.SnapCenter;
         if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>(); PathSys && PathSys->IsGridBuilt())
@@ -6066,16 +6346,18 @@ void AWW3Entity::SyncGarrisonVisibility(bool bHiddenInGarrison)
         {
             if (Piv) Piv->SetVisibility(true, true);
         }
-        const bool bAllowReacquireSkeletal = !IsHeroUnit() || (GM && GM->bIsAuthoredMap);
+        const bool bAllowReacquireSkeletal = true;
         if (Def.Category == EWW3Category::Infantry && bAllowReacquireSkeletal
             && UWW3InfantryVisualSubsystem::IsSkeletalInfantryEnabled() && W && InfantryVisualHandles.IsEmpty())
         {
             if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
             {
                 const float ReacquireScale = (GM && GM->bIsAuthoredMap) ? (IsHeroUnit() ? 0.90f : 0.84f) : 1.0f;
+                const bool bIsOfficerLeader = IsHeroUnit();
+                const EWW3InfantryRoleWeapon RoleWep = ResolveInfantryRoleWeapon(Def, bIsOfficerLeader);
                 for (int32 i = 0; i < SquadPivots.Num(); ++i)
                 {
-                    const int32 H = SquadPivots[i] ? InfSys->AcquireSoldier(SquadPivots[i], FactionKey, i, ReacquireScale) : INDEX_NONE;
+                    const int32 H = SquadPivots[i] ? InfSys->AcquireSoldier(SquadPivots[i], FactionKey, i, ReacquireScale, RoleWep, bIsOfficerLeader) : INDEX_NONE;
                     InfantryVisualHandles.Add(H);
                     if (H != INDEX_NONE && SquadMeshComps.IsValidIndex(i) && SquadMeshComps[i])
                     {
@@ -6610,6 +6892,26 @@ void AWW3Entity::Tick(float Dt)
     if (TankSpottedBarkCooldown > 0.f) TankSpottedBarkCooldown = FMath::Max(0.f, TankSpottedBarkCooldown - Dt);
     if (DriverStunTimer > 0.f) DriverStunTimer = FMath::Max(0.f, DriverStunTimer - Dt);
     if (AbandonGraceTimer > 0.f) AbandonGraceTimer = FMath::Max(0.f, AbandonGraceTimer - Dt);
+    if (AutoCoverSeekCooldown > 0.f) AutoCoverSeekCooldown = FMath::Max(0.f, AutoCoverSeekCooldown - Dt);
+    if (StandoffKiteCooldown > 0.f) StandoffKiteCooldown = FMath::Max(0.f, StandoffKiteCooldown - Dt);
+    if (DroneCarrierWaveCooldown > 0.f) DroneCarrierWaveCooldown = FMath::Max(0.f, DroneCarrierWaveCooldown - Dt);
+    if (FPVLaunchCooldown > 0.f) FPVLaunchCooldown = FMath::Max(0.f, FPVLaunchCooldown - Dt);
+    if (GrenadeThrowCooldown > 0.f) GrenadeThrowCooldown = FMath::Max(0.f, GrenadeThrowCooldown - Dt);
+    if (HackerStunCooldown > 0.f) HackerStunCooldown = FMath::Max(0.f, HackerStunCooldown - Dt);
+    if (EWJammedTimer > 0.f) EWJammedTimer = FMath::Max(0.f, EWJammedTimer - Dt);
+    if (SpottedAccuracyBuffTimer > 0.f) SpottedAccuracyBuffTimer = FMath::Max(0.f, SpottedAccuracyBuffTimer - Dt);
+    if (CommissarAuraTimer > 0.f) CommissarAuraTimer = FMath::Max(0.f, CommissarAuraTimer - Dt);
+    if (OfficerAuraTimer > 0.f) OfficerAuraTimer = FMath::Max(0.f, OfficerAuraTimer - Dt);
+    if (RaidLeadAuraTimer > 0.f) RaidLeadAuraTimer = FMath::Max(0.f, RaidLeadAuraTimer - Dt);
+    if (EWEmpAutoCooldown > 0.f) EWEmpAutoCooldown = FMath::Max(0.f, EWEmpAutoCooldown - Dt);
+    if (LastDamageSourceTimer > 0.f) LastDamageSourceTimer = FMath::Max(0.f, LastDamageSourceTimer - Dt);
+
+    // Continuous 360-degree radar dish sweep for mobile CBR / radar vehicles too (no longer gated inside IsBuilding()!)
+    if (bSpinningRadarTurret && bHasIndependentTurret && TurretPivot)
+    {
+        TurretYawDeg = FRotator::NormalizeAxis(TurretYawDeg + 64.f * Dt);
+        TurretPivot->SetRelativeRotation(FRotator(0.f, TurretYawDeg, 0.f));
+    }
 
     if (bAbandoned)
     {
@@ -6790,6 +7092,8 @@ void AWW3Entity::Tick(float Dt)
     }
 
     TickMoraleAndSupply(Dt);
+    TickSupportAurasAndSpecialRoles(Dt);
+    if (bDead || !IsAlive()) return;
     if (Def.Cls == TEXT("harv"))
     {
         const UWW3SpecDatabase* Spec = UWW3SpecDatabase::GetOrDefault(this);
@@ -7235,10 +7539,58 @@ void AWW3Entity::TickMoraleAndSupply(float Dt)
     }
 
     const float CoverRecoveryMult = (CurrentCover != EWW3CoverLevel::None) ? WW3CombatConst::SuppressionCoverDecayMult : 1.f;
-    Suppression = FMath::Max(0.f, Suppression - WW3CombatConst::SuppressionDecayPerSec * CoverRecoveryMult * Dt);
+    const float OfficerSupBonus = (OfficerAuraTimer > 0.f) ? 1.55f : 1.f;
+    Suppression = FMath::Max(0.f, Suppression - WW3CombatConst::SuppressionDecayPerSec * CoverRecoveryMult * OfficerSupBonus * Dt);
     if (!IsSuppressed())
     {
-        Morale = FMath::Min(100.f, Morale + 3.0f * Dt * (F ? F->Morale.Courage : 1.f));
+        Morale = FMath::Min(100.f, Morale + 3.0f * Dt * (F ? F->Morale.Courage : 1.f) * OfficerSupBonus);
+    }
+    if (OfficerAuraTimer > 0.f)
+    {
+        Morale = FMath::Min(100.f, Morale + 4.5f * Dt);
+    }
+
+    // Reset auto-withdraw flag if tank is repaired back above 55% HP
+    if (bWoundedAutoWithdrew && GetHealthRatio() > 0.55f)
+    {
+        bWoundedAutoWithdrew = false;
+    }
+
+    // Autonomous infantry self-preservation: seek & sprint to nearest cover within 650 UU when under fire in the open!
+    if (Def.Category == EWW3Category::Infantry && !bHasMove && !bInDugout && !bInGarrison && !bHasPendingCoverSprint
+        && CurrentCover == EWW3CoverLevel::None && AutoCoverSeekCooldown <= 0.f)
+    {
+        const float NowSec = W ? W->GetTimeSeconds() : 0.f;
+        const bool bUnderFire = (Suppression >= 0.25f) || ((NowSec - LastHitTime) <= 3.0f && LastHitTime > 0.f);
+        if (bUnderFire)
+        {
+            AutoCoverSeekCooldown = 1.8f;
+            FVector ThreatDir2D = LastDamageSourceDir.IsNearlyZero() ? FVector::ZeroVector : (-LastDamageSourceDir).GetSafeNormal2D();
+            RefreshCoverStateAndSlots(true, ThreatDir2D, 650.f);
+        }
+    }
+
+    // Auto-evade active telegraphed artillery/missile danger zones
+    if (!IsBuilding() && !bInGarrison && !bPlayerRetreating && !bForceFireGround && !bForceFireEntity
+        && Def.Category != EWW3Category::Aircraft && GIncomingDangerZones.Num() > 0 && W)
+    {
+        const float NowSec = W->GetTimeSeconds();
+        const FVector MyPos = GetActorLocation();
+        for (int32 zi = GIncomingDangerZones.Num() - 1; zi >= 0; --zi)
+        {
+            const FWW3IncomingDangerZone& Z = GIncomingDangerZones[zi];
+            if (NowSec > Z.ExpireWorldTime || (Z.ExpireWorldTime - NowSec > 12.f))
+            {
+                GIncomingDangerZones.RemoveAtSwap(zi);
+                continue;
+            }
+            const float TriggerR = Z.RadiusUU + VisualRadius;
+            if (FVector::DistSquared2D(MyPos, Z.Pos) <= FMath::Square(TriggerR) && !bHasMove)
+            {
+                OrderScatter(Z.Pos, static_cast<int32>(GetUniqueID() % 5u), 5);
+                break;
+            }
+        }
     }
 
     bool bInLeaderAura = false;
@@ -7419,12 +7771,12 @@ void AWW3Entity::TickMovement(float Dt)
         PathSys->ComputeIntelligentSteering(SelfState, FVector2D::ZeroVector, 120.f, NavDom, NeighborsScratch, HardPush);
         FVector2D TotalDelta(static_cast<float>(HardPush.X) * PushScale, static_cast<float>(HardPush.Y) * PushScale);
 
-        if (bAllowFriendlyYield && !bInDugout && !IsBuilding() && !AttackTarget.IsValid() && NavDom != EWW3NavDomain::Aircraft)
+        if (bAllowFriendlyYield && !bInDugout && !IsBuilding() && NavDom != EWW3NavDomain::Aircraft)
         {
             FVector2D YieldDir = FVector2D::ZeroVector;
             if (ComputeIdleFriendlyYieldDir(YieldDir))
             {
-                const float YieldSpeed = FMath::Clamp(Def.Speed * 4.5f, 75.f, 155.f);
+                const float YieldSpeed = FMath::Clamp(Def.Speed * 5.0f, 110.f, 220.f);
                 const FVector2D YieldStep = YieldDir * (YieldSpeed * ClampedDt);
                 const FVector YieldCand(MyLoc.X + YieldStep.X, MyLoc.Y + YieldStep.Y, MyLoc.Z);
                 if (!PathSys->IsGridBuilt() || PathSys->IsTraversable(YieldCand, NavDom))
@@ -7919,10 +8271,13 @@ void AWW3Entity::TickMovement(float Dt)
             return;
         }
 
-        CurrentVel2D = FVector2D::ZeroVector;
+        CurrentVel2D = (Def.Category == EWW3Category::Infantry)
+            ? FMath::Vector2DInterpTo(CurrentVel2D, FVector2D::ZeroVector, ClampedDt, 10.f)
+            : FVector2D::ZeroVector;
+        if (CurrentVel2D.SizeSquared() < 9.f) CurrentVel2D = FVector2D::ZeroVector;
         EngineThrottle = FMath::FInterpConstantTo(EngineThrottle, 0.f, ClampedDt, 3.0f);
         LastNeutralTurnNorm = FMath::FInterpTo(LastNeutralTurnNorm, 0.f, ClampedDt, 6.f);
-        const bool bCanIdleYieldTR = (!bInDugout && !IsBuilding() && !AttackTarget.IsValid() && !bForceFireGround && !bForceFireEntity && NavDom != EWW3NavDomain::Aircraft);
+        const bool bCanIdleYieldTR = (!bInDugout && !IsBuilding() && !bForceFireGround && !bForceFireEntity && NavDom != EWW3NavDomain::Aircraft);
         ApplyStationarySeparation(0.85f, bCanIdleYieldTR);
         if (Def.Category == EWW3Category::Vehicle)
         {
@@ -7970,6 +8325,7 @@ void AWW3Entity::TickMovement(float Dt)
     if (TS) DoctrineSpdK *= FMath::Max(0.25f, TS->ActiveMods.MoveSpeedMult);
     if (TS && TS->ActivePosture == EWW3StrategicPosture::Blitz) DoctrineSpdK *= 1.15f;
     if (Stance == EWW3TacticalStance::PullBack && !bPlayerRetreating) DoctrineSpdK *= 1.25f;
+    if (RaidLeadAuraTimer > 0.f) DoctrineSpdK *= 1.15f;
     if (const FWW3FactionDef* FacD = GM ? GM->GetFaction(FactionKey) : nullptr; FacD && TS && !TS->bCommanderLost)
     {
         DoctrineSpdK *= (1.f + FacD->Commander.SpeedBonus);
@@ -8017,27 +8373,40 @@ void AWW3Entity::TickMovement(float Dt)
             const float DistT = FMath::Max(1.f, static_cast<float>(ToT.Size()));
             const FVector2D DirT = ToT / DistT;
 
-            if (JetBreakawayTimer > 0.f && DistT >= 5200.f && JetBreakawayTimer < 1.2f)
+            if (Def.Key == TEXT("ac130"))
             {
-                JetBreakawayTimer = 0.f;
-            }
-            if (JetBreakawayTimer <= 0.f && DistT < 1300.f && FVector2D::DotProduct(Fwd2D, DirT) < 0.35f)
-            {
-                // Overshot target before ordnance release: extend out on a banked breakaway & come back around cleanly!
-                JetBreakawayTimer = 2.4f;
-            }
-
-            if (JetBreakawayTimer > 0.f)
-            {
-                const FVector2D BreakDir = (JetBreakawayTimer > 1.8f)
-                    ? (Fwd2D * 0.90f + Right2D * (0.42f * JetOrbitTurnSign)).GetSafeNormal()
-                    : (Fwd2D * 0.64f + Right2D * (0.77f * JetOrbitTurnSign)).GetSafeNormal();
-                PrefVel = BreakDir * (MaxSpeed * ((JetBreakawayTimer > 1.8f) ? 0.98f : 0.86f));
+                // True AC-130 left-hand circling broadside pylon turn (1300 UU radius, port guns aimed straight inward!)
+                constexpr float PylonR = 1300.f;
+                const FVector2D FromCenter(-DirT.X, -DirT.Y);
+                const FVector2D LeftOrbitTang(-FromCenter.Y, FromCenter.X); // CCW -> port (-Y) points at target!
+                const float RadErr = FMath::Clamp((PylonR - DistT) / PylonR, -0.75f, 0.75f);
+                const FVector2D PylonDir = (LeftOrbitTang + FromCenter * RadErr).GetSafeNormal();
+                PrefVel = PylonDir * (MaxSpeed * 0.62f);
             }
             else
             {
-                // Straight-in attack run directly toward target until weapon release range!
-                PrefVel = DirT * (MaxSpeed * 0.95f);
+                if (JetBreakawayTimer > 0.f && DistT >= 5200.f && JetBreakawayTimer < 1.2f)
+                {
+                    JetBreakawayTimer = 0.f;
+                }
+                if (JetBreakawayTimer <= 0.f && DistT < 1300.f && FVector2D::DotProduct(Fwd2D, DirT) < 0.35f)
+                {
+                    // Overshot target before ordnance release: extend out on a banked breakaway & come back around cleanly!
+                    JetBreakawayTimer = 2.4f;
+                }
+
+                if (JetBreakawayTimer > 0.f)
+                {
+                    const FVector2D BreakDir = (JetBreakawayTimer > 1.8f)
+                        ? (Fwd2D * 0.90f + Right2D * (0.42f * JetOrbitTurnSign)).GetSafeNormal()
+                        : (Fwd2D * 0.64f + Right2D * (0.77f * JetOrbitTurnSign)).GetSafeNormal();
+                    PrefVel = BreakDir * (MaxSpeed * ((JetBreakawayTimer > 1.8f) ? 0.98f : 0.86f));
+                }
+                else
+                {
+                    // Straight-in attack run directly toward target until weapon release range!
+                    PrefVel = DirT * (MaxSpeed * 0.95f);
+                }
             }
             bGo = true;
         }
@@ -8243,13 +8612,14 @@ void AWW3Entity::TickMovement(float Dt)
                 SteeredVel = (SteeredVel + RepVel).GetClampedToMaxSize(FMath::Max(MaxSpeed, 120.f));
             }
         }
-        if (!bGo && !bInDugout && !IsBuilding() && !AttackTarget.IsValid() && !bForceFireGround && !bForceFireEntity
+        if (!bGo && !bInDugout && !IsBuilding() && !bForceFireGround && !bForceFireEntity
             && NavDom != EWW3NavDomain::Aircraft)
         {
             FVector2D YieldDir = FVector2D::ZeroVector;
             if (ComputeIdleFriendlyYieldDir(YieldDir))
             {
-                const float YieldSpeed = FMath::Clamp(Def.Speed * 4.5f, 75.f, 155.f);
+                // Allow engaged units in bridges/corridors to sidestep 160-240 UU laterally while continuing to fire!
+                const float YieldSpeed = FMath::Clamp(Def.Speed * 5.0f, 110.f, 220.f);
                 const FVector2D YieldStep = YieldDir * (YieldSpeed * ClampedDt);
                 const FVector YieldCand(MyLoc.X + YieldStep.X, MyLoc.Y + YieldStep.Y, MyLoc.Z);
                 if (!PathSys->IsGridBuilt() || PathSys->IsTraversable(YieldCand, NavDom))
@@ -8274,14 +8644,23 @@ void AWW3Entity::TickMovement(float Dt)
         float FwdSpeed = static_cast<float>(FVector2D::DotProduct(CurrentVel2D, Fwd2D));
         float LatSpeed = static_cast<float>(FVector2D::DotProduct(CurrentVel2D, Right2D));
 
-        // Reverse gear with rear-clearance check & hysteresis (enter < -0.28 && < 1050 UU; exit > 0.15 || > 1350 UU) — zero forward/reverse chatter!
+        // Smart reverse gear kiting: reverse up to 3200 UU keeping thick front armor & main gun pointed at active threat!
         const FVector2D ToGoal2D(static_cast<float>(ActiveWaypoint.X - MyLoc.X), static_cast<float>(ActiveWaypoint.Y - MyLoc.Y));
         const float GoalDist = static_cast<float>(ToGoal2D.Size());
         const float GoalFwdDot = (GoalDist > 1.f) ? static_cast<float>(FVector2D::DotProduct(Fwd2D, ToGoal2D / GoalDist)) : 1.f;
         const FVector Fwd3D(Fwd2D.X, Fwd2D.Y, 0.f);
         const bool bRearClear = (!PathSys || !PathSys->IsGridBuilt()
             || PathSys->IsTraversable(MyLoc - Fwd3D * (VisualRadius + 120.f), NavDom));
-        const bool bShootScootRev = (Stance == EWW3TacticalStance::ShootAndScoot && ShootScootReverseTimer > 0.f && GoalFwdDot < 0.15f);
+        bool bThreatWithin3200 = false;
+        if (AWW3Entity* ThreatT = AttackTarget.Get(); ThreatT && ThreatT->IsAlive())
+        {
+            bThreatWithin3200 = (FVector::DistSquared2D(MyLoc, ThreatT->GetActorLocation()) <= FMath::Square(3200.f));
+        }
+        else if (AWW3Entity* LastAtt = LastAttackerEntity.Get(); LastAtt && LastAtt->IsAlive() && LastDamageSourceTimer > 0.f)
+        {
+            bThreatWithin3200 = (FVector::DistSquared2D(MyLoc, LastAtt->GetActorLocation()) <= FMath::Square(3200.f));
+        }
+        const bool bShootScootRev = ((Stance == EWW3TacticalStance::ShootAndScoot || bWoundedAutoWithdrew) && ShootScootReverseTimer > 0.f && GoalFwdDot < 0.25f);
         if (!bGo || !bRearClear)
         {
             bReverseGearActive = false;
@@ -8292,14 +8671,14 @@ void AWW3Entity::TickMovement(float Dt)
         }
         else if (!bReverseGearActive)
         {
-            if (GoalFwdDot < -0.28f && GoalDist < 1050.f)
+            if ((bThreatWithin3200 && GoalFwdDot < -0.22f && GoalDist < 3200.f) || (GoalFwdDot < -0.28f && GoalDist < 3200.f))
             {
                 bReverseGearActive = true;
             }
         }
         else
         {
-            if (GoalFwdDot > 0.15f || GoalDist > 1350.f)
+            if (GoalFwdDot > 0.22f || GoalDist > 3600.f)
             {
                 bReverseGearActive = false;
             }
@@ -8475,6 +8854,10 @@ void AWW3Entity::TickMovement(float Dt)
         const float MaxBank = bIsJet ? 42.f : ((bIsSuicideDrone && bKamikazeDiving) ? 26.f : (bIsDrone ? 36.f : 24.f));
         const float BankGain = bIsJet ? 0.85f : ((bIsSuicideDrone && bKamikazeDiving) ? 0.28f : (bIsDrone ? 0.42f : 0.22f));
         float TargetBank = FMath::Clamp(ActualYawRate * BankGain, -MaxBank, MaxBank);
+        if (Def.Key == TEXT("ac130"))
+        {
+            TargetBank = -26.f; // Left-hand pylon turn broadside bank
+        }
 
         const float FwdSpeedNorm = FMath::Clamp(static_cast<float>(CurrentVel2D.Size()) / FMath::Max(200.f, MaxSpeed), 0.f, 1.f);
         float TargetAirPitch = 0.f;
@@ -8770,9 +9153,22 @@ void AWW3Entity::TickMovement(float Dt)
     }
     else if (Def.Category == EWW3Category::Naval)
     {
-        // Lock Naval units to sea surface Z = -65 UU with slow realistic buoyancy bob (NEVER raycast down to seabed!)
-        BaseZ = -65.f;
-        Loc.Z = BaseZ + FMath::Sin(TimeSec * 1.15f + UnitPhase) * 5.0f;
+        if (IsSubmarineUnit())
+        {
+            // Realistic submarine submerge/surface depth: deep stealth (-135) while cruising, periscope (-80) when firing!
+            const bool bSubEngaging = (LastFireTime >= 0.f && (TimeSec - LastFireTime) <= 6.0f)
+                || (AttackTarget.IsValid() && AttackTarget->IsAlive() && FVector::Dist2D(Loc, AttackTarget->GetActorLocation()) <= RangeUU() * 1.05f);
+            const float TargetSubZ = bSubEngaging ? -80.f : -135.f;
+            SubCurrentDepthZ = FMath::FInterpTo(SubCurrentDepthZ, TargetSubZ, ClampedDt, 1.5f);
+            BaseZ = SubCurrentDepthZ;
+            Loc.Z = BaseZ + FMath::Sin(TimeSec * 0.85f + UnitPhase) * 2.5f;
+        }
+        else
+        {
+            // Lock Naval surface units to sea surface Z = -65 UU with slow realistic buoyancy bob (NEVER raycast down to seabed!)
+            BaseZ = -65.f;
+            Loc.Z = BaseZ + FMath::Sin(TimeSec * 1.15f + UnitPhase) * 5.0f;
+        }
     }
     else if (Def.Category == EWW3Category::Aircraft)
     {
@@ -8781,6 +9177,11 @@ void AWW3Entity::TickMovement(float Dt)
         {
             const float TargetZ = PathSys->SampleTerrainHeightZ(Loc, true) + HeliCruiseAGL;
             BaseZ = FMath::FInterpTo(BaseZ, TargetZ, ClampedDt, 2.4f);
+        }
+        else if (Def.Key == TEXT("ac130") && PathSys && PathSys->IsGridBuilt())
+        {
+            const float TargetZ = PathSys->SampleTerrainHeightZ(Loc, true) + 950.f;
+            BaseZ = FMath::FInterpTo(BaseZ, TargetZ, ClampedDt, 1.8f);
         }
         // Unique per-unit hover/bob phase + smooth kamikaze dive descent all the way to TargetLoc.Z + 40 UU!
         const float BobAmp = (bIsSuicideDrone && bKamikazeDiving) ? 2.f : (bIsJet ? 16.f : (bIsDrone ? 14.f : 22.f));
@@ -8964,11 +9365,368 @@ void AWW3Entity::TickMovement(float Dt)
     }
 }
 
+bool AWW3Entity::IsDroneCarrierUnit() const
+{
+    if (IsBuilding()) return false;
+    const FString KL = Def.Key.ToString().ToLower();
+    return Def.bDroneCarrier || KL == TEXT("dcarrier") || KL == TEXT("drone_carrier");
+}
+
+bool AWW3Entity::IsSubmarineUnit() const
+{
+    if (Def.Category != EWW3Category::Naval) return false;
+    const FString KL = Def.Key.ToString().ToLower();
+    return Def.bSubmarine || KL == TEXT("sub") || Def.Cls == TEXT("sub");
+}
+
+bool AWW3Entity::IsStandoffFragileUnit() const
+{
+    if (IsBuilding()) return false;
+    const FString KL = Def.Key.ToString().ToLower();
+    const FString CL = Def.Cls.ToString().ToLower();
+    return KL == TEXT("sniper") || KL == TEXT("snipe") || CL == TEXT("snipe")
+        || KL == TEXT("at") || KL == TEXT("atk") || CL == TEXT("at")
+        || KL == TEXT("arty") || CL == TEXT("arty")
+        || KL == TEXT("mlrs") || CL == TEXT("mlrs")
+        || IsDroneCarrierUnit();
+}
+
+float AWW3Entity::ScoreTargetPriority(const AWW3Entity* Candidate, float DistUU, bool bIsBuilding, EWW3Category CandCat) const
+{
+    float Score = DistUU + (bIsBuilding ? 750.f : 0.f);
+    if (!Candidate) return Score;
+
+    const FString SelfKeyL = Def.Key.ToString().ToLower();
+    const FString SelfClsL = Def.Cls.ToString().ToLower();
+    const FString SelfWepL = Def.Weapon.Type.ToString().ToLower();
+    const FString CandKeyL = Candidate->Def.Key.ToString().ToLower();
+    const FString CandClsL = Candidate->Def.Cls.ToString().ToLower();
+
+    // Weapon-vs-Armor effectiveness bonus via canonical WW3CombatRules + GameMode matrix
+    const uint8 WepCls = MapWeaponToMassClass(Def.Weapon.Type);
+    const uint8 ArmCls = ResolveCombatRulesArmorClass(Candidate);
+    const float RulesMult = WW3CombatRules::GetWeaponVsArmorMultiplier(WepCls, ArmCls);
+    const FName ArmorName = (CandCat == EWW3Category::Aircraft) ? FName(TEXT("air")) : (bIsBuilding ? FName(TEXT("bld")) : Candidate->Def.Armor);
+    const float GMMult = GM ? GM->DamageMultiplier(Def.Weapon.Type, ArmorName) : 1.0f;
+    const float EffMult = FMath::Max(RulesMult, GMMult);
+    Score -= FMath::Clamp((EffMult - 1.0f) * 900.f, -900.f, 1200.f);
+
+    // Finish-off wounded target bonus
+    if (Candidate->GetHealthRatio() < 0.35f)
+    {
+        Score -= 450.f;
+    }
+
+    // Anti-flanker urgency: prioritize whoever is currently shooting us!
+    if (Candidate->GetAttackTarget() == this || LastAttackerEntity.Get() == Candidate)
+    {
+        Score -= 600.f;
+    }
+
+    // Role-specific tactical priority weights
+    const bool bIsATUnit = (SelfClsL == TEXT("at") || SelfKeyL == TEXT("at") || SelfKeyL == TEXT("atk") || SelfWepL == TEXT("at"));
+    const bool bIsTankUnit = (SelfClsL == TEXT("tank") || SelfKeyL == TEXT("tank") || SelfKeyL == TEXT("mbt") || SelfKeyL == TEXT("super_tank") || SelfKeyL == TEXT("overlord"));
+    const bool bIsSniperUnit = (SelfClsL == TEXT("snipe") || SelfKeyL == TEXT("sniper") || SelfKeyL == TEXT("snipe") || SelfWepL == TEXT("snipe"));
+    const bool bIsAAUnit = (Def.bAirOnly || SelfClsL == TEXT("aa") || SelfClsL == TEXT("sam") || SelfKeyL == TEXT("sam")) && !bIsATUnit;
+
+    const bool bCandIsArmor = (!bIsBuilding && CandCat == EWW3Category::Vehicle
+        && (Candidate->Def.Armor == TEXT("heavy") || CandClsL == TEXT("tank") || CandClsL == TEXT("ifv") || CandKeyL == TEXT("tank") || CandKeyL == TEXT("super_tank") || CandKeyL == TEXT("overlord")));
+    const bool bCandIsAT = (CandClsL == TEXT("at") || CandKeyL == TEXT("at") || CandKeyL == TEXT("atk"));
+
+    if (bIsATUnit && bCandIsArmor)
+    {
+        Score -= 1400.f;
+    }
+    if (bIsTankUnit && (bCandIsArmor || bCandIsAT))
+    {
+        Score -= 1200.f;
+    }
+    if (bIsSniperUnit)
+    {
+        if (CandCat == EWW3Category::Infantry)
+        {
+            Score -= 1200.f;
+        }
+        else if (bCandIsArmor)
+        {
+            Score += 2500.f;
+        }
+    }
+    if (bIsAAUnit && CandCat == EWW3Category::Aircraft)
+    {
+        Score -= 1600.f;
+    }
+
+    return Score;
+}
+
+void AWW3Entity::TickSupportAurasAndSpecialRoles(float Dt)
+{
+    if (!GM || !IsAlive() || bInGarrison || bDead) return;
+    UWorld* W = GetWorld();
+    if (!W) return;
+    const float NowSec = W->GetTimeSeconds();
+    const FString KeyL = Def.Key.ToString().ToLower();
+    const FString ClsL = Def.Cls.ToString().ToLower();
+    const FVector MyLoc = GetActorLocation();
+
+    // 1. Decoys (dtank/dsam/darty): periodically fire harmless blank muzzle flashes at visible enemies to bait fire!
+    if (KeyL == TEXT("dtank") || KeyL == TEXT("dsam") || KeyL == TEXT("darty"))
+    {
+        DecoyFireTimer -= Dt;
+        if (DecoyFireTimer <= 0.f)
+        {
+            DecoyFireTimer = FMath::FRandRange(2.5f, 4.5f);
+            TArray<AWW3Entity*> Nearby;
+            GM->QueryEntitiesInRadius(MyLoc, 2400.f, Nearby);
+            for (AWW3Entity* E : Nearby)
+            {
+                if (IsValid(E) && E->IsAlive() && GM->AreEnemies(Team, E->Team) && !E->IsCloaked())
+                {
+                    const FVector Dir = (E->GetActorLocation() - MyLoc).GetSafeNormal2D();
+                    const FVector FakeMuzzle = MyLoc + Dir * (VisualRadius * 0.85f) + FVector(0.f, 0.f, VisualHeight * 0.65f);
+                    GM->SpawnMuzzleBlast(FakeMuzzle, Dir, 115.f, true);
+                    if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+                    {
+                        Aud->PlayWeaponShot(KeyL == TEXT("dtank") ? EWW3WeaponAudioClass::TankCannon : EWW3WeaponAudioClass::Artillery_Launch, FakeMuzzle, this, 0.90f);
+                    }
+                    break;
+                }
+            }
+        }
+        return;
+    }
+
+    // 2. Minelayer (minel) drops sea mines behind it while moving over water
+    if (KeyL == TEXT("minel") && Def.Category == EWW3Category::Naval)
+    {
+        MineDropTimer -= Dt;
+        if (MineDropTimer <= 0.f && bIsCurrentlyMoving)
+        {
+            MineDropTimer = 6.5f;
+            if (GActiveSeaMines.Num() >= 48) GActiveSeaMines.RemoveAt(0);
+            const FVector DropPos = MyLoc - GetActorForwardVector().GetSafeNormal2D() * (VisualRadius + 80.f);
+            GActiveSeaMines.Add({ Team, FVector(DropPos.X, DropPos.Y, -65.f), 240.f, NowSec });
+            if (FApp::CanEverRender() && GM->ActiveFXCount < 48)
+            {
+                GM->SpawnImpactFX(FVector(DropPos.X, DropPos.Y, -58.f), 85.f, FLinearColor(0.85f, 0.25f, 0.16f, 0.9f), 1.4f);
+            }
+        }
+    }
+
+    // 3. Throttled passive aura ticks (every 0.5s — ultra lightweight!)
+    SupportAuraTimer -= Dt;
+    if (SupportAuraTimer > 0.f) return;
+    const float AuraDt = 0.5f;
+    SupportAuraTimer = AuraDt;
+
+    // 3a. Sea-mine detonation check for moving enemy naval vessels & minesweeper clearing (`sweep`)
+    if (GActiveSeaMines.Num() > 0 && Def.Category == EWW3Category::Naval)
+    {
+        for (int32 mi = GActiveSeaMines.Num() - 1; mi >= 0; --mi)
+        {
+            FWW3SeaMineRecord& Mine = GActiveSeaMines[mi];
+            if (NowSec < Mine.PlacedTime || (NowSec - Mine.PlacedTime) > 180.f)
+            {
+                GActiveSeaMines.RemoveAtSwap(mi);
+                continue;
+            }
+            if (GM->AreEnemies(Team, Mine.Team))
+            {
+                const float D2 = static_cast<float>(FVector::DistSquared2D(MyLoc, Mine.Pos));
+                if (KeyL == TEXT("sweep") && D2 <= FMath::Square(900.f))
+                {
+                    GM->SpawnImpactFX(FVector(Mine.Pos.X, Mine.Pos.Y, -55.f), 130.f, FLinearColor(0.65f, 0.92f, 1.0f, 0.9f), 0.7f);
+                    GM->PushFloatingCombatText(TEXT("MINE CLEARED"), Mine.Pos + FVector(0.f, 0.f, 95.f), FLinearColor(0.42f, 0.92f, 1.0f, 1.f), 1.4f);
+                    GActiveSeaMines.RemoveAtSwap(mi);
+                }
+                else if (D2 <= FMath::Square(Mine.RadiusUU + VisualRadius * 0.45f))
+                {
+                    GM->SpawnImpactFX(Mine.Pos + FVector(0.f, 0.f, 20.f), 260.f, FLinearColor(1.0f, 0.55f, 0.16f, 1.f), 1.1f);
+                    ApplyHit(180.f, nullptr, TEXT("boom"), FVector::UpVector);
+                    GActiveSeaMines.RemoveAtSwap(mi);
+                }
+            }
+        }
+    }
+
+    // 3b. Sonar reveal aura (2600 UU) for sub, ship, carrier, boat, heli
+    if (KeyL == TEXT("sub") || KeyL == TEXT("ship") || KeyL == TEXT("carrier") || KeyL == TEXT("boat") || ClsL == TEXT("sub") || ClsL == TEXT("ship") || IsHeliAircraft())
+    {
+        SonarPulseTimer -= AuraDt;
+        if (SonarPulseTimer <= 0.f)
+        {
+            SonarPulseTimer = 0.6f;
+            TArray<AWW3Entity*> SonarHits;
+            GM->QueryEntitiesInRadius(MyLoc, 2600.f, SonarHits);
+            for (AWW3Entity* E : SonarHits)
+            {
+                if (IsValid(E) && E->IsAlive() && GM->AreEnemies(Team, E->Team) && (E->Def.bStealth || E->IsSubmarineUnit()))
+                {
+                    E->RevealStealth(1.8f);
+                }
+            }
+        }
+    }
+
+    // 3c. Medic passive healing aura (+14 HP/s within 850 UU) & auto-follow wounded friendly infantry when idle
+    if (KeyL == TEXT("medic") || ClsL == TEXT("medic"))
+    {
+        TArray<AWW3Entity*> Allies;
+        GM->QueryEntitiesInRadius(MyLoc, 850.f, Allies);
+        AWW3Entity* NearestWounded = nullptr;
+        float BestD2 = TNumericLimits<float>::Max();
+        for (AWW3Entity* E : Allies)
+        {
+            if (!IsValid(E) || E == this || !E->IsAlive() || E->Team != Team || E->Def.Category != EWW3Category::Infantry) continue;
+            if (E->Health < E->MaxHealth - 0.5f)
+            {
+                E->Health = FMath::Min(E->MaxHealth, E->Health + 14.f * AuraDt);
+                const float D2 = static_cast<float>(FVector::DistSquared2D(MyLoc, E->GetActorLocation()));
+                if (D2 < BestD2) { BestD2 = D2; NearestWounded = E; }
+                if (FApp::CanEverRender() && GM->ActiveFXCount < 40 && FMath::FRand() < 0.25f)
+                {
+                    GM->SpawnImpactFX(E->GetActorLocation() + FVector(0.f, 0.f, 95.f), 58.f, FLinearColor(0.22f, 0.96f, 0.42f, 0.9f), 0.35f);
+                }
+            }
+        }
+        if (NearestWounded && !bHasMove && !bExplicitAttackOrder && BestD2 > FMath::Square(260.f))
+        {
+            MoveTarget = NearestWounded->GetActorLocation();
+            bHasMove = true;
+            bAttackMove = false;
+            RequestPathTo(MoveTarget, false);
+        }
+    }
+
+    // 3d. EW jamming aura (2600 UU): -25% enemy accuracy/ROF, 35% suicide drone scramble, periodic auto-EMP pulse!
+    if (KeyL == TEXT("ew") || ClsL == TEXT("ew") || Def.bEWJammer || bIsEWVehicleUnit)
+    {
+        TArray<AWW3Entity*> NearUnits;
+        GM->QueryEntitiesInRadius(MyLoc, 2600.f, NearUnits);
+        int32 CloseHostiles = 0;
+        for (AWW3Entity* E : NearUnits)
+        {
+            if (!IsValid(E) || !E->IsAlive() || !GM->AreEnemies(Team, E->Team)) continue;
+            E->EWJammedTimer = FMath::Max(E->EWJammedTimer, 1.2f);
+            if (FVector::DistSquared2D(MyLoc, E->GetActorLocation()) <= FMath::Square(1800.f))
+            {
+                ++CloseHostiles;
+            }
+            if (E->IsSuicideDrone() && FMath::FRand() < 0.08f) // ~35% chance over 2.2s exposure to scramble early!
+            {
+                GM->PushFloatingCombatText(TEXT("DRONE JAMMED!"), E->GetActorLocation() + FVector(0.f, 0.f, 80.f), FLinearColor(0.18f, 0.90f, 1.0f, 1.f), 1.4f);
+                E->DetonateKamikaze(E->GetActorLocation(), nullptr);
+            }
+        }
+        if (CloseHostiles >= 3 && EWEmpAutoCooldown <= 0.f)
+        {
+            EWEmpAutoCooldown = 14.f;
+            GM->PushFloatingCombatText(TEXT("AUTO EMP PULSE!"), MyLoc + FVector(0.f, 0.f, VisualHeight + 90.f), FLinearColor(0.16f, 0.88f, 1.0f, 1.f), 1.6f);
+            for (AWW3Entity* E : NearUnits)
+            {
+                if (IsValid(E) && E->IsAlive() && GM->AreEnemies(Team, E->Team) && !E->IsBuilding()
+                    && FVector::DistSquared2D(MyLoc, E->GetActorLocation()) <= FMath::Square(1800.f))
+                {
+                    E->EWDisabledTimer = FMath::Max(E->EWDisabledTimer, 1.8f);
+                }
+            }
+        }
+    }
+
+    // 3e. Counter-Battery Radar (cbr): reveal any enemy arty/MLRS that fires within 14000 UU!
+    if (KeyL == TEXT("cbr") || KeyL == TEXT("radar"))
+    {
+        for (const FWW3ArtilleryShotRecord& Shot : GRecentArtilleryShots)
+        {
+            if (NowSec < Shot.WorldTime || (NowSec - Shot.WorldTime) > 5.0f) continue;
+            if (!GM->AreEnemies(Team, Shot.Team)) continue;
+            if (FVector::DistSquared2D(MyLoc, Shot.Pos) <= FMath::Square(14000.f))
+            {
+                TArray<AWW3Entity*> Spies;
+                GM->QueryEntitiesInRadius(Shot.Pos, 450.f, Spies);
+                for (AWW3Entity* S : Spies)
+                {
+                    if (IsValid(S) && S->IsAlive() && S->Team == Shot.Team)
+                    {
+                        S->RevealStealth(6.0f);
+                    }
+                }
+            }
+        }
+    }
+
+    // 3f. Recon / UAV / Jeep passive stealth-reveal & +15% accuracy spotting aura (2800 UU)
+    if (KeyL == TEXT("recon") || KeyL == TEXT("uav") || KeyL == TEXT("jeep") || ClsL == TEXT("recon"))
+    {
+        TArray<AWW3Entity*> InSight;
+        GM->QueryEntitiesInRadius(MyLoc, 2800.f, InSight);
+        for (AWW3Entity* E : InSight)
+        {
+            if (!IsValid(E) || !E->IsAlive()) continue;
+            if (GM->AreEnemies(Team, E->Team) && E->Def.bStealth)
+            {
+                E->RevealStealth(1.8f);
+            }
+            else if (E->Team == Team && !E->IsBuilding())
+            {
+                E->SpottedAccuracyBuffTimer = FMath::Max(E->SpottedAccuracyBuffTimer, 1.2f);
+            }
+        }
+    }
+
+    // 3g. Commissar (+20% ROF), Officer (+morale/suppression recovery), RaidLead (+15% speed & ROF) within 1100 UU
+    if (KeyL == TEXT("commissar") || KeyL == TEXT("officer") || KeyL == TEXT("raidlead"))
+    {
+        TArray<AWW3Entity*> BuffTargets;
+        GM->QueryEntitiesInRadius(MyLoc, 1100.f, BuffTargets);
+        for (AWW3Entity* E : BuffTargets)
+        {
+            if (!IsValid(E) || !E->IsAlive() || E->Team != Team || E->IsBuilding()) continue;
+            if (KeyL == TEXT("commissar")) E->CommissarAuraTimer = FMath::Max(E->CommissarAuraTimer, 1.2f);
+            if (KeyL == TEXT("officer"))   E->OfficerAuraTimer   = FMath::Max(E->OfficerAuraTimer, 1.2f);
+            if (KeyL == TEXT("raidlead"))  E->RaidLeadAuraTimer  = FMath::Max(E->RaidLeadAuraTimer, 1.2f);
+        }
+    }
+
+    // 3h. Hacker: passively siphon +$18/s within 3200 UU of enemy buildings & stun nearest enemy radar/vehicle for 4s!
+    if (KeyL == TEXT("hacker"))
+    {
+        TArray<AWW3Entity*> NearEnemies;
+        GM->QueryEntitiesInRadius(MyLoc, 3200.f, NearEnemies);
+        bool bSiphoned = false;
+        AWW3Entity* StunCandidate = nullptr;
+        float BestStunD2 = TNumericLimits<float>::Max();
+        for (AWW3Entity* E : NearEnemies)
+        {
+            if (!IsValid(E) || !E->IsAlive() || !GM->AreEnemies(Team, E->Team)) continue;
+            if (E->IsBuilding() && !bSiphoned)
+            {
+                bSiphoned = true;
+                if (FWW3TeamState* MyT = GM->GetTeam(Team)) MyT->Funds += 18.f * AuraDt;
+                if (FWW3TeamState* EnT = GM->GetTeam(E->Team)) EnT->Funds = FMath::Max(0.f, EnT->Funds - 18.f * AuraDt);
+            }
+            if ((E->Def.Category == EWW3Category::Vehicle || E->Def.Key == TEXT("radar") || E->Def.Key == TEXT("cbr")) && E->EWDisabledTimer <= 0.f)
+            {
+                const float D2 = static_cast<float>(FVector::DistSquared2D(MyLoc, E->GetActorLocation()));
+                if (D2 < BestStunD2) { BestStunD2 = D2; StunCandidate = E; }
+            }
+        }
+        if (StunCandidate && HackerStunCooldown <= 0.f)
+        {
+            HackerStunCooldown = 16.f;
+            StunCandidate->EWDisabledTimer = FMath::Max(StunCandidate->EWDisabledTimer, 4.0f);
+            GM->PushFloatingCombatText(TEXT("HACKED 4s!"), StunCandidate->GetActorLocation() + FVector(0.f, 0.f, StunCandidate->VisualHeight + 70.f), FLinearColor(0.28f, 0.96f, 0.72f, 1.f), 1.6f);
+        }
+    }
+}
+
 AWW3Entity* AWW3Entity::FindTarget() const
 {
     if (!GM || EWDisabledTimer > 0.f || bPoweredOffline) return nullptr;
     const float Range = RangeUU() * FMath::Max(0.5f, GM->CurrentWeather.Vis);
     const bool bAntiDroneKit = (Def.Category == EWW3Category::Infantry && InfantryKit == EWW3InfantryKit::AntiDrone);
+    const bool bAirOnlyUnit = Def.bAirOnly || ((Def.Cls == TEXT("aa") || Def.Cls == TEXT("sam") || Def.Key == TEXT("sam")) && Def.Cls != TEXT("at") && Def.Key != TEXT("at") && Def.Key != TEXT("atk"));
     const bool bAirGuardCapable = (Def.Weapon.AntiAir > 0 || IsJetAircraft());
     float ScanR = FMath::Max(Range, IsSuicideDrone() ? 3200.f : 1950.f);
     if (bGuardOrder)
@@ -8995,7 +9753,8 @@ AWW3Entity* AWW3Entity::FindTarget() const
             const FWW3EntitySpatialEntry& Entry = Entries[EntryIdx];
             if (!GM->AreEnemies(Team, Entry.Team)) return true;
             if (Entry.Category == EWW3Category::Aircraft && Def.Weapon.AntiAir <= 0 && !bAntiDroneKit) return true;
-            if (Entry.Category != EWW3Category::Aircraft && Def.Weapon.AntiAir >= 2) return true;
+            // Fixed AT lockout bug: units with AntiAir >= 2 STILL target ground units unless explicitly air-only (aa/sam/bAirOnly)!
+            if (Entry.Category != EWW3Category::Aircraft && bAirOnlyUnit) return true;
             if (bGuardOrder)
             {
                 const float GDX = Entry.Pos.X - static_cast<float>(GuardAnchor.X);
@@ -9015,7 +9774,7 @@ AWW3Entity* AWW3Entity::FindTarget() const
                 if (!E->IsDroneAircraft() || D > 1800.f) return true;
             }
             if (GM->DoesSmokeBlockLineOfFire(Me, E->GetActorLocation(), Def.Weapon.Type)) return true;
-            float Score = D + (Entry.bIsBuilding ? 750.f : 0.f);
+            float Score = ScoreTargetPriority(E, D, Entry.bIsBuilding, Entry.Category);
             if (bGuardOrder && bAirGuardCapable && Entry.Category == EWW3Category::Aircraft)
             {
                 Score -= 800.f;
@@ -9039,12 +9798,12 @@ AWW3Entity* AWW3Entity::FindTarget() const
         {
             if (!bAntiDroneKit || !E->IsDroneAircraft()) continue;
         }
-        if (E->Def.Category != EWW3Category::Aircraft && Def.Weapon.AntiAir >= 2) continue;
+        if (E->Def.Category != EWW3Category::Aircraft && bAirOnlyUnit) continue;
         const float D = static_cast<float>(FVector::Dist2D(Me, E->GetActorLocation())) - E->GetSelectRadius();
         if (D > ScanR || (MinRngUU > 0.f && D < MinRngUU)) continue;
         if (E->Def.Category == EWW3Category::Aircraft && Def.Weapon.AntiAir <= 0 && D > 1800.f) continue;
         if (GM->DoesSmokeBlockLineOfFire(Me, E->GetActorLocation(), Def.Weapon.Type)) continue;
-        float Score = D + (E->IsBuilding() ? 750.f : 0.f);
+        float Score = ScoreTargetPriority(E, D, E->IsBuilding(), E->Def.Category);
         if (bGuardOrder && bAirGuardCapable && E->Def.Category == EWW3Category::Aircraft)
         {
             Score -= 800.f;
@@ -9102,7 +9861,7 @@ void AWW3Entity::UpdateCohGunElevation(float Dt, const FVector& AimWorldPos, boo
 
 void AWW3Entity::UpdateTurretAim(float Dt, const FVector& AimWorldPos, bool bHasTarget)
 {
-    if (!bHasIndependentTurret || !TurretPivot) return;
+    if (!bHasIndependentTurret || !TurretPivot || bSpinningRadarTurret) return;
     const float ClampedDt = FMath::Clamp(Dt, 0.001f, 0.05f);
 
     // True gyro-stabilization: counter-rotate TurretYawDeg by DeltaHullYaw so main gun stays dead-locked on target as the hull weaves over dunes!
@@ -9216,14 +9975,27 @@ void AWW3Entity::TickCombat(float Dt)
         }
         else if (Def.Category == EWW3Category::Vehicle)
         {
-            // Independent turrets rotate freely; non-turret stationary tracked vehicles neutral-steer cleanly
-            if (!bHasIndependentTurret && !bMovingNow && VehiclePhys.bTrackedNeutralTurn)
+            // Smart Armor Facing: turreted tracked tanks ALSO neutral-steer thick front armor hull toward AttackTarget or flanker (beyond ±25 deg)!
+            if (!bMovingNow && VehiclePhys.bTrackedNeutralTurn)
             {
-                const FRotator CurR = GetActorRotation();
-                const FRotator NextR = FMath::RInterpConstantTo(CurR, FRotator(0.f, Dir.Rotation().Yaw, 0.f), Dt, VehiclePhys.TurnRateDegSec);
-                SetActorRotation(NextR);
-                const float PivotRate = FMath::Abs(FRotator::NormalizeAxis(static_cast<float>(NextR.Yaw - CurR.Yaw))) / FMath::Clamp(Dt, 0.001f, 0.05f);
-                LastNeutralTurnNorm = FMath::Max(LastNeutralTurnNorm, FMath::Clamp(PivotRate / FMath::Max(25.f, VehiclePhys.TurnRateDegSec), 0.f, 1.f));
+                FVector FaceDir = Dir;
+                if (LastDamageSourceTimer > 0.f && !LastDamageSourceDir.IsNearlyZero())
+                {
+                    FaceDir = (-LastDamageSourceDir).GetSafeNormal2D();
+                }
+                if (!FaceDir.IsNearlyZero())
+                {
+                    const FRotator CurR = GetActorRotation();
+                    const float WantYaw = static_cast<float>(FaceDir.Rotation().Yaw);
+                    const float AbsDiff = FMath::Abs(FRotator::NormalizeAxis(WantYaw - static_cast<float>(CurR.Yaw)));
+                    if (!bHasIndependentTurret || AbsDiff > 25.f)
+                    {
+                        const FRotator NextR = FMath::RInterpConstantTo(CurR, FRotator(0.f, WantYaw, 0.f), Dt, VehiclePhys.TurnRateDegSec);
+                        SetActorRotation(NextR);
+                        const float PivotRate = FMath::Abs(FRotator::NormalizeAxis(static_cast<float>(NextR.Yaw - CurR.Yaw))) / FMath::Clamp(Dt, 0.001f, 0.05f);
+                        LastNeutralTurnNorm = FMath::Max(LastNeutralTurnNorm, FMath::Clamp(PivotRate / FMath::Max(25.f, VehiclePhys.TurnRateDegSec), 0.f, 1.f));
+                    }
+                }
             }
         }
         else if (Def.Category == EWW3Category::Aircraft)
@@ -9385,9 +10157,121 @@ void AWW3Entity::TickCombat(float Dt)
         return;
     }
 
+    // Dynamic target re-evaluation every 1.2s while engaged (switches cleanly to higher-priority flanker/armor threat!)
+    if (T && !bExplicitAttackOrder && !bForceFireEntity && !bForceFireGround)
+    {
+        TargetReevalTimer -= Dt;
+        if (TargetReevalTimer <= 0.f)
+        {
+            TargetReevalTimer = 1.2f;
+            if (AWW3Entity* Better = FindTarget(); Better && Better != T)
+            {
+                const float CurD = static_cast<float>(FVector::Dist2D(T->GetActorLocation(), GetActorLocation())) - T->GetSelectRadius();
+                const float NewD = static_cast<float>(FVector::Dist2D(Better->GetActorLocation(), GetActorLocation())) - Better->GetSelectRadius();
+                const float CurScore = ScoreTargetPriority(T, CurD, T->IsBuilding(), T->Def.Category);
+                const float NewScore = ScoreTargetPriority(Better, NewD, Better->IsBuilding(), Better->Def.Category);
+                if (NewScore + 400.f < CurScore)
+                {
+                    AttackTarget = Better;
+                    T = Better;
+                }
+            }
+        }
+    }
+
     TransientTurretTarget = T;
     TransientTurretHoldTimer = 1.2f;
     UpdateTurretAim(Dt, T->GetActorLocation(), true);
+
+    // Autonomous Drone Carrier behavior: NEVER shoot bullets out of truck hull — hold standoff range & deploy real 5x Shahed waves!
+    if (IsDroneCarrierUnit())
+    {
+        const float CarrierDist = static_cast<float>(FVector::Dist2D(T->GetActorLocation(), GetActorLocation()));
+        const float StandOffR = FMath::Max(RangeUU(), 4800.f);
+        if (CarrierDist <= StandOffR)
+        {
+            if (CarrierDist < 2800.f && !bHasMove && StandoffKiteCooldown <= 0.f)
+            {
+                StandoffKiteCooldown = 2.0f;
+                const FVector Away = (GetActorLocation() - T->GetActorLocation()).GetSafeNormal2D();
+                if (!Away.IsNearlyZero())
+                {
+                    MoveTarget = GetActorLocation() + Away * 1100.f;
+                    bHasMove = true;
+                    bAttackMove = false;
+                    RequestPathTo(MoveTarget, false);
+                }
+            }
+            if (DroneCarrierWaveCooldown <= 0.f && GM)
+            {
+                FString DummyMsg;
+                if (GM->LaunchDroneWave5x(this, T->GetActorLocation(), &DummyMsg))
+                {
+                    DroneCarrierWaveCooldown = FMath::FRandRange(16.f, 20.f);
+                    RecoilAlpha = 1.f;
+                    Suspension.PitchVel += 12.f;
+                    if (FApp::CanEverRender())
+                    {
+                        GM->SpawnSmokePuff(GetActorLocation() + FVector(0.f, 0.f, VisualHeight * 0.9f), 160.f, 1.5f);
+                    }
+                }
+                else
+                {
+                    DroneCarrierWaveCooldown = 4.0f;
+                }
+            }
+        }
+        return;
+    }
+
+    // Autonomous Wounded Tank Smoke & Reverse Withdrawal (< 35% HP under fire without explicit move order)
+    if (!IsBuilding() && Def.Category == EWW3Category::Vehicle && !bWoundedAutoWithdrew && !bHasMove
+        && !bExplicitAttackOrder && !bPlayerRetreating && Stance != EWW3TacticalStance::Armored
+        && (Def.Cls == TEXT("tank") || Def.Cls == TEXT("ifv") || Def.Key == TEXT("super_tank") || Def.Key == TEXT("overlord")))
+    {
+        const float NowSec = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+        if (GetHealthRatio() < 0.35f && LastHitTime > 0.f && (NowSec - LastHitTime) <= 4.0f)
+        {
+            bWoundedAutoWithdrew = true;
+            TryPopSmoke();
+            const FVector Away = (GetActorLocation() - T->GetActorLocation()).GetSafeNormal2D();
+            if (!Away.IsNearlyZero())
+            {
+                const float PullDist = FMath::FRandRange(650.f, 900.f);
+                MoveTarget = FVector(
+                    FMath::Clamp(static_cast<float>(GetActorLocation().X + Away.X * PullDist), -21200.f, 21200.f),
+                    FMath::Clamp(static_cast<float>(GetActorLocation().Y + Away.Y * PullDist), -14800.f, 14800.f),
+                    BaseZ);
+                bHasMove = true;
+                bAttackMove = false;
+                ShootScootReverseTimer = 5.5f;
+                RequestPathTo(MoveTarget, false);
+            }
+        }
+    }
+
+    // Smart Standoff Kiting for fragile long-range specialists (sniper, at, atk, arty, mlrs, dcarrier)
+    if (IsStandoffFragileUnit() && !bHasMove && !bExplicitAttackOrder && !bInDugout && !bInGarrison && StandoffKiteCooldown <= 0.f)
+    {
+        const float CurRng = RangeUU();
+        const float DistToThreat = static_cast<float>(FVector::Dist2D(T->GetActorLocation(), GetActorLocation())) - T->GetSelectRadius();
+        if (CurRng > 300.f && DistToThreat < CurRng * 0.42f)
+        {
+            const FVector Away = (GetActorLocation() - T->GetActorLocation()).GetSafeNormal2D();
+            if (!Away.IsNearlyZero())
+            {
+                StandoffKiteCooldown = 2.0f;
+                const float KiteStep = FMath::Clamp(CurRng * 0.78f - DistToThreat, 260.f, 1100.f);
+                MoveTarget = FVector(
+                    FMath::Clamp(static_cast<float>(GetActorLocation().X + Away.X * KiteStep), -21200.f, 21200.f),
+                    FMath::Clamp(static_cast<float>(GetActorLocation().Y + Away.Y * KiteStep), -14800.f, 14800.f),
+                    BaseZ);
+                bHasMove = true;
+                bAttackMove = false;
+                RequestPathTo(MoveTarget, false);
+            }
+        }
+    }
     if (Team == 0 && Def.Category == EWW3Category::Infantry && TankSpottedBarkCooldown <= 0.f
         && T->Def.Category == EWW3Category::Vehicle
         && (T->Def.Armor == TEXT("heavy") || T->Def.Cls == TEXT("tank") || T->Def.Cls == TEXT("ifv")))
@@ -9426,9 +10310,9 @@ void AWW3Entity::TickCombat(float Dt)
 
     // Realistic combat facing rules — NEVER snap-spin vehicle hulls or jets at 540 deg/s!
     FaceTargetHullIfStationary(T->GetActorLocation());
-    if (IsJetAircraft())
+    if (IsJetAircraft() && Def.Key != TEXT("ac130"))
     {
-        // Fighter jets release ordnance only during straight-in attack passes (never backward during banked breakaway!)
+        // Fighter jets release ordnance only during straight-in attack passes (AC-130 fires broadside during pylon orbit!)
         const FVector ToT2D = (T->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
         const bool bJetAligned = !ToT2D.IsNearlyZero() && FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), ToT2D) > 0.35f;
         if (JetBreakawayTimer > 0.f || !bJetAligned)
@@ -9598,12 +10482,38 @@ void AWW3Entity::FireAt(AWW3Entity* T)
         DetonateKamikaze(ImpactLoc, T);
         return;
     }
-    if (IsJetAircraft())
+    if (IsDroneCarrierUnit())
+    {
+        // Failsafe: Drone Carriers never fire hull bullets/missiles
+        return;
+    }
+    // FPV Drone Team (fpvt): launch real mini flying FPV Kamikaze Drone entity (85 cm) on cooldown!
+    if (Def.Key == TEXT("fpvt") && FPVLaunchCooldown <= 0.f)
+    {
+        FPVLaunchCooldown = 8.5f;
+        const FVector LaunchPos = GetActorLocation() + GetActorForwardVector().GetSafeNormal2D() * 95.f + FVector(0.f, 0.f, 180.f);
+        AWW3Entity* SpawnedFPV = GM->SpawnEntity(Team, TEXT("drone"), false, LaunchPos, true);
+        if (!SpawnedFPV)
+        {
+            SpawnedFPV = GM->SpawnEntity(Team, TEXT("shahed"), false, LaunchPos, true);
+        }
+        if (SpawnedFPV)
+        {
+            SpawnedFPV->SetActorScale3D(FVector(0.45f));
+            SpawnedFPV->OrderAttack(T);
+            Cooldown = FMath::Max(2.2f, Def.Weapon.CooldownSec);
+            if (FApp::CanEverRender())
+            {
+                GM->SpawnSmokePuff(LaunchPos, 65.f, 0.9f);
+            }
+            return;
+        }
+    }
+    if (IsJetAircraft() && Def.Key != TEXT("ac130"))
     {
         JetBreakawayTimer = 3.2f;
     }
     UWorld* W = GetWorld();
-
     const bool bEmptyAmmoFallback = (Def.Category == EWW3Category::Infantry && IsOutOfAmmo());
     if (GM->MatchMode != EWW3MatchMode::TestRange && !GM->bGodInfAmmo && MaxAmmo > 0.f)
     {
@@ -9669,6 +10579,9 @@ void AWW3Entity::FireAt(AWW3Entity* T)
 
     const float FireRateK = FWW3CombatMechanics::GetSuppressionFireRateMultiplier(GetSuppressionState());
     Cooldown = FMath::Max(0.15f, Def.Weapon.CooldownSec) / FMath::Max(0.25f, FireRateK);
+    if (CommissarAuraTimer > 0.f) Cooldown /= 1.20f;
+    if (RaidLeadAuraTimer > 0.f)  Cooldown /= 1.15f;
+    if (EWJammedTimer > 0.f)      Cooldown *= 1.33f;
     if (TeamSt)
     {
         Cooldown *= FMath::Clamp(TeamSt->ActiveMods.MomentumRofCooldownMult, 0.5f, 1.5f);
@@ -9819,9 +10732,12 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     const float EstDist = FVector::Dist2D(Muzzle, T->GetActorLocation());
     const float LeadSec = FMath::Clamp(EstDist / 8500.f, 0.f, 0.45f);
     const bool bShooterMovingNow = (!bInGarrison && (bHasMove || CurrentVel2D.SizeSquared() > 625.f));
-    const float AccMult = FWW3CombatMechanics::ComputeAccuracyMultiplier(
+    const float AccMultBase = FWW3CombatMechanics::ComputeAccuracyMultiplier(
         EstDist, RangeUU(), T->CurrentCover, GetSuppressionState(),
         bShooterMovingNow, (Def.Category == EWW3Category::Vehicle && bHasIndependentTurret));
+    const float AccMult = FMath::Clamp(
+        AccMultBase * ((SpottedAccuracyBuffTimer > 0.f) ? 1.15f : 1.0f) * ((EWJammedTimer > 0.f) ? 0.75f : 1.0f),
+        0.15f, 1.50f);
     const float ScatterRad = FMath::Clamp(WW3CombatConst::BaseScatterUU / FMath::Max(0.22f, AccMult), 30.f, 240.f);
     const float ScatterX = AWW3GameMode::SimRandRange(W, -ScatterRad, ScatterRad);
     const float ScatterY = AWW3GameMode::SimRandRange(W, -ScatterRad, ScatterRad);
@@ -9843,13 +10759,53 @@ void AWW3Entity::FireAt(AWW3Entity* T)
     TWeakObjectPtr<AWW3Entity> WeakTarget(T);
     TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
 
-    // Cycle 4 Zero Hour 3-Rocket MLRS Ripple-Fire Salvo!
+    // Record artillery/MLRS/mortar shot for Counter-Battery Radar (cbr) detection within 14000 UU!
+    if (W && (Def.Cls == TEXT("arty") || Def.Cls == TEXT("mlrs") || Def.Weapon.Type == TEXT("arty") || Def.Weapon.Type == TEXT("rocket") || Def.Key == TEXT("mortar")))
+    {
+        RecordGlobalArtilleryShot(Team, GetActorLocation(), W->GetTimeSeconds());
+    }
+
+    // Wire Infantry Grenade Throwing (NotifySoldierThrow + lobbed arc grenade) against garrisoned buildings / heavy cover within 1200 UU!
+    if (Def.Category == EWW3Category::Infantry && !bInGarrison && GrenadeThrowCooldown <= 0.f
+        && EstDist <= 1200.f && (T->IsGarrisoned() || T->CurrentCover >= EWW3CoverLevel::Heavy))
+    {
+        GrenadeThrowCooldown = FMath::FRandRange(10.f, 14.f);
+        if (InfShooterIdx != INDEX_NONE && InfantryVisualHandles.IsValidIndex(InfShooterIdx) && W)
+        {
+            if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
+            {
+                InfSys->NotifySoldierThrow(InfantryVisualHandles[InfShooterIdx]);
+            }
+        }
+        TWeakObjectPtr<AWW3Entity> GrenAtt(this);
+        TWeakObjectPtr<AWW3GameMode> GrenGM(GM);
+        const int32 GrenTeam = Team;
+        GM->SpawnBallisticProjectile(Muzzle + FVector(0.f, 0.f, 20.f), T->GetActorLocation() + FVector(0.f, 0.f, 25.f), TEXT("mortar"), true,
+            [GrenAtt, GrenGM, GrenTeam](AWW3ProjectileActor*, const FVector& ImpactPos, const FVector& ImpactDir, bool)
+            {
+                AWW3GameMode* LGM = GrenGM.Get();
+                if (!LGM) return;
+                LGM->SpawnImpactFX(ImpactPos, 185.f, FLinearColor(1.0f, 0.56f, 0.14f), 0.72f);
+                TArray<AWW3Entity*> BlastVictims;
+                LGM->QueryEntitiesInRadius(ImpactPos, 280.f, BlastVictims);
+                for (AWW3Entity* Vic : BlastVictims)
+                {
+                    if (IsValid(Vic) && Vic->IsAlive() && LGM->AreEnemies(GrenTeam, Vic->Team))
+                    {
+                        Vic->ApplyHit(48.f, GrenAtt.Get(), TEXT("arty"), ImpactDir);
+                    }
+                }
+            },
+            nullptr, false);
+    }
+
+    // Epic realistic 8-Rocket MLRS Ripple-Fire Salvo (1 immediate + 7 staggered at 0.16s intervals)!
     if (IsRocketMLRSUnit())
     {
-        const float RocketDmg = Dmg * 0.42f;
+        const float RocketDmg = Dmg * 0.28f;
         LaunchSingleMLRSRocket(T->GetActorLocation(), T, RocketDmg, SplashSim, false, 0);
-        PendingSalvoCount = 2;
-        SalvoDelayTimer = 0.14f;
+        PendingSalvoCount = 7;
+        SalvoDelayTimer = 0.16f;
         SalvoTargetEntity = T;
         SalvoTargetLocation = T->GetActorLocation();
         SalvoRocketDamage = RocketDmg;
@@ -9949,7 +10905,7 @@ void AWW3Entity::FireAt(AWW3Entity* T)
 
     FVector LaunchOrigin = EffectiveMuzzle;
     FName LaunchWepType = WepType;
-    bool bFireAntiAir = (Def.Weapon.AntiAir >= 2 || Def.Cls == TEXT("aa") || Def.Key == TEXT("sam") || bTargetIsAir);
+    bool bFireAntiAir = (Def.bAirOnly || ((Def.Cls == TEXT("aa") || Def.Cls == TEXT("sam") || Def.Key == TEXT("sam")) && Def.Key != TEXT("at") && Def.Key != TEXT("atk")) || bTargetIsAir);
     if (bUseNavalVLS)
     {
         const FVector HullFwd = GetActorForwardVector().GetSafeNormal2D();
@@ -10104,12 +11060,38 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
         DetonateKamikaze(ImpactLoc, nullptr);
         return;
     }
-    if (IsJetAircraft())
+    if (IsDroneCarrierUnit())
+    {
+        // Failsafe: Drone Carriers never fire hull bullets/missiles
+        return;
+    }
+    // FPV Drone Team (fpvt): launch real mini flying FPV Kamikaze Drone entity (85 cm) toward target ground point on cooldown!
+    if (Def.Key == TEXT("fpvt") && FPVLaunchCooldown <= 0.f)
+    {
+        FPVLaunchCooldown = 8.5f;
+        const FVector LaunchPos = GetActorLocation() + GetActorForwardVector().GetSafeNormal2D() * 95.f + FVector(0.f, 0.f, 180.f);
+        AWW3Entity* SpawnedFPV = GM->SpawnEntity(Team, TEXT("drone"), false, LaunchPos, true);
+        if (!SpawnedFPV)
+        {
+            SpawnedFPV = GM->SpawnEntity(Team, TEXT("shahed"), false, LaunchPos, true);
+        }
+        if (SpawnedFPV)
+        {
+            SpawnedFPV->SetActorScale3D(FVector(0.45f));
+            SpawnedFPV->OrderMove(TargetWorldPos, true);
+            Cooldown = FMath::Max(2.2f, Def.Weapon.CooldownSec);
+            if (FApp::CanEverRender())
+            {
+                GM->SpawnSmokePuff(LaunchPos, 65.f, 0.9f);
+            }
+            return;
+        }
+    }
+    if (IsJetAircraft() && Def.Key != TEXT("ac130"))
     {
         JetBreakawayTimer = 3.2f;
     }
     UWorld* W = GetWorld();
-
     const bool bEmptyAmmoFallback = (Def.Category == EWW3Category::Infantry && IsOutOfAmmo());
     if (GM->MatchMode != EWW3MatchMode::TestRange && !GM->bGodInfAmmo && MaxAmmo > 0.f)
     {
@@ -10137,6 +11119,9 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     const float VetDmg = WW3CombatRules::GetVetDamageMult(VetRank);
     const float FireRateK = FWW3CombatMechanics::GetSuppressionFireRateMultiplier(GetSuppressionState());
     Cooldown = FMath::Max(0.15f, Def.Weapon.CooldownSec) / FMath::Max(0.25f, FireRateK);
+    if (CommissarAuraTimer > 0.f) Cooldown /= 1.20f;
+    if (RaidLeadAuraTimer > 0.f)  Cooldown /= 1.15f;
+    if (EWJammedTimer > 0.f)      Cooldown *= 1.33f;
     if (TeamSt)
     {
         Cooldown *= FMath::Clamp(TeamSt->ActiveMods.MomentumRofCooldownMult, 0.5f, 1.5f);
@@ -10251,9 +11236,16 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
 
     const float PtDist = FVector::Dist2D(Muzzle, TargetWorldPos);
     const bool bPtMoving = (!bInGarrison && (bHasMove || CurrentVel2D.SizeSquared() > 625.f));
-    const float PtAcc = FWW3CombatMechanics::ComputeAccuracyMultiplier(
+    const float PtAccBase = FWW3CombatMechanics::ComputeAccuracyMultiplier(
         PtDist, RangeUU(), EWW3CoverLevel::None, GetSuppressionState(),
         bPtMoving, (Def.Category == EWW3Category::Vehicle && bHasIndependentTurret));
+    const float PtAcc = FMath::Clamp(
+        PtAccBase * ((SpottedAccuracyBuffTimer > 0.f) ? 1.15f : 1.0f) * ((EWJammedTimer > 0.f) ? 0.75f : 1.0f),
+        0.15f, 1.50f);
+    if (W && (Def.Cls == TEXT("arty") || Def.Cls == TEXT("mlrs") || Def.Weapon.Type == TEXT("arty") || Def.Weapon.Type == TEXT("rocket") || Def.Key == TEXT("mortar")))
+    {
+        RecordGlobalArtilleryShot(Team, GetActorLocation(), W->GetTimeSeconds());
+    }
     const float PtScatter = FMath::Clamp(WW3CombatConst::BaseScatterUU / FMath::Max(0.22f, PtAcc), 30.f, 240.f);
     const float ScatterX = AWW3GameMode::SimRandRange(W, -PtScatter, PtScatter);
     const float ScatterY = AWW3GameMode::SimRandRange(W, -PtScatter, PtScatter);
@@ -10266,13 +11258,13 @@ void AWW3Entity::FireAtPoint(const FVector& TargetWorldPos, bool bDamageCoverPro
     TWeakObjectPtr<AWW3Entity> WeakSelf(this);
     TWeakObjectPtr<AWW3GameMode> WeakGM(GM);
 
-    // Cycle 4 Zero Hour 3-Rocket MLRS Ripple-Fire Salvo (Force-Fire Ground / Mass Target)!
+    // 8-Rocket MLRS Ripple-Fire Salvo (Force-Fire Ground / Mass Target)!
     if (IsRocketMLRSUnit())
     {
-        const float RocketDmg = Dmg * 0.42f;
+        const float RocketDmg = Dmg * 0.28f;
         LaunchSingleMLRSRocket(TargetWorldPos, nullptr, RocketDmg, SplashSim, bDamageCoverProps, 0);
-        PendingSalvoCount = 2;
-        SalvoDelayTimer = 0.14f;
+        PendingSalvoCount = 7;
+        SalvoDelayTimer = 0.16f;
         SalvoTargetEntity.Reset();
         SalvoTargetLocation = TargetWorldPos;
         SalvoRocketDamage = RocketDmg;
@@ -10480,9 +11472,9 @@ void AWW3Entity::TickPendingSalvo(float Dt)
         return;
     }
 
-    const int32 RocketIndex = FMath::Clamp(3 - PendingSalvoCount, 1, 2);
+    const int32 RocketIndex = FMath::Clamp(8 - PendingSalvoCount, 1, 7);
     --PendingSalvoCount;
-    SalvoDelayTimer = (PendingSalvoCount > 0) ? 0.14f : 0.f;
+    SalvoDelayTimer = (PendingSalvoCount > 0) ? 0.16f : 0.f;
 
     AWW3Entity* LiveTarget = SalvoTargetEntity.Get();
     FVector TargetPos = SalvoTargetLocation;
@@ -10508,8 +11500,10 @@ void AWW3Entity::LaunchSingleMLRSRocket(const FVector& AimTargetPos, AWW3Entity*
     const FVector FwdDir = AimDir2D.IsNearlyZero() ? GetActorForwardVector().GetSafeNormal2D() : AimDir2D;
     const FVector RightDir(-FwdDir.Y, FwdDir.X, 0.f);
 
-    // Staggered pod-rail launch offset so each of the 3 ripple rockets visibly leaves a distinct tube!
-    const FVector PodOffset = RightDir * ((static_cast<float>(RocketIndex) - 1.f) * 38.f) + FVector(0.f, 0.f, 22.f);
+    // Staggered 2x4 pod-rail launch offset so all 8 ripple rockets visibly leave distinct tubes!
+    const float ColOff = (static_cast<float>(RocketIndex % 4) - 1.5f) * 28.f;
+    const float RowOff = static_cast<float>(RocketIndex / 4) * 18.f + 16.f;
+    const FVector PodOffset = RightDir * ColOff + FVector(0.f, 0.f, RowOff);
     const FVector Muzzle = GetActorLocation() + FwdDir * (VisualRadius * 0.45f) + FVector(0.f, 0.f, VisualHeight * 0.78f) + PodOffset;
 
     FVector LeadOffset = FVector::ZeroVector;
@@ -10876,6 +11870,29 @@ bool AWW3Entity::ApplyHitWithResult(float Damage, AWW3Entity* Attacker, FName We
         }
     }
 
+    // Submerged deep-stealth submarine immunity against ground tank/infantry weapons unless revealed by sonar/ASW!
+    if (IsSubmarineUnit() && SubCurrentDepthZ < -105.f && StealthRevealTimer <= 0.f)
+    {
+        const bool bIsASWOrAirOrNaval = Attacker && (Attacker->Def.Category == EWW3Category::Naval || Attacker->Def.Category == EWW3Category::Aircraft);
+        if (!bIsASWOrAirOrNaval && WeaponType != TEXT("torp") && WeaponType != TEXT("missile") && WeaponType != TEXT("bomb"))
+        {
+            return false;
+        }
+    }
+
+    // Track flanker/attacker direction for smart hull armor facing & target urgency!
+    if (Attacker && IsValid(Attacker))
+    {
+        LastAttackerEntity = Attacker;
+        LastDamageSourceDir = (GetActorLocation() - Attacker->GetActorLocation()).GetSafeNormal2D();
+        LastDamageSourceTimer = 4.0f;
+    }
+    else if (!ImpactDir.IsNearlyZero())
+    {
+        LastDamageSourceDir = ImpactDir.GetSafeNormal2D();
+        LastDamageSourceTimer = 4.0f;
+    }
+
     const int32 AliveBefore = (Def.Category == EWW3Category::Infantry && !Def.IsSingleModelInfantry()) ? GetAliveSquadMembers() : 1;
     Health -= FinalDamage;
     if (W) LastHitTime = W->GetTimeSeconds();
@@ -10912,27 +11929,67 @@ bool AWW3Entity::ApplyHitWithResult(float Damage, AWW3Entity* Attacker, FName We
         if (bInf && Health > 0.f)
         {
             const int32 AliveAfter = Def.IsSingleModelInfantry() ? 1 : GetAliveSquadMembers();
-            if (!Def.IsSingleModelInfantry() && AliveAfter < AliveBefore && Team == 0)
+            FVector HitDir = ImpactDir;
+            if (HitDir.IsNearlyZero() && Attacker && IsValid(Attacker))
             {
-                if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                HitDir = (GetActorLocation() - Attacker->GetActorLocation()).GetSafeNormal();
+            }
+            // Kill the actual living squad member CLOSEST to the blast/attacker hit instead of always #3 -> #2 -> #1!
+            if (!Def.IsSingleModelInfantry() && AliveAfter < AliveBefore)
+            {
+                if (Team == 0)
                 {
-                    Aud->PlayBarkByName(FactionKey, TEXT("manDown"), GetActorLocation(), static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.95f);
+                    if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
+                    {
+                        Aud->PlayBarkByName(FactionKey, TEXT("manDown"), GetActorLocation(), static_cast<int32>(GetUniqueID() & 0x7FFFFFFFu), 0.95f);
+                    }
+                }
+                const int32 NumToKill = FMath::Clamp(AliveBefore - AliveAfter, 1, 4);
+                const FVector ThreatOrigin = (Attacker && IsValid(Attacker))
+                    ? Attacker->GetActorLocation()
+                    : (GetActorLocation() - HitDir * 300.f);
+                UWW3InfantryVisualSubsystem* InfSys = W ? W->GetSubsystem<UWW3InfantryVisualSubsystem>() : nullptr;
+                for (int32 k = 0; k < NumToKill; ++k)
+                {
+                    int32 ClosestIdx = INDEX_NONE;
+                    float BestD2 = TNumericLimits<float>::Max();
+                    for (int32 m = 0; m < FMath::Min(SquadPivots.Num(), 4); ++m)
+                    {
+                        if (bMemberDead[m] || !SquadPivots[m]) continue;
+                        const float D2 = static_cast<float>(FVector::DistSquared2D(SquadPivots[m]->GetComponentLocation(), ThreatOrigin));
+                        if (D2 < BestD2)
+                        {
+                            BestD2 = D2;
+                            ClosestIdx = m;
+                        }
+                    }
+                    if (ClosestIdx != INDEX_NONE)
+                    {
+                        bMemberDead[ClosestIdx] = true;
+                        LastMemberHitDir[ClosestIdx] = HitDir;
+                        if (InfSys && InfantryVisualHandles.IsValidIndex(ClosestIdx) && InfantryVisualHandles[ClosestIdx] != INDEX_NONE)
+                        {
+                            InfSys->TriggerDeath(InfantryVisualHandles[ClosestIdx], ClosestIdx, HitDir);
+                        }
+                    }
                 }
             }
-            // Trigger visible upper-body hit-react flinch on a random alive skeletal squadmate!
+            // Trigger visible directional upper-body hit-react flinch on a random LIVING skeletal squadmate!
             if (W && InfantryVisualHandles.Num() > 0 && AliveAfter > 0)
             {
-                const int32 MaxIdx = FMath::Min(AliveAfter - 1, InfantryVisualHandles.Num() - 1);
-                const int32 HitIdx = AWW3GameMode::SimRandInt(W, 0, FMath::Max(0, MaxIdx));
-                if (InfantryVisualHandles.IsValidIndex(HitIdx) && InfantryVisualHandles[HitIdx] != INDEX_NONE)
+                TArray<int32, TInlineAllocator<4>> LiveSlots;
+                for (int32 m = 0; m < FMath::Min(InfantryVisualHandles.Num(), 4); ++m)
                 {
+                    if (!bMemberDead[m] && InfantryVisualHandles[m] != INDEX_NONE)
+                    {
+                        LiveSlots.Add(m);
+                    }
+                }
+                if (LiveSlots.Num() > 0)
+                {
+                    const int32 HitIdx = LiveSlots[AWW3GameMode::SimRandInt(W, 0, LiveSlots.Num() - 1)];
                     if (UWW3InfantryVisualSubsystem* InfSys = W->GetSubsystem<UWW3InfantryVisualSubsystem>())
                     {
-                        FVector HitDir = ImpactDir;
-                        if (HitDir.IsNearlyZero() && Attacker && IsValid(Attacker))
-                        {
-                            HitDir = (GetActorLocation() - Attacker->GetActorLocation()).GetSafeNormal();
-                        }
                         InfSys->NotifySoldierHit(InfantryVisualHandles[HitIdx], HitDir);
                     }
                 }

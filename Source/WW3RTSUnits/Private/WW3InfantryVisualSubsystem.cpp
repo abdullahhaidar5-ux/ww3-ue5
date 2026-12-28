@@ -17,6 +17,8 @@
 #include "CollisionQueryParams.h"
 #include "Engine/HitResult.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
 
 namespace
@@ -336,6 +338,20 @@ void UWW3InfantryVisualSubsystem::EnsureSocketsRegistered()
         MS->RelativeLocation = FVector(62.5f, 0.f, 6.8f);
         WeaponAK->AddSocket(MS);
     }
+    auto RegisterMuzzleIfMissing = [](UStaticMesh* Mesh, const FVector& Loc)
+    {
+        if (Mesh && !Mesh->FindSocket(TEXT("muzzle")))
+        {
+            UStaticMeshSocket* MS = NewObject<UStaticMeshSocket>(Mesh);
+            MS->SocketName = TEXT("muzzle");
+            MS->RelativeLocation = Loc;
+            Mesh->AddSocket(MS);
+        }
+    };
+    RegisterMuzzleIfMissing(WeaponRPG, FVector(78.f, 0.f, 10.f));
+    RegisterMuzzleIfMissing(WeaponSniper, FVector(88.f, 0.f, 8.2f));
+    RegisterMuzzleIfMissing(WeaponMortar, FVector(45.f, 0.f, 48.f));
+    RegisterMuzzleIfMissing(WeaponSidearm, FVector(22.f, 0.f, 6.0f));
 }
 
 bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
@@ -365,6 +381,17 @@ bool UWW3InfantryVisualSubsystem::EnsureAssetsLoaded()
 
     WeaponM4 = LoadOpt<UStaticMesh>(TEXT("/Game/Characters/Weapons/SM_Weapon_M4.SM_Weapon_M4"));
     WeaponAK = LoadOpt<UStaticMesh>(TEXT("/Game/Characters/Weapons/SM_Weapon_AK.SM_Weapon_AK"));
+    WeaponRPG = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_RPG.SM_WW3_Weapon_RPG"));
+    if (!WeaponRPG) WeaponRPG = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_RPG/StaticMeshes/SM_WW3_Weapon_RPG.SM_WW3_Weapon_RPG"));
+    WeaponSniper = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_SniperRifle.SM_WW3_Weapon_SniperRifle"));
+    if (!WeaponSniper) WeaponSniper = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_SniperRifle/StaticMeshes/SM_WW3_Weapon_SniperRifle.SM_WW3_Weapon_SniperRifle"));
+    WeaponMortar = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_MortarTube.SM_WW3_Weapon_MortarTube"));
+    if (!WeaponMortar) WeaponMortar = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_MortarTube/StaticMeshes/SM_WW3_Weapon_MortarTube.SM_WW3_Weapon_MortarTube"));
+    WeaponSidearm = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Weapon_Pistol.SM_WW3_Weapon_Pistol"));
+    OfficerCapMesh = LoadOpt<UStaticMesh>(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_OfficerCap.SM_WW3_Prop_OfficerCap"));
+    OfficerCapFallbackMesh = LoadOpt<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    OfficerStarMesh = LoadOpt<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    OfficerTintBaseMat = LoadOpt<UMaterialInterface>(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 
     EnsureSocketsRegistered();
 
@@ -416,7 +443,13 @@ void UWW3InfantryVisualSubsystem::EnsurePoolHost()
     }
 }
 
-int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, FName FactionKey, int32 MemberIndex, float Scale)
+int32 UWW3InfantryVisualSubsystem::AcquireSoldier(
+    USceneComponent* ParentPivot,
+    FName FactionKey,
+    int32 MemberIndex,
+    float Scale,
+    EWW3InfantryRoleWeapon RoleWeapon,
+    bool bIsCommanderOfficer)
 {
     if (!IsSkeletalInfantryEnabled() || !ParentPivot) return INDEX_NONE;
     if (!EnsureAssetsLoaded()) return INDEX_NONE;
@@ -461,8 +494,32 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         Wep->CastShadow = true;
         Wep->RegisterComponent();
 
+        UStaticMeshComponent* Cap = NewObject<UStaticMeshComponent>(PoolHost);
+        Cap->SetupAttachment(Skel);
+        Cap->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Cap->SetGenerateOverlapEvents(false);
+        Cap->SetCanEverAffectNavigation(false);
+        Cap->SetReceivesDecals(false);
+        Cap->CastShadow = false;
+        Cap->SetVisibility(false);
+        Cap->SetHiddenInGame(true);
+        Cap->RegisterComponent();
+
+        UStaticMeshComponent* Star = NewObject<UStaticMeshComponent>(PoolHost);
+        Star->SetupAttachment(Skel);
+        Star->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Star->SetGenerateOverlapEvents(false);
+        Star->SetCanEverAffectNavigation(false);
+        Star->SetReceivesDecals(false);
+        Star->CastShadow = false;
+        Star->SetVisibility(false);
+        Star->SetHiddenInGame(true);
+        Star->RegisterComponent();
+
         Entry.SkelComp = Skel;
         Entry.WeaponComp = Wep;
+        Entry.OfficerCapComp = Cap;
+        Entry.OfficerStarComp = Star;
         Idx = Pool.Add(Entry);
     }
 
@@ -477,15 +534,37 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
     const EWW3VisualBloc Bloc = FWW3FactionVisualRegistry::ResolveBloc(FactionKey);
     const bool bUseOPFOR = (Bloc == EWW3VisualBloc::AxisResistance || Bloc == EWW3VisualBloc::EasternEurasian);
     const int32 VarIdx = (SquadSeed + MemberIndex) & 3;
-    USkeletalMesh* DesiredSkel = bUseOPFOR ? MeshOPFOR[VarIdx].Get() : MeshUS.Get();
+    USkeletalMesh* DesiredSkel = bIsCommanderOfficer
+        ? (bUseOPFOR ? MeshOPFOR[0].Get() : MeshUS.Get())
+        : (bUseOPFOR ? MeshOPFOR[VarIdx].Get() : MeshUS.Get());
+
     UStaticMesh* DesiredWeapon = bUseOPFOR ? WeaponAK.Get() : WeaponM4.Get();
+    float WeaponScale = 1.0f;
+    switch (RoleWeapon)
+    {
+    case EWW3InfantryRoleWeapon::RifleM4:        DesiredWeapon = WeaponM4 ? WeaponM4.Get() : DesiredWeapon; break;
+    case EWW3InfantryRoleWeapon::RifleAK:        DesiredWeapon = WeaponAK ? WeaponAK.Get() : DesiredWeapon; break;
+    case EWW3InfantryRoleWeapon::RPG:            DesiredWeapon = WeaponRPG ? WeaponRPG.Get() : (WeaponAK ? WeaponAK.Get() : DesiredWeapon); break;
+    case EWW3InfantryRoleWeapon::Sniper:         DesiredWeapon = WeaponSniper ? WeaponSniper.Get() : (WeaponM4 ? WeaponM4.Get() : DesiredWeapon); break;
+    case EWW3InfantryRoleWeapon::Mortar:         DesiredWeapon = WeaponMortar ? WeaponMortar.Get() : (WeaponAK ? WeaponAK.Get() : DesiredWeapon); break;
+    case EWW3InfantryRoleWeapon::OfficerSidearm:
+        if (WeaponSidearm) { DesiredWeapon = WeaponSidearm.Get(); WeaponScale = 1.0f; }
+        else               { DesiredWeapon = WeaponM4 ? WeaponM4.Get() : WeaponAK.Get(); WeaponScale = 0.56f; }
+        break;
+    default: break;
+    }
+
+    const float FinalScale = bIsCommanderOfficer ? (Scale * 1.14f) : Scale;
+    E.bIsCommanderOfficer = bIsCommanderOfficer;
 
     // Deterministic per-soldier variation (eliminates frozen clone army inside every 4-man squad!)
     const uint32 SoldierSeed = static_cast<uint32>(SquadSeed * 97 + MemberIndex * 31 + Idx * 7 + 13);
     const float PhaseOffset01  = HashUnitFloat(SoldierSeed ^ 0x1A2B3C4Du);
     const float PlayRateJitter = 0.90f + 0.20f * HashUnitFloat(SoldierSeed ^ 0x5E6F7A8Bu);
-    const float IdleYawBiasDeg = -14.f + 28.f * HashUnitFloat(SoldierSeed ^ 0x9C0D1E2Fu);
-    const EWW3InfantryStanceArchetype Archetype = PickSquadStanceArchetype(SquadSeed, MemberIndex);
+    const float IdleYawBiasDeg = bIsCommanderOfficer ? 0.f : (-14.f + 28.f * HashUnitFloat(SoldierSeed ^ 0x9C0D1E2Fu));
+    const EWW3InfantryStanceArchetype Archetype = bIsCommanderOfficer
+        ? EWW3InfantryStanceArchetype::StandingAlertAim
+        : PickSquadStanceArchetype(SquadSeed, MemberIndex);
 
     E.IdleYawBiasDeg = IdleYawBiasDeg;
     E.CurrentYawBiasDeg = IdleYawBiasDeg;
@@ -497,10 +576,73 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
 
     if (E.SkelComp)
     {
+        // Restore original materials before reusing a pooled entry that previously hosted a tinted Chief of Staff
+        if (E.bHasCustomOfficerMats && E.SkelComp->GetSkeletalMeshAsset() == E.SavedOrigMesh)
+        {
+            for (int32 mi = 0; mi < E.SavedOrigMaterials.Num(); ++mi)
+            {
+                E.SkelComp->SetMaterial(mi, E.SavedOrigMaterials[mi]);
+            }
+        }
+        E.bHasCustomOfficerMats = false;
+
         if (E.SkelComp->GetSkeletalMeshAsset() != DesiredSkel)
         {
             E.SkelComp->SetSkeletalMeshAsset(DesiredSkel);
+            E.SavedOrigMaterials.Reset();
+            E.SavedOrigMesh = DesiredSkel;
+            if (DesiredSkel)
+            {
+                const int32 NM = E.SkelComp->GetNumMaterials();
+                for (int32 mi = 0; mi < NM; ++mi)
+                {
+                    E.SavedOrigMaterials.Add(E.SkelComp->GetMaterial(mi));
+                }
+            }
         }
+        else if (E.SavedOrigMaterials.IsEmpty() && DesiredSkel)
+        {
+            E.SavedOrigMesh = DesiredSkel;
+            const int32 NM = E.SkelComp->GetNumMaterials();
+            for (int32 mi = 0; mi < NM; ++mi)
+            {
+                E.SavedOrigMaterials.Add(E.SkelComp->GetMaterial(mi));
+            }
+        }
+
+        // Per-nation bespoke military uniform dynamic tint for rigged 3D Chiefs of Staff (skip skin/face/eye/hair slots!)
+        if (bIsCommanderOfficer)
+        {
+            const FLinearColor UniformCol = FWW3FactionVisualRegistry::GetCommanderUniformColor(FactionKey);
+            const TArray<FName> SlotNames = E.SkelComp->GetMaterialSlotNames();
+            const int32 NM = E.SkelComp->GetNumMaterials();
+            for (int32 mi = 0; mi < NM; ++mi)
+            {
+                const FString SlotL = SlotNames.IsValidIndex(mi) ? SlotNames[mi].ToString().ToLower() : FString();
+                if (SlotL.Contains(TEXT("skin")) || SlotL.Contains(TEXT("face")) || SlotL.Contains(TEXT("head"))
+                    || SlotL.Contains(TEXT("eye")) || SlotL.Contains(TEXT("hair")) || SlotL.Contains(TEXT("teeth"))
+                    || SlotL.Contains(TEXT("boot")) || SlotL.Contains(TEXT("glass")))
+                {
+                    continue;
+                }
+                if (UMaterialInterface* BaseM = E.SavedOrigMaterials.IsValidIndex(mi) ? E.SavedOrigMaterials[mi].Get() : E.SkelComp->GetMaterial(mi))
+                {
+                    if (UMaterialInstanceDynamic* OfficerMID = UMaterialInstanceDynamic::Create(BaseM, PoolHost))
+                    {
+                        OfficerMID->SetVectorParameterValue(TEXT("Color"), UniformCol);
+                        OfficerMID->SetVectorParameterValue(TEXT("TintColor"), UniformCol);
+                        OfficerMID->SetVectorParameterValue(TEXT("Tint"), UniformCol);
+                        OfficerMID->SetVectorParameterValue(TEXT("BaseColor"), UniformCol);
+                        OfficerMID->SetVectorParameterValue(TEXT("FactionColor"), UniformCol);
+                        OfficerMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.78f);
+                        OfficerMID->SetScalarParameterValue(TEXT("TintStrength"), 0.78f);
+                        E.SkelComp->SetMaterial(mi, OfficerMID);
+                        E.bHasCustomOfficerMats = true;
+                    }
+                }
+            }
+        }
+
         E.SkelComp->SetAnimInstanceClass(UWW3InfantryAnimInstance::StaticClass());
         E.AnimInst = Cast<UWW3InfantryAnimInstance>(E.SkelComp->GetAnimInstance());
         if (E.AnimInst)
@@ -514,7 +656,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
         E.SkelComp->AttachToComponent(ParentPivot, FAttachmentTransformRules::KeepRelativeTransform);
         E.SkelComp->SetRelativeLocation(FVector::ZeroVector);
         E.SkelComp->SetRelativeRotation(FRotator(0.f, -90.f + IdleYawBiasDeg, 0.f));
-        E.SkelComp->SetRelativeScale3D(FVector(Scale));
+        E.SkelComp->SetRelativeScale3D(FVector(FinalScale));
         E.TargetLocalOffset = ComputeTacticalSpacingAndClearanceOffset(GetWorld(), PoolHost.Get(), E.SkelComp.Get(), Idx, Pool, false);
         E.CurrentLocalOffset = E.TargetLocalOffset;
         E.bHasInitialOffset = true;
@@ -536,6 +678,7 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
             const bool bHasSocket = E.SkelComp->DoesSocketExist(TEXT("weapon_r"));
             const FName SocketName = bHasSocket ? TEXT("weapon_r") : TEXT("hand_r");
             E.WeaponComp->AttachToComponent(E.SkelComp, FAttachmentTransformRules::SnapToTargetNotIncludingScale, SocketName);
+            E.WeaponComp->SetRelativeScale3D(FVector(WeaponScale));
             if (!bHasSocket)
             {
                 E.WeaponComp->SetRelativeLocationAndRotation(
@@ -545,6 +688,69 @@ int32 UWW3InfantryVisualSubsystem::AcquireSoldier(USceneComponent* ParentPivot, 
             E.WeaponComp->SetReceivesDecals(false);
             E.WeaponComp->SetVisibility(DesiredWeapon != nullptr);
             E.WeaponComp->SetHiddenInGame(DesiredWeapon == nullptr);
+        }
+
+        // Peaked cap / beret + golden command star insignia for rigged 3D Chiefs of Staff
+        if (E.OfficerCapComp)
+        {
+            if (bIsCommanderOfficer && (OfficerCapMesh || OfficerCapFallbackMesh))
+            {
+                UStaticMesh* CapM = OfficerCapMesh ? OfficerCapMesh.Get() : OfficerCapFallbackMesh.Get();
+                E.OfficerCapComp->SetStaticMesh(CapM);
+                E.OfficerCapComp->AttachToComponent(E.SkelComp, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("head"));
+                if (OfficerCapMesh)
+                {
+                    E.OfficerCapComp->SetRelativeLocationAndRotation(FVector(0.f, 2.f, 12.f), FRotator(0.f, -90.f, 0.f));
+                    E.OfficerCapComp->SetRelativeScale3D(FVector(1.0f));
+                }
+                else
+                {
+                    // Sleek peaked beret/cap disc seated cleanly on officer crown
+                    E.OfficerCapComp->SetRelativeLocationAndRotation(FVector(11.f, 0.f, 0.f), FRotator(0.f, 0.f, 90.f));
+                    E.OfficerCapComp->SetRelativeScale3D(FVector(0.24f, 0.27f, 0.08f));
+                }
+                if (OfficerTintBaseMat)
+                {
+                    if (UMaterialInstanceDynamic* CapMID = UMaterialInstanceDynamic::Create(OfficerTintBaseMat, PoolHost))
+                    {
+                        CapMID->SetVectorParameterValue(TEXT("Color"), FWW3FactionVisualRegistry::GetCommanderAccentColor(FactionKey));
+                        E.OfficerCapComp->SetMaterial(0, CapMID);
+                    }
+                }
+                E.OfficerCapComp->SetVisibility(true);
+                E.OfficerCapComp->SetHiddenInGame(false);
+            }
+            else
+            {
+                E.OfficerCapComp->SetVisibility(false);
+                E.OfficerCapComp->SetHiddenInGame(true);
+            }
+        }
+        if (E.OfficerStarComp)
+        {
+            if (bIsCommanderOfficer && OfficerStarMesh)
+            {
+                E.OfficerStarComp->SetStaticMesh(OfficerStarMesh);
+                const FName ChestBone = E.SkelComp->DoesSocketExist(TEXT("spine_03")) ? TEXT("spine_03") : TEXT("spine_02");
+                E.OfficerStarComp->AttachToComponent(E.SkelComp, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ChestBone);
+                E.OfficerStarComp->SetRelativeLocation(FVector(11.f, 11.f, 7.f));
+                E.OfficerStarComp->SetRelativeScale3D(FVector(0.085f, 0.085f, 0.045f));
+                if (OfficerTintBaseMat)
+                {
+                    if (UMaterialInstanceDynamic* StarMID = UMaterialInstanceDynamic::Create(OfficerTintBaseMat, PoolHost))
+                    {
+                        StarMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.95f, 0.78f, 0.22f, 1.f));
+                        E.OfficerStarComp->SetMaterial(0, StarMID);
+                    }
+                }
+                E.OfficerStarComp->SetVisibility(true);
+                E.OfficerStarComp->SetHiddenInGame(false);
+            }
+            else
+            {
+                E.OfficerStarComp->SetVisibility(false);
+                E.OfficerStarComp->SetHiddenInGame(true);
+            }
         }
     }
 
@@ -560,11 +766,30 @@ void UWW3InfantryVisualSubsystem::ReleaseSoldier(int32 Handle)
     E.bInUse = false;
     E.bIsDead = false;
     E.bInCover = false;
+    E.bIsCommanderOfficer = false;
     E.bHasInitialOffset = false;
     E.CurrentLocalOffset = FVector::ZeroVector;
     E.TargetLocalOffset = FVector::ZeroVector;
+    if (IsValid(E.OfficerCapComp))
+    {
+        E.OfficerCapComp->SetVisibility(false);
+        E.OfficerCapComp->SetHiddenInGame(true);
+    }
+    if (IsValid(E.OfficerStarComp))
+    {
+        E.OfficerStarComp->SetVisibility(false);
+        E.OfficerStarComp->SetHiddenInGame(true);
+    }
     if (IsValid(E.SkelComp))
     {
+        if (E.bHasCustomOfficerMats && E.SkelComp->GetSkeletalMeshAsset() == E.SavedOrigMesh)
+        {
+            for (int32 mi = 0; mi < E.SavedOrigMaterials.Num(); ++mi)
+            {
+                E.SkelComp->SetMaterial(mi, E.SavedOrigMaterials[mi]);
+            }
+        }
+        E.bHasCustomOfficerMats = false;
         E.SkelComp->SetVisibility(false, true);
         E.SkelComp->SetHiddenInGame(true, true);
         E.SkelComp->SetComponentTickEnabled(false);
@@ -578,7 +803,7 @@ void UWW3InfantryVisualSubsystem::ReleaseSoldier(int32 Handle)
     ActiveCount = FMath::Max(0, ActiveCount - 1);
 }
 
-void UWW3InfantryVisualSubsystem::UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex, bool bInCover)
+void UWW3InfantryVisualSubsystem::UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex, bool bInCover, const FVector& HitDir)
 {
     if (!Pool.IsValidIndex(Handle)) return;
     FWW3InfantryPoolEntry& E = Pool[Handle];
@@ -597,8 +822,7 @@ void UWW3InfantryVisualSubsystem::UpdateSoldierState(int32 Handle, float SpeedCm
     {
         if (!E.bIsDead)
         {
-            E.bIsDead = true;
-            E.AnimInst->TriggerDeath(Handle + MemberIndex);
+            TriggerDeath(Handle, MemberIndex, HitDir);
         }
         return;
     }
@@ -626,6 +850,37 @@ void UWW3InfantryVisualSubsystem::UpdateSoldierState(int32 Handle, float SpeedCm
     }
 
     E.AnimInst->SetLocomotionState(SpeedCmPerSec, MoveAngleDeg, bInCoverOrCrouch || bForceKneel, bPinnedFinal);
+}
+
+void UWW3InfantryVisualSubsystem::TriggerDeath(int32 Handle, int32 MemberIndex, const FVector& HitDir)
+{
+    if (!Pool.IsValidIndex(Handle)) return;
+    FWW3InfantryPoolEntry& E = Pool[Handle];
+    if (!E.bInUse || E.bIsDead || !E.AnimInst) return;
+    E.bIsDead = true;
+
+    FVector LocalHitDir = FVector::ZeroVector;
+    if (!HitDir.IsNearlyZero() && IsValid(E.SkelComp))
+    {
+        const USceneComponent* ParentPivot = E.SkelComp->GetAttachParent();
+        if (IsValid(ParentPivot))
+        {
+            LocalHitDir = ParentPivot->GetComponentQuat().UnrotateVector(HitDir.GetSafeNormal2D());
+        }
+        else
+        {
+            LocalHitDir = E.SkelComp->GetComponentQuat().UnrotateVector(HitDir.GetSafeNormal2D());
+        }
+    }
+    E.AnimInst->TriggerDeath(Handle + MemberIndex, LocalHitDir);
+}
+
+void UWW3InfantryVisualSubsystem::SetSoldierAimPitch(int32 Handle, float AimPitchDeg)
+{
+    if (!Pool.IsValidIndex(Handle)) return;
+    FWW3InfantryPoolEntry& E = Pool[Handle];
+    if (!E.bInUse || E.bIsDead || !E.AnimInst) return;
+    E.AnimInst->SetAimPitch(AimPitchDeg);
 }
 
 void UWW3InfantryVisualSubsystem::NotifySoldierFired(int32 Handle)

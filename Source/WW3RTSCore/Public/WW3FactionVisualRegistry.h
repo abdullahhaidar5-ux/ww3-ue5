@@ -311,6 +311,60 @@ struct WW3RTSCORE_API FWW3FactionVisualRegistry
         return static_cast<float>(ClampedState) + WrappedPhase * 0.99f;
     }
 
+    /** Resolves real 2D faction flag texture package path (/Game/UI/Flags/T_Flag_<CODE>) for all 22 canonical nations. */
+    static FORCEINLINE FString ResolveFlagTexturePath(FName FactionKey)
+    {
+        const FString FK = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+        if (FK == TEXT("IR") || FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB") ||
+            FK == TEXT("US") || FK == TEXT("GB") || FK == TEXT("FR") || FK == TEXT("DE") || FK == TEXT("IL") || FK == TEXT("UA") ||
+            FK == TEXT("RU") || FK == TEXT("CN") || FK == TEXT("KP") ||
+            FK == TEXT("IN") || FK == TEXT("JP") || FK == TEXT("KR") || FK == TEXT("PK") ||
+            FK == TEXT("SA") || FK == TEXT("AE") || FK == TEXT("TR") || FK == TEXT("EG"))
+        {
+            return FString::Printf(TEXT("/Game/UI/Flags/T_Flag_%s"), *FK);
+        }
+        return FString();
+    }
+
+    /** Bespoke per-nation military uniform dress color for rigged 3D Chiefs of Staff. */
+    static FORCEINLINE FLinearColor GetCommanderUniformColor(FName FactionKey)
+    {
+        const FString FK = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+        if (FK == TEXT("US")) return FLinearColor(0.11f, 0.17f, 0.30f, 1.f); // Dan Caine — USAF navy blue
+        if (FK == TEXT("GB")) return FLinearColor(0.24f, 0.31f, 0.38f, 1.f); // Knighton — RAF blue-grey
+        if (FK == TEXT("DE")) return FLinearColor(0.32f, 0.34f, 0.33f, 1.f); // Breuer — Bundeswehr grey
+        if (FK == TEXT("FR")) return FLinearColor(0.24f, 0.27f, 0.23f, 1.f); // French dark dress olive-grey
+        if (FK == TEXT("IL")) return FLinearColor(0.33f, 0.36f, 0.24f, 1.f); // Zamir — IDF olive
+        if (FK == TEXT("UA")) return FLinearColor(0.31f, 0.37f, 0.25f, 1.f); // Ukrainian field olive
+        if (FK == TEXT("RU")) return FLinearColor(0.29f, 0.33f, 0.27f, 1.f); // Gerasimov — Russian olive-gray
+        if (FK == TEXT("CN")) return FLinearColor(0.14f, 0.24f, 0.16f, 1.f); // Zhang — PLA dark green
+        if (FK == TEXT("KP")) return FLinearColor(0.42f, 0.39f, 0.27f, 1.f); // Ri — KPA khaki
+        if (FK == TEXT("IN")) return FLinearColor(0.30f, 0.35f, 0.22f, 1.f); // Subramani — Indian CDS olive
+        if (FK == TEXT("JP")) return FLinearColor(0.11f, 0.18f, 0.31f, 1.f); // Uchikura — JASDF navy
+        if (FK == TEXT("KR")) return FLinearColor(0.16f, 0.26f, 0.18f, 1.f); // Kim — ROK dark green
+        if (FK == TEXT("PK")) return FLinearColor(0.31f, 0.36f, 0.23f, 1.f); // Munir — Pakistan olive
+        if (FK == TEXT("IR")) return FLinearColor(0.29f, 0.33f, 0.21f, 1.f); // Abdollahi — IRGC olive
+        if (FK == TEXT("SA")) return FLinearColor(0.76f, 0.72f, 0.62f, 1.f); // Ruwaili — Saudi dress/ghutra tones
+        if (FK == TEXT("AE")) return FLinearColor(0.20f, 0.22f, 0.24f, 1.f); // Mazrouei — UAE dark dress
+        if (FK == TEXT("TR")) return FLinearColor(0.28f, 0.34f, 0.22f, 1.f); // Bayraktaroglu — Turkish olive
+        if (FK == TEXT("EG")) return FLinearColor(0.48f, 0.43f, 0.30f, 1.f); // Khalifa — Egyptian khaki
+        if (FK == TEXT("RS") || FK == TEXT("DW") || FK == TEXT("RV") || FK == TEXT("OB"))
+            return FLinearColor(0.32f, 0.34f, 0.24f, 1.f);                   // Abu Issa / Madani / Hamidawi / Awda — tactical olive
+        return FLinearColor(0.28f, 0.32f, 0.24f, 1.f);
+    }
+
+    /** Secondary peaked cap / beret / trim accent for rigged 3D Chiefs of Staff. */
+    static FORCEINLINE FLinearColor GetCommanderAccentColor(FName FactionKey)
+    {
+        const FString FK = FactionKey.ToString().ToUpper().TrimStartAndEnd();
+        if (FK == TEXT("RU")) return FLinearColor(0.68f, 0.12f, 0.12f, 1.f); // Russian red cap band/accent
+        if (FK == TEXT("SA")) return FLinearColor(0.86f, 0.84f, 0.78f, 1.f); // Ghutra white/sand accent
+        if (FK == TEXT("AE")) return FLinearColor(0.76f, 0.62f, 0.22f, 1.f); // Gold trim
+        if (FK == TEXT("US") || FK == TEXT("JP")) return FLinearColor(0.08f, 0.12f, 0.24f, 1.f);
+        if (FK == TEXT("GB")) return FLinearColor(0.18f, 0.24f, 0.32f, 1.f);
+        return GetCommanderUniformColor(FactionKey);
+    }
+
     /** Bloc-specific subtle architectural trim tint (low saturation so realistic PBR materials lead). */
     static FORCEINLINE FLinearColor GetBlocAccentColor(EWW3VisualBloc Bloc)
     {

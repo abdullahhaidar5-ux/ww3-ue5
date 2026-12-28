@@ -130,6 +130,7 @@ public:
     void OrderGuard(const FVector& Anchor);
     void OrderGuardEntity(AWW3Entity* FriendlyTarget);
     void OrderScatter(const FVector& AwayFromOrigin, int32 ScatterIdx = 0, int32 ScatterTotal = 1);
+    void NotifyIncomingStrikeDanger(const FVector& StrikeWorldPos, float DangerRadiusUU);
     void OrderStop();
     void OrderBuild(AWW3Entity* Site);
     void OrderRepairBuilding(AWW3Entity* FriendlyBld);
@@ -180,6 +181,7 @@ public:
     void BeginCarrierLaunchLiftOff(float StartWorldZ);
     bool IsHeroUnit() const
     {
+        if (Def.Key == TEXT("champ") && !Def.bForceCommander) return false;
         return Def.Category == EWW3Category::Infantry
             && (Def.Key == TEXT("hero") || Def.Key == TEXT("cleric") || Def.Cls == TEXT("hero") || Def.bLeader || Def.bForceCommander);
     }
@@ -382,7 +384,34 @@ private:
     bool bHasApsSystem = false;
     bool bIsEWVehicleUnit = false;
     bool bIsAirliftTransport = false;
+    bool bHasTandemRotors = false;
+    bool bIsUsingWave7FlagMesh = false;
+    UPROPERTY() TObjectPtr<USceneComponent> TandemRearRotorPivot = nullptr;
     float EwPulseTimer = 0.f;
+    float TargetReevalTimer = 0.f;
+    float AutoCoverSeekCooldown = 0.f;
+    float StandoffKiteCooldown = 0.f;
+    float SupportAuraTimer = 0.f;
+    float DroneCarrierWaveCooldown = 0.f;
+    float FPVLaunchCooldown = 0.f;
+    float GrenadeThrowCooldown = 0.f;
+    float DecoyFireTimer = 0.f;
+    float HackerStunCooldown = 0.f;
+    float MineDropTimer = 0.f;
+    float SonarPulseTimer = 0.f;
+    float SubCurrentDepthZ = -135.f;
+    float EWJammedTimer = 0.f;
+    float SpottedAccuracyBuffTimer = 0.f;
+    float CommissarAuraTimer = 0.f;
+    float OfficerAuraTimer = 0.f;
+    float RaidLeadAuraTimer = 0.f;
+    float EWEmpAutoCooldown = 0.f;
+    float LastDamageSourceTimer = 0.f;
+    FVector LastDamageSourceDir = FVector::ZeroVector;
+    TWeakObjectPtr<AWW3Entity> LastAttackerEntity;
+    bool bWoundedAutoWithdrew = false;
+    bool bMemberDead[4] = { false, false, false, false };
+    FVector LastMemberHitDir[4] = { FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector };
     FVector2D DroneOrbitCenter = FVector2D::ZeroVector;
     bool bHasDroneOrbitCenter = false;
     bool bIsLoiteringMunition = false;
@@ -458,7 +487,12 @@ private:
     void ApplyHitInternal(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir, bool bPreEvaluatedArmor, FName PreEvaluatedZone);
     bool ApplyHitWithResult(float Damage, AWW3Entity* Attacker, FName WeaponType, const FVector& ImpactDir, bool bPreEvaluatedArmor, FName PreEvaluatedZone, bool* OutDeflected, FVector* OutReflectDir);
     void SyncCoverStateEnum();
-    void RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& ArrivalDir2D);
+    void RefreshCoverStateAndSlots(bool bSnapToCover, const FVector& ArrivalDir2D, float CustomSnapRadiusUU = 0.f);
+    void TickSupportAurasAndSpecialRoles(float Dt);
+    float ScoreTargetPriority(const AWW3Entity* Candidate, float DistUU, bool bIsBuilding, EWW3Category CandCat) const;
+    bool IsDroneCarrierUnit() const;
+    bool IsSubmarineUnit() const;
+    bool IsStandoffFragileUnit() const;
     void SyncGarrisonVisibility(bool bHiddenInGarrison);
     void UpdateEngineAudioLoop();
     void DetachEngineAudioLoop();

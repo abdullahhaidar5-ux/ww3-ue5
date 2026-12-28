@@ -57,6 +57,7 @@ struct FWW3InfantryAnimInput
 
     float SpeedCmPerSec = 0.f;
     float MoveAngleDeg = 0.f;
+    float AimPitchDeg = 0.f;          // -45..+60 deg (+ = aiming UP at aircraft, - = aiming DOWN from hills)
     float PhaseOffset = 0.f;          // Normalized 0..1 per-soldier phase seed
     float PlayRateJitter = 1.f;       // 0.90..1.10 per-soldier tempo jitter
     float IdleYawBiasDeg = 0.f;       // -14..+14 deg subtle sector-watch yaw bias
@@ -65,6 +66,7 @@ struct FWW3InfantryAnimInput
     bool bKneeling = false;
     bool bProne = false;
     bool bDead = false;
+    bool bDisableWeaponIK = false;    // True for unarmed ambient civilians
     int32 DeathIndex = 0;
     int32 HitReactIndex = 0;
 
@@ -100,6 +102,8 @@ struct FWW3InfantryAnimInstanceProxy : public FAnimInstanceProxy
     double IdleTime = 0.0;
     float CrouchAlpha = 0.f;
     float ProneAlpha = 0.f;
+    float SprintAlpha = 0.f;
+    float SmoothedAimPitchDeg = 0.f;
     float IdleSwayBlend = 1.f;
 
     TArray<float> UpperBodyWeights;
@@ -108,6 +112,7 @@ struct FWW3InfantryAnimInstanceProxy : public FAnimInstanceProxy
     FCompactPoseBoneIndex Spine02Idx   = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex HeadIdx      = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    FCompactPoseBoneIndex UpperArmRIdx = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
     FCompactPoseBoneIndex HandRIdx     = FCompactPoseBoneIndex(INDEX_NONE);
@@ -122,6 +127,7 @@ private:
     void SampleLooping(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
     void SampleClamped(const UAnimSequence* Seq, double TimeSec, FPoseContext& OutPose) const;
     void ApplyIdleVariationAndSway(FPoseContext& Output) const;
+    void ApplySprintLeanAndAimPitch(FPoseContext& Output) const;
     void ApplyProceduralProneFallback(FPoseContext& Output, float Alpha) const;
     void ApplyLeftHandWeaponIK(FPoseContext& Output, float Weight) const;
 };
@@ -143,11 +149,14 @@ public:
         float InIdleYawBiasDeg,
         EWW3InfantryStanceArchetype InStanceArchetype);
     void SetLocomotionState(float InSpeedCmPerSec, float InMoveAngleDeg, bool bInKneeling, bool bInProne);
+    void SetAimPitch(float InAimPitchDeg);
+    void SetDisableWeaponIK(bool bDisable) { bDisableWeaponIK = bDisable; }
     void TriggerFire();
     void TriggerReload();
     void TriggerThrow();
     void TriggerHitReact(int32 Seed);
     void TriggerDeath(int32 VariantIdx);
+    void TriggerDeath(int32 VariantIdx, const FVector& LocalHitDir);
     void ClearDeath();
 
     bool IsDead() const { return bDead; }
@@ -166,6 +175,7 @@ private:
 
     float SpeedCmPerSec = 0.f;
     float MoveAngleDeg = 0.f;
+    float AimPitchDeg = 0.f;
     float PhaseOffset = 0.f;
     float PlayRateJitter = 1.f;
     float IdleYawBiasDeg = 0.f;
@@ -174,6 +184,7 @@ private:
     bool bKneeling = false;
     bool bProne = false;
     bool bDead = false;
+    bool bDisableWeaponIK = false;
     int32 DeathIndex = 0;
     int32 HitReactIndex = 0;
 

@@ -11,7 +11,8 @@
 namespace
 {
     constexpr float kWalkSpeedRef = 175.f;
-    constexpr float kJogSpeedRef  = 345.f;
+    constexpr float kJogSpeedRef  = 460.f;
+    constexpr float kSprintThreshold = 380.f;
     constexpr float kIdleThreshold = 14.f;
     constexpr float kUpperBodyBlendOutSec = 0.12f;
     constexpr float kProneBlendDurationSec = 0.18f;
@@ -31,6 +32,7 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
 {
     SpeedCmPerSec = 0.f;
     MoveAngleDeg = 0.f;
+    AimPitchDeg = 0.f;
     PhaseOffset = FMath::Frac(FMath::Abs(RandomPhaseOffset));
     PlayRateJitter = 1.f;
     IdleYawBiasDeg = 0.f;
@@ -38,6 +40,7 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
     bKneeling = false;
     bProne = false;
     bDead = false;
+    bDisableWeaponIK = false;
     DeathIndex = 0;
     HitReactIndex = 0;
     FireTime = -1.f;
@@ -49,6 +52,8 @@ void UWW3InfantryAnimInstance::ResetRuntimeState(float RandomPhaseOffset)
     Proxy.IdleTime = RandomPhaseOffset;
     Proxy.CrouchAlpha = 0.f;
     Proxy.ProneAlpha = 0.f;
+    Proxy.SprintAlpha = 0.f;
+    Proxy.SmoothedAimPitchDeg = 0.f;
     Proxy.IdleSwayBlend = 1.f;
 }
 
@@ -77,6 +82,11 @@ void UWW3InfantryAnimInstance::SetLocomotionState(float InSpeedCmPerSec, float I
     MoveAngleDeg = FRotator::NormalizeAxis(InMoveAngleDeg);
     bKneeling = bInKneeling;
     bProne = bInProne;
+}
+
+void UWW3InfantryAnimInstance::SetAimPitch(float InAimPitchDeg)
+{
+    AimPitchDeg = FMath::Clamp(InAimPitchDeg, -45.f, 60.f);
 }
 
 void UWW3InfantryAnimInstance::TriggerFire()
@@ -127,6 +137,37 @@ void UWW3InfantryAnimInstance::TriggerDeath(int32 VariantIdx)
         ThrowTime = -1.f;
         HitReactTime = -1.f;
     }
+}
+
+void UWW3InfantryAnimInstance::TriggerDeath(int32 VariantIdx, const FVector& LocalHitDir)
+{
+    if (bDead) return;
+    int32 ChosenIdx = FMath::Abs(VariantIdx) % 3;
+    if (!LocalHitDir.IsNearlyZero())
+    {
+        const FVector Dir2D = LocalHitDir.GetSafeNormal2D();
+        if (!Dir2D.IsNearlyZero())
+        {
+            // Bullet traveling in +X (same direction soldier faces) hit from behind -> MM_Death_Back_01 (3)
+            if (Dir2D.X > 0.45f)
+            {
+                ChosenIdx = 3;
+            }
+            else if (Dir2D.Y > 0.50f)
+            {
+                ChosenIdx = 4; // MM_Death_Left_01
+            }
+            else if (Dir2D.Y < -0.50f)
+            {
+                ChosenIdx = 5; // MM_Death_Right_01
+            }
+            else
+            {
+                ChosenIdx = FMath::Abs(VariantIdx) % 3; // MM_Death_Front_01..03
+            }
+        }
+    }
+    TriggerDeath(ChosenIdx);
 }
 
 void UWW3InfantryAnimInstance::ClearDeath()
@@ -199,6 +240,7 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
 
     Input.SpeedCmPerSec = Inst->SpeedCmPerSec;
     Input.MoveAngleDeg = Inst->MoveAngleDeg;
+    Input.AimPitchDeg = Inst->AimPitchDeg;
     Input.PhaseOffset = Inst->PhaseOffset;
     Input.PlayRateJitter = Inst->PlayRateJitter;
     Input.IdleYawBiasDeg = Inst->IdleYawBiasDeg;
@@ -206,6 +248,7 @@ void FWW3InfantryAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, flo
     Input.bKneeling = Inst->bKneeling;
     Input.bProne = Inst->bProne;
     Input.bDead = Inst->bDead;
+    Input.bDisableWeaponIK = Inst->bDisableWeaponIK;
     Input.DeathIndex = Inst->DeathIndex;
     Input.HitReactIndex = Inst->HitReactIndex;
     Input.FireTime = Inst->FireTime;
@@ -222,12 +265,20 @@ void FWW3InfantryAnimInstanceProxy::Update(float DeltaSeconds)
     IdleTime += static_cast<double>(Dt * Rate);
 
     const bool bMoving = (Input.SpeedCmPerSec > kIdleThreshold);
-    // Eliminate 0.65 skating floor on slow start/stop + subtle deterministic per-soldier cadence (0.93..1.07)
+    // Tuned zero-skate stride rate for 480-650 cm/s tactical sprints + subtle deterministic per-soldier cadence (0.93..1.07)
     const float CadenceFactor = 0.93f + 0.14f * FMath::Clamp(Input.PhaseOffset, 0.f, 1.f);
     const float StrideRate = bMoving
-        ? FMath::Clamp(Input.SpeedCmPerSec / 165.f, 0.25f, 1.85f) * CadenceFactor
+        ? FMath::Clamp(Input.SpeedCmPerSec / 255.f, 0.30f, 2.35f) * CadenceFactor
         : 0.f;
     LocoPhase += static_cast<double>(Dt * StrideRate);
+
+    // Tactical sprint torso forward lean (> 380 cm/s)
+    const float TargetSprint = (bMoving && Input.SpeedCmPerSec > kSprintThreshold && !Input.bProne && !Input.bKneeling)
+        ? FMath::Clamp((Input.SpeedCmPerSec - kSprintThreshold) / 140.f, 0.f, 1.f)
+        : 0.f;
+    SprintAlpha = FMath::FInterpTo(SprintAlpha, TargetSprint, Dt, 8.5f);
+
+    SmoothedAimPitchDeg = FMath::FInterpTo(SmoothedAimPitchDeg, FMath::Clamp(Input.AimPitchDeg, -45.f, 60.f), Dt, 9.0f);
 
     // Rapid 0.18s drop to flat-on-belly prone when Pinned!
     const float TargetProne = Input.bProne ? 1.f : 0.f;
@@ -259,6 +310,7 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
     Spine02Idx   = FCompactPoseBoneIndex(INDEX_NONE);
     HeadIdx      = FCompactPoseBoneIndex(INDEX_NONE);
     UpperArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
+    UpperArmRIdx = FCompactPoseBoneIndex(INDEX_NONE);
     LowerArmLIdx = FCompactPoseBoneIndex(INDEX_NONE);
     HandLIdx     = FCompactPoseBoneIndex(INDEX_NONE);
     HandRIdx     = FCompactPoseBoneIndex(INDEX_NONE);
@@ -271,6 +323,7 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
     const int32 Spine02SkelIdx = RefSkel.FindBoneIndex(TEXT("spine_02"));
     const int32 HeadSkelIdx    = RefSkel.FindBoneIndex(TEXT("head"));
     const int32 UpperArmLSkel  = RefSkel.FindBoneIndex(TEXT("upperarm_l"));
+    const int32 UpperArmRSkel  = RefSkel.FindBoneIndex(TEXT("upperarm_r"));
     const int32 LowerArmLSkel  = RefSkel.FindBoneIndex(TEXT("lowerarm_l"));
     const int32 HandLSkel      = RefSkel.FindBoneIndex(TEXT("hand_l"));
     const int32 HandRSkel      = RefSkel.FindBoneIndex(TEXT("hand_r"));
@@ -289,6 +342,7 @@ void FWW3InfantryAnimInstanceProxy::RebuildBoneCacheIfNeeded(const FBoneContaine
         if (SkelBoneIdx == Spine02SkelIdx) Spine02Idx   = CompactIdx;
         if (SkelBoneIdx == HeadSkelIdx)    HeadIdx      = CompactIdx;
         if (SkelBoneIdx == UpperArmLSkel)  UpperArmLIdx = CompactIdx;
+        if (SkelBoneIdx == UpperArmRSkel)  UpperArmRIdx = CompactIdx;
         if (SkelBoneIdx == LowerArmLSkel)  LowerArmLIdx = CompactIdx;
         if (SkelBoneIdx == HandLSkel)      HandLIdx     = CompactIdx;
         if (SkelBoneIdx == HandRSkel)      HandRIdx     = CompactIdx;
@@ -388,6 +442,54 @@ void FWW3InfantryAnimInstanceProxy::ApplyIdleVariationAndSway(FPoseContext& Outp
             FQuat(FVector::UpVector, FMath::DegreesToRadians(HeadYawDeg)) *
             FQuat(FVector::ForwardVector, FMath::DegreesToRadians(HeadPitchDeg));
         ApplyCSDeltaToLocal(HeadIdx, HeadDeltaCS);
+    }
+}
+
+void FWW3InfantryAnimInstanceProxy::ApplySprintLeanAndAimPitch(FPoseContext& Output) const
+{
+    const float ClampedAim = FMath::Clamp(SmoothedAimPitchDeg, -45.f, 60.f) * (1.f - ProneAlpha * 0.75f);
+    const bool bNeedSprint = (SprintAlpha > 0.01f);
+    const bool bNeedAim = (FMath::Abs(ClampedAim) > 0.75f && !Input.bDisableWeaponIK);
+    if (!bNeedSprint && !bNeedAim)
+    {
+        return;
+    }
+
+    const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+    auto ApplyCSRotDelta = [&](FCompactPoseBoneIndex BoneIdx, float PitchDegAroundFwd)
+    {
+        if (!BoneIdx.IsValid() || FMath::Abs(PitchDegAroundFwd) < 0.05f) return;
+        FCSPose<FCompactPose> CSPose;
+        CSPose.InitPose(Output.Pose);
+        const FCompactPoseBoneIndex ParentIdx = Bones.GetParentBoneIndex(BoneIdx);
+        const FQuat ParentCSRot = ParentIdx.IsValid() ? CSPose.GetComponentSpaceTransform(ParentIdx).GetRotation() : FQuat::Identity;
+        const FQuat BoneCSRot = CSPose.GetComponentSpaceTransform(BoneIdx).GetRotation();
+        // Manny faces +Y in Component Space: negative rotation around +X pitches forward/down, positive pitches UP!
+        const FQuat DeltaCS(FVector::ForwardVector, FMath::DegreesToRadians(PitchDegAroundFwd));
+        Output.Pose[BoneIdx].SetRotation((ParentCSRot.Inverse() * (DeltaCS * BoneCSRot)).GetNormalized());
+    };
+
+    // Forward torso lean (+12 deg into sprint direction when SpeedCmPerSec > 380)
+    float SpinePitchDelta = bNeedSprint ? (-12.0f * SprintAlpha) : 0.f;
+    if (bNeedAim)
+    {
+        SpinePitchDelta += ClampedAim * 0.50f;
+    }
+    if (Spine02Idx.IsValid())
+    {
+        ApplyCSRotDelta(Spine02Idx, SpinePitchDelta);
+    }
+    if (bNeedAim)
+    {
+        // Tilt firing arm upward/downward cleanly; two-bone left-hand IK runs immediately after to keep off-hand locked on handguard!
+        if (UpperArmRIdx.IsValid())
+        {
+            ApplyCSRotDelta(UpperArmRIdx, ClampedAim * 0.45f);
+        }
+        if (HeadIdx.IsValid())
+        {
+            ApplyCSRotDelta(HeadIdx, ClampedAim * 0.25f);
+        }
     }
 }
 
@@ -615,7 +717,13 @@ bool FWW3InfantryAnimInstanceProxy::Evaluate(FPoseContext& Output)
     // 6. Gentle procedural spine_02 / head look-around micro-sway & stance archetype variation
     ApplyIdleVariationAndSway(Output);
 
-    // 7. Two-bone left-hand IK keeping off-hand locked cleanly onto weapon handguard!
-    ApplyLeftHandWeaponIK(Output, LeftHandIKWeight);
+    // 6b. Forward tactical sprint torso lean (>380 cm/s) & real-time target elevation aim pitch tracking (-45..+60 deg)
+    ApplySprintLeanAndAimPitch(Output);
+
+    // 7. Two-bone left-hand IK keeping off-hand locked cleanly onto weapon handguard (skipped for unarmed civilians!)
+    if (!Input.bDisableWeaponIK)
+    {
+        ApplyLeftHandWeaponIK(Output, LeftHandIKWeight);
+    }
     return true;
 }

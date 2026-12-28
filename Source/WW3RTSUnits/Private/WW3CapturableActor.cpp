@@ -1,23 +1,45 @@
 #include "WW3CapturableActor.h"
+#include "WW3FactionVisualRegistry.h"
 #include "WW3ScaleTable.h"
 #include "Components/StaticMeshComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
 {
     TWeakObjectPtr<UStaticMesh> GCachedFlagBannerMesh;
     TWeakObjectPtr<UMaterialInterface> GCachedFlagBaseMat;
+    TMap<FString, TWeakObjectPtr<UTexture2D>> GCachedFlagTextures;
     bool GAttemptedFlagAssets = false;
+    bool GCachedIsWave7FlagMesh = false;
 
-    void GetCachedFlagAssets(UStaticMesh*& OutMesh, UMaterialInterface*& OutMat)
+    void GetCachedFlagAssets(UStaticMesh*& OutMesh, UMaterialInterface*& OutMat, bool& bOutIsWave7Mesh)
     {
         if (!GAttemptedFlagAssets)
         {
             GAttemptedFlagAssets = true;
-            GCachedFlagBannerMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-            GCachedFlagBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_MilContainer.M_WW3_CoH3_MilContainer"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            UStaticMesh* Wave7Flag = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner.SM_WW3_Prop_WavingFlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            if (!Wave7Flag)
+            {
+                Wave7Flag = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Assets/Wave7/SM_WW3_Prop_WavingFlagBanner/StaticMeshes/SM_WW3_Prop_WavingFlagBanner.SM_WW3_Prop_WavingFlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            }
+            if (Wave7Flag)
+            {
+                GCachedFlagBannerMesh = Wave7Flag;
+                GCachedIsWave7FlagMesh = true;
+            }
+            else
+            {
+                GCachedFlagBannerMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+                GCachedIsWave7FlagMesh = false;
+            }
+            GCachedFlagBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_FlagBanner.M_WW3_FlagBanner"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            if (!GCachedFlagBaseMat.IsValid())
+            {
+                GCachedFlagBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_CoH3_MilContainer.M_WW3_CoH3_MilContainer"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+            }
             if (!GCachedFlagBaseMat.IsValid())
             {
                 GCachedFlagBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -25,6 +47,23 @@ namespace
         }
         OutMesh = GCachedFlagBannerMesh.Get();
         OutMat  = GCachedFlagBaseMat.Get();
+        bOutIsWave7Mesh = GCachedIsWave7FlagMesh;
+    }
+
+    UTexture2D* LoadCachedFlagTexture(const FString& NationCode)
+    {
+        const FString Code = NationCode.ToUpper().TrimStartAndEnd();
+        if (Code.IsEmpty()) return nullptr;
+        if (const TWeakObjectPtr<UTexture2D>* Found = GCachedFlagTextures.Find(Code))
+        {
+            return Found->Get();
+        }
+        const FString TexPath = FWW3FactionVisualRegistry::ResolveFlagTexturePath(FName(*Code));
+        if (TexPath.IsEmpty()) return nullptr;
+        const FString ShortN = Code;
+        UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("%s.T_Flag_%s"), *TexPath, *ShortN), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        GCachedFlagTextures.Add(Code, Tex);
+        return Tex;
     }
 }
 
@@ -75,19 +114,25 @@ void AWW3CapturableActor::InitSite(EWW3CapturableKind InKind, int32 InSiteId, US
         StructureMeshComp->SetRelativeLocation(FVector(-(float)B.Origin.X * S, -(float)B.Origin.Y * S, -BottomZ));
     }
 
-    // Sleek vertical faction pennant banner cleanly mounted beside the structure crown
+    // Waving 3D cloth faction flag mounted cleanly beside the structure crown (real nation flag texture!)
     UStaticMesh* FlagMesh = nullptr;
     UMaterialInterface* FlagMat = nullptr;
-    GetCachedFlagAssets(FlagMesh, FlagMat);
+    GetCachedFlagAssets(FlagMesh, FlagMat, bUsingWave7FlagMesh);
     if (FlagBannerComp && FlagMesh)
     {
         FlagBannerComp->SetStaticMesh(FlagMesh);
         FlagBannerComp->SetRelativeLocation(FVector(StructSpan * 0.34f, -StructSpan * 0.34f, StructTopZ + 48.f));
-        FlagBannerComp->SetRelativeRotation(FRotator(0.f, 18.f, 0.f));
-        FlagBannerComp->SetRelativeScale3D(FVector(1.30f, 0.016f, 0.76f));
+        FlagBannerComp->SetRelativeRotation(bUsingWave7FlagMesh ? FRotator(0.f, 18.f, 0.f) : FRotator(0.f, 18.f, 90.f));
+        FlagBannerComp->SetRelativeScale3D(bUsingWave7FlagMesh ? FVector(1.10f, 1.10f, 1.10f) : FVector(1.38f, 0.86f, 1.f));
         if (FlagMat)
         {
             FlagMID = UMaterialInstanceDynamic::Create(FlagMat, this);
+            if (FlagMID)
+            {
+                FlagMID->SetScalarParameterValue(TEXT("WindStrength"), 1.0f);
+                FlagMID->SetScalarParameterValue(TEXT("WindSpeed"), 2.2f);
+                FlagMID->SetScalarParameterValue(TEXT("TimeOffset"), static_cast<float>(SiteId) * 0.73f);
+            }
             FlagBannerComp->SetMaterial(0, FlagMID);
         }
         FlagBannerComp->SetVisibility(false);
@@ -134,20 +179,59 @@ void AWW3CapturableActor::UpdateVisualOwner(int32 NewOwnerTeam, const FLinearCol
         FlagBannerComp->SetVisibility(bShowFlag);
         if (bShowFlag && FlagMID)
         {
-            const FLinearColor BannerCol(
-                FMath::Clamp(RC.R * 0.82f, 0.06f, 0.88f),
-                FMath::Clamp(RC.G * 0.82f, 0.06f, 0.88f),
-                FMath::Clamp(RC.B * 0.82f, 0.06f, 0.88f),
-                1.f);
-            FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
-            FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
-            FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.92f);
+            if (OwnerTeam >= 0 && bHasBoundFlagTexture)
+            {
+                FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+                FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+                FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
+            }
+            else
+            {
+                const FLinearColor NeutralCol(0.76f, 0.72f, 0.62f, 1.f);
+                const FLinearColor BannerCol = (OwnerTeam >= 0)
+                    ? FLinearColor(FMath::Clamp(RC.R * 0.85f, 0.06f, 0.90f), FMath::Clamp(RC.G * 0.85f, 0.06f, 0.90f), FMath::Clamp(RC.B * 0.85f, 0.06f, 0.90f), 1.f)
+                    : NeutralCol;
+                FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
+                FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
+                FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), (OwnerTeam >= 0) ? 0.92f : 0.45f);
+            }
         }
-        // Subtle banner scale feedback while being captured
+        // Subtle banner hoist scale feedback while being captured
         if (bShowFlag)
         {
             const float HoistAlpha = (OwnerTeam >= 0) ? 1.f : FMath::Lerp(0.45f, 1.f, ClampedProg);
-            FlagBannerComp->SetRelativeScale3D(FVector(1.30f * HoistAlpha, 0.016f, 0.76f * HoistAlpha));
+            FlagBannerComp->SetRelativeScale3D(bUsingWave7FlagMesh
+                ? FVector(1.10f * HoistAlpha, 1.10f * HoistAlpha, 1.10f * HoistAlpha)
+                : FVector(1.38f * HoistAlpha, 0.86f * HoistAlpha, 1.f));
         }
+    }
+}
+
+void AWW3CapturableActor::SetOwnerNationCode(const FString& InNationCode)
+{
+    OwnerNationCode = InNationCode.ToUpper().TrimStartAndEnd();
+    bHasBoundFlagTexture = false;
+    if (!FlagMID) return;
+
+    if (OwnerNationCode.IsEmpty())
+    {
+        const FLinearColor NeutralCol(0.76f, 0.72f, 0.62f, 1.f);
+        FlagMID->SetVectorParameterValue(TEXT("Color"), NeutralCol);
+        FlagMID->SetVectorParameterValue(TEXT("FactionColor"), NeutralCol);
+        FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.45f);
+        return;
+    }
+
+    if (UTexture2D* FlagTex = LoadCachedFlagTexture(OwnerNationCode))
+    {
+        FlagMID->SetTextureParameterValue(TEXT("FlagTexture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("Texture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("BaseTexture"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("Albedo"), FlagTex);
+        FlagMID->SetTextureParameterValue(TEXT("MainTex"), FlagTex);
+        FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+        FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+        FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
+        bHasBoundFlagTexture = true;
     }
 }

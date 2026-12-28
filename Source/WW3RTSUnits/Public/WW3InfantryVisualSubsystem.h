@@ -19,6 +19,18 @@ enum class EWW3SoldierVisualVariant : uint8
     OPFOR_Irregular = 1
 };
 
+UENUM()
+enum class EWW3InfantryRoleWeapon : uint8
+{
+    Auto           = 0,
+    RifleM4        = 1,
+    RifleAK        = 2,
+    RPG            = 3,
+    Sniper         = 4,
+    Mortar         = 5,
+    OfficerSidearm = 6
+};
+
 USTRUCT()
 struct FWW3InfantryPoolEntry
 {
@@ -26,7 +38,13 @@ struct FWW3InfantryPoolEntry
 
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> SkelComp = nullptr;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> WeaponComp = nullptr;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> OfficerCapComp = nullptr;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> OfficerStarComp = nullptr;
     UPROPERTY() TObjectPtr<UWW3InfantryAnimInstance> AnimInst = nullptr;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> SavedOrigMaterials;
+    UPROPERTY() TObjectPtr<USkeletalMesh> SavedOrigMesh = nullptr;
+    bool bHasCustomOfficerMats = false;
+    bool bIsCommanderOfficer = false;
     int32 Generation = 1;
     bool bInUse = false;
     bool bIsDead = false;
@@ -62,14 +80,26 @@ public:
     virtual void Tick(float DeltaTime) override;
     virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UWW3InfantryVisualSubsystem, STATGROUP_Tickables); }
 
-    /** Acquires a pooled animated USkeletalMeshComponent + socket-attached weapon mesh attached to ParentPivot. */
-    int32 AcquireSoldier(USceneComponent* ParentPivot, FName FactionKey, int32 MemberIndex, float Scale = 1.f);
+    /** Acquires a pooled animated USkeletalMeshComponent + role-specific socket-attached weapon mesh attached to ParentPivot. */
+    int32 AcquireSoldier(
+        USceneComponent* ParentPivot,
+        FName FactionKey,
+        int32 MemberIndex,
+        float Scale = 1.f,
+        EWW3InfantryRoleWeapon RoleWeapon = EWW3InfantryRoleWeapon::Auto,
+        bool bIsCommanderOfficer = false);
 
     /** Returns a soldier handle back to the pool cleanly (hides & stops ticking). */
     void ReleaseSoldier(int32 Handle);
 
     /** Updates locomotion, crouch-idle / crouch-move cover stance, prone state, and casualty death playback. */
-    void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex, bool bInCover = false);
+    void UpdateSoldierState(int32 Handle, float SpeedCmPerSec, float MoveAngleDeg, bool bInCoverOrCrouch, bool bPinned, bool bDead, int32 MemberIndex, bool bInCover = false, const FVector& HitDir = FVector::ZeroVector);
+
+    /** Triggers directional death playback on a specific squad member using incoming world/local hit direction. */
+    void TriggerDeath(int32 Handle, int32 MemberIndex, const FVector& HitDir = FVector::ZeroVector);
+
+    /** Sets real-time aim pitch elevation (-45..+60 deg) for aiming up at aircraft or down from hills. */
+    void SetSoldierAimPitch(int32 Handle, float AimPitchDeg);
 
     /** Plays upper-body rifle fire (or reload every 12 shots). */
     void NotifySoldierFired(int32 Handle);
@@ -103,6 +133,14 @@ private:
     UPROPERTY(Transient) TObjectPtr<USkeletalMesh> MeshOPFOR[4] = {};
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponM4 = nullptr;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponAK = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponRPG = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponSniper = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponMortar = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> WeaponSidearm = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> OfficerCapMesh = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> OfficerCapFallbackMesh = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> OfficerStarMesh = nullptr;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> OfficerTintBaseMat = nullptr;
     UPROPERTY(Transient) FWW3InfantryAnimSet AnimSet;
 
     bool bAssetsAttempted = false;

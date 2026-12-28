@@ -19,10 +19,12 @@ public:
 
     void InitSite(EWW3CapturableKind InKind, int32 InSiteId, UStaticMesh* StructureMesh, UStaticMesh* RingMesh, UMaterialInterface* BaseMat);
     void UpdateVisualOwner(int32 NewOwnerTeam, const FLinearColor& OwnerColor, float CaptureProgress01);
+    void SetOwnerNationCode(const FString& InNationCode);
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Capturable") EWW3CapturableKind Kind = EWW3CapturableKind::OilDerrick;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Capturable") int32 SiteId = -1;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Capturable") int32 OwnerTeam = -1;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "WW3|Capturable") FString OwnerNationCode;
 
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> StructureMeshComp;
@@ -33,4 +35,6 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FlagMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMID;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyMID;
+    bool bUsingWave7FlagMesh = false;
+    bool bHasBoundFlagTexture = false;
 };

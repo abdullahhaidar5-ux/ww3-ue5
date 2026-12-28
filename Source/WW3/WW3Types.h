@@ -300,6 +300,7 @@ struct FWW3EntityDef
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bSingleModelSquad = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bForceCommander = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bStealth = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bAirOnly = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bSpy = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bDroneCarrier = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bAircraftCarrier = false;
@@ -327,6 +328,7 @@ struct FWW3EntityDef
     bool IsBuilding() const { return Category == EWW3Category::Building; }
     bool IsSingleModelInfantry() const
     {
+        if (Key == TEXT("champ") && !bForceCommander) return false;
         return bLeader || bForceCommander || bSingleModelSquad
             || Key == TEXT("hero") || Key == TEXT("cleric") || Cls == TEXT("hero");
     }

@@ -494,10 +494,10 @@ bool AWW3GameMode::LoadManifest()
         {
             FWW3MapDef ArabSalim;
             ArabSalim.Id = TEXT("arab_salim");
-            ArabSalim.Name = TEXT("Arab Salim (South Lebanon)");
+            ArabSalim.Name = TEXT("Nabatieh & Arab Salim (South Lebanon)");
             ArabSalim.Theme = TEXT("levant");
             ArabSalim.Tag = TEXT("LEVANT RIDGE");
-            ArabSalim.Description = TEXT("Terraced South Lebanon limestone hills overlooking Nabatieh, Maqam Nabi Salim shrine, Arab Salim Mosque, and Mleeta ridge.");
+            ArabSalim.Description = TEXT("Major regional city of Nabatieh and terraced hillside town of Arab Salim overlooking Maqam Nabi Salim shrine, Mleeta ridge, and the Zahrani valley.");
             ArabSalim.bHasWater = false;
             ArabSalim.GroundTint = FLinearColor(0.54f, 0.50f, 0.39f, 1.f);
             ArabSalim.FogTint = FLinearColor(0.66f, 0.64f, 0.58f, 1.f);
@@ -985,11 +985,18 @@ bool AWW3GameMode::OverlayLiveSpecJsons()
                         if (const TSharedPtr<FJsonObject> Tr = JObj(UO, TEXT("specialTraits")))
                         {
                             U.bNoAttack = JBool(Tr, TEXT("noAttack"), U.Weapon.Damage <= 0.f);
-                            U.bStealth = JBool(Tr, TEXT("stealth"), U.bStealth) || JBool(Tr, TEXT("camo"), false);
+                            const FString UKeyL = UKey.ToString().ToLower();
+                            U.bStealth = JBool(Tr, TEXT("stealth"), U.bStealth)
+                                || JBool(Tr, TEXT("spy"), false)
+                                || JBool(Tr, TEXT("sub"), false)
+                                || (UKey == TEXT("spy"))
+                                || (UKey == TEXT("sub"))
+                                || (UKey == TEXT("hero"))
+                                || UKeyL.Contains(TEXT("snip"));
                             U.bSpy = JBool(Tr, TEXT("spy"), U.bSpy);
                             U.bSubmarine = JBool(Tr, TEXT("sub"), U.bSubmarine);
                             U.bAircraftCarrier = JBool(Tr, TEXT("carrier"), U.bAircraftCarrier);
-                            U.bDroneCarrier = U.bDroneCarrier || (UKey == TEXT("dcarrier")) || (UKey == TEXT("drone_carrier")) || JBool(Tr, TEXT("swarm"), false);
+                            U.bDroneCarrier = U.bDroneCarrier || (UKey == TEXT("dcarrier")) || (UKey == TEXT("drone_carrier"));
                             U.bEWJammer = U.bEWJammer || (JNum(Tr, TEXT("jamRange"), 0.0) > 0.0) || (UKey == TEXT("ew"));
                             U.bIronDome = U.bIronDome || (JNum(Tr, TEXT("interceptRange"), 0.0) > 0.0) || (UKey == TEXT("idome"));
                             U.TransportCapacity = static_cast<int32>(JNum(Tr, TEXT("transportCap"), U.TransportCapacity));
@@ -2359,6 +2366,7 @@ void AWW3GameMode::SetupMatch()
     {
         SpawnCoH3EnvironmentDressing(Base0, Base1);
     }
+    SyncWorldFlagpoleNations();
     if (UWorld* W = GetWorld())
     {
         if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>())
@@ -2548,6 +2556,34 @@ bool AWW3GameMode::LoadOsmMapData(FName MapId)
             }
             if (D.Kind.IsEmpty()) D.Kind = DefaultKind;
             D.bIsLandmark = bDefaultLandmark || D.Kind.ToLower().Contains(TEXT("landmark"));
+            O->TryGetStringField(TEXT("settlement_tier"), D.SettlementTier);
+            if (D.SettlementTier.IsEmpty())
+            {
+                const FString KL = D.Kind.ToLower();
+                if (D.bIsLandmark || KL.Contains(TEXT("landmark"))) D.SettlementTier = TEXT("landmark");
+                else if (KL.Contains(TEXT("city")) || KL.Contains(TEXT("urban")) || KL.Contains(TEXT("downtown")) || KL.Contains(TEXT("metro")) || KL.Contains(TEXT("nabatieh"))) D.SettlementTier = TEXT("city");
+                else if (KL.Contains(TEXT("town")) || KL.Contains(TEXT("souq")) || KL.Contains(TEXT("market"))) D.SettlementTier = TEXT("town");
+                else if (KL.Contains(TEXT("suburb"))) D.SettlementTier = TEXT("suburb");
+                else if (KL.Contains(TEXT("port")) || KL.Contains(TEXT("harbor")) || KL.Contains(TEXT("dock"))) D.SettlementTier = TEXT("port");
+                else if (KL.Contains(TEXT("industrial")) || KL.Contains(TEXT("depot")) || KL.Contains(TEXT("factory"))) D.SettlementTier = TEXT("industrial");
+                else D.SettlementTier = TEXT("hamlet");
+            }
+            double CivDenNum = 1.0;
+            FString CivDenStr;
+            if (O->TryGetNumberField(TEXT("civilian_density"), CivDenNum))
+            {
+                D.CivilianDensity = FMath::Clamp(static_cast<float>(CivDenNum), 0.f, 2.5f);
+            }
+            else if (O->TryGetStringField(TEXT("civilian_density"), CivDenStr))
+            {
+                const FString CL = CivDenStr.ToLower();
+                D.CivilianDensity = CL.Contains(TEXT("high")) ? 1.5f : (CL.Contains(TEXT("low")) ? 0.5f : (CL.Contains(TEXT("none")) ? 0.f : 1.f));
+            }
+            else
+            {
+                const FString TL = D.SettlementTier.ToLower();
+                D.CivilianDensity = (TL == TEXT("city")) ? 1.5f : ((TL == TEXT("town")) ? 1.2f : ((TL == TEXT("suburb")) ? 1.0f : ((TL == TEXT("hamlet")) ? 0.7f : 0.f)));
+            }
             ParseXY(O, D.Center);
 
             double Rad = 1550.0;
@@ -2579,7 +2615,12 @@ bool AWW3GameMode::LoadOsmMapData(FName MapId)
                     if (!BO.IsValid()) continue;
                     FWW3OsmBuildingPlacement BP;
                     if (!ParseXY(BO, BP.Pos)) continue;
-                    if (!BO->TryGetStringField(TEXT("kind"), BP.Kind) && !BO->TryGetStringField(TEXT("type"), BP.Kind))
+                    FString BMesh;
+                    if (BO->TryGetStringField(TEXT("mesh"), BMesh) && !BMesh.IsEmpty())
+                    {
+                        BP.Kind = BMesh;
+                    }
+                    else if (!BO->TryGetStringField(TEXT("kind"), BP.Kind) && !BO->TryGetStringField(TEXT("type"), BP.Kind))
                     {
                         BP.Kind = D.Kind;
                     }
@@ -3059,6 +3100,11 @@ void AWW3GameMode::ApplyMapThemeTint()
         Atmo.MultiScatteringFactor = 0.94f;
         Atmo.MieScatteringScale = 0.0085f;
     }
+    if (bShowWater && (IdL == TEXT("arctic") || IdL == TEXT("donbas") || IdL == TEXT("dmziron") || IdL == TEXT("dnipro")))
+    {
+        WaterShallow = ActiveTheaterProfile.WaterShallowColor;
+        WaterDeep = ActiveTheaterProfile.WaterDeepColor;
+    }
     ActiveTheaterAtmo = Atmo;
 
     // Only keep baked WW3_Main.umap static desert mud-huts / sand slabs / ochre boulders visible on desert/arid/mideast maps!
@@ -3362,8 +3408,8 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     struct FSiteSpec { EWW3CapturableKind Kind; FVector Pos; const TCHAR* MeshPath; };
     const TArray<FSiteSpec> Sites = {
         { EWW3CapturableKind::OilDerrick,    Mid + FVector(-2450.f, -680.f, 0.f),  TEXT("/Game/Assets/Cycle1/SM_WW3_OilDerrick") },
-        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_sup") },
-        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/Blocs/West/SM_WW3_W_sup") },
+        { EWW3CapturableKind::Mine,          Mid + FVector(2450.f,  5450.f, 0.f),  TEXT("/Game/Assets/Cycle11/SM_WW3_Env_OilTankDepot_HD") },
+        { EWW3CapturableKind::Quarry,        Mid + FVector(-2450.f, -5450.f, 0.f), TEXT("/Game/Assets/Blocs/West/SM_WW3_W_depot") },
         { EWW3CapturableKind::PowerPlant,    Mid + FVector(-4600.f, 3400.f, 0.f),  TEXT("/Game/Assets/Blocs/East/SM_WW3_E_gen") },
         { EWW3CapturableKind::PowerPlant,    Mid + FVector(4600.f, -3400.f, 0.f),  TEXT("/Game/Assets/Blocs/West/SM_WW3_W_gen") },
         { EWW3CapturableKind::FieldHospital, Mid + FVector(-4600.f, -3400.f, 0.f), TEXT("/Game/Assets/BakedModels/tent/tent/StaticMeshes/tent") },
@@ -3402,7 +3448,7 @@ void AWW3GameMode::BuildBattlefieldTerrainAndCover(const FVector& Base0, const F
     // Spawn CoH3 directional cover props (real 3D sandbag walls + verified Poly Haven photogrammetry chainlink fences & barrels!)
     UStaticMesh* SandbagMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/sandbag/sandbag/StaticMeshes/sandbag"), NAME_None);
     UStaticMesh* FenceMesh   = ResolveMesh(TEXT("/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/modular_chainlink_fence"), NAME_None);
-    if (!FenceMesh) FenceMesh = ResolveMesh(TEXT("/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/ph_modular_chainlink_fence"), NAME_None);
+    if (!FenceMesh) FenceMesh = ResolveMesh(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_SuburbFenceYard"), NAME_None);
     if (!FenceMesh) FenceMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/fence/fence/StaticMeshes/fence"), NAME_None);
     UStaticMesh* CrateMesh   = ResolveMesh(TEXT("/Game/Assets/Photogrammetry/ph_Barrel_01/Barrel_01_1k/StaticMeshes/ph_Barrel_01"), NAME_None);
     if (!CrateMesh) CrateMesh = ResolveMesh(TEXT("/Game/Assets/BakedModels/barrel/barrel/StaticMeshes/barrel"), NAME_None);
@@ -3541,6 +3587,8 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     ActiveOsmMapData.SpawnedLandmarks = 0;
     ActiveOsmMapData.SpawnedRoadSegments = 0;
     ActiveOsmMapData.SpawnedStreetProps = 0;
+    ActiveOsmMapData.SettlementObstacles.Reset();
+    ActiveOsmMapData.SettlementCenters.Reset();
 
     // Build exact exclusion circles around every spawned building, town center, and capturable site
     struct FExclZone { FVector2D Pos; float LargeR; float SmallR; };
@@ -3924,6 +3972,25 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
     FHismPool* ArabSalimMosquePool  = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_ArabSalimMosque"), true, 28000, 38000, false) : nullptr;
     FHismPool* MleetaLookoutPool    = (bIsArabSalimMap || bIsLevantBiome) ? GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_MleetaLookout"), true, 28000, 38000, false) : nullptr;
 
+    // Wave 7 Track A2 regional architectural pools (gracefully fall back to existing Pools if not yet on disk)
+    FHismPool* ArchNabatiehMidrise    = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_NabatiehMidrise"),    true, 24000, 32000, false);
+    FHismPool* ArchNabatiehSouq       = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_NabatiehSouq"),       true, 24000, 32000, false);
+    FHismPool* ArchLevantSuburbHome   = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_LevantSuburbHome"),   true, 22000, 30000, false);
+    FHismPool* ArchLevantHamlet       = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_LevantHamletCottage"),true, 22000, 30000, false);
+    FHismPool* ArchEuroCityBlock      = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_EuroCityBlock"),      true, 24000, 32000, false);
+    FHismPool* ArchEuroSuburbHome     = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_EuroSuburbHome"),     true, 22000, 30000, false);
+    FHismPool* ArchEastEuroPanel      = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_EastEuroPanelBlock"), true, 24000, 32000, false);
+    FHismPool* ArchEastAsiaShop       = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_EastAsiaShophouse"),  true, 24000, 32000, false);
+    FHismPool* ArchRuralBarnHamlet    = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Arch_RuralBarnHamlet"),    true, 22000, 30000, false);
+
+    // Wave 7 Civilian Plaza & Street Life Props (used instead of military clutter in civilian neighborhoods)
+    FHismPool* CivSidewalkPlazaPool   = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_SidewalkPlazaTile"),   false, 20000, 28000, false);
+    FHismPool* CivMarketStallPool     = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_MarketStall"),         true, 16000, 22000, false);
+    FHismPool* CivFountainPlazaPool   = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_TownFountainPlaza"),   true, 20000, 28000, false);
+    FHismPool* CivBenchTreePool       = GetPool(TEXT("/Game/Assets/Wave7/SM_WW3_Prop_BenchStreetTree"),     true, 16000, 22000, true);
+    FHismPool* CivLampPool            = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_Streetlamp"),    true, 16000, 22000, true);
+    FHismPool* CivBusPool             = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_CivilianBusTruck"), true, 18000, 25000, false);
+
     // Strictly gate Middle-Eastern mud-brick compounds (b_barr_me / b_hq_me) to desert/Levantine/mideast biomes!
     // European, East Asian, Arctic & Tropical theaters use ArchUrbanAptHD / ArchSuburbHouse / TacticalFOBPool instead.
     const bool bAllowMeArchitecture = !bIsColdBiome && (bIsDesertBiome || bIsLevantBiome || BiomeStr.Contains(TEXT("mideast")));
@@ -3934,72 +4001,140 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         ? (LebaneseVillaPool ? LebaneseVillaPool : GetPool(TEXT("/Game/Assets/BakedModels/b_hq_me/b_hq_me/StaticMeshes/b_hq_me"), true, 22000, 28000, false))
         : ((bIsUrbanBiome && ArchUrbanAptHD) ? ArchUrbanAptHD : (ArchSuburbHouse ? ArchSuburbHouse : (ArchUrbanAptHD ? ArchUrbanAptHD : TacticalFOBPool)));
 
-    FHismPool* ParkedVehPool      = GetPool(TEXT("/Game/Assets/BakedModels/jeep/jeep/StaticMeshes/jeep"),      true, 16000, 22000, false);
-    if (!ParkedVehPool) ParkedVehPool = GetPool(TEXT("/Game/Assets/BakedModels/humvee/humvee/StaticMeshes/humvee"), true, 16000, 22000, false);
-    FHismPool* SuburbFencePool    = GetPool(TEXT("/Game/Assets/Photogrammetry/ph_modular_chainlink_fence/modular_chainlink_fence_1k/StaticMeshes/modular_chainlink_fence"), true, 14000, 19000, false);
+    FHismPool* ParkedVehPool      = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_ParkedSedan"),        true, 16000, 22000, false);
+    if (!ParkedVehPool) ParkedVehPool = CivBusPool;
+    FHismPool* SuburbFencePool    = GetPool(TEXT("/Game/Assets/StreetProps/SM_WW3_Prop_SuburbFenceYard"),   true, 14000, 19000, false);
     if (!SuburbFencePool) SuburbFencePool = GetPool(TEXT("/Game/Assets/BakedModels/fence/fence/StaticMeshes/fence"), true, 14000, 19000, false);
 
     auto ResolveOsmArchPool = [&](const FString& RawKind, float& OutTargetCm) -> FHismPool*
     {
-        const FString K = RawKind.ToLower();
-        if (K.Contains(TEXT("nabi_salim")))
+        const FString K = RawKind.ToLower().TrimStartAndEnd();
+        // 1. Wave 7 regional architectural meshes (with clean fallbacks)
+        if (K == TEXT("nabatieh_midrise"))
+        {
+            OutTargetCm = 1180.f;
+            return ArchNabatiehMidrise ? ArchNabatiehMidrise : (ArchUrbanAptHD ? ArchUrbanAptHD : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool));
+        }
+        if (K == TEXT("nabatieh_souq"))
+        {
+            OutTargetCm = 980.f;
+            return ArchNabatiehSouq ? ArchNabatiehSouq : (ArchUrbanMidrise ? ArchUrbanMidrise : (LebaneseVillaPool ? LebaneseVillaPool : VillagePool));
+        }
+        if (K == TEXT("levant_suburb_home"))
+        {
+            OutTargetCm = 860.f;
+            return ArchLevantSuburbHome ? ArchLevantSuburbHome : (LebaneseVillaPool ? LebaneseVillaPool : (ArchSuburbHouse ? ArchSuburbHouse : VillagePool));
+        }
+        if (K == TEXT("levant_hamlet_cottage"))
+        {
+            OutTargetCm = 760.f;
+            return ArchLevantHamlet ? ArchLevantHamlet : (LebaneseVillaPool ? LebaneseVillaPool : (ArchVillageVilla ? ArchVillageVilla : VillagePool));
+        }
+        if (K == TEXT("euro_city_block"))
+        {
+            OutTargetCm = 1180.f;
+            return ArchEuroCityBlock ? ArchEuroCityBlock : (ArchUrbanAptHD ? ArchUrbanAptHD : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool));
+        }
+        if (K == TEXT("euro_suburb_home"))
+        {
+            OutTargetCm = 820.f;
+            return ArchEuroSuburbHome ? ArchEuroSuburbHome : (ArchSuburbHouse ? ArchSuburbHouse : VillagePool);
+        }
+        if (K == TEXT("east_euro_panel_block"))
+        {
+            OutTargetCm = 1240.f;
+            return ArchEastEuroPanel ? ArchEastEuroPanel : (ArchUrbanAptHD ? ArchUrbanAptHD : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool));
+        }
+        if (K == TEXT("east_asia_shophouse"))
+        {
+            OutTargetCm = 1040.f;
+            return ArchEastAsiaShop ? ArchEastAsiaShop : (ArchUrbanMidrise ? ArchUrbanMidrise : (ArchSuburbHouse ? ArchSuburbHouse : VillagePool));
+        }
+        if (K == TEXT("rural_barn_hamlet"))
+        {
+            OutTargetCm = 780.f;
+            return ArchRuralBarnHamlet ? ArchRuralBarnHamlet : (ArchVillageVilla ? ArchVillageVilla : (ArchSuburbHouse ? ArchSuburbHouse : VillagePool));
+        }
+
+        // 2. Wave 7 street/plaza prop pools if referenced directly by mesh key
+        if (K == TEXT("sidewalk_plaza_tile")) { OutTargetCm = 1100.f; return CivSidewalkPlazaPool ? CivSidewalkPlazaPool : VillagePool; }
+        if (K == TEXT("market_stall"))        { OutTargetCm = 360.f;  return CivMarketStallPool ? CivMarketStallPool : VillagePool; }
+        if (K == TEXT("town_fountain_plaza")) { OutTargetCm = 720.f;  return CivFountainPlazaPool ? CivFountainPlazaPool : VillagePool; }
+        if (K == TEXT("bench_street_tree"))   { OutTargetCm = 480.f;  return CivBenchTreePool ? CivBenchTreePool : VillagePool; }
+
+        // 3. Explicit Landmarks (must match BEFORE generic suburb/village/port fallbacks!)
+        if (K == TEXT("nabi_salim_shrine") || K.Contains(TEXT("nabi_salim")))
         {
             OutTargetCm = 1750.f;
             if (!NabiSalimShrinePool) NabiSalimShrinePool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_NabiSalimShrine"), true, 28000, 38000, false);
             return NabiSalimShrinePool ? NabiSalimShrinePool : (ArchLandmarkMosque ? ArchLandmarkMosque : VillagePool);
         }
-        if (K.Contains(TEXT("arab_salim_mosque")))
+        if (K == TEXT("arab_salim_mosque") || K.Contains(TEXT("arab_salim_mosque")))
         {
             OutTargetCm = 1700.f;
             if (!ArabSalimMosquePool) ArabSalimMosquePool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_ArabSalimMosque"), true, 28000, 38000, false);
             return ArabSalimMosquePool ? ArabSalimMosquePool : (ArchLandmarkMosque ? ArchLandmarkMosque : VillagePool);
         }
-        if (K.Contains(TEXT("mleeta")))
+        if (K == TEXT("mleeta_lookout") || K.Contains(TEXT("mleeta")))
         {
             OutTargetCm = 1850.f;
             if (!MleetaLookoutPool) MleetaLookoutPool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_MleetaLookout"), true, 28000, 38000, false);
             return MleetaLookoutPool ? MleetaLookoutPool : (ArchLandmarkFort ? ArchLandmarkFort : FortRuinPool);
         }
+        if (K == TEXT("landmark_port_crane") || K.Contains(TEXT("port_crane")) || K.Contains(TEXT("crane")))
+        {
+            OutTargetCm = 1700.f;
+            return ArchLandmarkCrane ? ArchLandmarkCrane : (ArchIndustrial ? ArchIndustrial : FortRuinPool);
+        }
+        if (K == TEXT("landmark_fortress") || K.Contains(TEXT("fort")) || K.Contains(TEXT("castle")) || K.Contains(TEXT("bunker")))
+        {
+            OutTargetCm = 1620.f;
+            return ArchLandmarkFort ? ArchLandmarkFort : (FortRuinPool ? FortRuinPool : VillagePool);
+        }
+        if (K == TEXT("landmark_cathedral") || K.Contains(TEXT("cathedral")) || K.Contains(TEXT("church")) || K.Contains(TEXT("citadel")))
+        {
+            OutTargetCm = 1750.f;
+            return ArchLandmarkCath ? ArchLandmarkCath : (ArchLandmarkFort ? ArchLandmarkFort : VillagePool);
+        }
+        if (K == TEXT("landmark_mosque") || K.Contains(TEXT("mosque")) || K.Contains(TEXT("minaret")))
+        {
+            OutTargetCm = 1650.f;
+            if ((bIsArabSalimMap || bIsLevantBiome) && ArabSalimMosquePool) return ArabSalimMosquePool;
+            return ArchLandmarkMosque ? ArchLandmarkMosque : (VillagePool ? VillagePool : FortRuinPool);
+        }
+        if (K == TEXT("landmark_tower") || K.Contains(TEXT("tower")) || K.Contains(TEXT("skyscraper")))
+        {
+            OutTargetCm = 1850.f;
+            return ArchLandmarkTower ? ArchLandmarkTower : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool);
+        }
+        if (K == TEXT("landmark"))
+        {
+            OutTargetCm = 1700.f;
+            if (ArchLandmarkTower) return ArchLandmarkTower;
+            if (ArchLandmarkFort)  return ArchLandmarkFort;
+            if (ArchLandmarkCath)  return ArchLandmarkCath;
+            if (ArchLandmarkMosque)return ArchLandmarkMosque;
+            return FortRuinPool ? FortRuinPool : VillagePool;
+        }
+
+        // 4. Port districts (without explicit crane) spawn industrial warehouses/depots, NEVER 6 giant cranes!
+        if (K == TEXT("port") || K.Contains(TEXT("port")) || K.Contains(TEXT("harbor")) || K.Contains(TEXT("dock"))
+            || K.Contains(TEXT("industrial")) || K.Contains(TEXT("depot")) || K.Contains(TEXT("warehouse")) || K.Contains(TEXT("factory")))
+        {
+            OutTargetCm = 1180.f;
+            return ArchIndustrial ? ArchIndustrial : (FortRuinPool ? FortRuinPool : VillagePool);
+        }
+
         if (K.Contains(TEXT("lebanese_villa")))
         {
             OutTargetCm = 880.f;
             if (!LebaneseVillaPool) LebaneseVillaPool = GetPool(TEXT("/Game/Assets/Landmarks/SM_WW3_LM_LebaneseVilla"), true, 22000, 30000, false);
             return LebaneseVillaPool ? LebaneseVillaPool : (ArchVillageVilla ? ArchVillageVilla : VillagePool);
         }
-        if (K.Contains(TEXT("tower")) || K.Contains(TEXT("skyscraper")))
-        {
-            OutTargetCm = 1850.f;
-            return ArchLandmarkTower ? ArchLandmarkTower : (ArchUrbanMidrise ? ArchUrbanMidrise : VillagePool);
-        }
-        if (K.Contains(TEXT("mosque")) || K.Contains(TEXT("minaret")))
-        {
-            OutTargetCm = 1650.f;
-            if ((bIsArabSalimMap || bIsLevantBiome) && ArabSalimMosquePool) return ArabSalimMosquePool;
-            return ArchLandmarkMosque ? ArchLandmarkMosque : (VillagePool ? VillagePool : FortRuinPool);
-        }
-        if (K.Contains(TEXT("cathedral")) || K.Contains(TEXT("church")) || K.Contains(TEXT("citadel")))
-        {
-            OutTargetCm = 1750.f;
-            return ArchLandmarkCath ? ArchLandmarkCath : (ArchLandmarkFort ? ArchLandmarkFort : VillagePool);
-        }
-        if (K.Contains(TEXT("crane")) || K.Contains(TEXT("port")) || K.Contains(TEXT("harbor")) || K.Contains(TEXT("dock")))
-        {
-            OutTargetCm = 1700.f;
-            return ArchLandmarkCrane ? ArchLandmarkCrane : (ArchIndustrial ? ArchIndustrial : FortRuinPool);
-        }
-        if (K.Contains(TEXT("fort")) || K.Contains(TEXT("castle")) || K.Contains(TEXT("bunker")))
-        {
-            OutTargetCm = 1620.f;
-            return ArchLandmarkFort ? ArchLandmarkFort : (FortRuinPool ? FortRuinPool : VillagePool);
-        }
-        if (K.Contains(TEXT("industrial")) || K.Contains(TEXT("depot")) || K.Contains(TEXT("warehouse")) || K.Contains(TEXT("factory")))
-        {
-            OutTargetCm = 1180.f;
-            return ArchIndustrial ? ArchIndustrial : (FortRuinPool ? FortRuinPool : VillagePool);
-        }
-        if (K.Contains(TEXT("urban")) || K.Contains(TEXT("midrise")) || K.Contains(TEXT("metro")) || K.Contains(TEXT("apartment")) || K.Contains(TEXT("downtown")))
+        if (K.Contains(TEXT("urban")) || K.Contains(TEXT("midrise")) || K.Contains(TEXT("metro")) || K.Contains(TEXT("apartment")) || K.Contains(TEXT("downtown")) || K.Contains(TEXT("city")))
         {
             OutTargetCm = 1120.f;
+            if (bIsLevantBiome && ArchNabatiehMidrise) return ArchNabatiehMidrise;
             if (ArchUrbanAptHD && (!ArchUrbanMidrise || Rng.FRand() < 0.55f))
             {
                 return ArchUrbanAptHD;
@@ -4009,10 +4144,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
         if (K.Contains(TEXT("suburb")) || K.Contains(TEXT("house")) || K.Contains(TEXT("residential")))
         {
             OutTargetCm = 780.f;
+            if (bIsLevantBiome && ArchLevantSuburbHome) return ArchLevantSuburbHome;
             if ((bIsArabSalimMap || bIsLevantBiome) && LebaneseVillaPool) return LebaneseVillaPool;
             return ArchSuburbHouse ? ArchSuburbHouse : (VillagePool ? VillagePool : FortRuinPool);
         }
         OutTargetCm = 860.f;
+        if (bIsLevantBiome && ArchLevantHamlet) return ArchLevantHamlet;
         if ((bIsArabSalimMap || bIsLevantBiome) && LebaneseVillaPool) return LebaneseVillaPool;
         return ArchVillageVilla ? ArchVillageVilla : (VillagePool ? VillagePool : FortRuinPool);
     };
@@ -4450,9 +4587,9 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                             if (!bValidA) ZA = ZM;
                             if (!bValidB) ZB = ZM;
 
-                            const float PitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ZB - ZA, StepLen)), -16.f, 16.f);
+                            const float PitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ZB - ZA, StepLen)), -24.f, 24.f);
                             const FQuat SegRot = FRotator(PitchDeg, YawDeg, 0.f).Quaternion() * MeshAxisAlignQ;
-                            const float PlaceZ = ZM - (MeshMinZ * ScaleZ) + 8.f;
+                            const float PlaceZ = ZM - (MeshMinZ * ScaleZ) + 3.f;
                             RoadSegPool->Comp->AddInstance(FTransform(SegRot, FVector(M2D.X, M2D.Y, PlaceZ), RoadScale), true);
                             ++ActiveOsmMapData.SpawnedRoadSegments;
                             ++TotalInstances;
@@ -4621,33 +4758,77 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             }
         }
 
-        auto DressNeighborhoodYard = [&](const FVector& BldPos)
+        auto DressNeighborhoodYard = [&](const FVector& BldPos, bool bCivilianDistrict, const FString& TierLower, float CivDensity)
         {
-            // Surround each suburb/village building with biome-matched trees, wild grass, hedges/scrub, fences, crates & parked vehicles!
-            SpawnClutterCluster(BldPos + FVector(Rng.FRandRange(-320.f, 320.f), Rng.FRandRange(-320.f, 320.f), 0.f), 3, 280.f);
+            if (bCivilianDistrict)
+            {
+                // Civilian city/suburb/town/hamlet blocks: ZERO military crates, oil drums, concrete barriers, chainlink fences, or military jeeps!
+                // Dress with realistic urban/suburban life: streetlamps, market stalls, benches/trees, civilian cars/buses, suburb yard fences & flora.
+                const bool bIsCityOrTown = (TierLower == TEXT("city") || TierLower == TEXT("town"));
+                if (CivLampPool && Rng.FRand() < (bIsCityOrTown ? 0.65f : 0.35f))
+                {
+                    const float LAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float LX = BldPos.X + FMath::Cos(LAng) * 420.f;
+                    const float LY = BldPos.Y + FMath::Sin(LAng) * 420.f;
+                    float LZ = 0.f; FVector LN = FVector::UpVector;
+                    if (!IsBlocked(LX, LY, true) && TraceGround(LX, LY, LZ, LN, false))
+                    {
+                        AddInst(CivLampPool, LX, LY, LZ, LN, 640.f, FMath::RadiansToDegrees(LAng) + 90.f, 0.02f, 6.f);
+                    }
+                }
+                if (CivMarketStallPool && bIsCityOrTown && Rng.FRand() < 0.55f * FMath::Clamp(CivDensity, 0.4f, 1.8f))
+                {
+                    const float MAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float MX = BldPos.X + FMath::Cos(MAng) * Rng.FRandRange(340.f, 470.f);
+                    const float MY = BldPos.Y + FMath::Sin(MAng) * Rng.FRandRange(340.f, 470.f);
+                    float MZ = 0.f; FVector MN = FVector::UpVector;
+                    if (!IsBlocked(MX, MY, true) && TraceGround(MX, MY, MZ, MN, false))
+                    {
+                        AddInst(CivMarketStallPool, MX, MY, MZ, MN, 340.f, FMath::RadiansToDegrees(MAng) + 90.f, 0.08f, 4.f);
+                    }
+                }
+                if (CivBenchTreePool && Rng.FRand() < (bIsCityOrTown ? 0.50f : 0.30f))
+                {
+                    const float BAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float BX = BldPos.X + FMath::Cos(BAng) * Rng.FRandRange(380.f, 520.f);
+                    const float BY = BldPos.Y + FMath::Sin(BAng) * Rng.FRandRange(380.f, 520.f);
+                    float BZ = 0.f; FVector BN = FVector::UpVector;
+                    if (!IsBlocked(BX, BY, true) && TraceGround(BX, BY, BZ, BN, false))
+                    {
+                        AddInst(CivBenchTreePool, BX, BY, BZ, BN, 460.f, Rng.FRandRange(0.f, 360.f), 0.05f, 8.f);
+                    }
+                }
+                if (!bIsCityOrTown && SuburbFencePool)
+                {
+                    const float FAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float FX = BldPos.X + FMath::Cos(FAng) * 440.f;
+                    const float FY = BldPos.Y + FMath::Sin(FAng) * 440.f;
+                    float FZ = 0.f; FVector FN = FVector::UpVector;
+                    if (!IsBlocked(FX, FY, true) && TraceGround(FX, FY, FZ, FN, false))
+                    {
+                        AddInst(SuburbFencePool, FX, FY, FZ, FN, 340.f, FMath::RadiansToDegrees(FAng) + 90.f, 0.12f, 4.f);
+                    }
+                }
+                FHismPool* CivVehPool = (bIsCityOrTown && CivBusPool && Rng.FRand() < 0.28f) ? CivBusPool : ParkedVehPool;
+                const float CivVehTargetCm = (CivVehPool == CivBusPool) ? 920.f : 440.f;
+                if (CivVehPool && Rng.FRand() < 0.45f * FMath::Clamp(CivDensity, 0.5f, 1.6f))
+                {
+                    const float VAng = Rng.FRandRange(0.f, 2.f * PI);
+                    const float VX = BldPos.X + FMath::Cos(VAng) * 520.f;
+                    const float VY = BldPos.Y + FMath::Sin(VAng) * 520.f;
+                    float VZ = 0.f; FVector VN = FVector::UpVector;
+                    if (!IsBlocked(VX, VY, false) && TraceGround(VX, VY, VZ, VN, false))
+                    {
+                        AddInst(CivVehPool, VX, VY, VZ, VN, CivVehTargetCm, Rng.FRandRange(0.f, 360.f), 0.35f, 4.f);
+                    }
+                }
+            }
+            else
+            {
+                // Industrial / port / military fortress yards retain industrial crates & barriers
+                SpawnClutterCluster(BldPos + FVector(Rng.FRandRange(-320.f, 320.f), Rng.FRandRange(-320.f, 320.f), 0.f), 3, 280.f);
+            }
 
-            if (SuburbFencePool)
-            {
-                const float FAng = Rng.FRandRange(0.f, 2.f * PI);
-                const float FX = BldPos.X + FMath::Cos(FAng) * 440.f;
-                const float FY = BldPos.Y + FMath::Sin(FAng) * 440.f;
-                float FZ = 0.f; FVector FN = FVector::UpVector;
-                if (!IsBlocked(FX, FY, true) && TraceGround(FX, FY, FZ, FN, false))
-                {
-                    AddInst(SuburbFencePool, FX, FY, FZ, FN, 340.f, FMath::RadiansToDegrees(FAng) + 90.f, 0.12f, 4.f);
-                }
-            }
-            if (ParkedVehPool && Rng.FRand() < 0.42f)
-            {
-                const float VAng = Rng.FRandRange(0.f, 2.f * PI);
-                const float VX = BldPos.X + FMath::Cos(VAng) * 520.f;
-                const float VY = BldPos.Y + FMath::Sin(VAng) * 520.f;
-                float VZ = 0.f; FVector VN = FVector::UpVector;
-                if (!IsBlocked(VX, VY, false) && TraceGround(VX, VY, VZ, VN, false))
-                {
-                    AddInst(ParkedVehPool, VX, VY, VZ, VN, 460.f, Rng.FRandRange(0.f, 360.f), 0.35f, 4.f);
-                }
-            }
             if (TreePools.Num() > 0 && (!bSuppressLushDeciduous || Rng.FRand() < 0.22f))
             {
                 const int32 YardTrees = bSuppressLushDeciduous ? 1 : 2;
@@ -4698,6 +4879,40 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
 
         for (const FWW3OsmDistrict& Dist : EffectiveDistricts)
         {
+            const FString TierLower = Dist.SettlementTier.IsEmpty() ? Dist.Kind.ToLower() : Dist.SettlementTier.ToLower();
+            const bool bIsCivilianDistrict = !Dist.bIsLandmark
+                && TierLower != TEXT("industrial") && TierLower != TEXT("port") && TierLower != TEXT("landmark")
+                && !Dist.Kind.ToLower().Contains(TEXT("industrial"))
+                && !Dist.Kind.ToLower().Contains(TEXT("port"))
+                && !Dist.Kind.ToLower().Contains(TEXT("fort"));
+
+            // Dress city & town centers with paved sidewalk plaza tile + fountain square
+            if (bIsCivilianDistrict && (TierLower == TEXT("city") || TierLower == TEXT("town"))
+                && IsClearOfBasesAndRoads(Dist.Center.X, Dist.Center.Y))
+            {
+                float CZ = 0.f; FVector CN = FVector::UpVector;
+                if (TraceGround(Dist.Center.X, Dist.Center.Y, CZ, CN, false) && CN.Z >= 0.72f)
+                {
+                    if (CivSidewalkPlazaPool)
+                    {
+                        AddInst(CivSidewalkPlazaPool, Dist.Center.X, Dist.Center.Y, CZ, CN, 1400.f, Dist.YawDeg, 0.25f, 2.f);
+                    }
+                    if (CivFountainPlazaPool)
+                    {
+                        AddInst(CivFountainPlazaPool, Dist.Center.X, Dist.Center.Y, CZ, CN, 680.f, Dist.YawDeg, 0.05f, 8.f);
+                    }
+                    ActiveOsmMapData.SettlementCenters.Add(FVector(Dist.Center.X, Dist.Center.Y, CZ));
+                }
+            }
+            else if (bIsCivilianDistrict && Dist.CivilianDensity > 0.f)
+            {
+                float CZ = 0.f; FVector CN = FVector::UpVector;
+                if (TraceGround(Dist.Center.X, Dist.Center.Y, CZ, CN, false))
+                {
+                    ActiveOsmMapData.SettlementCenters.Add(FVector(Dist.Center.X, Dist.Center.Y, CZ));
+                }
+            }
+
             if (Dist.ExplicitBuildings.Num() > 0)
             {
                 for (const FWW3OsmBuildingPlacement& BP : Dist.ExplicitBuildings)
@@ -4708,11 +4923,13 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                     float TargetCm = 900.f;
                     FHismPool* Pool = ResolveOsmArchPool(BP.Kind.IsEmpty() ? Dist.Kind : BP.Kind, TargetCm);
                     if (!Pool) continue;
-                    AddInst(Pool, BP.Pos.X, BP.Pos.Y, BZ, BN, TargetCm * BP.ScaleMul, BP.YawDeg, 0.04f, 14.f);
-                    ExclZones.Add({ BP.Pos, TargetCm * 0.58f, TargetCm * 0.36f });
+                    const float FinalCm = TargetCm * BP.ScaleMul;
+                    AddInst(Pool, BP.Pos.X, BP.Pos.Y, BZ, BN, FinalCm, BP.YawDeg, 0.04f, 14.f);
+                    ExclZones.Add({ BP.Pos, FinalCm * 0.58f, FinalCm * 0.36f });
+                    ActiveOsmMapData.SettlementObstacles.Add({ FVector(BP.Pos.X, BP.Pos.Y, BZ), FVector(FinalCm * 0.42f, FinalCm * 0.42f, 520.f), BP.YawDeg, TierLower, Dist.CivilianDensity });
                     if (Dist.bIsLandmark) ++ActiveOsmMapData.SpawnedLandmarks;
                     else ++ActiveOsmMapData.SpawnedDistrictBuildings;
-                    DressNeighborhoodYard(FVector(BP.Pos.X, BP.Pos.Y, BZ));
+                    DressNeighborhoodYard(FVector(BP.Pos.X, BP.Pos.Y, BZ), bIsCivilianDistrict, TierLower, Dist.CivilianDensity);
                 }
             }
             else if (Dist.bIsLandmark)
@@ -4723,10 +4940,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                 float TargetCm = 1700.f;
                 FHismPool* Pool = ResolveOsmArchPool(Dist.Kind, TargetCm);
                 if (!Pool) continue;
-                AddInst(Pool, Dist.Center.X, Dist.Center.Y, LZ, LN, TargetCm * Dist.ScaleMul, Dist.YawDeg, 0.03f, 18.f);
-                ExclZones.Add({ Dist.Center, TargetCm * 0.65f, TargetCm * 0.45f });
+                const float FinalCm = TargetCm * Dist.ScaleMul;
+                AddInst(Pool, Dist.Center.X, Dist.Center.Y, LZ, LN, FinalCm, Dist.YawDeg, 0.03f, 18.f);
+                ExclZones.Add({ Dist.Center, FinalCm * 0.65f, FinalCm * 0.45f });
+                ActiveOsmMapData.SettlementObstacles.Add({ FVector(Dist.Center.X, Dist.Center.Y, LZ), FVector(FinalCm * 0.46f, FinalCm * 0.46f, 650.f), Dist.YawDeg, TEXT("landmark"), 0.f });
                 ++ActiveOsmMapData.SpawnedLandmarks;
-                DressNeighborhoodYard(FVector(Dist.Center.X, Dist.Center.Y, LZ));
+                DressNeighborhoodYard(FVector(Dist.Center.X, Dist.Center.Y, LZ), false, TEXT("landmark"), 0.f);
             }
             else
             {
@@ -4745,10 +4964,12 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
                     if (!Pool) continue;
                     const float BYaw = Dist.YawDeg + (bi % 2 == 0 ? 0.f : 90.f) + Rng.FRandRange(-12.f, 12.f);
                     const float BScale = Dist.ScaleMul * Rng.FRandRange(0.88f, 1.15f);
-                    AddInst(Pool, BX, BY, BZ, BN, TargetCm * BScale, BYaw, 0.04f, 14.f);
-                    ExclZones.Add({ FVector2D(BX, BY), TargetCm * 0.56f, TargetCm * 0.34f });
+                    const float FinalCm = TargetCm * BScale;
+                    AddInst(Pool, BX, BY, BZ, BN, FinalCm, BYaw, 0.04f, 14.f);
+                    ExclZones.Add({ FVector2D(BX, BY), FinalCm * 0.56f, FinalCm * 0.34f });
+                    ActiveOsmMapData.SettlementObstacles.Add({ FVector(BX, BY, BZ), FVector(FinalCm * 0.42f, FinalCm * 0.42f, 520.f), BYaw, TierLower, Dist.CivilianDensity });
                     ++ActiveOsmMapData.SpawnedDistrictBuildings;
-                    DressNeighborhoodYard(FVector(BX, BY, BZ));
+                    DressNeighborhoodYard(FVector(BX, BY, BZ), bIsCivilianDistrict, TierLower, Dist.CivilianDensity);
                 }
             }
         }
@@ -4912,6 +5133,8 @@ void AWW3GameMode::SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVec
             }
         }
     }
+
+    RegisterSettlementNavAndCivilians(Base0, Base1);
 
     UE_LOG(LogTemp, Display, TEXT("[CoH3Dressing] Spawned %d GPU-instanced photogrammetry props across %d HISM pools (Theme=%s TerrainSMC=%s)"),
         TotalInstances, PoolIdx, *Theme.ToString(), TerrainSMC ? *TerrainSMC->GetName() : TEXT("Fallback"));
@@ -5293,6 +5516,7 @@ UStaticMesh* AWW3GameMode::ResolveMesh(const FString& Key, FName Fallback)
                     Key.StartsWith(TEXT("/Game/Assets/Cycle9/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle10/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Cycle11/")) ||
+                    Key.StartsWith(TEXT("/Game/Assets/Wave7/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/HeroLandmarks/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/StreetProps/")) ||
                     Key.StartsWith(TEXT("/Game/Assets/Neighborhoods/")) ||
@@ -5617,7 +5841,7 @@ void AWW3GameMode::Tick(float Dt)
                     const bool bIsExplosion = (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion
                         || Ev.Kind == FWW3MassCombatEvent::EKind::ArtilleryCrater
                         || Ev.Kind == FWW3MassCombatEvent::EKind::UnitDestroyed);
-                    const FVector EvWorldLoc = (Ev.Kind == FWW3MassCombatEvent::EKind::Explosion && !Ev.EndWorld.IsNearlyZero())
+                    const FVector EvWorldLoc = (bIsExplosion && !Ev.EndWorld.IsNearlyZero())
                         ? Ev.EndWorld
                         : Ev.StartWorld;
                     Aud->IngestMassCombatEvent(EvWorldLoc, CamFocus, bIsExplosion, Ev.WeaponClass);
@@ -5923,6 +6147,7 @@ void AWW3GameMode::TickTerritoryAndFoW(float Dt)
                     Act->UpdateVisualOwner(R.OwnerTeam, OwnFac ? OwnFac->Color : FLinearColor(0.75f, 0.72f, 0.62f), R.CaptureProgress);
                 }
             }
+            SyncWorldFlagpoleNations();
         }
     }
 
@@ -6097,27 +6322,32 @@ void AWW3GameMode::TickEconomy(float Dt)
             {
                 ++NUnits; MoraleSum += E->Morale;
                 // Field repair & ammo resupply support: harv (mobile support truck), dozer, and engineer infantry!
-                const bool bIsHarv = (E->Def.Cls == TEXT("harv"));
-                const bool bIsDozer = (E->Def.Cls == TEXT("dozer"));
-                const bool bIsEngineer = (E->Def.Category == EWW3Category::Infantry &&
-                    (E->Def.Cls == TEXT("eng") || E->Def.Key == TEXT("eng") || E->Def.Name.Contains(TEXT("Engineer"), ESearchCase::IgnoreCase)));
-                if (bIsHarv || bIsDozer || bIsEngineer)
+                // WAVE7_C3_HOOK: Set bEnableLegacyGameModeSupportAuras = false once Track C3 per-entity support auras on AWW3Entity are merged to prevent double-healing.
+                constexpr bool bEnableLegacyGameModeSupportAuras = true;
+                if (bEnableLegacyGameModeSupportAuras)
                 {
-                    const float SupportRadiusUU = bIsHarv ? 1600.f : 750.f;
-                    const float RepairPerSec = bIsDozer ? 24.f : (bIsEngineer ? 20.f : 10.f);
-                    TArray<AWW3Entity*> NearbySupport;
-                    QueryEntitiesInRadius(E->GetActorLocation(), SupportRadiusUU, NearbySupport);
-                    for (AWW3Entity* Ally : NearbySupport)
+                    const bool bIsHarv = (E->Def.Cls == TEXT("harv"));
+                    const bool bIsDozer = (E->Def.Cls == TEXT("dozer"));
+                    const bool bIsEngineer = (E->Def.Category == EWW3Category::Infantry &&
+                        (E->Def.Cls == TEXT("eng") || E->Def.Key == TEXT("eng") || E->Def.Name.Contains(TEXT("Engineer"), ESearchCase::IgnoreCase)));
+                    if (bIsHarv || bIsDozer || bIsEngineer)
                     {
-                        if (IsValid(Ally) && Ally != E && Ally->IsAlive() && Ally->Team == T.TeamId && !Ally->IsBuilding())
+                        const float SupportRadiusUU = bIsHarv ? 1600.f : 750.f;
+                        const float RepairPerSec = bIsDozer ? 24.f : (bIsEngineer ? 20.f : 10.f);
+                        TArray<AWW3Entity*> NearbySupport;
+                        QueryEntitiesInRadius(E->GetActorLocation(), SupportRadiusUU, NearbySupport);
+                        for (AWW3Entity* Ally : NearbySupport)
                         {
-                            if (Ally->Health < Ally->MaxHealth || Ally->HasAnyVehicleCrit())
+                            if (IsValid(Ally) && Ally != E && Ally->IsAlive() && Ally->Team == T.TeamId && !Ally->IsBuilding())
                             {
-                                Ally->ApplyFieldRepair(RepairPerSec * Step, Step);
-                            }
-                            if (bIsHarv && Ally->MaxAmmo > 0.f && Ally->Ammo < Ally->MaxAmmo)
-                            {
-                                Ally->Ammo = FMath::Min(Ally->MaxAmmo, Ally->Ammo + 2.5f * Step);
+                                if (Ally->Health < Ally->MaxHealth || Ally->HasAnyVehicleCrit())
+                                {
+                                    Ally->ApplyFieldRepair(RepairPerSec * Step, Step);
+                                }
+                                if (bIsHarv && Ally->MaxAmmo > 0.f && Ally->Ammo < Ally->MaxAmmo)
+                                {
+                                    Ally->Ammo = FMath::Min(Ally->MaxAmmo, Ally->Ammo + 2.5f * Step);
+                                }
                             }
                         }
                     }
@@ -8035,7 +8265,7 @@ void AWW3GameMode::SpawnImpactCrater(const FVector& WorldPos, float RadiusUU)
     {
         if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
         {
-            VfxDir->StampCraterDecal(HitPos, FMath::Clamp(RadiusUU * 0.55f, 65.f, 210.f), false);
+            VfxDir->StampCraterDecal(HitPos, FMath::Clamp(RadiusUU * 0.55f, 65.f, 650.f), false);
             return;
         }
     }
@@ -9143,6 +9373,7 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
     AWW3Entity* Dozer = nullptr;
     bool bConstructing = false;
     TArray<AWW3Entity*> Producers;
+    TArray<AWW3Entity*> SpecialUnits;
     TMap<FName, int32> BldCounts;
     for (AWW3Entity* E : Entities)
     {
@@ -9153,7 +9384,15 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
             if (!E->bConstructed) bConstructing = true;
             else if (E->Def.Produces.Num() > 0) Producers.Add(E);
         }
-        else if (E->Def.Cls == TEXT("dozer") && !Dozer) Dozer = E;
+        else
+        {
+            if (E->Def.Cls == TEXT("dozer") && !Dozer) Dozer = E;
+            if (E->SpecialCooldown <= 0.f && !E->IsDisabled() &&
+                (E->Def.bDroneCarrier || E->Def.bAircraftCarrier || E->Def.bEWJammer || E->Def.bSubmarine))
+            {
+                SpecialUnits.Add(E);
+            }
+        }
     }
 
     // 0) AI Supply Logistics: dispatch idle Dozer to repair craters on supply lines; pull empty units back to supply!
@@ -9405,6 +9644,89 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
         {
             if (O.TeamId == TeamId) continue;
             if (AWW3Entity* EHQ = FindHQ(O.TeamId)) { FireSuperweapon(TeamId, EHQ->GetActorLocation()); break; }
+        }
+    }
+
+    // 4) Intelligent AI unit special activations (drone carriers, aircraft carriers, EW jammers, submarines)
+    for (AWW3Entity* SU : SpecialUnits)
+    {
+        if (!IsValid(SU) || !SU->IsAlive() || SU->SpecialCooldown > 0.f || SU->IsDisabled()) continue;
+        const FVector SPos = SU->GetActorLocation();
+
+        if (SU->Def.bEWJammer)
+        {
+            bool bHasEnemyNear = false;
+            TArray<AWW3Entity*> Nearby;
+            QueryEntitiesInRadius(SPos, 2600.f, Nearby);
+            for (AWW3Entity* NE : Nearby)
+            {
+                if (IsValid(NE) && NE->IsAlive() && AreEnemies(TeamId, NE->Team) &&
+                    (NE->Def.Category == EWW3Category::Aircraft || NE->Def.Category == EWW3Category::Vehicle || NE->IsBuilding()))
+                {
+                    bHasEnemyNear = true;
+                    break;
+                }
+            }
+            if (bHasEnemyNear)
+            {
+                SU->TryActivateUnitSpecial(SPos);
+            }
+        }
+        else if (SU->Def.bSubmarine)
+        {
+            bool bHasEnemyNear = false;
+            TArray<AWW3Entity*> Nearby;
+            QueryEntitiesInRadius(SPos, 3200.f, Nearby);
+            for (AWW3Entity* NE : Nearby)
+            {
+                if (IsValid(NE) && NE->IsAlive() && AreEnemies(TeamId, NE->Team))
+                {
+                    bHasEnemyNear = true;
+                    break;
+                }
+            }
+            if (bHasEnemyNear)
+            {
+                SU->TryActivateUnitSpecial(SPos);
+            }
+        }
+        else if (SU->Def.bDroneCarrier || SU->Def.bAircraftCarrier)
+        {
+            if (SU->Def.bAircraftCarrier && SU->AirWingPips <= 0) continue;
+            FVector TargetLoc = FVector::ZeroVector;
+            bool bFoundTarget = false;
+            if (AWW3Entity* CurTgt = SU->Target.Get(); IsValid(CurTgt) && CurTgt->IsAlive() && AreEnemies(TeamId, CurTgt->Team))
+            {
+                TargetLoc = CurTgt->GetActorLocation();
+                bFoundTarget = true;
+            }
+            else
+            {
+                float BestD2 = FMath::Square(22000.f);
+                for (AWW3Entity* E : Entities)
+                {
+                    if (!IsValid(E) || !E->IsAlive() || !AreEnemies(TeamId, E->Team)) continue;
+                    const float D2 = FVector::DistSquared2D(SPos, E->GetActorLocation());
+                    if (D2 < BestD2)
+                    {
+                        BestD2 = D2;
+                        TargetLoc = E->GetActorLocation();
+                        bFoundTarget = true;
+                    }
+                }
+                if (!bFoundTarget)
+                {
+                    if (AWW3Entity* EHQ = FindHQ(1 - TeamId))
+                    {
+                        TargetLoc = EHQ->GetActorLocation();
+                        bFoundTarget = true;
+                    }
+                }
+            }
+            if (bFoundTarget)
+            {
+                SU->TryActivateUnitSpecial(TargetLoc);
+            }
         }
     }
 }
@@ -9801,6 +10123,7 @@ void AWW3GameMode::HandleTownOwnershipChanged(int32 TownId, int32 NewOwnerTeam, 
     {
         SyncTeamTechAndTownState(i);
     }
+    SyncWorldFlagpoleNations();
 }
 
 void AWW3GameMode::HandleTownTierUpgraded(int32 TownId, int32 OwnerTeam, EWW3TownTier NewTier)
@@ -10755,6 +11078,17 @@ void AWW3GameMode::RunWave6SelfTest()
         }
         if (!PortTex)
         {
+            static const TCHAR* PortraitSuffixes[] = {
+                TEXT("_leader0"), TEXT("_minister0"), TEXT("_minister1"), TEXT("_minister2"), TEXT("_minister3"), TEXT("_heir0")
+            };
+            for (const TCHAR* Suf : PortraitSuffixes)
+            {
+                PortTex = ResolveTexture(FString::Printf(TEXT("/Game/UI/Portraits/%s%s"), *NationKey.ToString(), Suf));
+                if (PortTex) break;
+            }
+        }
+        if (!PortTex)
+        {
             PortTex = ResolveTexture(FString::Printf(TEXT("/Game/UI/Portraits/T_Portrait_%s"), *NationKey.ToString()));
         }
         if (!PortTex)
@@ -11153,4 +11487,67 @@ void AWW3GameMode::RunRealismSelfTest()
         bPathingOk ? TEXT("true") : TEXT("false"));
     const FString OutPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs/WW3_RealismVerify.json"));
     FFileHelper::SaveStringToFile(JsonOut, *OutPath);
+}
+
+void AWW3GameMode::RegisterSettlementNavAndCivilians(const FVector& Base0, const FVector& Base1)
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+
+    // WAVE7_C3_WIRE: Uncomment once Track C3 merges WW3PathfindingSubsystem::RegisterStaticObstacleBox & UWW3AmbientCivilianSubsystem.
+#if 0 // WAVE7_C3_WIRE
+    if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>())
+    {
+        for (const FWW3SettlementObstacleRecord& Obs : ActiveOsmMapData.SettlementObstacles)
+        {
+            PathSys->RegisterStaticObstacleBox(Obs.Center, Obs.HalfExtents, Obs.YawDeg);
+        }
+    }
+    if (UWW3AmbientCivilianSubsystem* CivSys = W->GetSubsystem<UWW3AmbientCivilianSubsystem>())
+    {
+        CivSys->ResetCivilians();
+        for (const FWW3OsmDistrict& Dist : ActiveOsmMapData.Districts)
+        {
+            if (Dist.bIsLandmark || Dist.CivilianDensity <= 0.f) continue;
+            const FVector WorldCenter(Dist.Center.X, Dist.Center.Y, 0.f);
+            if (FVector::Dist2D(WorldCenter, Base0) < 3400.f || FVector::Dist2D(WorldCenter, Base1) < 3400.f) continue;
+            CivSys->RegisterSettlementDistrict(WorldCenter, Dist.RadiusUU, Dist.SettlementTier, Dist.CivilianDensity);
+        }
+    }
+#else
+    (void)Base0;
+    (void)Base1;
+#endif
+}
+
+void AWW3GameMode::SyncWorldFlagpoleNations()
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+
+    // WAVE7_C3_WIRE: Uncomment once Track C3 adds SetOwnerNationCode(FName) to AWW3TownSectorActor & AWW3CapturableActor.
+#if 0 // WAVE7_C3_WIRE
+    if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
+    {
+        for (const FWW3TownRecord& TR : TownSys->GetTowns())
+        {
+            if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(TR.TownActor.Get()))
+            {
+                const FWW3FactionDef* Fac = (TR.OwnerTeam >= 0) ? GetTeamFaction(TR.OwnerTeam) : nullptr;
+                Act->SetOwnerNationCode(Fac ? Fac->Key : NAME_None);
+            }
+        }
+    }
+    if (UWW3TerritorySubsystem* Terr = W->GetSubsystem<UWW3TerritorySubsystem>())
+    {
+        for (const FWW3CapturableRecord& CR : Terr->GetCapturables())
+        {
+            if (AWW3CapturableActor* Act = Cast<AWW3CapturableActor>(CR.SiteActor.Get()))
+            {
+                const FWW3FactionDef* Fac = (CR.OwnerTeam >= 0) ? GetTeamFaction(CR.OwnerTeam) : nullptr;
+                Act->SetOwnerNationCode(Fac ? Fac->Key : NAME_None);
+            }
+        }
+    }
+#endif
 }

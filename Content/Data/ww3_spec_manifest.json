@@ -52,10 +52,10 @@
       "hero": {
         "ability": "leader",
         "fearless_aura": true,
-        "special_forces": "IRGC Special Forces",
-        "name": "Ayatollah Mojtaba Khamenei",
-        "title": "Supreme Leader",
-        "unit_key": "cleric"
+        "name": "Maj. Gen. Ali Abdollahi",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "IR_leader0"
       },
       "passive_bonus": {
         "doctrine": "Asymmetric Warfare",
@@ -356,7 +356,7 @@
         },
         {
           "key": "cleric",
-          "name": "Ayatollah",
+          "name": "Maj. Gen. Ali Abdollahi",
           "category": "infantry",
           "cls": "inf",
           "domain": "ground",
@@ -2690,10 +2690,10 @@
       "hero": {
         "ability": "leader",
         "fearless_aura": true,
-        "special_forces": "Radwan Commander Squad",
-        "name": "Sheikh Naim Qassem",
-        "title": "Secretary-General",
-        "unit_key": "cleric"
+        "name": "Bilal Abu Issa",
+        "title": "Chief of Staff, Islamic Resistance",
+        "unit_key": "cleric",
+        "portrait": "RS_leader0"
       },
       "passive_bonus": {
         "doctrine": "Fortress & Ambush",
@@ -2995,7 +2995,7 @@
         },
         {
           "key": "cleric",
-          "name": "Ayatollah",
+          "name": "Bilal Abu Issa",
           "category": "infantry",
           "cls": "inf",
           "domain": "ground",
@@ -5326,10 +5326,10 @@
       "hero": {
         "ability": "leader",
         "fearless_aura": true,
-        "special_forces": "Veteran Militia Commander",
-        "name": "Abdel Malik Al-Houthi",
-        "title": "Leader of the Revolution",
-        "unit_key": "cleric"
+        "name": "Maj. Gen. Youssef Hassan al-Madani",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "DW_leader0"
       },
       "passive_bonus": {
         "doctrine": "Desert Raiders",
@@ -5631,7 +5631,7 @@
         },
         {
           "key": "cleric",
-          "name": "Ayatollah",
+          "name": "Maj. Gen. Youssef Hassan al-Madani",
           "category": "infantry",
           "cls": "inf",
           "domain": "ground",
@@ -7960,10 +7960,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_RV",
       "portrait_texture_key": "/Game/UI/Portraits/RV_leader0",
       "hero": {
-        "name": "Shrine Guard Assault Team",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Ahmad al-Hamidawi",
+        "title": "Commander-in-Chief, Kata'ib Hezbollah",
+        "unit_key": "cleric",
+        "portrait": "RV_leader0"
       },
       "passive_bonus": {
         "doctrine": "Defense of the Shrines",
@@ -8273,7 +8275,7 @@
         },
         {
           "key": "cleric",
-          "name": "Ayatollah",
+          "name": "Ahmad al-Hamidawi",
           "category": "infantry",
           "cls": "inf",
           "domain": "ground",
@@ -10596,8 +10598,8 @@
     {
       "key": "OB",
       "id": "palestine_brigade",
-      "name": "Palestine Islamic Brigade",
-      "sim_name": "Palestine Islamic Brigade",
+      "name": "Hamas",
+      "sim_name": "Hamas",
       "color": "#3c6b3a",
       "language": "ar-PS",
       "music_theme": "mideast",
@@ -10607,10 +10609,10 @@
       "hero": {
         "ability": "leader",
         "fearless_aura": true,
-        "special_forces": "Tunnel Sapper Cell",
-        "name": "Brigade Field Commander",
-        "title": "Brigade Field Commander",
-        "unit_key": "hero"
+        "name": "Mohammed Awda",
+        "title": "Chief of Staff, Al-Qassam Brigades",
+        "unit_key": "cleric",
+        "portrait": "OB_leader0"
       },
       "passive_bonus": {
         "doctrine": "Urban Tunnel Resistance",
@@ -13199,10 +13201,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_US",
       "portrait_texture_key": "/Game/UI/Portraits/US_leader0",
       "hero": {
-        "name": "Delta Force Operators",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Dan Caine",
+        "title": "Chairman, Joint Chiefs of Staff",
+        "unit_key": "cleric",
+        "portrait": "US_leader0"
       },
       "passive_bonus": {
         "doctrine": "Aggressive Maneuver",
@@ -15802,12 +15806,14 @@
       "music_theme": "mideast",
       "flag_id": "Flag_GB",
       "flag_texture_key": "/Game/UI/Flags/T_Flag_GB",
-      "portrait_texture_key": "/Game/UI/Portraits/GB_minister0",
+      "portrait_texture_key": "/Game/UI/Portraits/GB_leader0",
       "hero": {
-        "name": "Special Air Service",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "ACM Sir Richard Knighton",
+        "title": "Chief of the Defence Staff",
+        "unit_key": "cleric",
+        "portrait": "GB_leader0"
       },
       "passive_bonus": {
         "doctrine": "Combined Arms",
@@ -16022,7 +16028,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -16065,7 +16071,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -16108,7 +16114,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550"
@@ -16151,7 +16157,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -16194,7 +16200,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -16237,7 +16243,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -16283,7 +16289,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -16330,7 +16336,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -16373,7 +16379,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -16416,7 +16422,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -16459,7 +16465,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -16502,7 +16508,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"
@@ -16545,7 +16551,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -16588,7 +16594,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"
@@ -16631,7 +16637,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -16677,7 +16683,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -16720,7 +16726,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -16763,7 +16769,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -16806,7 +16812,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -16849,7 +16855,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -16892,7 +16898,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -16935,7 +16941,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -16978,7 +16984,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51"
@@ -17021,7 +17027,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -17063,7 +17069,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -17106,7 +17112,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache"
@@ -17149,7 +17155,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_typhoon/m_typhoon/StaticMeshes/m_typhoon",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/jet",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_typhoon/m_typhoon/StaticMeshes/m_typhoon"
@@ -17192,7 +17198,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"
@@ -17235,7 +17241,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60"
@@ -17278,7 +17284,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -17321,7 +17327,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Submarine_W",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Submarine_W"
@@ -17364,7 +17370,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -17407,7 +17413,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -17450,7 +17456,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -17493,7 +17499,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg"
@@ -17536,7 +17542,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/GB",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -17579,7 +17585,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2"
@@ -17622,7 +17628,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -17665,7 +17671,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -17708,7 +17714,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -17751,7 +17757,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -17794,7 +17800,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -17837,7 +17843,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/GB_minister0",
+          "texture_key": "/Game/UI/Portraits/GB_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -18403,12 +18409,14 @@
       "music_theme": "west",
       "flag_id": "Flag_FR",
       "flag_texture_key": "/Game/UI/Flags/T_Flag_FR",
-      "portrait_texture_key": "/Game/UI/Portraits/FR_minister2",
+      "portrait_texture_key": "/Game/UI/Portraits/FR_leader0",
       "hero": {
-        "name": "Commandos Marine / 13e RDP",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Fabien Mandon",
+        "title": "Chief of the Defence Staff",
+        "unit_key": "cleric",
+        "portrait": "FR_leader0"
       },
       "passive_bonus": {
         "doctrine": "Armée de Terre",
@@ -18624,7 +18632,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -18667,7 +18675,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -18710,7 +18718,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550"
@@ -18753,7 +18761,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -18796,7 +18804,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -18839,7 +18847,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -18885,7 +18893,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -18932,7 +18940,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -18975,7 +18983,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -19018,7 +19026,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -19061,7 +19069,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -19104,7 +19112,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"
@@ -19147,7 +19155,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -19190,7 +19198,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"
@@ -19233,7 +19241,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -19279,7 +19287,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -19322,7 +19330,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -19365,7 +19373,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -19408,7 +19416,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -19451,7 +19459,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -19494,7 +19502,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -19537,7 +19545,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -19580,7 +19588,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2"
@@ -19623,7 +19631,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -19665,7 +19673,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -19708,7 +19716,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache"
@@ -19751,7 +19759,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_rafale/m_rafale/StaticMeshes/m_rafale",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/jet",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_rafale/m_rafale/StaticMeshes/m_rafale"
@@ -19794,7 +19802,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"
@@ -19837,7 +19845,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60"
@@ -19880,7 +19888,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -19923,7 +19931,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Submarine_W",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Submarine_W"
@@ -19966,7 +19974,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -20009,7 +20017,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -20052,7 +20060,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -20095,7 +20103,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg"
@@ -20138,7 +20146,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/FR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -20181,7 +20189,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_leo2/m_leo2/StaticMeshes/m_leo2"
@@ -20224,7 +20232,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -20267,7 +20275,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -20310,7 +20318,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -20353,7 +20361,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -20396,7 +20404,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -20439,7 +20447,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/FR_minister2",
+          "texture_key": "/Game/UI/Portraits/FR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -21007,10 +21015,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_DE",
       "portrait_texture_key": "/Game/UI/Portraits/DE_leader0",
       "hero": {
-        "name": "Kommando Spezialkräfte",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Carsten Breuer",
+        "title": "Chief of Defence",
+        "unit_key": "cleric",
+        "portrait": "DE_leader0"
       },
       "passive_bonus": {
         "doctrine": "Panzertruppe",
@@ -23609,10 +23619,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_IL",
       "portrait_texture_key": "/Game/UI/Portraits/IL_leader0",
       "hero": {
-        "name": "Sayeret Recon Team",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "recon"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Lt. Gen. Eyal Zamir",
+        "title": "IDF Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "IL_leader0"
       },
       "passive_bonus": {
         "doctrine": "Covert Operations",
@@ -26216,12 +26228,14 @@
       "music_theme": "slavic",
       "flag_id": "Flag_UA",
       "flag_texture_key": "/Game/UI/Flags/T_Flag_UA",
-      "portrait_texture_key": "/Game/UI/Portraits/UA_minister1",
+      "portrait_texture_key": "/Game/UI/Portraits/UA_leader0",
       "hero": {
-        "name": "SSO Special Operators",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Maj. Gen. Ihor Skybiuk",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "UA_leader0"
       },
       "passive_bonus": {
         "doctrine": "Homeland Defense",
@@ -26436,7 +26450,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -26479,7 +26493,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -26522,7 +26536,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550"
@@ -26565,7 +26579,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -26608,7 +26622,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -26651,7 +26665,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -26697,7 +26711,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -26744,7 +26758,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -26787,7 +26801,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -26830,7 +26844,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -26873,7 +26887,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -26916,7 +26930,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"
@@ -26959,7 +26973,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -27002,7 +27016,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"
@@ -27045,7 +27059,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -27091,7 +27105,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -27134,7 +27148,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -27177,7 +27191,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -27220,7 +27234,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -27262,7 +27276,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -27305,7 +27319,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -27348,7 +27362,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -27391,7 +27405,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_oplot/m_oplot/StaticMeshes/m_oplot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_oplot/m_oplot/StaticMeshes/m_oplot"
@@ -27434,7 +27448,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -27477,7 +27491,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -27520,7 +27534,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_mi24/m_mi24/StaticMeshes/m_mi24",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_mi24/m_mi24/StaticMeshes/m_mi24"
@@ -27563,7 +27577,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_typhoon/m_typhoon/StaticMeshes/m_typhoon",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/jet",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_typhoon/m_typhoon/StaticMeshes/m_typhoon"
@@ -27606,7 +27620,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"
@@ -27649,7 +27663,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_mi8/m_mi8/StaticMeshes/m_mi8",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_mi8/m_mi8/StaticMeshes/m_mi8"
@@ -27692,7 +27706,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -27735,7 +27749,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Submarine_W",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Submarine_W"
@@ -27778,7 +27792,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -27821,7 +27835,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -27864,7 +27878,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -27907,7 +27921,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Frigate",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Frigate"
@@ -27950,7 +27964,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/UA",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -27993,7 +28007,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_oplot/m_oplot/StaticMeshes/m_oplot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_oplot/m_oplot/StaticMeshes/m_oplot"
@@ -28036,7 +28050,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -28079,7 +28093,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -28122,7 +28136,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -28165,7 +28179,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -28208,7 +28222,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -28251,7 +28265,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/UA_minister1",
+          "texture_key": "/Game/UI/Portraits/UA_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -28819,10 +28833,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_RU",
       "portrait_texture_key": "/Game/UI/Portraits/RU_leader0",
       "hero": {
-        "name": "Spetsnaz Assault Group",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Valery Gerasimov",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "RU_leader0"
       },
       "passive_bonus": {
         "doctrine": "Heavy Barrages",
@@ -31469,10 +31485,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_CN",
       "portrait_texture_key": "/Game/UI/Portraits/CN_leader0",
       "hero": {
-        "name": "PLA Special Forces",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Zhang Shengmin",
+        "title": "Vice Chairman, Central Military Commission",
+        "unit_key": "cleric",
+        "portrait": "CN_leader0"
       },
       "passive_bonus": {
         "doctrine": "Mass & Information War",
@@ -34123,10 +34141,10 @@
       "hero": {
         "ability": "leader",
         "fearless_aura": true,
-        "special_forces": "Storm Corps Veterans",
-        "name": "Kim Jong Un",
-        "title": "Dear Leader",
-        "unit_key": "cleric"
+        "name": "Vice Marshal Ri Yong-gil",
+        "title": "Chief of the General Staff, KPA",
+        "unit_key": "cleric",
+        "portrait": "KP_leader0"
       },
       "passive_bonus": {
         "doctrine": "Artillery Siege",
@@ -36762,10 +36780,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_IN",
       "portrait_texture_key": "/Game/UI/Portraits/IN_leader0",
       "hero": {
-        "name": "Para SF Commandos",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "ambush"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. N. S. Raja Subramani",
+        "title": "Chief of Defence Staff",
+        "unit_key": "cleric",
+        "portrait": "IN_leader0"
       },
       "passive_bonus": {
         "doctrine": "Cold Start Offensive",
@@ -39363,10 +39383,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_JP",
       "portrait_texture_key": "/Game/UI/Portraits/JP_leader0",
       "hero": {
-        "name": "Special Forces Group Operators",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Hiroaki Uchikura",
+        "title": "Chief of Staff, Joint Staff",
+        "unit_key": "cleric",
+        "portrait": "JP_leader0"
       },
       "passive_bonus": {
         "doctrine": "Active Defense",
@@ -41963,12 +41985,14 @@
       "music_theme": "eastasia",
       "flag_id": "Flag_KR",
       "flag_texture_key": "/Game/UI/Flags/T_Flag_KR",
-      "portrait_texture_key": "/Game/UI/Portraits/KR_minister1",
+      "portrait_texture_key": "/Game/UI/Portraits/KR_leader0",
       "hero": {
-        "name": "707th Special Mission Group",
-        "title": "Special Mission Group",
-        "unit_key": "hero",
-        "ability": "strike"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Kim Gyu-ha",
+        "title": "Chairman, Joint Chiefs of Staff",
+        "unit_key": "cleric",
+        "portrait": "KR_leader0"
       },
       "passive_bonus": {
         "doctrine": "K-Defense Firepower",
@@ -42184,7 +42208,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -42227,7 +42251,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -42270,7 +42294,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550"
@@ -42313,7 +42337,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -42356,7 +42380,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -42399,7 +42423,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -42445,7 +42469,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -42492,7 +42516,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -42535,7 +42559,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -42578,7 +42602,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -42621,7 +42645,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -42664,7 +42688,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"
@@ -42707,7 +42731,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_m35/m_m35/StaticMeshes/m_m35"
@@ -42750,7 +42774,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"
@@ -42793,7 +42817,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -42839,7 +42863,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_humvee/m_humvee/StaticMeshes/m_humvee"
@@ -42882,7 +42906,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -42925,7 +42949,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -42968,7 +42992,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -43011,7 +43035,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -43054,7 +43078,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -43097,7 +43121,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -43140,7 +43164,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_kf51/m_kf51/StaticMeshes/m_kf51"
@@ -43183,7 +43207,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -43225,7 +43249,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -43268,7 +43292,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_apache/m_apache/StaticMeshes/m_apache"
@@ -43311,7 +43335,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_f15/m_f15/StaticMeshes/m_f15",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/jet",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_f15/m_f15/StaticMeshes/m_f15"
@@ -43354,7 +43378,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"
@@ -43397,7 +43421,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60"
@@ -43440,7 +43464,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -43483,7 +43507,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Submarine_W",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Submarine_W"
@@ -43526,7 +43550,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -43569,7 +43593,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -43612,7 +43636,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -43655,7 +43679,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_frg/m_frg/StaticMeshes/m_frg"
@@ -43698,7 +43722,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/KR",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -43741,7 +43765,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_abrams/m_abrams/StaticMeshes/m_abrams",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_abrams/m_abrams/StaticMeshes/m_abrams"
@@ -43784,7 +43808,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -43827,7 +43851,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -43870,7 +43894,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -43913,7 +43937,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -43956,7 +43980,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -43999,7 +44023,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/KR_minister1",
+          "texture_key": "/Game/UI/Portraits/KR_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -44565,12 +44589,14 @@
       "music_theme": "southasia",
       "flag_id": "Flag_PK",
       "flag_texture_key": "/Game/UI/Flags/T_Flag_PK",
-      "portrait_texture_key": "/Game/UI/Portraits/PK_minister3",
+      "portrait_texture_key": "/Game/UI/Portraits/PK_leader0",
       "hero": {
-        "name": "SSG Commandos",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Field Marshal Syed Asim Munir",
+        "title": "Chief of Army Staff & Defence Forces",
+        "unit_key": "cleric",
+        "portrait": "PK_leader0"
       },
       "passive_bonus": {
         "doctrine": "Tank Hunters",
@@ -44785,7 +44811,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -44828,7 +44854,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -44871,7 +44897,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/truck",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_jd550/m_jd550/StaticMeshes/m_jd550"
@@ -44914,7 +44940,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -44957,7 +44983,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -45000,7 +45026,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -45046,7 +45072,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -45093,7 +45119,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -45136,7 +45162,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -45179,7 +45205,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -45222,7 +45248,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -45265,7 +45291,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ozelot/m_ozelot/StaticMeshes/m_ozelot"
@@ -45308,7 +45334,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"
@@ -45351,7 +45377,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/b_radar/b_radar/StaticMeshes/b_radar"
@@ -45394,7 +45420,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -45440,7 +45466,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_hilux/m_hilux/StaticMeshes/m_hilux"
@@ -45483,7 +45509,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Rifleman"
@@ -45526,7 +45552,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -45569,7 +45595,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Engineer",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Engineer"
@@ -45612,7 +45638,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -45655,7 +45681,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Commander",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Commander"
@@ -45698,7 +45724,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -45741,7 +45767,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72"
@@ -45784,7 +45810,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -45826,7 +45852,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -45869,7 +45895,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_ah1/m_ah1/StaticMeshes/m_ah1",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_ah1/m_ah1/StaticMeshes/m_ah1"
@@ -45912,7 +45938,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_j10/m_j10/StaticMeshes/m_j10",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/jet",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_j10/m_j10/StaticMeshes/m_j10"
@@ -45955,7 +45981,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/ship/ship/StaticMeshes/ship"
@@ -45998,7 +46024,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_uh60/m_uh60/StaticMeshes/m_uh60"
@@ -46041,7 +46067,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -46084,7 +46110,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Submarine_E",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Submarine_E"
@@ -46127,7 +46153,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -46170,7 +46196,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -46213,7 +46239,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/boat/boat/StaticMeshes/boat"
@@ -46256,7 +46282,7 @@
           },
           "mesh_key": "/Game/Assets/Units/SM_WW3_Unit_Frigate",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/rumble",
           "sub_mesh_keys": [
             "/Game/Assets/Units/SM_WW3_Unit_Frigate"
@@ -46299,7 +46325,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_Sniper",
           "mesh_fallback": "Cylinder",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/PK",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_Sniper"
@@ -46342,7 +46368,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_t72/m_t72/StaticMeshes/m_t72"
@@ -46385,7 +46411,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/sam/sam/StaticMeshes/sam"
@@ -46428,7 +46454,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -46471,7 +46497,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -46514,7 +46540,7 @@
           },
           "mesh_key": "/Game/Assets/Infantry/SM_WW3_Inf_ATGM",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/Infantry/SM_WW3_Inf_ATGM"
@@ -46557,7 +46583,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone",
           "mesh_fallback": "Cone",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/heli",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/drone/drone/StaticMeshes/drone"
@@ -46600,7 +46626,7 @@
           },
           "mesh_key": "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta",
           "mesh_fallback": "Cube",
-          "texture_key": "/Game/UI/Portraits/PK_minister3",
+          "texture_key": "/Game/UI/Portraits/PK_leader0",
           "audio_cue_key": "/Game/Audio/Music/tank",
           "sub_mesh_keys": [
             "/Game/Assets/BakedModels/m_msta/m_msta/StaticMeshes/m_msta"
@@ -47168,10 +47194,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_SA",
       "portrait_texture_key": "/Game/UI/Portraits/SA_leader0",
       "hero": {
-        "name": "Royal Special Forces",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "recon"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Fayyadh Al-Ruwaili",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "SA_leader0"
       },
       "passive_bonus": {
         "doctrine": "Air Superiority",
@@ -49771,10 +49799,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_AE",
       "portrait_texture_key": "/Game/UI/Portraits/AE_leader0",
       "hero": {
-        "name": "Presidential Guard SF",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "recon"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Lt. Gen. Issa Saif Al Mazrouei",
+        "title": "Chief of Staff, Armed Forces",
+        "unit_key": "cleric",
+        "portrait": "AE_leader0"
       },
       "passive_bonus": {
         "doctrine": "High-Tech Precision",
@@ -52376,10 +52406,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_TR",
       "portrait_texture_key": "/Game/UI/Portraits/TR_leader0",
       "hero": {
-        "name": "Maroon Beret Commandos",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "rally"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Gen. Selçuk Bayraktaroğlu",
+        "title": "Chief of the General Staff",
+        "unit_key": "cleric",
+        "portrait": "TR_leader0"
       },
       "passive_bonus": {
         "doctrine": "Drone Warfare",
@@ -54977,10 +55009,12 @@
       "flag_texture_key": "/Game/UI/Flags/T_Flag_EG",
       "portrait_texture_key": "/Game/UI/Portraits/EG_leader0",
       "hero": {
-        "name": "Unit 777 Commandos",
-        "title": "Special Forces",
-        "unit_key": "hero",
-        "ability": "demo"
+        "ability": "leader",
+        "fearless_aura": true,
+        "name": "Lt. Gen. Ahmed Khalifa",
+        "title": "Chief of Staff, Armed Forces",
+        "unit_key": "cleric",
+        "portrait": "EG_leader0"
       },
       "passive_bonus": {
         "doctrine": "Armored Corps",
@@ -59129,6 +59163,15 @@
       "desc": "Volcanic Aden peninsula oil terminal, Ma'alla container quays, desert coastal causeways, and fortified refinery rigs guarding the Gulf of Aden.",
       "status": "pending",
       "has_water": true
+    },
+    {
+      "id": "arab_salim",
+      "name": "Nabatieh & Arab Salim (South Lebanon)",
+      "theme": "levant",
+      "tag": "levant ridge · nabatieh city · arab salim · mleeta",
+      "desc": "Major regional city of Nabatieh and terraced hillside town of Arab Salim overlooking Maqam Nabi Salim shrine, Mleeta ridge, and the Zahrani valley.",
+      "status": "released",
+      "has_water": false
     }
   ]
 }

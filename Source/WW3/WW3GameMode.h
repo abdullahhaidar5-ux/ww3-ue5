@@ -64,6 +64,8 @@ struct FWW3OsmDistrict
 {
     FString Name;
     FString Kind; // urban_midrise, suburb_house, village_villa, industrial_depot, landmark_tower, landmark_mosque, landmark_cathedral, landmark_port_crane, landmark_fortress
+    FString SettlementTier; // city, suburb, town, hamlet, industrial, port, landmark
+    float CivilianDensity = 1.f;
     FVector2D Center = FVector2D::ZeroVector;
     float RadiusUU = 1600.f;
     int32 BuildingCount = 6;
@@ -71,6 +73,15 @@ struct FWW3OsmDistrict
     float ScaleMul = 1.f;
     bool bIsLandmark = false;
     TArray<FWW3OsmBuildingPlacement> ExplicitBuildings;
+};
+
+struct FWW3SettlementObstacleRecord
+{
+    FVector Center = FVector::ZeroVector;
+    FVector HalfExtents = FVector(380.f, 380.f, 500.f);
+    float YawDeg = 0.f;
+    FString SettlementTier;
+    float CivilianDensity = 1.f;
 };
 
 struct FWW3OsmRoadPolyline
@@ -102,6 +113,8 @@ struct FWW3OsmMapData
     FVector HeroLandmarkWorldPos = FVector::ZeroVector;
     TArray<FWW3OsmRoadPolyline> RoadPolylines;
     TArray<FWW3OsmStreetProp> StreetProps;
+    TArray<FWW3SettlementObstacleRecord> SettlementObstacles;
+    TArray<FVector> SettlementCenters;
     int32 SpawnedDistrictBuildings = 0;
     int32 SpawnedLandmarks = 0;
     int32 SpawnedRoadSegments = 0;
@@ -122,6 +135,8 @@ struct FWW3OsmMapData
         HeroLandmarkWorldPos = FVector::ZeroVector;
         RoadPolylines.Reset();
         StreetProps.Reset();
+        SettlementObstacles.Reset();
+        SettlementCenters.Reset();
         SpawnedDistrictBuildings = 0;
         SpawnedLandmarks = 0;
         SpawnedRoadSegments = 0;
@@ -656,6 +671,8 @@ private:
     void SetupMatch();
     void BuildBattlefieldTerrainAndCover(const FVector& Base0, const FVector& Base1);
     void SpawnCoH3EnvironmentDressing(const FVector& Base0, const FVector& Base1);
+    void RegisterSettlementNavAndCivilians(const FVector& Base0, const FVector& Base1);
+    void SyncWorldFlagpoleNations();
     void SpawnStartingBase(int32 TeamId, const FVector& Center, float FacingYaw);
     void TickEconomy(float Dt);
     void TickTerritoryAndFoW(float Dt);

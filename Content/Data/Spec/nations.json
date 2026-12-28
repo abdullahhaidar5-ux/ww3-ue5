@@ -245,11 +245,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Mojtaba Khamenei",
-        "role": "Supreme Leader",
+        "name": "Maj. Gen. Ali Abdollahi",
+        "role": "Chief of the General Staff",
         "leaderData": {
-          "n": "Mojtaba Khamenei",
-          "role": "Supreme Leader",
+          "n": "Maj. Gen. Ali Abdollahi",
+          "role": "Chief of the General Staff",
           "col": 5234826,
           "short": "Steadfast infantry, rallying banners & artillery/drone fire · Last Stand: Sermon",
           "a": {
@@ -262,13 +262,15 @@
         "tips": {
           "p": "Steadfast: infantry shake off pinning fire twice as fast and take 15% less artillery and air damage. Fallen soldiers raise rallying banners (+8% damage, up to 3). Artillery and drones hit 10% harder.",
           "a": "Last Stand — Sermon (120 s): rallies ground units for 25 s (+20% fire rate, +15% speed, unpinned), spawns 4 guards and 4 Shahed drones, and calls 2 tactical missile strikes. [E]"
-        }
+        },
+        "portrait": "IR_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/IR_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "IR",
           "bloc": "RES",
-          "commander": "Mojtaba Khamenei",
+          "commander": "Maj. Gen. Ali Abdollahi",
           "unbreakable": 1,
           "whileAlive": "Saturation Economy: Drone Workshops auto-replace Shahed pairs; enemy AA shooting down Shaheds suffers temporary reload slowdown.",
           "signature": {
@@ -551,11 +553,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Sheikh Naim Qassem",
-        "role": "Secretary-General",
+        "name": "Bilal Abu Issa",
+        "role": "Chief of Staff, Islamic Resistance",
         "leaderData": {
-          "n": "Sheikh Naim Qassem",
-          "role": "Secretary-General",
+          "n": "Bilal Abu Issa",
+          "role": "Chief of Staff, Islamic Resistance",
           "col": 6742136,
           "short": "Hardened cover & tunnels, ambush bonus & fast rockets · Last Stand: Steadfast Line",
           "a": {
@@ -568,13 +570,15 @@
         "tips": {
           "p": "Fortified Defense: troops in cover/garrisons take 20% less damage and buildings, tunnels, and fortresses take 18% less damage. Infantry shake off pinning fire twice as fast, ambush shots hit 15% harder, and rockets/mortars reload 15% faster.",
           "a": "Last Stand — Steadfast Line (120 s): heals and boosts infantry (+25% damage, unpinned for 25 s), spawns 3 ambushers and 2 AT teams, pops smoke, and teleports him to a friendly tunnel. [E]"
-        }
+        },
+        "portrait": "RS_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/RS_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "RS",
           "bloc": "RES",
-          "commander": "Sheikh Naim Qassem",
+          "commander": "Bilal Abu Issa",
           "unbreakable": 1,
           "whileAlive": "Ghost Fortress: Garrisoned/treeline infantry stay invisible on opening volley; connected tunnels generate hidden cash (cap +$10/s) and heal inside.",
           "signature": {
@@ -856,11 +860,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Abdul-Malik al-Houthi",
-        "role": "Leader of the Revolution",
+        "name": "Maj. Gen. Youssef Hassan al-Madani",
+        "role": "Chief of the General Staff",
         "leaderData": {
-          "n": "Abdul-Malik al-Houthi",
-          "role": "Leader of the Revolution",
+          "n": "Maj. Gen. Youssef Hassan al-Madani",
+          "role": "Chief of the General Staff",
           "col": 15120464,
           "short": "Faster raiders & technicals, quick rockets & coastal launchers · Last Stand: Highland Rally",
           "a": {
@@ -873,13 +877,15 @@
         "tips": {
           "p": "Raider Tempo: infantry, light vehicles, and technicals move 15% faster and take 14% less damage while moving. Rocket trucks and coastal batteries reload 15% faster.",
           "a": "Last Stand — Highland Rally (120 s): boosts raiders and technicals (+20% speed and fire rate, unpinned for 25 s), spawns 2 armed pickups, and fires a long-range coastal missile. [E]"
-        }
+        },
+        "portrait": "DW_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/DW_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "DW",
           "bloc": "RES",
-          "commander": "Abdul-Malik al-Houthi",
+          "commander": "Maj. Gen. Youssef Hassan al-Madani",
           "unbreakable": 1,
           "whileAlive": "Highland Raiders: Armed pickups ignore rough terrain, fire accurately in reverse, and pay 2x bounty for enemy supply trucks.",
           "signature": {
@@ -1121,10 +1127,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "Ahmad al-Hamidawi",
-        "role": "Brigades Leader",
+        "role": "Commander-in-Chief, Kata'ib Hezbollah",
         "leaderData": {
           "n": "Ahmad al-Hamidawi",
-          "role": "Brigades Leader",
+          "role": "Commander-in-Chief, Kata'ib Hezbollah",
           "col": 14271054,
           "short": "Blast-resistant troops, base-defense bonus & rallying banners · Last Stand: Shrine Guard",
           "a": {
@@ -1137,7 +1143,9 @@
         "tips": {
           "p": "Hardened Line: ground units take 15% less blast and artillery damage and hit 12% harder near friendly buildings. Fallen soldiers raise rallying banners (+8% damage, up to 3).",
           "a": "Last Stand — Shrine Guard (120 s): ground units become fearless and Inspired for 25 s, repairs buildings, drops a concrete bunker with 3 riflemen and 1 AT team, and boosts nearby building fire rate for 12 s. [E]"
-        }
+        },
+        "portrait": "RV_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/RV_leader0"
       },
       "signature": {
         "asymKit": {
@@ -1362,11 +1370,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Khalil al-Hayya",
-        "role": "Chairman, Hamas Political Bureau",
+        "name": "Mohammed Awda",
+        "role": "Chief of Staff, Al-Qassam Brigades",
         "leaderData": {
-          "n": "Khalil al-Hayya",
-          "role": "Chairman, Hamas Political Bureau",
+          "n": "Mohammed Awda",
+          "role": "Chief of Staff, Al-Qassam Brigades",
           "col": 4704632,
           "short": "Stealthy cover ambushes & self-mending tunnels · Last Stand: Alley Ambush",
           "a": {
@@ -1379,13 +1387,15 @@
         "tips": {
           "p": "Urban Shadow: infantry in cover or rubble take 20% less damage, deal 18% more ambush damage, and recover from pinning fire twice as fast. Tunnels mend 18 HP/s.",
           "a": "Last Stand — Alley Ambush (120 s): deploys a blinding 3-cloud smoke wall, plants 4 hidden roadside bombs, spawns 4 ambushers behind the nearest enemy vehicle, and boosts infantry for 22 s. [E]"
-        }
+        },
+        "portrait": "OB_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/OB_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "OB",
           "bloc": "RES",
-          "commander": "Khalil al-Hayya",
+          "commander": "Mohammed Awda",
           "unbreakable": 1,
           "whileAlive": "Ruins Salvage & Hit-and-Fade: Destroyed buildings drop scrap cash and booby-trapped rubble; AT hunters auto-pop smoke after firing.",
           "signature": {
@@ -1621,7 +1631,9 @@
         "tips": {
           "p": "Joint Logistics: earns +$3/s while alive. Tanks and aircraft earn veteran ranks 50% faster.",
           "a": "Last Stand — Shock and Awe (120 s): reveals and marks the nearest enemy target (+25% damage taken), boosts tanks and aircraft (+20% damage for 20 s), drops 4 airborne infantry, and calls a 12 s gunship strafing orbit. [E]"
-        }
+        },
+        "portrait": "US_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/US_leader0"
       },
       "signature": {
         "asymKit": {
@@ -1843,10 +1855,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "ACM Sir Richard Knighton",
-        "role": "Chief of the Defense Staff",
+        "role": "Chief of the Defence Staff",
         "leaderData": {
           "n": "ACM Sir Richard Knighton",
-          "role": "Chief of the Defense Staff",
+          "role": "Chief of the Defence Staff",
           "col": 6268661,
           "short": "Steady defenders, quick rally & stealth detection · Last Stand: Hold the Line",
           "a": {
@@ -1859,7 +1871,9 @@
         "tips": {
           "p": "Steady Discipline: stationary ground units take 14% less damage, infantry shake off pinning fire and fear twice as fast, and your forces spot hidden enemies 45% farther.",
           "a": "Last Stand — Hold the Line (120 s): defenders take 22% less damage and fire faster for 25 s, deploys 2 recon teams and 2 infantry, reveals nearby threats, and drops pinpoint mortars on revealed targets. [E]"
-        }
+        },
+        "portrait": "GB_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/GB_leader0"
       },
       "signature": {
         "asymKit": {
@@ -2051,10 +2065,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "Gen. Fabien Mandon",
-        "role": "Chief of the Defense Staff",
+        "role": "Chief of the Defence Staff",
         "leaderData": {
           "n": "Gen. Fabien Mandon",
-          "role": "Chief of the Defense Staff",
+          "role": "Chief of the Defence Staff",
           "col": 7186687,
           "short": "Faster vehicles, APCs & quick-reloading artillery · Last Stand: Rapid Strike",
           "a": {
@@ -2067,7 +2081,9 @@
         "tips": {
           "p": "Mobile Force: wheeled vehicles, APCs, and artillery move 14% faster and reload 15% faster.",
           "a": "Last Stand — Rapid Strike (120 s): boosts vehicles and aircraft (+20% speed and fire rate, +15% damage for 25 s), rolls in a tank and 3 riflemen with getaway smoke and a flanking speed boost. [E]"
-        }
+        },
+        "portrait": "FR_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/FR_leader0"
       },
       "signature": {
         "asymKit": {
@@ -2261,10 +2277,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "Gen. Carsten Breuer",
-        "role": "Chief of Defense",
+        "role": "Chief of Defence",
         "leaderData": {
           "n": "Gen. Carsten Breuer",
-          "role": "Chief of Defense",
+          "role": "Chief of Defence",
           "col": 7914618,
           "short": "Hard-hitting, steady tanks · Last Stand: Mission Command",
           "a": {
@@ -2277,7 +2293,9 @@
         "tips": {
           "p": "Armored Mastery: tanks deal 15% more damage and resist panic.",
           "a": "Last Stand — Mission Command (120 s): boosts armored vehicles (+20% speed and fire rate for 25 s), calls 1 tank and 1 recovery vehicle, and fires an instant 25% repair and crit-clear pulse across your armor. [E]"
-        }
+        },
+        "portrait": "DE_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/DE_leader0"
       },
       "signature": {
         "asymKit": {
@@ -2488,7 +2506,9 @@
         "tips": {
           "p": "Layered Shield: anti-air, SAM sites, and Iron Dome reach 15% farther. Buildings and vehicles take 20% less damage from rockets, shells, and missiles.",
           "a": "Last Stand — Iron Shield (120 s): projects a protective dome for 12 s cutting incoming damage, clears jamming and fear, spawns 3 commandos, and rearms parked jets. [E]"
-        }
+        },
+        "portrait": "IL_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/IL_leader0"
       },
       "signature": {
         "asymKit": {
@@ -2700,11 +2720,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Gen. Mykhailo Drapatyi",
-        "role": "Commander-in-Chief",
+        "name": "Maj. Gen. Ihor Skybiuk",
+        "role": "Chief of the General Staff",
         "leaderData": {
-          "n": "Gen. Mykhailo Drapatyi",
-          "role": "Commander-in-Chief",
+          "n": "Maj. Gen. Ihor Skybiuk",
+          "role": "Chief of the General Staff",
           "col": 15780170,
           "short": "Faster drone output & tough building defenders · Last Stand: Drone Swarm",
           "a": {
@@ -2717,13 +2737,15 @@
         "tips": {
           "p": "Drone Innovation: War Factories build drones 30% faster. Buildings and infantry defending near friendly buildings take 18% less damage, and infantry recover from pinning fire twice as fast.",
           "a": "Last Stand — Drone Swarm (120 s): reveals and marks enemies, launches 4 strike drones toward the nearest threat, and pulses a jammer knocking out nearby enemy drones. [E]"
-        }
+        },
+        "portrait": "UA_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/UA_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "UA",
           "bloc": "WST",
-          "commander": "Gen. Mykhailo Drapatyi",
+          "commander": "Maj. Gen. Ihor Skybiuk",
           "unbreakable": 0,
           "whileAlive": "Allied Aid & Pocket Scouts: Periodic allied cash drops; every infantry squad flies a mini scout drone feeding General View.",
           "signature": {
@@ -2961,7 +2983,9 @@
         "tips": {
           "p": "Deep Fires: artillery, rocket launchers, and EW trucks gain +12% range and +12% fire rate.",
           "a": "Last Stand — Maskirovka (120 s): drops wide smoke and jamming, deploys 1 tank, 2 riflemen, and 3 fake radar decoys, and fires a 2-shell rocket volley at the nearest enemy. [E]"
-        }
+        },
+        "portrait": "RU_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/RU_leader0"
       },
       "signature": {
         "asymKit": {
@@ -3183,10 +3207,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "Gen. Zhang Shengmin",
-        "role": "CMC Vice Chairman",
+        "role": "Vice Chairman, Central Military Commission",
         "leaderData": {
           "n": "Gen. Zhang Shengmin",
-          "role": "CMC Vice Chairman",
+          "role": "Vice Chairman, Central Military Commission",
           "col": 15227471,
           "short": "+$4/s income, faster factories & rapid-fire infantry · Last Stand: Information Dominance",
           "a": {
@@ -3199,7 +3223,9 @@
         "tips": {
           "p": "Industrial Scale: earns +$4/s while alive. Production buildings work 20% faster, and infantry fire 15% faster.",
           "a": "Last Stand — Information Dominance (120 s): triggers a 5 s cyber-blackout wave freezing nearby enemy vehicles and turrets, boosts your vehicles (+20% damage and fire rate), and deploys 4 infantry and 1 APC. [E]"
-        }
+        },
+        "portrait": "CN_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/CN_leader0"
       },
       "signature": {
         "asymKit": {
@@ -3415,11 +3441,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Kim Jong Un",
-        "role": "Supreme Leader",
+        "name": "Vice Marshal Ri Yong-gil",
+        "role": "Chief of the General Staff, KPA",
         "leaderData": {
-          "n": "Kim Jong Un",
-          "role": "Supreme Leader",
+          "n": "Vice Marshal Ri Yong-gil",
+          "role": "Chief of the General Staff, KPA",
           "col": 15778906,
           "short": "Faster production, quick artillery & tough wounded units · Last Stand: Supreme Order",
           "a": {
@@ -3432,13 +3458,15 @@
         "tips": {
           "p": "On-the-spot guidance: production buildings build 25% faster; artillery reloads 15% faster. Unbreakable Spirit: wounded units keep full damage and speed; damaged vehicles mend slowly.",
           "a": "Last Stand — Supreme Commander's Order (120 s): sounds a siren summoning 6 guards and forcing up to 3 artillery pieces to fire an instant synchronized volley, then boosting artillery for 25 s. [E]"
-        }
+        },
+        "portrait": "KP_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/KP_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "KP",
           "bloc": "EUR",
-          "commander": "Kim Jong Un",
+          "commander": "Vice Marshal Ri Yong-gil",
           "unbreakable": 1,
           "whileAlive": "Dug-In & Unyielding: Fast-building cheap infantry and half-buried cannons; lower HP boosts fire rate (up to +40%).",
           "signature": {
@@ -3681,10 +3709,10 @@
       "commander": {
         "unitKey": "cleric",
         "name": "Gen. N. S. Raja Subramani",
-        "role": "Chief of Defense Staff",
+        "role": "Chief of Defence Staff",
         "leaderData": {
           "n": "Gen. N. S. Raja Subramani",
-          "role": "Chief of Defense Staff",
+          "role": "Chief of Defence Staff",
           "col": 16755021,
           "short": "Faster training & self-healing infantry · Last Stand: Cold Start",
           "a": {
@@ -3697,7 +3725,9 @@
         "tips": {
           "p": "Readiness: production buildings work 20% faster, and infantry heal 4 HP/s when out of combat.",
           "a": "Last Stand — Cold Start (120 s): boosts ground units (+20% speed and damage for 25 s) and calls a rapid-strike squad (4 infantry and 1 tank) ignoring pinning fire. [E]"
-        }
+        },
+        "portrait": "IN_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/IN_leader0"
       },
       "signature": {
         "asymKit": {
@@ -3916,7 +3946,9 @@
         "tips": {
           "p": "Integrated Sensors: ships, AA, SAM sites, and radars gain +15% range, your forces spot hidden enemies 45% farther, and vehicles mend 5 HP/s when out of combat.",
           "a": "Last Stand — Precision Lock (120 s): drops a pop-up radar tower and 2 AT missile teams, reveals and marks all enemies in range for bonus-damage fire, and boosts ships, AA, and artillery. [E]"
-        }
+        },
+        "portrait": "JP_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/JP_leader0"
       },
       "signature": {
         "asymKit": {
@@ -4117,10 +4149,10 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Gen. Jin Yong-seung",
+        "name": "Gen. Kim Gyu-ha",
         "role": "Chairman, Joint Chiefs of Staff",
         "leaderData": {
-          "n": "Gen. Jin Yong-seung",
+          "n": "Gen. Kim Gyu-ha",
           "role": "Chairman, Joint Chiefs of Staff",
           "col": 10193663,
           "short": "Longer, faster artillery & faster War Factories · Last Stand: Firestorm Answer",
@@ -4134,13 +4166,15 @@
         "tips": {
           "p": "Firepower Tech: artillery gains +12% range and +18% fire rate, and War Factories build 18% faster.",
           "a": "Last Stand — Firestorm Answer (120 s): calls 1 artillery unit and 3 infantry, fires an instant 3-shell counter-barrage at attackers, and boosts artillery fire rate and range for 25 s. [E]"
-        }
+        },
+        "portrait": "KR_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/KR_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "KR",
           "bloc": "IND",
-          "commander": "Gen. Jin Yong-seung",
+          "commander": "Gen. Kim Gyu-ha",
           "unbreakable": 0,
           "whileAlive": "Export-Grade Industry: Fast War Factories; enemy artillery firing flashes red on map and boosts friendly gun reload.",
           "signature": {
@@ -4330,11 +4364,11 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Field Marshal Asim Munir",
-        "role": "Chief of Defense Forces",
+        "name": "Field Marshal Syed Asim Munir",
+        "role": "Chief of Army Staff & Defence Forces",
         "leaderData": {
-          "n": "Field Marshal Asim Munir",
-          "role": "Chief of Defense Forces",
+          "n": "Field Marshal Syed Asim Munir",
+          "role": "Chief of Army Staff & Defence Forces",
           "col": 6280074,
           "short": "Deadlier AT/tanks in cover & faster jet rearm · Last Stand: Killbox Ambush",
           "a": {
@@ -4347,13 +4381,15 @@
         "tips": {
           "p": "Armor Killbox: anti-tank teams and tanks holding still or in cover deal 18% more damage. Airfields rearm jets 50% faster.",
           "a": "Last Stand — Killbox Ambush (120 s): buries 4 hidden AT mines in a ring, springs 3 stealthy AT teams from cover, and boosts tanks and AT teams (+20% damage and fire rate for 25 s). [E]"
-        }
+        },
+        "portrait": "PK_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/PK_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "PK",
           "bloc": "IND",
-          "commander": "Field Marshal Asim Munir",
+          "commander": "Field Marshal Syed Asim Munir",
           "unbreakable": 0,
           "whileAlive": "Asymmetric Ambush: Cheap mines and AT teams deal high opening-shot damage; airfields rearm faster when enemies cross into your half.",
           "signature": {
@@ -4555,10 +4591,10 @@
       },
       "commander": {
         "unitKey": "cleric",
-        "name": "Gen. Fayyad al-Ruwaili",
+        "name": "Gen. Fayyadh Al-Ruwaili",
         "role": "Chief of the General Staff",
         "leaderData": {
-          "n": "Gen. Fayyad al-Ruwaili",
+          "n": "Gen. Fayyadh Al-Ruwaili",
           "role": "Chief of the General Staff",
           "col": 6152422,
           "short": "+$5/s war-chest income & faster jet rearm · Last Stand: Royal Air Umbrella",
@@ -4572,13 +4608,15 @@
         "tips": {
           "p": "War Chest: earns +$5/s while alive. Airfields rearm parked jets 50% faster.",
           "a": "Last Stand — Royal Air Umbrella (120 s): grants +$800 instant cash, calls 1 heavy AA vehicle and 3 guards, reveals the sky, and boosts AA and aircraft for 25 s. [E]"
-        }
+        },
+        "portrait": "SA_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/SA_leader0"
       },
       "signature": {
         "asymKit": {
           "id": "SA",
           "bloc": "MEC",
-          "commander": "Gen. Fayyad al-Ruwaili",
+          "commander": "Gen. Fayyadh Al-Ruwaili",
           "unbreakable": 0,
           "whileAlive": "Sovereign Oil Wealth: +$4/s passive oil cash, armored supply convoys, wide Patriot/THAAD air-defense.",
           "signature": {
@@ -4816,7 +4854,9 @@
         "tips": {
           "p": "Precision Engineering: War Factories and Airfields build 20% faster. Vehicles and aircraft take 18% less missile/AT damage and mend 6 HP/s.",
           "a": "Last Stand — Precision Command (120 s): deploys 2 tanks, advances all active build queues by 35%, reveals and marks enemies, and boosts vehicles and aircraft for 25 s. [E]"
-        }
+        },
+        "portrait": "AE_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/AE_leader0"
       },
       "signature": {
         "asymKit": {
@@ -5030,7 +5070,9 @@
         "tips": {
           "p": "Drone Mastery: drones fly 15% faster and fire 15% faster; drones and artillery deal 15% more damage to marked targets.",
           "a": "Last Stand — Drone Hunt (120 s): reveals and marks the target area, launches 2 armed drones plus 3 commandos, and marks enemies around the target for 20 s. [E]"
-        }
+        },
+        "portrait": "TR_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/TR_leader0"
       },
       "signature": {
         "asymKit": {
@@ -5251,7 +5293,9 @@
         "tips": {
           "p": "Armored Reserves: infantry and tanks cost 10% less while he is alive. Vehicles mend 5 HP/s and ground units shake off fear faster.",
           "a": "Last Stand — Crossing Smoke (120 s): lays a 3-cloud smoke wall, calls 1 tank and 4 infantry with combat buffs, and surges tanks and infantry unpinned for 20 s. [E]"
-        }
+        },
+        "portrait": "EG_leader0",
+        "portraitTextureKey": "/Game/UI/Portraits/EG_leader0"
       },
       "signature": {
         "asymKit": {

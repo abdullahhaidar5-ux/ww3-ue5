@@ -104,6 +104,8 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float SunTempK = 5150.f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor PrimaryBiomeTint = FLinearColor(1.06f, 0.96f, 0.84f, 1.f);
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor SecondaryBiomeTint = FLinearColor(0.92f, 0.84f, 0.72f, 1.f);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor WaterShallowColor = FLinearColor(0.032f, 0.072f, 0.092f, 1.f);
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor WaterDeepColor = FLinearColor(0.012f, 0.028f, 0.048f, 1.f);
 
     static FORCEINLINE FString ResolveExistingPackagePath(const FString& PrimaryPkg, const FString& AltNestedPkg, const FString& FallbackPkg)
     {
@@ -200,15 +202,21 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             return TEXT("GibraltarRock");
         if (IdL == TEXT("panama_canal") || IdL == TEXT("panama") || IdL == TEXT("yangtze") || IdL == TEXT("yangtze_gorges") || IdL == TEXT("indus") || IdL == TEXT("punjab") || IdL == TEXT("ferryquarter") || DemArch == TEXT("canal_river"))
             return TEXT("PanamaLocks");
-        if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron") || DemArch == TEXT("korean_ridge"))
+        if (IdL == TEXT("donbas"))
+            return FPackageName::DoesPackageExist(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_Donbas")) ? TEXT("Donbas") : TEXT("DniproUrban");
+        if (IdL == TEXT("dmziron"))
+            return FPackageName::DoesPackageExist(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_DMZIron")) ? TEXT("DMZIron") : TEXT("KoreanDMZ");
+        if (IdL == TEXT("arctic"))
+            return FPackageName::DoesPackageExist(TEXT("/Game/Maps/Terrain/SM_WW3_Terrain_Arctic")) ? TEXT("Arctic") : TEXT("AlpineMountain");
+        if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || DemArch == TEXT("korean_ridge"))
             return TEXT("KoreanDMZ");
         if (IdL == TEXT("taiwan") || IdL == TEXT("taiwan_strait") || IdL == TEXT("south_china_sea") || IdL == TEXT("okinawa") || IdL == TEXT("coral") || IdL == TEXT("atoll") || IdL == TEXT("mariana_islands") || IdL == TEXT("marshall_islands") || IdL == TEXT("caribbean") || IdL == TEXT("islands") || IdL == TEXT("honshu") || DemArch == TEXT("island_archipelago"))
             return TEXT("TaiwanStrait");
-        if (IdL.Contains(TEXT("alps")) || IdL == TEXT("kashmir") || IdL == TEXT("kashmir_lac") || IdL == TEXT("caucasus") || IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge") || IdL == TEXT("murmansk") || IdL == TEXT("lofoten") || DemArch == TEXT("arctic_tundra") || DemArch == TEXT("nordic_fjord"))
+        if (IdL.Contains(TEXT("alps")) || IdL == TEXT("kashmir") || IdL == TEXT("kashmir_lac") || IdL == TEXT("caucasus") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge") || IdL == TEXT("murmansk") || IdL == TEXT("lofoten") || DemArch == TEXT("arctic_tundra") || DemArch == TEXT("nordic_fjord"))
             return TEXT("AlpineMountain");
         if (IdL.Contains(TEXT("salang")) || IdL.Contains(TEXT("afghan")) || IdL.Contains(TEXT("khyber")) || IdL.Contains(TEXT("hindu")) || DemArch == TEXT("alpine_pass") || DemArch == TEXT("arid_mountain") || DemArch == TEXT("desert_dunes"))
             return TEXT("SalangPass");
-        if (IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads") || DemArch == TEXT("european_plains"))
+        if (IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads") || DemArch == TEXT("european_plains"))
             return TEXT("FuldaGap");
         if (IdL == TEXT("strait") || IdL.Contains(TEXT("hormuz")) || IdL == TEXT("babelmandeb") || IdL == TEXT("bushehr_port") || IdL == TEXT("bandar_abbas") || IdL == TEXT("emirates") || IdL == TEXT("gulfoil") || IdL == TEXT("tihama") || IdL == TEXT("yemen_tihama") || DemArch == TEXT("strait_channel"))
             return TEXT("HormuzStrait");
@@ -583,14 +591,28 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             LegacyTheater = TEXT("FuldaGap");
             bSeaChannel = false;
         }
-        else if (IdL == TEXT("suwalki_gap") || IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads"))
+        else if (IdL == TEXT("donbas"))
+        {
+            DemArch = TEXT("canal_river");
+            Biome = TEXT("temperate_europe");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("suwalki_gap") || IdL == TEXT("fulda_gap") || IdL == TEXT("fulda") || IdL == TEXT("donbas_steppe") || IdL == TEXT("fourmills") || IdL == TEXT("sixroads"))
         {
             DemArch = TEXT("european_plains");
             Biome = TEXT("temperate_europe");
             LegacyTheater = TEXT("FuldaGap");
             bSeaChannel = false;
         }
-        else if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz") || IdL == TEXT("dmziron"))
+        else if (IdL == TEXT("dmziron"))
+        {
+            DemArch = TEXT("korean_ridge");
+            Biome = ThL.Contains(TEXT("snow")) ? TEXT("alpine_snow") : TEXT("temperate_europe");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("korean_dmz") || IdL == TEXT("dmz"))
         {
             DemArch = TEXT("korean_ridge");
             Biome = ThL.Contains(TEXT("snow")) ? TEXT("alpine_snow") : TEXT("temperate_europe");
@@ -604,7 +626,14 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
             LegacyTheater = TEXT("StraitsOfThunder");
             bSeaChannel = true;
         }
-        else if (IdL == TEXT("arctic") || IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge"))
+        else if (IdL == TEXT("arctic"))
+        {
+            DemArch = TEXT("arctic_tundra");
+            Biome = TEXT("arctic_tundra");
+            LegacyTheater = TEXT("StraitsOfThunder");
+            bSeaChannel = true;
+        }
+        else if (IdL == TEXT("taiga") || IdL == TEXT("siberian_taiga") || IdL == TEXT("ural") || IdL == TEXT("splitridge"))
         {
             DemArch = TEXT("arctic_tundra");
             Biome = TEXT("arctic_tundra");
@@ -745,6 +774,18 @@ struct WW3RTSCORE_API FWW3TheaterTerrainProfile
         Out.MinimapTexturePath = ResolveExistingPackagePath(PerMapMinimap, AltMinimap, FallbackMinimap);
         Out.bHasSeaChannel = bSeaChannel;
         Out.WaterSurfaceZ = bSeaChannel ? -120.f : -9000.f;
+        if (IdL == TEXT("arctic") || (bSeaChannel && Biome == TEXT("arctic_tundra")))
+        {
+            // Crisp icy arctic frost-blue river water tint
+            Out.WaterShallowColor = FLinearColor(0.115f, 0.245f, 0.340f, 1.f);
+            Out.WaterDeepColor = FLinearColor(0.028f, 0.085f, 0.155f, 1.f);
+        }
+        else if (IdL == TEXT("dnipro") || IdL == TEXT("donbas") || IdL == TEXT("dmziron"))
+        {
+            // Crisp steel-blue river water tint for Dnipro, Donbas & Korean DMZ Iron Triangle
+            Out.WaterShallowColor = FLinearColor(0.038f, 0.115f, 0.165f, 1.f);
+            Out.WaterDeepColor = FLinearColor(0.012f, 0.038f, 0.072f, 1.f);
+        }
         if (IdL == TEXT("arab_salim") || Biome == TEXT("levant"))
         {
             // Warm Mediterranean/Levantine golden-hour sunlight & terraced olive/limestone palette

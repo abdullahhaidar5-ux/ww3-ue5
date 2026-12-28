@@ -614,7 +614,13 @@ FString UWW3CommonMenuWidget::FindFactionSummary(FName Key) const
     {
         if (FM.Key == Key)
         {
-            return !FM.HeroName.IsEmpty() ? FM.HeroName : FM.Doctrine;
+            if (!FM.HeroName.IsEmpty())
+            {
+                return FM.HeroTitle.IsEmpty()
+                    ? FM.HeroName
+                    : FString::Printf(TEXT("%s — %s"), *FM.HeroName, *FM.HeroTitle);
+            }
+            return FM.Doctrine;
         }
     }
     return TEXT("Combined Arms");
@@ -774,6 +780,69 @@ void UWW3CommonMenuWidget::LoadSpecManifestMetadata()
                     }
                 }
                 FactionCatalog.Add(FM);
+            }
+        }
+    }
+
+    // Authoritative live overlay from Content/Data/Spec/nations.json so Battle Setup, Test Range & Encyclopedia
+    // always display the synced 22 Chiefs of Staff names/titles & faction names (e.g. OB = Hamas).
+    const FString NationsPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Spec/nations.json"));
+    FString NationsText;
+    if (FFileHelper::LoadFileToString(NationsText, *NationsPath) && !NationsText.IsEmpty())
+    {
+        TSharedPtr<FJsonObject> NationsRoot;
+        const TSharedRef<TJsonReader<>> NationsReader = TJsonReaderFactory<>::Create(NationsText);
+        if (FJsonSerializer::Deserialize(NationsReader, NationsRoot) && NationsRoot.IsValid())
+        {
+            const TArray<TSharedPtr<FJsonValue>>* NatArr = nullptr;
+            if (NationsRoot->TryGetArrayField(TEXT("nations"), NatArr) && NatArr)
+            {
+                for (const TSharedPtr<FJsonValue>& NV : *NatArr)
+                {
+                    const TSharedPtr<FJsonObject> NO = NV.IsValid() ? NV->AsObject() : nullptr;
+                    if (!NO.IsValid()) continue;
+                    FString KeyStr;
+                    if (!NO->TryGetStringField(TEXT("key"), KeyStr) || KeyStr.IsEmpty()) continue;
+                    const FName FacKey(*KeyStr);
+                    FWW3MenuFactionMeta* TargetFM = FactionCatalog.FindByPredicate([&](const FWW3MenuFactionMeta& Item)
+                    {
+                        return Item.Key == FacKey;
+                    });
+                    if (!TargetFM) continue;
+
+                    if (FacKey == TEXT("OB"))
+                    {
+                        FString NatName;
+                        if (NO->TryGetStringField(TEXT("name"), NatName) && !NatName.IsEmpty())
+                        {
+                            TargetFM->Name = NatName;
+                        }
+                    }
+
+                    const TSharedPtr<FJsonObject>* CmdObj = nullptr;
+                    if (NO->TryGetObjectField(TEXT("commander"), CmdObj) && CmdObj && CmdObj->IsValid())
+                    {
+                        FString CmdName, CmdRole;
+                        if ((*CmdObj)->TryGetStringField(TEXT("name"), CmdName) && !CmdName.IsEmpty())
+                        {
+                            TargetFM->HeroName = CmdName;
+                        }
+                        if ((*CmdObj)->TryGetStringField(TEXT("role"), CmdRole) && !CmdRole.IsEmpty())
+                        {
+                            TargetFM->HeroTitle = CmdRole;
+                        }
+                    }
+
+                    const TSharedPtr<FJsonObject>* DocObj = nullptr;
+                    if (NO->TryGetObjectField(TEXT("doctrine"), DocObj) && DocObj && DocObj->IsValid())
+                    {
+                        FString DocName;
+                        if ((*DocObj)->TryGetStringField(TEXT("name"), DocName) && !DocName.IsEmpty())
+                        {
+                            TargetFM->Doctrine = DocName;
+                        }
+                    }
+                }
             }
         }
     }
@@ -3801,6 +3870,7 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
         {
             const FWW3MenuFactionMeta& FM = FactionCatalog[ExtrasEncyFacIdx];
             const FSlateBrush* FlagBrush = GetOrLoadFlagBrush(FM.Key);
+            const FSlateBrush* PortraitBrush = GetOrLoadCommanderPortraitBrush(FM.Key);
 
             DynamicPanelBox->AddSlot().AutoHeight()
             [
@@ -3825,13 +3895,44 @@ void UWW3CommonMenuWidget::RebuildCurrentScreenSlate()
                         SNew(SVerticalBox)
                         + SVerticalBox::Slot().AutoHeight()
                         [
-                            SNew(STextBlock)
-                            .Text(FText::FromString(FString::Printf(TEXT("COMMANDER: %s  (%s)"), *FM.HeroName.ToUpper(), *FM.HeroTitle)))
-                            .Font(WW3MenuStyle::Font(13, true))
-                            .ColorAndOpacity(WW3MenuStyle::GoldAccent)
-                            .ShadowOffset(WW3MenuStyle::TextShadowOffset)
-                            .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
-                            .AutoWrapText(true)
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
+                            [
+                                SNew(SBorder)
+                                .BorderImage(WhiteBrush)
+                                .BorderBackgroundColor(WW3MenuStyle::GoldAccent)
+                                .Padding(FMargin(1.f))
+                                [
+                                    SNew(SBox).WidthOverride(54.f).HeightOverride(54.f)
+                                    [
+                                        SNew(SImage).Image(PortraitBrush ? PortraitBrush : &FallbackPortraitBrush)
+                                    ]
+                                ]
+                            ]
+                            + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+                            [
+                                SNew(SVerticalBox)
+                                + SVerticalBox::Slot().AutoHeight()
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(FString::Printf(TEXT("CHIEF OF STAFF: %s"), *FM.HeroName.ToUpper())))
+                                    .Font(WW3MenuStyle::Font(13, true))
+                                    .ColorAndOpacity(WW3MenuStyle::GoldAccent)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                                    .AutoWrapText(true)
+                                ]
+                                + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+                                [
+                                    SNew(STextBlock)
+                                    .Text(FText::FromString(FM.HeroTitle))
+                                    .Font(WW3MenuStyle::Font(11, false))
+                                    .ColorAndOpacity(WW3MenuStyle::CrispWhite)
+                                    .ShadowOffset(WW3MenuStyle::TextShadowOffset)
+                                    .ShadowColorAndOpacity(WW3MenuStyle::TextShadowColor)
+                                    .AutoWrapText(true)
+                                ]
+                            ]
                         ]
                         + SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
                         [

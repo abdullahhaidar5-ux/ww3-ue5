@@ -20,12 +20,14 @@
 #include "Sound/SoundConcurrency.h"
 #include "Sound/SoundSubmix.h"
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace WW3CombatAudioConst
 {
     static constexpr float UUPerMeter          = 100.0f;
     static constexpr float CloseMechMaxM       = 35.0f;   // mech + crack audible below 35 m
     static constexpr float CloseMechFullM      = 12.0f;
+    static constexpr float ShellCasingMaxDistM = 28.0f;   // subtle brass shell casing clink near camera
     static constexpr float TailCrossfadeStartM = 60.0f;   // distant desert slapback tail enters above 60 m
     static constexpr float TailCrossfadeFullM  = 115.0f;
     static constexpr float ExplosionFarStartM  = 55.0f;
@@ -33,8 +35,9 @@ namespace WW3CombatAudioConst
     static constexpr float SpeedOfSoundDelayM  = 35.0f;   // continuous speed-of-sound delay beyond 35 m
     static constexpr float SpeedOfSoundMps     = 343.0f;
     static constexpr float MaxDelaySec         = 1.8f;
+    static constexpr int32 MaxDelayedSounds    = 96;
 
-    // Wave 5 Hyper-Realistic Combat Audio limits & budgets
+    // Wave 5/7 Hyper-Realistic Combat Audio limits & budgets
     static constexpr float SiloSubBassMaxUU          = 8500.0f;
     static constexpr float JetFlybyCooldownSec       = 1.2f;
     static constexpr float FootstepMaxDistUU         = 2400.0f;
@@ -43,9 +46,16 @@ namespace WW3CombatAudioConst
     static constexpr int32 FootstepMaxPerFrame       = 4;
     static constexpr float ReloadMaxDistUU           = 2800.0f;
     static constexpr float ReloadGlobalCooldownSec   = 0.12f;
-    static constexpr float MassMaxDistUU             = 9500.0f;
-    static constexpr int32 MassMaxWeaponPerFrame     = 5;
-    static constexpr int32 MassMaxExplosionsPerFrame = 3;
+    static constexpr float MassMaxDistUU             = 11500.0f;
+    static constexpr int32 MassMaxWeaponPerFrame     = 10;
+    static constexpr int32 MassMaxExplosionsPerFrame = 6;
+
+    struct FWW3Wave7AudioObjects
+    {
+        TStrongObjectPtr<USoundAttenuation> IncomingWhistleAttenuation;
+        TStrongObjectPtr<USoundConcurrency> IncomingWhistleConcurrency;
+    };
+    static TMap<const UWW3AudioSubsystem*, FWW3Wave7AudioObjects> GWave7AudioObjs;
 
     static constexpr float PerUnitBarkCdSec    = 6.0f;
     static constexpr float PerUnitUrgentCdSec  = 3.0f;
@@ -119,6 +129,11 @@ FString UWW3AudioSubsystem::WeaponClassToFolder(EWW3WeaponAudioClass WeaponClass
         case EWW3WeaponAudioClass::Mortar_Launch:    return TEXT("Mortar_Launch");
         case EWW3WeaponAudioClass::Artillery_Launch: return TEXT("Artillery_Launch");
         case EWW3WeaponAudioClass::SuppressedRifle:  return TEXT("SuppressedRifle");
+        case EWW3WeaponAudioClass::HMG:              return TEXT("MG"); // Routes through MG/Body check; Wave7/HMG_* preferred in PlayWeaponShot
+        case EWW3WeaponAudioClass::MLRS_Launch:      return TEXT("RPG_ATGM_Launch");
+        case EWW3WeaponAudioClass::SAM_Launch:       return TEXT("RPG_ATGM_Launch");
+        case EWW3WeaponAudioClass::Torpedo_Launch:   return TEXT("RPG_ATGM_Launch");
+        case EWW3WeaponAudioClass::Sonar_Ping:       return TEXT("Wave7/SonarPing");
         default:                                     return TEXT("Rifle_US");
     }
 }
@@ -127,10 +142,11 @@ FString UWW3AudioSubsystem::ExplosionSizeToFolder(EWW3ExplosionSize Size)
 {
     switch (Size)
     {
-        case EWW3ExplosionSize::Small:  return TEXT("Explosion_Small");
-        case EWW3ExplosionSize::Medium: return TEXT("Explosion_Medium");
-        case EWW3ExplosionSize::Large:  return TEXT("Explosion_Large");
-        default:                        return TEXT("Explosion_Medium");
+        case EWW3ExplosionSize::Small:   return TEXT("Explosion_Small");
+        case EWW3ExplosionSize::Medium:  return TEXT("Explosion_Medium");
+        case EWW3ExplosionSize::Large:   return TEXT("Explosion_Large");
+        case EWW3ExplosionSize::Massive: return TEXT("Explosion_Large");
+        default:                         return TEXT("Explosion_Medium");
     }
 }
 
@@ -225,7 +241,7 @@ EWW3WeaponAudioClass UWW3AudioSubsystem::MapWeaponNameToAudioClass(FName WeaponT
     {
         return EWW3WeaponAudioClass::SuppressedRifle;
     }
-    if (W == TEXT("arty") || W == TEXT("howitzer") || W == TEXT("artillery") || W == TEXT("spg") || W == TEXT("bomb") || W == TEXT("bb") || W == TEXT("shell"))
+    if (W == TEXT("arty") || W == TEXT("howitzer") || W == TEXT("artillery") || W == TEXT("spg") || W == TEXT("bomb") || W == TEXT("bb") || W == TEXT("shell") || W == TEXT("super") || W == TEXT("ballistic") || W == TEXT("icbm") || W == TEXT("shahab"))
     {
         return EWW3WeaponAudioClass::Artillery_Launch;
     }
@@ -233,15 +249,31 @@ EWW3WeaponAudioClass UWW3AudioSubsystem::MapWeaponNameToAudioClass(FName WeaponT
     {
         return EWW3WeaponAudioClass::Mortar_Launch;
     }
+    if (W == TEXT("torp") || W == TEXT("torpedo"))
+    {
+        return EWW3WeaponAudioClass::Torpedo_Launch;
+    }
+    if (W == TEXT("sonar"))
+    {
+        return EWW3WeaponAudioClass::Sonar_Ping;
+    }
+    if (W == TEXT("mlrs") || W == TEXT("grad") || W == TEXT("himars"))
+    {
+        return EWW3WeaponAudioClass::MLRS_Launch;
+    }
+    if (W == TEXT("sam") || W == TEXT("patriot") || W == TEXT("s400") || W == TEXT("tor"))
+    {
+        return EWW3WeaponAudioClass::SAM_Launch;
+    }
     if (W == TEXT("cannon") || W == TEXT("tank") || W == TEXT("ap") || W == TEXT("apfsds") || W == TEXT("120mm") || W == TEXT("125mm"))
     {
         return EWW3WeaponAudioClass::TankCannon;
     }
-    if (W == TEXT("rocket") || W == TEXT("rpg") || W == TEXT("atgm") || W == TEXT("at") || W == TEXT("missile") || W == TEXT("sam"))
+    if (W == TEXT("rocket") || W == TEXT("rpg") || W == TEXT("atgm") || W == TEXT("at") || W == TEXT("missile") || W == TEXT("javelin") || W == TEXT("tow") || W == TEXT("kornet"))
     {
         return EWW3WeaponAudioClass::RPG_ATGM_Launch;
     }
-    if (W == TEXT("auto") || W == TEXT("autocannon") || W == TEXT("aa") || W == TEXT("ifv"))
+    if (W == TEXT("auto") || W == TEXT("autocannon") || W == TEXT("aa") || W == TEXT("ifv") || W == TEXT("flak"))
     {
         return EWW3WeaponAudioClass::Autocannon;
     }
@@ -249,7 +281,11 @@ EWW3WeaponAudioClass UWW3AudioSubsystem::MapWeaponNameToAudioClass(FName WeaponT
     {
         return EWW3WeaponAudioClass::Sniper;
     }
-    if (W == TEXT("mg") || W == TEXT("hmg") || W == TEXT("lmg") || W == TEXT("saw") || W == TEXT("gpmg"))
+    if (W == TEXT("hmg") || W == TEXT("50cal") || W == TEXT("dshk") || W == TEXT("m2") || W == TEXT("technical"))
+    {
+        return EWW3WeaponAudioClass::HMG;
+    }
+    if (W == TEXT("mg") || W == TEXT("lmg") || W == TEXT("saw") || W == TEXT("gpmg"))
     {
         return EWW3WeaponAudioClass::MG;
     }
@@ -403,6 +439,7 @@ void UWW3AudioSubsystem::ShutdownCombatAudioPipeline()
     MissileAudioConcurrency = nullptr;
     BarkConcurrency = nullptr;
     FoleyConcurrency = nullptr;
+    WW3CombatAudioConst::GWave7AudioObjs.Remove(this);
 
     CombatSFXSubmix = nullptr;
     SFXCompressorPreset = nullptr;
@@ -445,17 +482,17 @@ void UWW3AudioSubsystem::InitCombatAttenuationAndConcurrency()
     };
 
     SmallArmsAttenuation   = MakeAtten(8.f,  160.f, -48.f, 18.f, 140.f, 1600.f);
-    HeavyCannonAttenuation = MakeAtten(18.f, 320.f, -42.f, 30.f, 280.f, 1200.f);
-    ExplosionAttenuation   = MakeAtten(25.f, 450.f, -40.f, 40.f, 400.f, 900.f);
+    HeavyCannonAttenuation = MakeAtten(22.f, 420.f, -40.f, 35.f, 370.f, 1100.f);
+    ExplosionAttenuation   = MakeAtten(30.f, 550.f, -38.f, 45.f, 490.f, 820.f);
     ImpactAttenuation      = MakeAtten(5.f,  90.f,  -48.f, 12.f, 80.f,  2200.f);
     EngineAttenuation           = MakeAtten(10.f, 140.f, -46.f, 15.f, 120.f, 1800.f);
     BarkAttenuation             = MakeAtten(12.f, 160.f, -42.f, 30.f, 140.f, 2400.f);
-    MissileFlightAttenuation    = MakeAtten(6.f,  90.f,  -42.f, 12.f, 80.f,  1400.f);
-    MassiveExplosionAttenuation = MakeAtten(25.f, 280.f, -34.f, 50.f, 260.f, 750.f);
+    MissileFlightAttenuation    = MakeAtten(8.f,  140.f, -40.f, 18.f, 125.f, 1450.f);
+    MassiveExplosionAttenuation = MakeAtten(45.f, 950.f, -30.f, 75.f, 880.f, 620.f);
     DroneBuzzAttenuation        = MakeAtten(4.f,  55.f,  -44.f, 10.f, 50.f,  1800.f);
-    JetEngineAttenuation        = MakeAtten(9.f,  110.f, -38.f, 25.f, 105.f, 1300.f); // 900..11000 UU wide aircraft envelope
+    JetEngineAttenuation        = MakeAtten(12.f, 180.f, -36.f, 30.f, 160.f, 1300.f);
     TurretTraverseAttenuation   = MakeAtten(6.f,  65.f,  -46.f, 14.f, 58.f,  2200.f);
-    FoleyAttenuation            = MakeAtten(4.f,  30.f,  -48.f, 10.f, 26.f,  2600.f);
+    FoleyAttenuation            = MakeAtten(4.f,  32.f,  -48.f, 10.f, 28.f,  2600.f);
 
     auto MakeConc = [this](int32 MaxVoices, EMaxConcurrentResolutionRule::Type Rule, EConcurrencyVolumeScaleMode ScaleMode, float StealReleaseSec) -> USoundConcurrency*
     {
@@ -470,16 +507,21 @@ void UWW3AudioSubsystem::InitCombatAttenuationAndConcurrency()
         return C;
     };
 
-    // Split voice budgets so tanks/drones/jets/missiles/foley never starve each other
-    SmallArmsConcurrency      = MakeConc(24, EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Distance, 0.04f);
-    ExplosionConcurrency      = MakeConc(8,  EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Priority, 0.08f);
-    CannonConcurrency         = MakeConc(6,  EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Priority, 0.06f);
-    ImpactConcurrency         = MakeConc(12, EMaxConcurrentResolutionRule::StopQuietest,           EConcurrencyVolumeScaleMode::Distance, 0.03f);
+    // Split voice budgets so large artillery/MLRS/armor battles never starve whistles, explosions, or small arms
+    SmallArmsConcurrency      = MakeConc(36, EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Distance, 0.04f);
+    ExplosionConcurrency      = MakeConc(18, EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Priority, 0.08f);
+    CannonConcurrency         = MakeConc(14, EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Priority, 0.06f);
+    ImpactConcurrency         = MakeConc(14, EMaxConcurrentResolutionRule::StopQuietest,           EConcurrencyVolumeScaleMode::Distance, 0.03f);
     VehicleEngineConcurrency  = MakeConc(16, EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.15f);
-    AircraftEngineConcurrency = MakeConc(8,  EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.15f);
-    MissileAudioConcurrency   = MakeConc(8,  EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.10f);
+    AircraftEngineConcurrency = MakeConc(10, EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.15f);
+    MissileAudioConcurrency   = MakeConc(16, EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.10f);
     BarkConcurrency           = MakeConc(3,  EMaxConcurrentResolutionRule::StopLowestPriority,     EConcurrencyVolumeScaleMode::Priority, 0.05f);
-    FoleyConcurrency          = MakeConc(8,  EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.05f);
+    FoleyConcurrency          = MakeConc(10, EMaxConcurrentResolutionRule::StopFarthestThenOldest, EConcurrencyVolumeScaleMode::Distance, 0.05f);
+
+    // Separate incoming whistle attenuation (380m) & concurrency (Max=12) so whistles are never starved by missile loops!
+    WW3CombatAudioConst::FWW3Wave7AudioObjects& W7 = WW3CombatAudioConst::GWave7AudioObjs.FindOrAdd(this);
+    W7.IncomingWhistleAttenuation.Reset(MakeAtten(20.f, 380.f, -38.f, 35.f, 340.f, 1600.f));
+    W7.IncomingWhistleConcurrency.Reset(MakeConc(12, EMaxConcurrentResolutionRule::StopLowestPriority, EConcurrencyVolumeScaleMode::Priority, 0.05f));
 }
 
 void UWW3AudioSubsystem::InitCombatSubmixChain()
@@ -684,6 +726,32 @@ void UWW3AudioSubsystem::InitCombatSoundBanks()
     RegisterRealismBank(TEXT("Realism/GunSuppressed"),      { TEXT("SFX_Gun_Suppressed_01"), TEXT("SFX_Gun_Suppressed_02") });
     RegisterRealismBank(TEXT("Realism/WarzoneDistantBed"),  { TEXT("SFX_Warzone_Distant_Bed_Loop") });
 
+    // Wave 7 Cinema-Grade Combat Audio (/Game/Audio/Combat/Wave7/* — graceful fallback when absent)
+    auto RegisterWave7Bank = [this](const FString& BankKey, const TArray<const TCHAR*>& AssetNames)
+    {
+        FWW3CombatLayerBank Bank;
+        Bank.FolderKey = BankKey;
+        for (const TCHAR* Name : AssetNames)
+        {
+            const FString FullPath = FString::Printf(TEXT("/Game/Audio/Combat/Wave7/%s.%s"), Name, Name);
+            Bank.Variations.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(FullPath)));
+        }
+        CombatLayerBanks.Add(BankKey, MoveTemp(Bank));
+    };
+
+    RegisterWave7Bank(TEXT("Wave7/ExpMassiveSub"),            { TEXT("SFX_ExpMassive_Sub_01"), TEXT("SFX_ExpMassive_Sub_02") });
+    RegisterWave7Bank(TEXT("Wave7/ExpDebrisRain"),            { TEXT("SFX_ExpDebris_Rain_01"), TEXT("SFX_ExpDebris_Rain_02") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Body"),                 { TEXT("SFX_HMG_Body_01"), TEXT("SFX_HMG_Body_02"), TEXT("SFX_HMG_Body_03") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Crack"),                { TEXT("SFX_HMG_Crack_01"), TEXT("SFX_HMG_Crack_02"), TEXT("SFX_HMG_Crack_03") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Tail"),                 { TEXT("SFX_HMG_Tail_01"), TEXT("SFX_HMG_Tail_02"), TEXT("SFX_HMG_Tail_03") });
+    RegisterWave7Bank(TEXT("Wave7/MLRSSalvoLaunch"),          { TEXT("SFX_MLRS_Salvo_Launch_01"), TEXT("SFX_MLRS_Salvo_Launch_02") });
+    RegisterWave7Bank(TEXT("Wave7/SAMInterceptorLaunch"),     { TEXT("SFX_SAM_Interceptor_Launch_01"), TEXT("SFX_SAM_Interceptor_Launch_02") });
+    RegisterWave7Bank(TEXT("Wave7/CruiseTurbojetLoop"),       { TEXT("SFX_Cruise_Turbojet_Loop_01"), TEXT("SFX_Cruise_Turbojet_Loop_02") });
+    RegisterWave7Bank(TEXT("Wave7/ArtilleryIncomingWhistle"), { TEXT("SFX_Artillery_Incoming_Whistle_01"), TEXT("SFX_Artillery_Incoming_Whistle_02") });
+    RegisterWave7Bank(TEXT("Wave7/TorpedoLaunch"),            { TEXT("SFX_Torpedo_Launch_01"), TEXT("SFX_Torpedo_Launch_02") });
+    RegisterWave7Bank(TEXT("Wave7/SonarPing"),                { TEXT("SFX_Sonar_Ping_01"), TEXT("SFX_Sonar_Ping_02") });
+    RegisterWave7Bank(TEXT("Wave7/ShellCasingClink"),         { TEXT("SFX_Shell_Casing_Clink_01"), TEXT("SFX_Shell_Casing_Clink_02"), TEXT("SFX_Shell_Casing_Clink_03") });
+
     RegisterBarkBanksFromJson();
 }
 
@@ -706,7 +774,19 @@ void UWW3AudioSubsystem::PreloadRealismAudioAssets()
         TEXT("Realism/InfantryFootstep"),
         TEXT("Realism/InfantryReload"),
         TEXT("Realism/GunSuppressed"),
-        TEXT("Realism/WarzoneDistantBed")
+        TEXT("Realism/WarzoneDistantBed"),
+        TEXT("Wave7/ExpMassiveSub"),
+        TEXT("Wave7/ExpDebrisRain"),
+        TEXT("Wave7/HMG_Body"),
+        TEXT("Wave7/HMG_Crack"),
+        TEXT("Wave7/HMG_Tail"),
+        TEXT("Wave7/MLRSSalvoLaunch"),
+        TEXT("Wave7/SAMInterceptorLaunch"),
+        TEXT("Wave7/CruiseTurbojetLoop"),
+        TEXT("Wave7/ArtilleryIncomingWhistle"),
+        TEXT("Wave7/TorpedoLaunch"),
+        TEXT("Wave7/SonarPing"),
+        TEXT("Wave7/ShellCasingClink")
     };
     for (const TCHAR* BankKey : RealismBanks)
     {
@@ -1111,14 +1191,78 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
         return;
     }
 
+    // Dedicated Sonar Ping & Torpedo Launch cues (Wave 7 cinema audio)
+    if (WeaponClass == EWW3WeaponAudioClass::Sonar_Ping)
+    {
+        int32 DummyIdx = INDEX_NONE;
+        if (USoundBase* PingSound = PickNoRepeatSound(TEXT("Wave7/SonarPing"), DummyIdx))
+        {
+            const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
+            const float Priority = ComputeDistancePriority(78.f, DistM);
+            SpawnCombatSoundAtLocation(PingSound, WorldLoc, BusGain * 0.92f, SampleRandomPitch(0.02f), Priority, HeavyCannonAttenuation.Get(), CannonConcurrency.Get(), OptionalActor);
+        }
+        return;
+    }
+    if (WeaponClass == EWW3WeaponAudioClass::Torpedo_Launch)
+    {
+        int32 DummyIdx = INDEX_NONE;
+        USoundBase* TorpSound = PickNoRepeatSound(TEXT("Wave7/TorpedoLaunch"), DummyIdx);
+        if (!TorpSound) TorpSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Body"), DummyIdx);
+        if (TorpSound)
+        {
+            const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
+            const float Priority = ComputeDistancePriority(76.f, DistM);
+            SpawnCombatSoundAtLocation(TorpSound, WorldLoc, BusGain * 0.95f * SampleRandomVolumeDb(1.5f), SampleRandomPitch(0.04f), Priority, HeavyCannonAttenuation.Get(), CannonConcurrency.Get(), OptionalActor);
+        }
+        return;
+    }
+    if (WeaponClass == EWW3WeaponAudioClass::MLRS_Launch || WeaponClass == EWW3WeaponAudioClass::SAM_Launch)
+    {
+        int32 DummyIdx = INDEX_NONE;
+        const FString W7Key = (WeaponClass == EWW3WeaponAudioClass::MLRS_Launch) ? TEXT("Wave7/MLRSSalvoLaunch") : TEXT("Wave7/SAMInterceptorLaunch");
+        USoundBase* LaunchSound = PickNoRepeatSound(W7Key, DummyIdx);
+        if (!LaunchSound) LaunchSound = PickNoRepeatSound(TEXT("Realism/MissileVLSLaunch"), DummyIdx);
+        if (!LaunchSound) LaunchSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Body"), DummyIdx);
+        if (LaunchSound)
+        {
+            const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
+            const float Priority = ComputeDistancePriority(WeaponClass == EWW3WeaponAudioClass::SAM_Launch ? 88.f : 84.f, DistM);
+            const bool bDelayLaunch = (DistM > WW3CombatAudioConst::SpeedOfSoundDelayM);
+            const float DelaySec = bDelayLaunch ? FMath::Clamp(DistM / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec) : 0.f;
+            const float Vol = BusGain * 1.05f * SampleRandomVolumeDb(1.5f);
+            const float Pitch = SampleRandomPitch(0.04f);
+            if (bDelayLaunch && PendingDelayedSounds.Num() < WW3CombatAudioConst::MaxDelayedSounds)
+            {
+                FWW3DelayedAudioEvent Ev;
+                Ev.Sound = LaunchSound;
+                Ev.Attenuation = HeavyCannonAttenuation.Get();
+                Ev.Concurrency = CannonConcurrency.Get();
+                Ev.Location = WorldLoc;
+                Ev.Volume = Vol;
+                Ev.Pitch = Pitch;
+                Ev.Priority = Priority;
+                Ev.TimeRemaining = DelaySec;
+                PendingDelayedSounds.Add(MoveTemp(Ev));
+            }
+            else
+            {
+                SpawnCombatSoundAtLocation(LaunchSound, WorldLoc, Vol, Pitch, Priority, HeavyCannonAttenuation.Get(), CannonConcurrency.Get(), OptionalActor);
+            }
+            TriggerCombatMusicDuck(0.76f, 1.3f);
+        }
+        return;
+    }
+
     const bool bIsCannonTier = (WeaponClass == EWW3WeaponAudioClass::TankCannon
         || WeaponClass == EWW3WeaponAudioClass::Artillery_Launch
         || WeaponClass == EWW3WeaponAudioClass::Mortar_Launch
         || WeaponClass == EWW3WeaponAudioClass::RPG_ATGM_Launch);
 
+    const bool bIsHMG = (WeaponClass == EWW3WeaponAudioClass::HMG);
     const bool bHasCrack = (WeaponClass == EWW3WeaponAudioClass::Rifle_US
         || WeaponClass == EWW3WeaponAudioClass::Rifle_OPFOR
         || WeaponClass == EWW3WeaponAudioClass::MG
+        || bIsHMG
         || WeaponClass == EWW3WeaponAudioClass::Sniper
         || WeaponClass == EWW3WeaponAudioClass::Autocannon);
 
@@ -1129,6 +1273,7 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
         (WeaponClass == EWW3WeaponAudioClass::Mortar_Launch)    ? 70.f :
         (WeaponClass == EWW3WeaponAudioClass::Autocannon)       ? 64.f :
         (WeaponClass == EWW3WeaponAudioClass::Sniper)           ? 62.f :
+        bIsHMG                                                  ? 58.f :
         (WeaponClass == EWW3WeaponAudioClass::MG)               ? 52.f : 44.f;
 
     const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(GetWorld(), WorldLoc, GetListenerLocation());
@@ -1136,19 +1281,48 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
     USoundAttenuation* Atten = bIsCannonTier ? HeavyCannonAttenuation.Get() : SmallArmsAttenuation.Get();
     USoundConcurrency* Conc  = bIsCannonTier ? CannonConcurrency.Get()      : SmallArmsConcurrency.Get();
 
+    const bool bDelayCannon = bIsCannonTier && (DistM > WW3CombatAudioConst::SpeedOfSoundDelayM);
+    const float CannonDelaySec = bDelayCannon
+        ? FMath::Clamp(DistM / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec)
+        : 0.f;
+
+    auto EmitWeaponLayer = [this, &WorldLoc, bDelayCannon, CannonDelaySec, Atten, Conc, OptionalActor](USoundBase* Sound, float Vol, float Pitch, float LayerPri)
+    {
+        if (!Sound || Vol <= 0.005f) return;
+        if (bDelayCannon && PendingDelayedSounds.Num() < WW3CombatAudioConst::MaxDelayedSounds)
+        {
+            FWW3DelayedAudioEvent Ev;
+            Ev.Sound = Sound;
+            Ev.Attenuation = Atten;
+            Ev.Concurrency = Conc;
+            Ev.Location = WorldLoc;
+            Ev.Volume = Vol;
+            Ev.Pitch = Pitch;
+            Ev.Priority = LayerPri;
+            Ev.TimeRemaining = CannonDelaySec;
+            PendingDelayedSounds.Add(MoveTemp(Ev));
+        }
+        else
+        {
+            SpawnCombatSoundAtLocation(Sound, WorldLoc, Vol, Pitch, LayerPri, Atten, Conc, OptionalActor);
+        }
+    };
+
     const FString Folder = WeaponClassToFolder(WeaponClass);
     const float VarVol   = SampleRandomVolumeDb(2.0f);   // ±2 dB
     const float VarPitch = SampleRandomPitch(0.04f);     // ±4 %
 
-    // 1. Body layer (always plays, smoothly yielding a bit at extreme distance to tail)
+    // 1. Body layer (HMG prefers Wave7/HMG_Body, falls back to MG/Body)
     int32 DummyIdx = INDEX_NONE;
-    if (USoundBase* BodySound = PickNoRepeatSound(Folder + TEXT("/Body"), DummyIdx))
+    USoundBase* BodySound = bIsHMG ? PickNoRepeatSound(TEXT("Wave7/HMG_Body"), DummyIdx) : nullptr;
+    if (!BodySound) BodySound = PickNoRepeatSound(Folder + TEXT("/Body"), DummyIdx);
+    if (BodySound)
     {
         const float BodyDistScale = FMath::GetMappedRangeValueClamped(FVector2D(120.f, 260.f), FVector2D(1.0f, 0.55f), DistM);
-        SpawnCombatSoundAtLocation(BodySound, WorldLoc, BusGain * VarVol * BodyDistScale, VarPitch, Priority, Atten, Conc, OptionalActor);
+        EmitWeaponLayer(BodySound, BusGain * VarVol * BodyDistScale, VarPitch, Priority);
     }
 
-    // 2. Mech + close supersonic crack (< 35 m)
+    // 2. Mech + close supersonic crack + subtle brass shell casing clink (< 35 m / < 28 m)
     if (DistM < WW3CombatAudioConst::CloseMechMaxM)
     {
         const float CloseWeight = FMath::GetMappedRangeValueClamped(
@@ -1158,19 +1332,39 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
         {
             if (USoundBase* MechSound = PickNoRepeatSound(Folder + TEXT("/Mech"), DummyIdx))
             {
-                SpawnCombatSoundAtLocation(MechSound, WorldLoc, BusGain * VarVol * CloseWeight * 0.72f, SampleRandomPitch(0.04f), Priority * 0.9f, Atten, Conc, OptionalActor);
+                EmitWeaponLayer(MechSound, BusGain * VarVol * CloseWeight * 0.72f, SampleRandomPitch(0.04f), Priority * 0.9f);
             }
             if (bHasCrack)
             {
-                if (USoundBase* CrackSound = PickNoRepeatSound(Folder + TEXT("/Crack"), DummyIdx))
+                USoundBase* CrackSound = bIsHMG ? PickNoRepeatSound(TEXT("Wave7/HMG_Crack"), DummyIdx) : nullptr;
+                if (!CrackSound) CrackSound = PickNoRepeatSound(Folder + TEXT("/Crack"), DummyIdx);
+                if (CrackSound)
                 {
-                    SpawnCombatSoundAtLocation(CrackSound, WorldLoc, BusGain * VarVol * CloseWeight * 0.85f, SampleRandomPitch(0.04f), Priority * 0.95f, Atten, Conc, OptionalActor);
+                    EmitWeaponLayer(CrackSound, BusGain * VarVol * CloseWeight * 0.85f, SampleRandomPitch(0.04f), Priority * 0.95f);
                 }
+            }
+        }
+        if (bHasCrack && DistM < WW3CombatAudioConst::ShellCasingMaxDistM && PendingDelayedSounds.Num() < WW3CombatAudioConst::MaxDelayedSounds)
+        {
+            if (USoundBase* CasingSound = PickNoRepeatSound(TEXT("Wave7/ShellCasingClink"), DummyIdx))
+            {
+                const float ClinkW = FMath::GetMappedRangeValueClamped(
+                    FVector2D(10.f, WW3CombatAudioConst::ShellCasingMaxDistM), FVector2D(1.0f, 0.0f), DistM);
+                FWW3DelayedAudioEvent Ev;
+                Ev.Sound = CasingSound;
+                Ev.Attenuation = FoleyAttenuation.Get();
+                Ev.Concurrency = FoleyConcurrency.Get();
+                Ev.Location = WorldLoc;
+                Ev.Volume = BusGain * ClinkW * 0.28f;
+                Ev.Pitch = SampleRandomPitch(0.08f);
+                Ev.Priority = Priority * 0.5f;
+                Ev.TimeRemaining = FMath::FRandRange(0.18f, 0.34f);
+                PendingDelayedSounds.Add(MoveTemp(Ev));
             }
         }
     }
 
-    // 3. Distant desert slapback tail (> 60 m, crossfaded in)
+    // 3. Distant desert slapback tail (> 60 m, crossfaded in; HMG prefers Wave7/HMG_Tail)
     if (DistM > WW3CombatAudioConst::TailCrossfadeStartM)
     {
         const float TailWeight = FMath::GetMappedRangeValueClamped(
@@ -1178,9 +1372,11 @@ void UWW3AudioSubsystem::PlayWeaponShot(EWW3WeaponAudioClass WeaponClass, const 
             FVector2D(0.0f, 1.0f), DistM);
         if (TailWeight > 0.03f)
         {
-            if (USoundBase* TailSound = PickNoRepeatSound(Folder + TEXT("/Tail"), DummyIdx))
+            USoundBase* TailSound = bIsHMG ? PickNoRepeatSound(TEXT("Wave7/HMG_Tail"), DummyIdx) : nullptr;
+            if (!TailSound) TailSound = PickNoRepeatSound(Folder + TEXT("/Tail"), DummyIdx);
+            if (TailSound)
             {
-                SpawnCombatSoundAtLocation(TailSound, WorldLoc, BusGain * VarVol * TailWeight * 0.90f, SampleRandomPitch(0.04f), Priority * 0.85f, Atten, Conc, OptionalActor);
+                EmitWeaponLayer(TailSound, BusGain * VarVol * TailWeight * 0.90f, SampleRandomPitch(0.04f), Priority * 0.85f);
             }
         }
     }
@@ -1210,6 +1406,11 @@ void UWW3AudioSubsystem::PlayImpact(EWW3WeaponAudioClass WeaponClass, EWW3Impact
 
 void UWW3AudioSubsystem::PlayExplosion(EWW3ExplosionSize Size, const FVector& WorldLoc, float VolumeScale)
 {
+    if (Size == EWW3ExplosionSize::Massive)
+    {
+        PlayMassiveExplosionSound(WorldLoc);
+        return;
+    }
     if (!CanPlayCombatAudio(false)) return;
     const float BusGain = FMath::Clamp(VolumeScale * MasterVolume * SFXVolume, 0.f, 1.6f);
     if (BusGain <= 0.005f) return;
@@ -1230,28 +1431,30 @@ void UWW3AudioSubsystem::PlayExplosion(EWW3ExplosionSize Size, const FVector& Wo
     const float FarWeight  = FarBlend;
     const bool bDelay = (DistM > WW3CombatAudioConst::SpeedOfSoundDelayM);
     const float DelaySec = bDelay
-        ? FMath::Clamp((DistM - WW3CombatAudioConst::SpeedOfSoundDelayM) / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec)
+        ? FMath::Clamp(DistM / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec)
         : 0.f;
+    USoundAttenuation* EffAtten = (Size == EWW3ExplosionSize::Large) ? MassiveExplosionAttenuation.Get() : ExplosionAttenuation.Get();
 
-    auto EmitOrQueue = [this, &WorldLoc, bDelay, DelaySec, Priority](USoundBase* Sound, float Vol, float Pitch)
+    auto EmitOrQueue = [this, &WorldLoc, bDelay, DelaySec, Priority, EffAtten](USoundBase* Sound, float Vol, float Pitch, float ExtraDelay = 0.f)
     {
         if (!Sound || Vol <= 0.01f) return;
-        if (bDelay && PendingDelayedSounds.Num() < 32)
+        const float TotalDelay = (bDelay ? DelaySec : 0.f) + ExtraDelay;
+        if (TotalDelay > 0.01f && PendingDelayedSounds.Num() < WW3CombatAudioConst::MaxDelayedSounds)
         {
             FWW3DelayedAudioEvent Ev;
             Ev.Sound = Sound;
-            Ev.Attenuation = ExplosionAttenuation.Get();
+            Ev.Attenuation = EffAtten;
             Ev.Concurrency = ExplosionConcurrency.Get();
             Ev.Location = WorldLoc;
             Ev.Volume = Vol;
             Ev.Pitch = Pitch;
             Ev.Priority = Priority;
-            Ev.TimeRemaining = DelaySec;
+            Ev.TimeRemaining = TotalDelay;
             PendingDelayedSounds.Add(MoveTemp(Ev));
         }
         else
         {
-            SpawnCombatSoundAtLocation(Sound, WorldLoc, Vol, Pitch, Priority, ExplosionAttenuation.Get(), ExplosionConcurrency.Get(), nullptr);
+            SpawnCombatSoundAtLocation(Sound, WorldLoc, Vol, Pitch, Priority, EffAtten, ExplosionConcurrency.Get(), nullptr);
         }
     };
 
@@ -1265,6 +1468,18 @@ void UWW3AudioSubsystem::PlayExplosion(EWW3ExplosionSize Size, const FVector& Wo
         if (USoundBase* FarSound = PickNoRepeatSound(Folder + TEXT("/Far"), DummyIdx))
         {
             EmitOrQueue(FarSound, BusGain * VarVol * FarWeight, SampleRandomPitch(0.04f));
+        }
+    }
+    // Layer seismic sub-bass & falling debris rain on Large explosions when Wave 7 cinema banks are present
+    if (Size == EWW3ExplosionSize::Large)
+    {
+        if (USoundBase* SubSound = PickNoRepeatSound(TEXT("Wave7/ExpMassiveSub"), DummyIdx))
+        {
+            EmitOrQueue(SubSound, BusGain * VarVol * 0.78f, SampleRandomPitch(0.03f));
+        }
+        if (USoundBase* DebrisSound = PickNoRepeatSound(TEXT("Wave7/ExpDebrisRain"), DummyIdx))
+        {
+            EmitOrQueue(DebrisSound, BusGain * VarVol * 0.65f, SampleRandomPitch(0.06f), 0.38f);
         }
     }
 
@@ -1479,7 +1694,11 @@ UAudioComponent* UWW3AudioSubsystem::SpawnMissileFlightLoop(USceneComponent* Att
     if (BusGain <= 0.005f) return nullptr;
 
     int32 DummyIdx = INDEX_NONE;
-    USoundBase* LoopSound = PickNoRepeatSound(TEXT("ATGM_Flight/Loop"), DummyIdx);
+    USoundBase* LoopSound = bHeavyMissile ? PickNoRepeatSound(TEXT("Wave7/CruiseTurbojetLoop"), DummyIdx) : nullptr;
+    if (!LoopSound)
+    {
+        LoopSound = PickNoRepeatSound(TEXT("ATGM_Flight/Loop"), DummyIdx);
+    }
     if (!LoopSound)
     {
         LoopSound = LoadSoundCached(TEXT("/Game/Audio/SFX/sfx_rocket_1"));
@@ -1517,7 +1736,11 @@ void UWW3AudioSubsystem::PlayIncomingWhistle(const FVector& WorldLoc, float Pitc
     if (BusGain <= 0.005f) return;
 
     int32 DummyIdx = INDEX_NONE;
-    USoundBase* WhistleSound = PickNoRepeatSound(TEXT("Realism/IncomingWhistle"), DummyIdx);
+    USoundBase* WhistleSound = PickNoRepeatSound(TEXT("Wave7/ArtilleryIncomingWhistle"), DummyIdx);
+    if (!WhistleSound)
+    {
+        WhistleSound = PickNoRepeatSound(TEXT("Realism/IncomingWhistle"), DummyIdx);
+    }
     if (!WhistleSound)
     {
         WhistleSound = PickNoRepeatSound(TEXT("Mortar_Launch/Tail"), DummyIdx);
@@ -1527,6 +1750,14 @@ void UWW3AudioSubsystem::PlayIncomingWhistle(const FVector& WorldLoc, float Pitc
         WhistleSound = LoadSoundCached(TEXT("/Game/Audio/SFX/sfx_rocket_1"));
     }
     if (!WhistleSound) return;
+
+    const WW3CombatAudioConst::FWW3Wave7AudioObjects* W7 = WW3CombatAudioConst::GWave7AudioObjs.Find(this);
+    USoundAttenuation* WhistleAtten = (W7 && W7->IncomingWhistleAttenuation.IsValid())
+        ? W7->IncomingWhistleAttenuation.Get()
+        : MissileFlightAttenuation.Get();
+    USoundConcurrency* WhistleConc = (W7 && W7->IncomingWhistleConcurrency.IsValid())
+        ? W7->IncomingWhistleConcurrency.Get()
+        : MissileAudioConcurrency.Get();
 
     const float DistM = WW3CombatAudioConst::ComputeListenerDistanceM(W, WorldLoc, GetListenerLocation());
     const float Priority = ComputeDistancePriority(96.f, DistM);
@@ -1539,8 +1770,8 @@ void UWW3AudioSubsystem::PlayIncomingWhistle(const FVector& WorldLoc, float Pitc
         Vol,
         Pitch,
         Priority,
-        MissileFlightAttenuation.Get(),
-        MissileAudioConcurrency.Get(),
+        WhistleAtten,
+        WhistleConc,
         nullptr);
 }
 
@@ -1555,7 +1786,11 @@ void UWW3AudioSubsystem::PlayMissileVLSLaunch(const FVector& WorldLoc, bool bIsH
 
     int32 DummyIdx = INDEX_NONE;
     bool bUsedFallbackBank = false;
-    USoundBase* LaunchSound = PickNoRepeatSound(TEXT("Realism/MissileVLSLaunch"), DummyIdx);
+    USoundBase* LaunchSound = !bIsHeavy ? PickNoRepeatSound(TEXT("Wave7/SAMInterceptorLaunch"), DummyIdx) : nullptr;
+    if (!LaunchSound)
+    {
+        LaunchSound = PickNoRepeatSound(TEXT("Realism/MissileVLSLaunch"), DummyIdx);
+    }
     if (!LaunchSound)
     {
         LaunchSound = PickNoRepeatSound(TEXT("RPG_ATGM_Launch/Body"), DummyIdx);
@@ -1633,33 +1868,59 @@ void UWW3AudioSubsystem::PlayMassiveExplosionSound(const FVector& WorldLoc)
 
     const bool bDelay = (DistM > WW3CombatAudioConst::SpeedOfSoundDelayM);
     const float DelaySec = bDelay
-        ? FMath::Clamp((DistM - WW3CombatAudioConst::SpeedOfSoundDelayM) / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec)
+        ? FMath::Clamp(DistM / WW3CombatAudioConst::SpeedOfSoundMps, 0.f, WW3CombatAudioConst::MaxDelaySec)
         : 0.f;
 
-    if (bDelay && PendingDelayedSounds.Num() < 32)
+    auto EmitMassiveLayer = [this, &WorldLoc, bDelay, DelaySec, Priority](USoundBase* Sound, float LayerVol, float LayerPitch, float ExtraDelay = 0.f)
     {
-        FWW3DelayedAudioEvent Ev;
-        Ev.Sound = BoomSound;
-        Ev.Attenuation = MassiveExplosionAttenuation.Get();
-        Ev.Concurrency = ExplosionConcurrency.Get();
-        Ev.Location = WorldLoc;
-        Ev.Volume = Vol;
-        Ev.Pitch = Pitch;
-        Ev.Priority = Priority;
-        Ev.TimeRemaining = DelaySec;
-        PendingDelayedSounds.Add(MoveTemp(Ev));
+        if (!Sound || LayerVol <= 0.01f) return;
+        const float TotalDelay = (bDelay ? DelaySec : 0.f) + ExtraDelay;
+        if (TotalDelay > 0.01f && PendingDelayedSounds.Num() < WW3CombatAudioConst::MaxDelayedSounds)
+        {
+            FWW3DelayedAudioEvent Ev;
+            Ev.Sound = Sound;
+            Ev.Attenuation = MassiveExplosionAttenuation.Get();
+            Ev.Concurrency = ExplosionConcurrency.Get();
+            Ev.Location = WorldLoc;
+            Ev.Volume = LayerVol;
+            Ev.Pitch = LayerPitch;
+            Ev.Priority = Priority;
+            Ev.TimeRemaining = TotalDelay;
+            PendingDelayedSounds.Add(MoveTemp(Ev));
+        }
+        else
+        {
+            SpawnCombatSoundAtLocation(
+                Sound,
+                WorldLoc,
+                LayerVol,
+                LayerPitch,
+                Priority,
+                MassiveExplosionAttenuation.Get(),
+                ExplosionConcurrency.Get(),
+                nullptr);
+        }
+    };
+
+    // Layer Near/Massive core + seismic Sub + distance-delayed Far thunder + falling Debris rain!
+    EmitMassiveLayer(BoomSound, Vol, Pitch);
+    if (USoundBase* SubSound = PickNoRepeatSound(TEXT("Wave7/ExpMassiveSub"), DummyIdx))
+    {
+        EmitMassiveLayer(SubSound, FMath::Clamp(BusGain * 1.15f, 0.01f, 1.8f), SampleRandomPitch(0.025f));
     }
-    else
+    if (DistM > WW3CombatAudioConst::ExplosionFarStartM)
     {
-        SpawnCombatSoundAtLocation(
-            BoomSound,
-            WorldLoc,
-            Vol,
-            Pitch,
-            Priority,
-            MassiveExplosionAttenuation.Get(),
-            ExplosionConcurrency.Get(),
-            nullptr);
+        if (USoundBase* FarSound = PickNoRepeatSound(TEXT("Explosion_Large/Far"), DummyIdx))
+        {
+            if (FarSound != BoomSound)
+            {
+                EmitMassiveLayer(FarSound, Vol * 0.90f, SampleRandomPitch(0.04f), 0.14f);
+            }
+        }
+    }
+    if (USoundBase* DebrisSound = PickNoRepeatSound(TEXT("Wave7/ExpDebrisRain"), DummyIdx))
+    {
+        EmitMassiveLayer(DebrisSound, FMath::Clamp(BusGain * 0.85f, 0.01f, 1.5f), SampleRandomPitch(0.06f), 0.45f);
     }
 
     TriggerCombatMusicDuck(0.55f, 2.8f);
@@ -2031,9 +2292,13 @@ void UWW3AudioSubsystem::IngestMassCombatEvent(const FVector& WorldLoc, const FV
         ReportCombatEvent(0.14f);
 
         EWW3ExplosionSize ExpSize = EWW3ExplosionSize::Small;
-        if (WeaponClass == static_cast<uint8>(EWW3WeaponAudioClass::TankCannon) ||
-            WeaponClass == static_cast<uint8>(EWW3WeaponAudioClass::Artillery_Launch) ||
-            WeaponClass == static_cast<uint8>(EWW3ExplosionSize::Large))
+        if (WeaponClass == static_cast<uint8>(EWW3ExplosionSize::Massive))
+        {
+            ExpSize = EWW3ExplosionSize::Massive;
+        }
+        else if (WeaponClass == static_cast<uint8>(EWW3WeaponAudioClass::TankCannon) ||
+                 WeaponClass == static_cast<uint8>(EWW3WeaponAudioClass::Artillery_Launch) ||
+                 WeaponClass == static_cast<uint8>(EWW3ExplosionSize::Large))
         {
             ExpSize = EWW3ExplosionSize::Large;
         }
@@ -2046,7 +2311,7 @@ void UWW3AudioSubsystem::IngestMassCombatEvent(const FVector& WorldLoc, const FV
         }
 
         const FString NearBankKey = ExplosionSizeToFolder(ExpSize) + TEXT("/Near");
-        if (HasAnyCombatVariation(NearBankKey))
+        if (ExpSize == EWW3ExplosionSize::Massive || HasAnyCombatVariation(NearBankKey))
         {
             PlayExplosion(ExpSize, WorldLoc, 0.85f);
         }
@@ -2061,12 +2326,14 @@ void UWW3AudioSubsystem::IngestMassCombatEvent(const FVector& WorldLoc, const FV
         ++MassWeaponShotsThisFrame;
         ReportCombatEvent(0.035f);
 
-        const EWW3WeaponAudioClass AudioCls = (WeaponClass <= static_cast<uint8>(EWW3WeaponAudioClass::SuppressedRifle))
+        const EWW3WeaponAudioClass AudioCls = (WeaponClass <= static_cast<uint8>(EWW3WeaponAudioClass::Sonar_Ping))
             ? static_cast<EWW3WeaponAudioClass>(WeaponClass)
             : EWW3WeaponAudioClass::Rifle_US;
         const FString BankKey = (AudioCls == EWW3WeaponAudioClass::SuppressedRifle)
             ? TEXT("Realism/GunSuppressed")
-            : (WeaponClassToFolder(AudioCls) + TEXT("/Body"));
+            : (AudioCls == EWW3WeaponAudioClass::HMG
+                ? TEXT("MG/Body")
+                : (WeaponClassToFolder(AudioCls) + TEXT("/Body")));
         if (HasAnyCombatVariation(BankKey))
         {
             PlayWeaponShot(AudioCls, WorldLoc, nullptr, 0.72f);
@@ -2075,8 +2342,8 @@ void UWW3AudioSubsystem::IngestMassCombatEvent(const FVector& WorldLoc, const FV
         {
             FName FallbackWeapon = TEXT("rifle");
             if (AudioCls == EWW3WeaponAudioClass::TankCannon) FallbackWeapon = TEXT("cannon");
-            else if (AudioCls == EWW3WeaponAudioClass::Artillery_Launch || AudioCls == EWW3WeaponAudioClass::Mortar_Launch || AudioCls == EWW3WeaponAudioClass::RPG_ATGM_Launch) FallbackWeapon = TEXT("rocket");
-            else if (AudioCls == EWW3WeaponAudioClass::MG || AudioCls == EWW3WeaponAudioClass::Autocannon) FallbackWeapon = TEXT("mg");
+            else if (AudioCls == EWW3WeaponAudioClass::Artillery_Launch || AudioCls == EWW3WeaponAudioClass::Mortar_Launch || AudioCls == EWW3WeaponAudioClass::RPG_ATGM_Launch || AudioCls == EWW3WeaponAudioClass::MLRS_Launch || AudioCls == EWW3WeaponAudioClass::SAM_Launch) FallbackWeapon = TEXT("rocket");
+            else if (AudioCls == EWW3WeaponAudioClass::MG || AudioCls == EWW3WeaponAudioClass::HMG || AudioCls == EWW3WeaponAudioClass::Autocannon) FallbackWeapon = TEXT("mg");
             PlayWeaponSFX(FallbackWeapon, WorldLoc, 0.72f);
         }
     }

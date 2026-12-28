@@ -10,9 +10,11 @@
 #include "WW3FactionVisualRegistry.h"
 #include "WW3TownSectorActor.h"
 #include "WW3ProjectileActor.h"
+#include "WW3VfxDirector.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 
 void AWW3GameMode::PopulateWW3PagesDevMetadata()
@@ -35,19 +37,19 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
     };
 
     static const FCmdrRow Rows[] = {
-        { TEXT("IR"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Mojtaba Khamenei"), TEXT("Supreme Leader"),
+        { TEXT("IR"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Maj. Gen. Ali Abdollahi"), TEXT("Chief of the General Staff"),
           TEXT("Steadfast infantry, rallying banners & artillery/drone fire"), TEXT("Sermon"), 2.f, 0.08f, 0.f, 0.06f,
           TEXT("Pop-Up Missile City"), TEXT("Concealed silo fires a Shahed wave + ballistic missile"), 400 },
-        { TEXT("RS"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Sheikh Naim Qassem"), TEXT("Secretary-General"),
+        { TEXT("RS"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Bilal Abu Issa"), TEXT("Military Commander"),
           TEXT("Hardened cover & tunnels, ambush bonus & fast rockets"), TEXT("Steadfast Line"), 1.5f, 0.10f, 0.04f, 0.05f,
           TEXT("Subterranean Breach"), TEXT("Opens breach tunnel behind enemy lines with Radwan ambushers"), 350 },
-        { TEXT("DW"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Abdul-Malik al-Houthi"), TEXT("Leader of the Revolution"),
+        { TEXT("DW"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Maj. Gen. Youssef Hassan al-Madani"), TEXT("Chief of the General Staff"),
           TEXT("Faster raiders & technicals, quick rockets & coastal launchers"), TEXT("Highland Rally"), 1.5f, 0.06f, 0.12f, 0.05f,
           TEXT("Toofan Raid Salvo"), TEXT("High-speed desert raiders + long-range ballistic rocket salvo"), 350 },
         { TEXT("RV"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Ahmad al-Hamidawi"), TEXT("Brigades Leader"),
           TEXT("Blast-resistant troops, base-defense bonus & rallying banners"), TEXT("Shrine Guard"), 1.5f, 0.08f, 0.03f, 0.04f,
           TEXT("Shrine Volunteer Levy"), TEXT("Calls in battle-hardened Hashd infantry & heavy mortars"), 350 },
-        { TEXT("OB"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Khalil al-Hayya"), TEXT("Chairman, Political Bureau"),
+        { TEXT("OB"), EWW3GeopoliticalBloc::AxisOfResistance, TEXT("Mohammed Awda"), TEXT("Hamas Al-Qassam Brigades"),
           TEXT("Stealthy cover ambushes & self-mending tunnels"), TEXT("Alley Ambush"), 1.5f, 0.10f, 0.06f, 0.f,
           TEXT("Urban Tunnel Ambush"), TEXT("Deploys cloaked Al-Yassin AT hunters in target sector"), 300 },
 
@@ -66,7 +68,7 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
         { TEXT("IL"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Lt. Gen. Eyal Zamir"), TEXT("IDF Chief of the General Staff"),
           TEXT("Longer AA/Iron Dome reach & missile-resistant units"), TEXT("Iron Shield"), 2.f, 0.08f, 0.03f, 0.10f,
           TEXT("Iron Dome Umbrella"), TEXT("Deploys mobile intercept dome shielding friendly forces"), 500 },
-        { TEXT("UA"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Gen. Mykhailo Drapatyi"), TEXT("Commander-in-Chief"),
+        { TEXT("UA"), EWW3GeopoliticalBloc::WesternEuropean, TEXT("Maj. Gen. Ihor Skybiuk"), TEXT("Commander-in-Chief"),
           TEXT("Faster drone output & tough building defenders"), TEXT("Drone Swarm"), 2.f, 0.07f, 0.05f, 0.06f,
           TEXT("FPV Workshop Swarm"), TEXT("Launches rapid wave of loitering FPV strike drones"), 350 },
 
@@ -76,7 +78,7 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
         { TEXT("CN"), EWW3GeopoliticalBloc::Eurasian, TEXT("Gen. Zhang Shengmin"), TEXT("CMC Vice Chairman"),
           TEXT("+$4/s income, faster factories & rapid-fire infantry"), TEXT("Information Dominance"), 4.f, 0.07f, 0.05f, 0.05f,
           TEXT("Cyber Blackout Pulse"), TEXT("Disrupts enemy strike electronics & boosts friendly rof"), 450 },
-        { TEXT("KP"), EWW3GeopoliticalBloc::Eurasian, TEXT("Kim Jong Un"), TEXT("Supreme Leader"),
+        { TEXT("KP"), EWW3GeopoliticalBloc::Eurasian, TEXT("Vice Marshal Ri Yong-gil"), TEXT("Chief of the General Staff"),
           TEXT("Faster production, quick artillery & tough wounded units"), TEXT("Supreme Order"), 2.f, 0.08f, 0.05f, 0.06f,
           TEXT("Mass Artillery Barrage"), TEXT("Unleashes dense rocket artillery saturation on sector"), 400 },
 
@@ -86,19 +88,19 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
         { TEXT("JP"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Hiroaki Uchikura"), TEXT("Chief of Staff, Joint Staff"),
           TEXT("Longer ship/AA/radar reach, stealth spotting & vehicle repair"), TEXT("Precision Lock"), 2.5f, 0.07f, 0.04f, 0.10f,
           TEXT("Type-12 Precision Salvo"), TEXT("Launches precision stand-off cruise missile strike"), 500 },
-        { TEXT("KR"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Jin Yong-seung"), TEXT("Chairman, Joint Chiefs of Staff"),
+        { TEXT("KR"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Gen. Kim Gyu-ha"), TEXT("Chairman, Joint Chiefs of Staff"),
           TEXT("Longer, faster artillery & faster War Factories"), TEXT("Firestorm Answer"), 2.5f, 0.08f, 0.04f, 0.10f,
           TEXT("K9 Thunder Firestorm"), TEXT("Rapid counter-battery K9 artillery volley"), 450 },
-        { TEXT("PK"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Field Marshal Asim Munir"), TEXT("Chief of Defense Forces"),
+        { TEXT("PK"), EWW3GeopoliticalBloc::IndoPacific, TEXT("Field Marshal Syed Asim Munir"), TEXT("Chief of Defense Forces"),
           TEXT("Deadlier AT/tanks in cover & faster jet rearm"), TEXT("Killbox Ambush"), 2.f, 0.10f, 0.05f, 0.06f,
           TEXT("Nasr Tactical Strike"), TEXT("Short-range tactical ballistic strike on armor spearheads"), 500 },
-        { TEXT("SA"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Gen. Fayyad al-Ruwaili"), TEXT("Chief of the General Staff"),
+        { TEXT("SA"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Gen. Fayyadh Al-Ruwaili"), TEXT("Chief of the General Staff"),
           TEXT("+$5/s war-chest income & faster jet rearm"), TEXT("Royal Air Umbrella"), 5.f, 0.06f, 0.04f, 0.06f,
           TEXT("Petrodollar Air Support"), TEXT("Calls in heavy precision air strike & armor reinforcements"), 600 },
         { TEXT("AE"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Lt. Gen. Issa Saif Al Mazrouei"), TEXT("Chief of Staff, Armed Forces"),
           TEXT("Faster vehicle/air builds, missile protection & repair"), TEXT("Precision Command"), 4.f, 0.07f, 0.06f, 0.06f,
           TEXT("High-Tech Strike Package"), TEXT("Deploys precision EW cover + rapid strike armor"), 550 },
-        { TEXT("TR"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Gen. Selcuk Bayraktaroglu"), TEXT("Chief of the General Staff"),
+        { TEXT("TR"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Gen. Selçuk Bayraktaroğlu"), TEXT("Chief of the General Staff"),
           TEXT("Faster, rapid-fire drones & spotted-target artillery bonus"), TEXT("Drone Hunt"), 2.f, 0.08f, 0.06f, 0.08f,
           TEXT("Bayraktar TB2 Hunt"), TEXT("Launches loitering UCAV strike wave on enemy armor"), 450 },
         { TEXT("EG"), EWW3GeopoliticalBloc::MiddleEastRegional, TEXT("Lt. Gen. Ahmed Khalifa"), TEXT("Chief of Staff, Armed Forces"),
@@ -177,8 +179,8 @@ void AWW3GameMode::PopulateWW3PagesDevMetadata()
                 else if (FK == TEXT("RU")) DCName = TEXT("Geran-Carrier Kamaz");
                 else if (FK == TEXT("CN")) DCName = TEXT("PHL Drone Carrier");
                 else if (FK == TEXT("TR")) DCName = TEXT("Bayraktar-Carrier");
-                FWW3EntityDef DC = MakeUnit(TEXT("drone_carrier"), DCName, EWW3Category::Vehicle, TEXT("arty"), TEXT("factory"), 1800, 16.f, 520.f, TEXT("heavy"), 58.f, 15.f, 32.f, 260.f, 2.2f, 25.f, 0, TEXT("rocket"), TEXT("/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"));
-                DC.bDroneCarrier = true; DC.TechTier = 2;
+                FWW3EntityDef DC = MakeUnit(TEXT("drone_carrier"), DCName, EWW3Category::Vehicle, TEXT("arty"), TEXT("factory"), 1800, 16.f, 520.f, TEXT("heavy"), 58.f, 15.f, 0.f, 260.f, 2.2f, 0.f, 0, TEXT("none"), TEXT("/Game/Assets/BakedModels/m_ural/m_ural/StaticMeshes/m_ural"));
+                DC.bDroneCarrier = true; DC.bNoAttack = false; DC.TechTier = 2;
                 F->Units.Add(DC.Key, DC);
             }
             // 4. EW Jamming Truck
@@ -1500,12 +1502,49 @@ void AWW3GameMode::SetMatchTimeDilation(float Scale)
 
 bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& ImpactLoc, FName WeaponType)
 {
+    const FString WL = WeaponType.ToString().ToLower();
+    const bool bInterceptable = (WL == TEXT("shell") || WL == TEXT("arty") || WL == TEXT("mortar")
+        || WL == TEXT("rocket") || WL == TEXT("missile") || WL == TEXT("boom")
+        || WL == TEXT("cruise") || WL == TEXT("ballistic") || WL == TEXT("bb") || WL == TEXT("super")
+        || WL == TEXT("howitzer") || WL == TEXT("mlrs") || WL == TEXT("grad") || WL == TEXT("himars"));
+    if (!bInterceptable)
+    {
+        return false;
+    }
+
     const FWW3SpatialHashGrid& Grid = GetEntitySpatialGrid();
     const TArray<FWW3EntitySpatialEntry>& Entries = GetEntitySpatialEntries();
     constexpr float InterceptR = 2800.f;
     constexpr float InterceptR2 = InterceptR * InterceptR;
     const float IX = static_cast<float>(ImpactLoc.X);
     const float IY = static_cast<float>(ImpactLoc.Y);
+
+    auto LaunchInterceptorSAM = [this, &ImpactLoc](const FVector& LauncherPos, const TCHAR* Label)
+    {
+        const FVector LaunchPos = LauncherPos + FVector(0.f, 0.f, 180.f);
+        const FVector ThreatAirPt = FMath::Lerp(LauncherPos, ImpactLoc, 0.58) + FVector(0.f, 0.f, 680.f);
+        if (AWW3ProjectileActor* SamProj = SpawnProjectile(LaunchPos, ThreatAirPt, TEXT("sam"), false, false, nullptr, true))
+        {
+            SamProj->SetSourceWeaponType(TEXT("sam"));
+        }
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+            {
+                Aud->PlayMissileVLSLaunch(LaunchPos, false);
+            }
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                VfxDir->SpawnSmokePuff(LaunchPos, 150.f, 3.0f, FLinearColor(0.95f, 0.96f, 0.98f, 0.78f));
+                VfxDir->SpawnAirburstFlak(ThreatAirPt);
+            }
+            else
+            {
+                SpawnImpactFX(ThreatAirPt, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
+            }
+        }
+        PushFloatingCombatText(Label, ThreatAirPt + FVector(0.f, 0.f, 95.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
+    };
 
     AWW3Entity* Interceptor = nullptr;
     Grid.QueryRadius(IX, IY, InterceptR, [&](int32 EntryIdx) -> bool
@@ -1526,10 +1565,7 @@ bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& Impac
     if (Interceptor)
     {
         Interceptor->SpecialCooldown = 2.4f;
-        const FVector MidAir = FMath::Lerp(Interceptor->GetActorLocation(), ImpactLoc, 0.55f) + FVector(0.f, 0.f, 420.f);
-        SpawnProjectile(Interceptor->GetActorLocation() + FVector(0, 0, 180.f), MidAir, TEXT("missile"), false);
-        SpawnImpactFX(MidAir, 240.f, FLinearColor(0.45f, 0.92f, 1.f, 1.f), 0.7f);
-        PushFloatingCombatText(TEXT("IRON DOME INTERCEPT!"), MidAir + FVector(0, 0, 90.f), FLinearColor(0.42f, 0.94f, 1.f, 1.f), 1.5f);
+        LaunchInterceptorSAM(Interceptor->GetActorLocation(), TEXT("IRON DOME INTERCEPT!"));
         return true;
     }
 
@@ -1540,10 +1576,7 @@ bool AWW3GameMode::TryIronDomeIntercept(int32 AttackerTeam, const FVector& Impac
             && FVector::DistSquared2D(Z.Location, ImpactLoc) <= Z.RadiusUU * Z.RadiusUU)
         {
             Z.InterceptCooldown = 1.6f;
-            const FVector MidAir = FMath::Lerp(Z.Location, ImpactLoc, 0.50f) + FVector(0.f, 0.f, 460.f);
-            SpawnProjectile(Z.Location + FVector(0.f, 0.f, 180.f), MidAir, TEXT("missile"), false);
-            SpawnImpactFX(MidAir, 260.f, FLinearColor(0.42f, 0.94f, 1.f, 1.f), 0.75f);
-            PushFloatingCombatText(TEXT("IRON DOME SHIELD INTERCEPT!"), MidAir + FVector(0.f, 0.f, 90.f), FLinearColor(0.40f, 0.94f, 1.f, 1.f), 1.5f);
+            LaunchInterceptorSAM(Z.Location, TEXT("IRON DOME SHIELD INTERCEPT!"));
             return true;
         }
     }
@@ -1554,6 +1587,13 @@ int32 AWW3GameMode::TriggerSonarPing(AWW3Entity* Source, float RadiusUU)
 {
     if (!Source) return 0;
     const FVector Orig = Source->GetActorLocation();
+    if (UWorld* W = GetWorld())
+    {
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayWeaponShot(EWW3WeaponAudioClass::Sonar_Ping, Orig, Source, 1.0f);
+        }
+    }
     SpawnImpactFX(Orig + FVector(0, 0, 60.f), RadiusUU * 0.45f, FLinearColor(0.22f, 0.88f, 1.f, 1.f), 1.4f);
     PushFloatingCombatText(TEXT("ACTIVE SONAR PING!"), Orig + FVector(0, 0, 180.f), FLinearColor(0.28f, 0.92f, 1.f, 1.f), 1.8f);
     // Ping briefly reveals the pinging submarine too (authentic ww3rts.pages.dev tradeoff!)
@@ -1656,7 +1696,7 @@ bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target,
     const float LaunchYaw = static_cast<float>(LaunchDir2D.Rotation().Yaw);
 
     // Gather live enemies near Target so drones launched onto an enemy cluster lock directly onto them!
-    TArray<AWW3Entity*> NearbyEnemies;
+    TArray<TWeakObjectPtr<AWW3Entity>> NearbyEnemies;
     {
         TArray<AWW3Entity*> Candidates;
         QueryEntitiesInRadius(Target, 850.f, Candidates);
@@ -1669,51 +1709,99 @@ bool AWW3GameMode::LaunchDroneWave5x(AWW3Entity* Carrier, const FVector& Target,
         }
     }
 
-    FActorSpawnParameters SpawnParams;
-    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-    int32 SpawnedCount = 0;
-    for (int32 i = 0; i < 5; ++i)
+    const FName SpawnFacKey = SpawnFac->Key;
+    auto SpawnSingleCarrierDrone = [WeakGM = TWeakObjectPtr<AWW3GameMode>(this),
+        WeakCarrier = TWeakObjectPtr<AWW3Entity>(Carrier),
+        AttTeam, SpawnFacKey, EffectiveDroneDef, Target, LaunchDir2D, Right2D, LaunchYaw, NearbyEnemies,
+        FallbackCarrierPos = CarrierPos](int32 SlotNumber) -> bool
     {
-        const float SlotIdx = static_cast<float>(i) - 2.0f; // -2, -1, 0, +1, +2 loose chevron swarm
-        const float LateralOff = SlotIdx * 145.f + SimRandRange(W, -25.f, 25.f);
-        const float ForwardOff = 120.f - FMath::Abs(SlotIdx) * 110.f + SimRandRange(W, -20.f, 20.f);
-        const FVector SpawnPos = CarrierPos + LaunchDir2D * ForwardOff + Right2D * LateralOff + FVector(0.f, 0.f, 180.f);
+        AWW3GameMode* LocalGM = WeakGM.Get();
+        if (!LocalGM) return false;
+        UWorld* LocalW = LocalGM->GetWorld();
+        if (!LocalW) return false;
+        const FWW3FactionDef* LocalFac = LocalGM->GetFaction(SpawnFacKey);
+        if (!LocalFac) return false;
 
-        AWW3Entity* Drone = W->SpawnActor<AWW3Entity>(
+        AWW3Entity* LiveCarrier = WeakCarrier.Get();
+        if (SlotNumber > 0 && (!IsValid(LiveCarrier) || !LiveCarrier->IsAlive()))
+        {
+            return false;
+        }
+        const FVector RackBase = IsValid(LiveCarrier) ? LiveCarrier->GetActorLocation() : FallbackCarrierPos;
+        const FVector CarrierFwd = IsValid(LiveCarrier) ? LiveCarrier->GetActorForwardVector().GetSafeNormal2D() : LaunchDir2D;
+        const FVector SafeFwd = CarrierFwd.IsNearlyZero() ? LaunchDir2D : CarrierFwd;
+        const FVector SafeRight(-SafeFwd.Y, SafeFwd.X, 0.f);
+
+        const float SlotIdx = static_cast<float>(SlotNumber) - 2.0f; // -2, -1, 0, +1, +2 fanned rack launch
+        const FVector RackOrigin = RackBase - SafeFwd * 95.f + SafeRight * (SlotIdx * 36.f) + FVector(0.f, 0.f, 120.f);
+        const float FanYaw = LaunchYaw + SlotIdx * 9.5f;
+
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        AWW3Entity* Drone = LocalW->SpawnActor<AWW3Entity>(
             AWW3Entity::StaticClass(),
-            SpawnPos,
-            FRotator(0.f, LaunchYaw, 0.f),
+            RackOrigin,
+            FRotator(0.f, FanYaw, 0.f),
             SpawnParams);
-        if (!Drone) continue;
+        if (!Drone) return false;
 
-        Drone->InitEntity(this, AttTeam, *SpawnFac, EffectiveDroneDef, true);
-        RegisterEntity(Drone);
-        Drone->BeginCarrierLaunchLiftOff(static_cast<float>(SpawnPos.Z));
+        Drone->InitEntity(LocalGM, AttTeam, *LocalFac, EffectiveDroneDef, true);
+        LocalGM->RegisterEntity(Drone);
+        Drone->BeginCarrierLaunchLiftOff(static_cast<float>(RackOrigin.Z));
 
-        // Booster-assisted rail launch smoke puff at carrier rack
-        SpawnSmokePuff(SpawnPos, 95.f, 0.90f);
+        // Booster-assisted rail launch ignition puffs & rocket audio at rear angled launch rack
+        LocalGM->SpawnSmokePuff(RackOrigin, 115.f, 1.35f);
+        LocalGM->SpawnDustPuff(RackOrigin - SafeFwd * 45.f, 95.f, 0.90f);
+        if (UWW3AudioSubsystem* Aud = LocalW->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayWeaponShot(EWW3WeaponAudioClass::RPG_ATGM_Launch, RackOrigin, LiveCarrier, 0.72f);
+        }
 
+        AWW3Entity* EnemyPick = nullptr;
         if (NearbyEnemies.Num() > 0)
         {
-            Drone->OrderAttack(NearbyEnemies[i % NearbyEnemies.Num()]);
+            AWW3Entity* Cand = NearbyEnemies[SlotNumber % NearbyEnemies.Num()].Get();
+            if (IsValid(Cand) && Cand->IsAlive())
+            {
+                EnemyPick = Cand;
+            }
+        }
+        if (EnemyPick)
+        {
+            Drone->OrderAttack(EnemyPick);
         }
         else
         {
             const FVector StaggerTarget = Target
-                + Right2D * (SlotIdx * 165.f)
-                + LaunchDir2D * (((i % 2) == 0 ? 1.f : -1.f) * 115.f);
+                + Right2D * (SlotIdx * 175.f)
+                + LaunchDir2D * (((SlotNumber % 2) == 0 ? 1.f : -1.f) * 120.f);
             Drone->OrderMove(StaggerTarget, true);
         }
-        ++SpawnedCount;
-    }
+        return true;
+    };
 
-    if (SpawnedCount <= 0) return false;
+    // Launch drone 0 immediately and stagger drones 1..4 at 0.35s intervals off the rear rack!
+    if (!SpawnSingleCarrierDrone(0))
+    {
+        return false;
+    }
+    for (int32 i = 1; i < 5; ++i)
+    {
+        FTimerHandle StaggerHandle;
+        W->GetTimerManager().SetTimer(
+            StaggerHandle,
+            [SpawnSingleCarrierDrone, i]()
+            {
+                SpawnSingleCarrierDrone(i);
+            },
+            0.35f * static_cast<float>(i),
+            false);
+    }
 
     Carrier->SpecialCooldown = 28.f;
     RecordSoundtrackStrike(Target);
-    PushFloatingCombatText(TEXT("5x SHAHED SWARM LAUNCHED!"), CarrierPos + FVector(0.f, 0.f, 240.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.2f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (%dx): Launched from %s!"), SpawnedCount, *Carrier->Def.Name);
+    PushFloatingCombatText(TEXT("5x SHAHED SWARM LAUNCHING!"), CarrierPos + FVector(0.f, 0.f, 240.f), FLinearColor(1.f, 0.72f, 0.22f, 1.f), 2.4f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("DRONE WAVE (5x staggered): Launching from %s!"), *Carrier->Def.Name);
     return true;
 }
 
@@ -1721,36 +1809,158 @@ bool AWW3GameMode::LaunchCarrierAirWing(AWW3Entity* Carrier, const FVector& Targ
 {
     if (!Carrier || !Carrier->IsAlive()) return false;
     if (Carrier->AirWingPips <= 0) { if (OutMsg) *OutMsg = TEXT("Carrier Air Wing rearming (0/4 pips)"); return false; }
-    Carrier->AirWingPips--;
-    Carrier->SpecialCooldown = 6.f;
     UWorld* W = GetWorld();
-    const FVector Orig = Carrier->GetActorLocation() + FVector(0, 0, 650.f);
+    if (!W) return false;
+
     const int32 AttTeam = Carrier->Team;
+    const FWW3FactionDef* TeamFac = GetTeamFaction(AttTeam);
+    const FWW3FactionDef* USFac = GetFaction(TEXT("US"));
+    const FWW3FactionDef* SpawnFac = TeamFac ? TeamFac : USFac;
+    if (!SpawnFac) return false;
+
+    const FWW3EntityDef* FoundJetDef = TeamFac ? TeamFac->Units.Find(TEXT("jet")) : nullptr;
+    if (!FoundJetDef || FoundJetDef->Category != EWW3Category::Aircraft)
+    {
+        FoundJetDef = USFac ? USFac->Units.Find(TEXT("jet")) : nullptr;
+    }
+
+    FWW3EntityDef EffectiveJetDef;
+    if (FoundJetDef)
+    {
+        EffectiveJetDef = *FoundJetDef;
+    }
+    else
+    {
+        EffectiveJetDef.Key = TEXT("jet");
+        EffectiveJetDef.Name = TEXT("Carrier Strike Fighter");
+        EffectiveJetDef.Category = EWW3Category::Aircraft;
+        EffectiveJetDef.Cls = TEXT("jet");
+        EffectiveJetDef.ProducedAt = TEXT("airfield");
+        EffectiveJetDef.CostFunds = 1200;
+        EffectiveJetDef.BuildTimeSec = 12.f;
+        EffectiveJetDef.HP = 420.f;
+        EffectiveJetDef.Armor = TEXT("air");
+        EffectiveJetDef.Speed = 245.f;
+        EffectiveJetDef.Radius = 15.f;
+        EffectiveJetDef.Weapon.Type = TEXT("bomb");
+        EffectiveJetDef.Weapon.Damage = 150.f;
+        EffectiveJetDef.Weapon.Range = 260.f;
+        EffectiveJetDef.Weapon.CooldownSec = 1.6f;
+        EffectiveJetDef.Weapon.Splash = 65.f;
+        EffectiveJetDef.Weapon.AntiAir = 1;
+        EffectiveJetDef.MeshKey = TEXT("/Game/Assets/BakedModels/jet/jet/StaticMeshes/jet");
+    }
+
+    const FVector CarrierPos = Carrier->GetActorLocation();
+    FVector DeckFwd2D = Carrier->GetActorForwardVector().GetSafeNormal2D();
+    if (DeckFwd2D.IsNearlyZero())
+    {
+        DeckFwd2D = (Target - CarrierPos).GetSafeNormal2D();
+    }
+    if (DeckFwd2D.IsNearlyZero())
+    {
+        DeckFwd2D = FVector::ForwardVector;
+    }
+    const FVector DeckRight2D(-DeckFwd2D.Y, DeckFwd2D.X, 0.f);
+    const float LaunchYaw = static_cast<float>(DeckFwd2D.Rotation().Yaw);
+
+    TArray<AWW3Entity*> NearbyEnemies;
+    {
+        TArray<AWW3Entity*> Candidates;
+        QueryEntitiesInRadius(Target, 1100.f, Candidates);
+        for (AWW3Entity* E : Candidates)
+        {
+            if (IsValid(E) && E->IsAlive() && AreEnemies(AttTeam, E->Team))
+            {
+                NearbyEnemies.Add(E);
+            }
+        }
+    }
+
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    constexpr int32 JetCount = 3;
+    int32 SpawnedJets = 0;
     TWeakObjectPtr<AWW3GameMode> WeakGM(this);
     TWeakObjectPtr<AWW3Entity> WeakCarrier(Carrier);
-    for (int32 i = 0; i < 4; ++i)
+
+    for (int32 i = 0; i < JetCount; ++i)
     {
-        const float Dx = SimRandRange(W, -580.f, 580.f);
-        const float Dy = SimRandRange(W, -580.f, 580.f);
-        const FVector Imp = Target + FVector(Dx, Dy, 0.f);
-        const bool bTrackRide = (i == 0 && bRideMissileArmed);
-        const float Dist = FVector::Dist2D(Orig, Imp);
-        const float FlightSec = bTrackRide ? 3.4f : FMath::Clamp(Dist / 4200.f, 0.95f, 2.6f) + static_cast<float>(i) * 0.14f;
-        SpawnOffMapBallisticStrike(
-            Orig, Imp, TEXT("missile"), FlightSec, FMath::Clamp(Dist * 0.24f, 900.f, 2000.f), true, bTrackRide,
-            [WeakGM, WeakCarrier, AttTeam](AWW3ProjectileActor*, const FVector& HitPos, const FVector& HitDir, bool)
+        const float Slot = static_cast<float>(i) - 1.0f; // -1, 0, +1 deck launch echelon
+        const FVector DeckPos = CarrierPos + DeckFwd2D * (120.f + i * 165.f) + DeckRight2D * (Slot * 160.f) + FVector(0.f, 0.f, 165.f);
+        AWW3Entity* Jet = W->SpawnActor<AWW3Entity>(
+            AWW3Entity::StaticClass(),
+            DeckPos,
+            FRotator(0.f, LaunchYaw, 0.f),
+            SpawnParams);
+        if (!Jet) continue;
+
+        Jet->InitEntity(this, AttTeam, *SpawnFac, EffectiveJetDef, true);
+        RegisterEntity(Jet);
+        Jet->BeginCarrierLaunchLiftOff(static_cast<float>(DeckPos.Z));
+
+        // Catapult steam puff + roaring afterburner sound off the carrier flight deck!
+        SpawnSmokePuff(DeckPos - DeckFwd2D * 65.f, 185.f, 2.2f);
+        SpawnSmokePuff(DeckPos - DeckFwd2D * 140.f, 145.f, 1.8f);
+        if (UWW3AudioSubsystem* Aud = W->GetSubsystem<UWW3AudioSubsystem>())
+        {
+            Aud->PlayJetFlybySonic(DeckPos);
+        }
+
+        if (NearbyEnemies.Num() > 0)
+        {
+            Jet->OrderAttack(NearbyEnemies[i % NearbyEnemies.Num()]);
+        }
+        else
+        {
+            const FVector StrikePt = Target + DeckRight2D * (Slot * 240.f) + DeckFwd2D * (i * 120.f);
+            Jet->OrderMove(StrikePt, true);
+        }
+
+        // Automatically return toward carrier after strike pass, then cleanly recover/timeout
+        TWeakObjectPtr<AWW3Entity> WeakJet(Jet);
+        FTimerHandle ReturnHandle;
+        W->GetTimerManager().SetTimer(
+            ReturnHandle,
+            [WeakGM, WeakCarrier, WeakJet, CarrierPos]()
             {
-                if (AWW3GameMode* LocalGM = WeakGM.Get())
-                {
-                    LocalGM->ApplyDeferredBallisticExplosion(
-                        AttTeam, WeakCarrier.Get(), HitPos, HitDir,
-                        560.f, 260.f, 260.f, TEXT("bomb"), 3,
-                        340.f, 480.f, 0.55f);
-                }
-            });
+                AWW3Entity* LiveJet = WeakJet.Get();
+                if (!IsValid(LiveJet) || !LiveJet->IsAlive()) return;
+                const FVector HomePos = (IsValid(WeakCarrier.Get()) && WeakCarrier->IsAlive())
+                    ? WeakCarrier->GetActorLocation()
+                    : CarrierPos;
+                LiveJet->OrderMove(HomePos + FVector(0.f, 0.f, 180.f), false);
+            },
+            20.0f + i * 1.2f,
+            false);
+
+        FTimerHandle RecoverHandle;
+        W->GetTimerManager().SetTimer(
+            RecoverHandle,
+            [WeakJet]()
+            {
+                AWW3Entity* LiveJet = WeakJet.Get();
+                if (!IsValid(LiveJet) || !LiveJet->IsAlive()) return;
+                LiveJet->bDead = true;
+                LiveJet->SetSelected(false);
+                LiveJet->SetActorEnableCollision(false);
+                LiveJet->SetActorHiddenInGame(true);
+                LiveJet->SetLifeSpan(0.05f);
+            },
+            34.0f + i * 1.2f,
+            false);
+
+        ++SpawnedJets;
     }
-    PushFloatingCombatText(FString::Printf(TEXT("CARRIER SORTIE (%d/4)"), Carrier->AirWingPips), Target + FVector(0, 0, 200.f), FLinearColor(0.36f, 0.88f, 1.f, 1.f), 2.2f);
-    if (OutMsg) *OutMsg = FString::Printf(TEXT("CARRIER AIR WING: Precision sortie launched (%d/4 pips left)!"), Carrier->AirWingPips);
+
+    if (SpawnedJets <= 0) return false;
+
+    Carrier->AirWingPips--;
+    Carrier->SpecialCooldown = 8.f;
+    RecordSoundtrackStrike(Target);
+    PushFloatingCombatText(FString::Printf(TEXT("CARRIER AIR WING (%dx JETS | %d/4)"), SpawnedJets, Carrier->AirWingPips), CarrierPos + FVector(0.f, 0.f, 260.f), FLinearColor(0.36f, 0.88f, 1.f, 1.f), 2.4f);
+    if (OutMsg) *OutMsg = FString::Printf(TEXT("CARRIER AIR WING: %d fighter jets launched off deck (%d/4 pips left)!"), SpawnedJets, Carrier->AirWingPips);
     return true;
 }
 

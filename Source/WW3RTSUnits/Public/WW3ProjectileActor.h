@@ -23,7 +23,10 @@ enum class EWW3OrdnanceKind : uint8
     ATGMTopAttack,
     SAMGuided,
     CruiseMissile,
-    BallisticStrike
+    BallisticStrike,
+    ATGMDirect,
+    Torpedo,
+    AerialBomb
 };
 
 DECLARE_DELEGATE_ThreeParams(FWW3OnProjectileImpact, const FVector& /*ImpactPos*/, const FVector& /*ImpactDirNorm*/, bool /*bHitTerrain*/);
@@ -49,7 +52,7 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     /** Classifies a WW3 weapon type into an authoritative EWW3OrdnanceKind. */
-    static EWW3OrdnanceKind ClassifyWeaponOrdnance(FName WeaponType, bool bHeavySplash, bool bIsOffMapStrike = false, bool bAntiAir = false);
+    static EWW3OrdnanceKind ClassifyWeaponOrdnance(FName WeaponType, bool bHeavySplash, bool bIsOffMapStrike = false, bool bAntiAir = false, float DistUU = 0.f);
 
     /** Legacy compatible launch wrapper (solves real ballistic velocity automatically). */
     void Launch(const FVector& Start, const FVector& End, float FlightTimeSec, float ArcHeightUU,
@@ -146,7 +149,9 @@ private:
     FVector Velocity              = FVector::ZeroVector;
     FVector AimTargetPos          = FVector::ZeroVector;
     FVector PrevHomingTargetPos   = FVector::ZeroVector;
+    FVector SmoothedTargetVel     = FVector::ZeroVector;
     bool bHasPrevHomingPos        = false;
+    bool bHasSmoothedTargetVel    = false;
     FQuat ActiveMeshAlignQuat     = FQuat::Identity;
     FQuat ExhaustAlignQuat        = FQuat::Identity;
     float VisualLengthUU          = 180.f;
@@ -165,7 +170,14 @@ private:
     float BaseBallisticSpeedUU    = 4600.f;
     float ReentryPlasmaAlpha      = 0.f;
     float VaporTrailTimer         = 0.f;
+    float WakeTrailTimer          = 0.f;
     float SiloPlumePulseTimer     = 0.f;
+    float TerrainSampleTimer      = 0.f;
+    float TargetCruiseZUU         = 0.f;
+    float BallisticBlendElapsed   = 0.f;
+    float TorpedoWaterZ           = -30.f;
+    FVector BallisticBlendStartVel  = FVector::ZeroVector;
+    FVector BallisticBlendTargetVel = FVector::ZeroVector;
     float SubterraneanDelayRemaining = 0.f;
     FVector PendingSubterraneanPos   = FVector::ZeroVector;
     FVector PendingSubterraneanDir   = FVector::DownVector;
@@ -180,6 +192,8 @@ private:
     bool bExplicitVlsSetting      = false;
     bool bVlsPlumeSpawned         = false;
     bool bBallisticBoostArcSolved = false;
+    bool bBallisticArcBlending    = false;
+    bool bHasTerrainSample        = false;
     bool bCruiseTerminalDive      = false;
     bool bWhistleTriggered        = false;
     bool bPoweredAudioTriggered   = false;

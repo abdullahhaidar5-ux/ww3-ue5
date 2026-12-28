@@ -24,16 +24,22 @@ enum class EWW3WeaponAudioClass : uint8
     Autocannon,
     Mortar_Launch,
     Artillery_Launch,
-    SuppressedRifle
+    SuppressedRifle,
+    HMG,
+    MLRS_Launch,
+    SAM_Launch,
+    Torpedo_Launch,
+    Sonar_Ping
 };
 
-/** Explosion size tiers matching Explosion_Small / Medium / Large (Near + Far). */
+/** Explosion size tiers matching Explosion_Small / Medium / Large / Massive (Near + Sub + Far + Debris). */
 UENUM(BlueprintType)
 enum class EWW3ExplosionSize : uint8
 {
     Small,
     Medium,
-    Large
+    Large,
+    Massive
 };
 
 /** Bullet / projectile impact surface classes matching BulletImpact_<Surface>. */

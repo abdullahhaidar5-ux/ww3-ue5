@@ -29,9 +29,13 @@ namespace
         ATGM = 1,
         Ballistic = 2,
         ArtilleryShell = 3,
-        LegacyFallback = 4,
-        ExhaustCone = 5,
-        Count = 6
+        MLRSRocket = 4,
+        SAMInterceptor = 5,
+        Torpedo = 6,
+        AerialBomb = 7,
+        LegacyFallback = 8,
+        ExhaustCone = 9,
+        Count = 10
     };
 
     FCachedOrdnanceMesh GOrdnanceMeshes[static_cast<int32>(EMissileSlot::Count)];
@@ -127,6 +131,18 @@ namespace
             case EMissileSlot::ArtilleryShell:
                 Loaded = ProbeCycle1OrdnanceMesh(TEXT("/Game/Assets/Cycle1/SM_WW3_Shell_Artillery"));
                 break;
+            case EMissileSlot::MLRSRocket:
+                Loaded = ProbeCycle1OrdnanceMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Missile_MLRS_Rocket"));
+                break;
+            case EMissileSlot::SAMInterceptor:
+                Loaded = ProbeCycle1OrdnanceMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Missile_SAM_Interceptor"));
+                break;
+            case EMissileSlot::Torpedo:
+                Loaded = ProbeCycle1OrdnanceMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Missile_Torpedo"));
+                break;
+            case EMissileSlot::AerialBomb:
+                Loaded = ProbeCycle1OrdnanceMesh(TEXT("/Game/Assets/Wave7/SM_WW3_Missile_AerialBomb"));
+                break;
             case EMissileSlot::LegacyFallback:
                 Loaded = LoadObject<UStaticMesh>(
                     nullptr,
@@ -161,22 +177,51 @@ namespace
     {
         bOutUsedLegacyFallback = false;
         EMissileSlot PrimarySlot = EMissileSlot::ATGM;
-        if (Kind == EWW3OrdnanceKind::ArtilleryShell || Kind == EWW3OrdnanceKind::MortarShell)
+        EMissileSlot SecondarySlot = EMissileSlot::LegacyFallback;
+
+        switch (Kind)
         {
+        case EWW3OrdnanceKind::ArtilleryShell:
+        case EWW3OrdnanceKind::MortarShell:
             PrimarySlot = EMissileSlot::ArtilleryShell;
-        }
-        else if (Kind == EWW3OrdnanceKind::BallisticStrike)
-        {
+            break;
+        case EWW3OrdnanceKind::BallisticStrike:
             PrimarySlot = EMissileSlot::Ballistic;
-        }
-        else if (Kind == EWW3OrdnanceKind::CruiseMissile)
-        {
+            break;
+        case EWW3OrdnanceKind::CruiseMissile:
             PrimarySlot = EMissileSlot::Cruise;
+            break;
+        case EWW3OrdnanceKind::RocketUnguided:
+            PrimarySlot = EMissileSlot::MLRSRocket;
+            SecondarySlot = EMissileSlot::ATGM;
+            break;
+        case EWW3OrdnanceKind::SAMGuided:
+            PrimarySlot = EMissileSlot::SAMInterceptor;
+            SecondarySlot = EMissileSlot::ATGM;
+            break;
+        case EWW3OrdnanceKind::Torpedo:
+            PrimarySlot = EMissileSlot::Torpedo;
+            SecondarySlot = EMissileSlot::Cruise;
+            break;
+        case EWW3OrdnanceKind::AerialBomb:
+            PrimarySlot = EMissileSlot::AerialBomb;
+            SecondarySlot = EMissileSlot::ArtilleryShell;
+            break;
+        default:
+            PrimarySlot = EMissileSlot::ATGM;
+            break;
         }
 
         if (UStaticMesh* M = GetCachedOrdnanceSlot(PrimarySlot, OutAlignQuat, OutMaxAxisUU))
         {
             return M;
+        }
+        if (SecondarySlot != EMissileSlot::LegacyFallback)
+        {
+            if (UStaticMesh* M = GetCachedOrdnanceSlot(SecondarySlot, OutAlignQuat, OutMaxAxisUU))
+            {
+                return M;
+            }
         }
         bOutUsedLegacyFallback = true;
         return GetCachedOrdnanceSlot(EMissileSlot::LegacyFallback, OutAlignQuat, OutMaxAxisUU);
@@ -227,6 +272,27 @@ namespace
         return GCachedOrdnanceBodyMat.Get();
     }
 
+    bool IsWaterSurfaceHit(const FHitResult& Hit)
+    {
+        if (const AActor* HitAct = Hit.GetActor())
+        {
+            const FString AName = HitAct->GetName();
+            if (AName.Contains(TEXT("Water")) || AName.Contains(TEXT("Ocean")) || AName.Contains(TEXT("Sea")))
+            {
+                return true;
+            }
+        }
+        if (const UPrimitiveComponent* HitComp = Hit.GetComponent())
+        {
+            const FString CName = HitComp->GetName();
+            if (CName.Contains(TEXT("Water")) || CName.Contains(TEXT("Ocean")) || CName.Contains(TEXT("Sea")))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Lightweight per-frame contrail guard to keep 60+ FPS even during massive saturation barrages
     uint64 GLastContrailFrame = 0;
     int32 GContrailsThisFrame = 0;
@@ -272,7 +338,7 @@ AWW3ProjectileActor::AWW3ProjectileActor()
     TracerLight->SetCastShadows(false);
 }
 
-EWW3OrdnanceKind AWW3ProjectileActor::ClassifyWeaponOrdnance(FName WeaponType, bool bHeavySplash, bool bIsOffMapStrike, bool bAntiAir)
+EWW3OrdnanceKind AWW3ProjectileActor::ClassifyWeaponOrdnance(FName WeaponType, bool bHeavySplash, bool bIsOffMapStrike, bool bAntiAir, float DistUU)
 {
     const FString W = WeaponType.ToString().ToLower();
     if (W == TEXT("bb") || W == TEXT("super") || W == TEXT("ballistic") || W == TEXT("shahab") || W == TEXT("icbm")
@@ -287,8 +353,20 @@ EWW3OrdnanceKind AWW3ProjectileActor::ClassifyWeaponOrdnance(FName WeaponType, b
     {
         return EWW3OrdnanceKind::CruiseMissile;
     }
-    // Keep gun-based "flak" out of SAMGuided (heavy flak burst / autocannon tracer)
-    if (W == TEXT("flak") || W == TEXT("aa_gun") || W == TEXT("ciws"))
+    if (W == TEXT("bomb") || W == TEXT("jdam") || W == TEXT("paveway") || W == TEXT("fab") || W == TEXT("agm_bomb"))
+    {
+        return EWW3OrdnanceKind::AerialBomb;
+    }
+    if (W == TEXT("torp") || W == TEXT("torpedo"))
+    {
+        return EWW3OrdnanceKind::Torpedo;
+    }
+    // Flak gun bursts stay bright rapid tracers at short range, upgrade to SAMGuided beyond 1800 UU
+    if (W == TEXT("flak"))
+    {
+        return (DistUU > 1800.f) ? EWW3OrdnanceKind::SAMGuided : EWW3OrdnanceKind::BulletTracer;
+    }
+    if (W == TEXT("aa_gun") || W == TEXT("ciws"))
     {
         return EWW3OrdnanceKind::BulletTracer;
     }
@@ -309,7 +387,19 @@ EWW3OrdnanceKind AWW3ProjectileActor::ClassifyWeaponOrdnance(FName WeaponType, b
     {
         return EWW3OrdnanceKind::MortarShell;
     }
-    if (W == TEXT("at") || W == TEXT("atgm") || W == TEXT("javelin") || W == TEXT("tow") || W == TEXT("kornet"))
+    if (W == TEXT("shell"))
+    {
+        return (bHeavySplash || DistUU > 1600.f || bIsOffMapStrike)
+            ? EWW3OrdnanceKind::ArtilleryShell
+            : EWW3OrdnanceKind::TankAPFSDS;
+    }
+    // Wire-guided direct-flight ATGMs (smooth slight loft, NOT Javelin top-attack!)
+    if (W == TEXT("atgm") || W == TEXT("tow") || W == TEXT("kornet"))
+    {
+        return EWW3OrdnanceKind::ATGMDirect;
+    }
+    // Javelin / roof-dive top-attack ATGM
+    if (W == TEXT("at") || W == TEXT("javelin"))
     {
         return EWW3OrdnanceKind::ATGMTopAttack;
     }
@@ -321,7 +411,7 @@ EWW3OrdnanceKind AWW3ProjectileActor::ClassifyWeaponOrdnance(FName WeaponType, b
     {
         return EWW3OrdnanceKind::BallisticStrike;
     }
-    if (W == TEXT("tank") || W == TEXT("cannon") || W == TEXT("ap") || W == TEXT("shell") || bHeavySplash)
+    if (W == TEXT("tank") || W == TEXT("cannon") || W == TEXT("ap") || W == TEXT("he") || W == TEXT("sabot") || bHeavySplash)
     {
         return EWW3OrdnanceKind::TankAPFSDS;
     }
@@ -332,6 +422,7 @@ bool AWW3ProjectileActor::IsPoweredOrdnance() const
 {
     return OrdnanceKind == EWW3OrdnanceKind::RocketUnguided
         || OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack
+        || OrdnanceKind == EWW3OrdnanceKind::ATGMDirect
         || OrdnanceKind == EWW3OrdnanceKind::SAMGuided
         || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile
         || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike;
@@ -404,6 +495,8 @@ void AWW3ProjectileActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void AWW3ProjectileActor::SetHomingTarget(AActor* TargetActor)
 {
     HomingTarget = TargetActor;
+    SmoothedTargetVel = FVector::ZeroVector;
+    bHasSmoothedTargetVel = false;
     if (TargetActor)
     {
         PrevHomingTargetPos = TargetActor->GetActorLocation() + FVector(0.f, 0.f, 55.f);
@@ -422,8 +515,18 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
 
     const bool bIsMissile = IsPoweredOrdnance();
     const bool bIsArtillery = IsArtilleryOrdnance();
-    const bool bUsesOrdnanceMesh = bIsMissile || bIsArtillery;
+    const bool bIsTorpedo = (OrdnanceKind == EWW3OrdnanceKind::Torpedo);
+    const bool bIsBomb = (OrdnanceKind == EWW3OrdnanceKind::AerialBomb);
+    const bool bUsesOrdnanceMesh = bIsMissile || bIsArtillery || bIsTorpedo || bIsBomb;
     const bool bIsTankDart = (OrdnanceKind == EWW3OrdnanceKind::TankAPFSDS);
+
+    // Cast shadows on larger tactical/strategic ordnance for crisp aerial-to-ground readability
+    const bool bCastOrdnanceShadow = (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile
+        || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike
+        || OrdnanceKind == EWW3OrdnanceKind::AerialBomb
+        || OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack
+        || OrdnanceKind == EWW3OrdnanceKind::ATGMDirect);
+    ShellMesh->SetCastShadow(bCastOrdnanceShadow);
 
     ActiveMeshAlignQuat = FQuat::Identity;
     float MissileMaxAxis = 100.f;
@@ -436,7 +539,7 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
     {
         ShellMesh->SetStaticMesh(OrdnanceMesh);
         ShellMesh->SetVisibility(true);
-        // Realistic modern military ordnance proportions (unmistakable dramatic size for silo-launched superweapons!)
+        // Realistic modern military ordnance proportions with ~1.45x tactical boost on rockets/ATGMs/SAMs for 4200 UU RTS readability
         if (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
         {
             VisualLengthUU = bUseVlsColdLaunch
@@ -449,9 +552,17 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
                 ? FMath::Clamp(ScaleUU * 3.1f, 185.f, 245.f)
                 : FMath::Clamp(ScaleUU * 2.2f, 130.f, 195.f);
         }
-        else if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack || OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
+        else if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack || OrdnanceKind == EWW3OrdnanceKind::ATGMDirect || OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
         {
-            VisualLengthUU = FMath::Clamp(ScaleUU * 1.5f, 75.f, 115.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 1.5f * 1.45f, 108.f, 168.f);
+        }
+        else if (OrdnanceKind == EWW3OrdnanceKind::Torpedo)
+        {
+            VisualLengthUU = FMath::Clamp(ScaleUU * 2.1f, 125.f, 185.f);
+        }
+        else if (OrdnanceKind == EWW3OrdnanceKind::AerialBomb)
+        {
+            VisualLengthUU = FMath::Clamp(ScaleUU * 1.35f, 75.f, 120.f);
         }
         else if (OrdnanceKind == EWW3OrdnanceKind::ArtilleryShell)
         {
@@ -464,7 +575,7 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
         else
         {
             // RocketUnguided (MLRS / Grad / HIMARS / RPG)
-            VisualLengthUU = FMath::Clamp(ScaleUU * 0.90f, 44.f, 65.f);
+            VisualLengthUU = FMath::Clamp(ScaleUU * 0.90f * 1.45f, 64.f, 95.f);
         }
         const float UniformS = FMath::Clamp(VisualLengthUU / FMath::Max(1.f, MissileMaxAxis), 0.05f, 12.f);
         ShellMesh->SetWorldScale3D(FVector(UniformS));
@@ -607,7 +718,7 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
                 {
                     PlumeKind = EWW3VfxPlumeKind::SAM;
                 }
-                TrailVfxHandle = VfxDir->AttachMissilePlume(ShellMesh, TrailScale, PlumeKind);
+                TrailVfxHandle = VfxDir->AttachMissilePlume(ShellMesh, TrailScale, PlumeKind, VisualLengthUU);
             }
             else if (UWW3VFXSubsystem* VfxSys = W->GetSubsystem<UWW3VFXSubsystem>())
             {
@@ -662,15 +773,27 @@ void AWW3ProjectileActor::SetupOrdnanceVisuals(UStaticMesh* FallbackMesh, UMater
             TracerLight->SetIntensity(BaseLightIntensity);
             TracerLight->SetAttenuationRadius(280.f);
         }
+        else if (bIsBomb)
+        {
+            BaseLightIntensity = 800.f;
+            TracerLight->SetLightColor(FLinearColor(0.95f, 0.85f, 0.65f));
+            TracerLight->SetIntensity(BaseLightIntensity);
+            TracerLight->SetAttenuationRadius(260.f);
+        }
+        else if (bIsTorpedo)
+        {
+            BaseLightIntensity = 0.f;
+            TracerLight->SetIntensity(0.f);
+        }
         else
         {
             const bool bIsFlakBurst = SourceWeaponType.ToString().Equals(TEXT("flak"), ESearchCase::IgnoreCase);
             if (bIsFlakBurst)
             {
-                BaseLightIntensity = 4200.f;
-                TracerLight->SetLightColor(FLinearColor(1.0f, 0.78f, 0.34f));
+                BaseLightIntensity = 6400.f;
+                TracerLight->SetLightColor(FLinearColor(1.0f, 0.82f, 0.38f));
                 TracerLight->SetIntensity(BaseLightIntensity);
-                TracerLight->SetAttenuationRadius(420.f);
+                TracerLight->SetAttenuationRadius(520.f);
             }
             else
             {
@@ -715,8 +838,8 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
     const float FlameRadUU = VisualLengthUU * (bHeavy ? 0.175f : (bIsMLRSRocket ? 0.165f : 0.140f)) * (0.90f + 0.16f * Flicker) * PlasmaRadiusMul;
 
     const float TailOffsetMul = (bIsBallistic && ReentryPlasmaAlpha > 0.2f)
-        ? FMath::Lerp(0.46f, 0.12f, ReentryPlasmaAlpha) // Pull plasma halo forward around reentry warhead!
-        : 0.46f;
+        ? FMath::Lerp(0.52f, 0.12f, ReentryPlasmaAlpha) // Pull plasma halo forward around reentry warhead!
+        : 0.52f;
     const FVector TailPos = Pos - DirNorm * (VisualLengthUU * TailOffsetMul + FlameLenUU * 0.38f);
     const FQuat VelQ = DirNorm.ToOrientationQuat();
     const FQuat ExhaustRot = VelQ * ExhaustAlignQuat;
@@ -739,21 +862,47 @@ void AWW3ProjectileActor::UpdateExhaustVisuals(const FVector& Pos, const FVector
             // Blinding incandescent silo ignition exhaust cone during straight-+Z silo pit climb!
             const FLinearColor SiloCore = FMath::Lerp(FLinearColor(1.0f, 0.86f, 0.46f, 1.0f), FLinearColor(1.0f, 0.97f, 0.78f, 1.0f), VlsBoostAlpha);
             const FLinearColor SiloFlame = FMath::Lerp(FLinearColor(1.0f, 0.68f, 0.22f, 1.0f), FLinearColor(1.0f, 0.84f, 0.38f, 1.0f), VlsBoostAlpha);
+            const float BoostVal = FMath::Lerp(15.0f, 26.0f, VlsBoostAlpha) * (0.90f + 0.18f * Flicker);
             ExhaustMID->SetVectorParameterValue(TEXT("Color"), SiloCore);
             ExhaustMID->SetVectorParameterValue(TEXT("BaseColor"), SiloCore);
             ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), SiloFlame);
             ExhaustMID->SetVectorParameterValue(TEXT("EmissiveColor"), SiloCore);
-            ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(15.0f, 26.0f, VlsBoostAlpha));
+            ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), BoostVal);
+            ExhaustMID->SetScalarParameterValue(TEXT("PulseIntensity"), Flicker);
+            ExhaustMID->SetScalarParameterValue(TEXT("Flicker"), Flicker);
         }
         else if (bIsBallistic && ReentryPlasmaAlpha > 0.02f)
         {
             const FLinearColor PlasmaCore = FMath::Lerp(FLinearColor(1.0f, 0.84f, 0.44f, 1.0f), FLinearColor(1.0f, 0.95f, 0.80f, 1.0f), ReentryPlasmaAlpha);
             const FLinearColor PlasmaEdge = FMath::Lerp(FLinearColor(1.0f, 0.68f, 0.22f, 1.0f), FLinearColor(1.0f, 0.72f, 0.32f, 1.0f), ReentryPlasmaAlpha);
+            const float PlasmaVal = FMath::Lerp(14.0f, 24.0f, ReentryPlasmaAlpha) * (0.92f + 0.16f * Flicker);
             ExhaustMID->SetVectorParameterValue(TEXT("Color"), PlasmaCore);
             ExhaustMID->SetVectorParameterValue(TEXT("BaseColor"), PlasmaCore);
             ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), PlasmaEdge);
             ExhaustMID->SetVectorParameterValue(TEXT("EmissiveColor"), PlasmaCore);
-            ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), FMath::Lerp(14.0f, 24.0f, ReentryPlasmaAlpha));
+            ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), PlasmaVal);
+            ExhaustMID->SetScalarParameterValue(TEXT("PulseIntensity"), Flicker);
+            ExhaustMID->SetScalarParameterValue(TEXT("Flicker"), Flicker);
+        }
+        else
+        {
+            // Continuously pulse all powered missile/rocket exhaust plumes so motors visibly burn bright
+            const float Pulse = 0.85f + 0.25f * FMath::Abs(FMath::Sin(Elapsed * 86.f + CorkscrewPhase));
+            const FLinearColor CoreCol = bIsMLRSRocket
+                ? FLinearColor(1.0f, 0.90f, 0.56f, 1.0f)
+                : (OrdnanceKind == EWW3OrdnanceKind::SAMGuided
+                    ? FLinearColor(1.0f, 0.93f, 0.68f, 1.0f)
+                    : FLinearColor(1.0f, 0.84f, 0.44f, 1.0f));
+            const FLinearColor FlameCol = bIsMLRSRocket
+                ? FLinearColor(1.0f, 0.74f, 0.24f, 1.0f)
+                : FLinearColor(1.0f, 0.66f, 0.20f, 1.0f);
+            ExhaustMID->SetVectorParameterValue(TEXT("Color"), CoreCol * Pulse);
+            ExhaustMID->SetVectorParameterValue(TEXT("BaseColor"), CoreCol * Pulse);
+            ExhaustMID->SetVectorParameterValue(TEXT("FlameColor"), FlameCol * Pulse);
+            ExhaustMID->SetVectorParameterValue(TEXT("EmissiveColor"), CoreCol * Pulse);
+            ExhaustMID->SetScalarParameterValue(TEXT("EmissiveBoost"), (bIsMLRSRocket ? 17.0f : 15.0f) * Pulse);
+            ExhaustMID->SetScalarParameterValue(TEXT("PulseIntensity"), Pulse);
+            ExhaustMID->SetScalarParameterValue(TEXT("Flicker"), Flicker);
         }
     }
 
@@ -827,6 +976,11 @@ void AWW3ProjectileActor::LaunchBallistic(
     bTopAttackDiving = false;
     bVlsPlumeSpawned = false;
     bBallisticBoostArcSolved = false;
+    bBallisticArcBlending = false;
+    BallisticBlendElapsed = 0.f;
+    bHasTerrainSample = false;
+    TerrainSampleTimer = 0.f;
+    TargetCruiseZUU = static_cast<float>(TargetPos.Z) + 420.f;
     bCruiseTerminalDive = false;
     bWhistleTriggered = false;
     bPoweredAudioTriggered = false;
@@ -834,15 +988,30 @@ void AWW3ProjectileActor::LaunchBallistic(
     SubterraneanDelayRemaining = 0.f;
     ReentryPlasmaAlpha = 0.f;
     VaporTrailTimer = 0.f;
+    WakeTrailTimer = 0.f;
     SiloPlumePulseTimer = 0.f;
     OnImpact        = InImpactDelegate;
 
     SetHomingTarget(InHomingTarget);
 
+    const float HorizDist = FMath::Max(100.f, static_cast<float>(FVector::Dist2D(Start, TargetPos)));
+
     // Resolve ordnance archetype (auto-infer cleanly for legacy callers that don't pass explicit kind)
     if (bExplicitOrdnanceKind)
     {
         OrdnanceKind = InKind;
+        // Refine range-dependent classifications when caller invoked ClassifyWeaponOrdnance without DistUU
+        const FString SrcW = SourceWeaponType.ToString().ToLower();
+        if (SrcW == TEXT("flak") && HorizDist > 1800.f && OrdnanceKind == EWW3OrdnanceKind::BulletTracer)
+        {
+            OrdnanceKind = EWW3OrdnanceKind::SAMGuided;
+        }
+        else if (SrcW == TEXT("shell") && HorizDist > 1600.f && OrdnanceKind == EWW3OrdnanceKind::TankAPFSDS)
+        {
+            OrdnanceKind = EWW3OrdnanceKind::ArtilleryShell;
+            DragCoefficient = 0.000016f;
+            GravScale = 1.40f;
+        }
     }
     else
     {
@@ -870,7 +1039,6 @@ void AWW3ProjectileActor::LaunchBallistic(
     }
 
     // Configure missile flight profile & booster cruise speed
-    const float HorizDist = FMath::Max(100.f, static_cast<float>(FVector::Dist2D(Start, TargetPos)));
     CruiseSpeedUU = FMath::Max(2400.f, static_cast<float>(InitialVelocityUU.Size()));
     BaseBallisticSpeedUU = FMath::Clamp(static_cast<float>(InitialVelocityUU.Size()), 3400.f, 7000.f);
 
@@ -885,6 +1053,16 @@ void AWW3ProjectileActor::LaunchBallistic(
         MaxDuration = FMath::Clamp((HorizDist * 1.35f) / FMath::Max(1500.f, CruiseSpeedUU) + 0.65f, 0.85f, 4.5f);
         GravScale = 0.08f;
     }
+    else if (OrdnanceKind == EWW3OrdnanceKind::ATGMDirect)
+    {
+        // Wire-guided direct-flight ATGM (TOW / Kornet): smooth slight-loft cruise directly into target hull
+        CruiseSpeedUU = FMath::Clamp(HorizDist / FMath::Clamp(MaxDuration, 0.45f, 2.0f), 3400.f, 5400.f);
+        const FVector Dir2D = (TargetPos - Start).GetSafeNormal2D();
+        const FVector LoftDir = (Dir2D * 0.96f + FVector(0.f, 0.f, 0.24f)).GetSafeNormal();
+        Velocity = LoftDir * (CruiseSpeedUU * 0.52f);
+        MaxDuration = FMath::Clamp((HorizDist * 1.25f) / FMath::Max(1600.f, CruiseSpeedUU) + 0.65f, 0.65f, 4.2f);
+        GravScale = 0.05f;
+    }
     else if (OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
     {
         // Patriot/S-400/Tor crisp vertical boost (0.20s) -> sharp high-G intercept turn!
@@ -895,6 +1073,37 @@ void AWW3ProjectileActor::LaunchBallistic(
         MaxDuration = FMath::Clamp(static_cast<float>(FVector::Dist(Start, TargetPos)) / FMath::Max(2500.f, CruiseSpeedUU) + 1.55f, 0.85f, 5.2f);
         GravScale = 0.03f;
     }
+    else if (OrdnanceKind == EWW3OrdnanceKind::AerialBomb)
+    {
+        // Realistic forward-momentum gravity drop from aircraft (no rocket motor!)
+        GravScale = FMath::Max(GravScale, 1.15f);
+        DragCoefficient = FMath::Min(DragCoefficient, 0.000012f);
+        const float EffG = UWW3PhysicsSubsystem::GravityUU * GravScale;
+        const float DropH = FMath::Max(120.f, static_cast<float>(Start.Z - TargetPos.Z));
+        const float DropDur = FMath::Clamp(FMath::Sqrt(2.f * DropH / FMath::Max(100.f, EffG)), 0.38f, 3.8f);
+        const FVector Delta = TargetPos - Start;
+        Velocity = FVector(
+            Delta.X / DropDur,
+            Delta.Y / DropDur,
+            (Delta.Z + 0.5f * EffG * DropDur * DropDur) / DropDur);
+        MaxDuration = DropDur + 0.35f;
+        bSpawnCrater = true;
+    }
+    else if (OrdnanceKind == EWW3OrdnanceKind::Torpedo)
+    {
+        // Surface-skimming underwater torpedo run at Z=-35..-25 with white foam wake trail
+        TorpedoWaterZ = (Start.Z >= -35.f && Start.Z <= -25.f) ? static_cast<float>(Start.Z) : -30.f;
+        LaunchStartPos.Z = TorpedoWaterZ;
+        AimTargetPos.Z = TorpedoWaterZ;
+        CruiseSpeedUU = FMath::Clamp(static_cast<float>(InitialVelocityUU.Size()), 1600.f, 2200.f);
+        FVector Dir2D = (AimTargetPos - LaunchStartPos).GetSafeNormal2D();
+        if (Dir2D.IsNearlyZero()) Dir2D = FVector::ForwardVector;
+        Velocity = Dir2D * CruiseSpeedUU;
+        GravScale = 0.f;
+        DragCoefficient = 0.f;
+        MaxDuration = FMath::Clamp(HorizDist / FMath::Max(800.f, CruiseSpeedUU) + 2.2f, 1.2f, 12.0f);
+        bSpawnCrater = false;
+    }
     else if (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile)
     {
         CruiseSpeedUU = FMath::Clamp(CruiseSpeedUU, 4200.f, 6400.f);
@@ -904,6 +1113,7 @@ void AWW3ProjectileActor::LaunchBallistic(
             bUseVlsColdLaunch = (Start.Z <= TargetPos.Z + 1200.f);
         }
         PeakApexZUU = FMath::Max(static_cast<float>(Start.Z), static_cast<float>(TargetPos.Z)) + FMath::Clamp(HorizDist * 0.11f, 540.f, 980.f);
+        TargetCruiseZUU = PeakApexZUU;
         if (bUseVlsColdLaunch)
         {
             Velocity = FVector(0.f, 0.f, 950.f); // Dramatic straight-+Z silo pit vertical climb (950 -> 1350 cm/s over ColdLaunchSec)
@@ -932,9 +1142,28 @@ void AWW3ProjectileActor::LaunchBallistic(
         Velocity = InitialVelocityUU * 0.58f;
         MaxDuration = FMath::Max(MaxDuration, (HorizDist / FMath::Max(1800.f, CruiseSpeedUU)) * 1.35f + 0.30f);
     }
-    // ArtilleryShell & MortarShell keep exact Newtonian high-arc ballistic InitialVelocityUU!
+    else if (IsArtilleryOrdnance() && !bOffMapStrike && !FMath::IsNearlyEqual(GravScale, 1.0f, 0.01f))
+    {
+        // Re-solve high-arc velocity accounting for actual GravityScale so shells hit AimTargetPos dead-on!
+        if (UWorld* W = GetWorld())
+        {
+            if (UWW3PhysicsSubsystem* Phys = W->GetSubsystem<UWW3PhysicsSubsystem>())
+            {
+                FVector SolvedVel;
+                float SolvedEst = MaxDuration;
+                const float RefSpeed = (OrdnanceKind == EWW3OrdnanceKind::ArtilleryShell || OrdnanceKind == EWW3OrdnanceKind::MortarShell)
+                    ? 3600.f
+                    : FMath::Max(3600.f, static_cast<float>(InitialVelocityUU.Size()));
+                if (Phys->SolveBallisticVelocity(Start, TargetPos, RefSpeed, true, SolvedVel, SolvedEst, GravScale))
+                {
+                    Velocity = SolvedVel;
+                    MaxDuration = FMath::Max(0.15f, SolvedEst + 0.35f);
+                }
+            }
+        }
+    }
 
-    SetActorLocation(Start);
+    SetActorLocation(LaunchStartPos);
     SetupOrdnanceVisuals(Mesh, TracerMat, Color, ScaleUU);
 
     if (UWorld* W = GetWorld())
@@ -1170,11 +1399,21 @@ void AWW3ProjectileActor::FinalizeImpact(const FVector& HitPos, const FVector& H
         }
     }
 
-    const bool bCraterOrdnance = (OrdnanceKind != EWW3OrdnanceKind::SAMGuided)
+    // Torpedo water column detonation splash (deduped in WW3VfxDirector)
+    if (OrdnanceKind == EWW3OrdnanceKind::Torpedo && W)
+    {
+        if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+        {
+            VfxDir->PlayExplosion(EWW3VfxExplosionSize::Large, FVector(HitPos.X, HitPos.Y, 10.f), EWW3VfxSurface::Water);
+        }
+    }
+
+    const bool bCraterOrdnance = (OrdnanceKind != EWW3OrdnanceKind::SAMGuided && OrdnanceKind != EWW3OrdnanceKind::Torpedo)
         && (bSpawnCrater
             || OrdnanceKind == EWW3OrdnanceKind::TankAPFSDS
             || OrdnanceKind == EWW3OrdnanceKind::ArtilleryShell
             || OrdnanceKind == EWW3OrdnanceKind::MortarShell
+            || OrdnanceKind == EWW3OrdnanceKind::AerialBomb
             || OrdnanceKind == EWW3OrdnanceKind::RocketUnguided
             || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile
             || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike);
@@ -1183,9 +1422,10 @@ void AWW3ProjectileActor::FinalizeImpact(const FVector& HitPos, const FVector& H
         float CraterRad = 180.f;
         switch (OrdnanceKind)
         {
-        case EWW3OrdnanceKind::BallisticStrike: CraterRad = bIsBunkerBuster ? 480.f : 380.f; break;
-        case EWW3OrdnanceKind::CruiseMissile:   CraterRad = 290.f; break;
-        case EWW3OrdnanceKind::ArtilleryShell:  CraterRad = 240.f; break;
+        case EWW3OrdnanceKind::BallisticStrike: CraterRad = bIsBunkerBuster ? 920.f : 720.f; break;
+        case EWW3OrdnanceKind::CruiseMissile:   CraterRad = 420.f; break;
+        case EWW3OrdnanceKind::AerialBomb:      CraterRad = 320.f; break;
+        case EWW3OrdnanceKind::ArtilleryShell:  CraterRad = 260.f; break;
         case EWW3OrdnanceKind::MortarShell:     CraterRad = 145.f; break;
         case EWW3OrdnanceKind::RocketUnguided:  CraterRad = 215.f; break;
         case EWW3OrdnanceKind::TankAPFSDS:      CraterRad = 155.f; break;
@@ -1253,25 +1493,30 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
 
     const FVector PrevPos = GetActorLocation();
 
-    // Update dynamic homing target position & velocity estimate for PN guidance
+    // Update dynamic homing target position & EMA-smoothed velocity estimate (Alpha=0.25) for PN guidance
     FVector TargetVelEst = FVector::ZeroVector;
     if (!bRicocheted && HomingTarget.IsValid())
     {
         const FVector CurTargetPos = HomingTarget->GetActorLocation() + FVector(0.f, 0.f, 55.f);
         if (bHasPrevHomingPos)
         {
-            TargetVelEst = (CurTargetPos - PrevHomingTargetPos) / Dt;
-            TargetVelEst = TargetVelEst.GetClampedToMaxSize(3500.f);
+            const FVector RawVel = ((CurTargetPos - PrevHomingTargetPos) / Dt).GetClampedToMaxSize(3500.f);
+            SmoothedTargetVel = bHasSmoothedTargetVel ? FMath::Lerp(SmoothedTargetVel, RawVel, 0.25) : RawVel;
+            bHasSmoothedTargetVel = true;
+            TargetVelEst = SmoothedTargetVel;
         }
         PrevHomingTargetPos = CurTargetPos;
         bHasPrevHomingPos = true;
-        AimTargetPos = CurTargetPos;
+        AimTargetPos = (OrdnanceKind == EWW3OrdnanceKind::Torpedo)
+            ? FVector(CurTargetPos.X, CurTargetPos.Y, TorpedoWaterZ)
+            : CurTargetPos;
     }
 
     // True Newtonian acceleration + Ordnance-specific propulsion & guidance physics
     const FVector RelAirVel = Velocity - WindVel * 0.35f;
     const float AirSpeed = RelAirVel.Size();
     FVector TotalAccel = -RelAirVel * (DragCoefficient * AirSpeed) + FVector(0.f, 0.f, -UWW3PhysicsSubsystem::GravityUU * GravScale);
+    bool bSkipAccelStepThisTick = false;
 
     if (!bRicocheted)
     {
@@ -1280,7 +1525,8 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
 
         // 1. Rocket booster acceleration ramp (MLRS / ATGM; Cruise & SAM manage their own multi-stage profiles below)
         const bool bHasSimpleBooster = (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided
-            || OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack);
+            || OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack
+            || OrdnanceKind == EWW3OrdnanceKind::ATGMDirect);
         if (bHasSimpleBooster)
         {
             const float RampAlpha = FMath::SmoothStep(0.f, 0.35f, Elapsed);
@@ -1289,8 +1535,19 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
             TotalAccel += FwdDir * FMath::Clamp(SpeedErr * 10.f, -4000.f, 16000.f);
         }
 
-        // 2. Javelin-style ATGMTopAttack loft -> steep roof dive + proportional navigation homing
-        if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack)
+        // 2a. Wire-guided ATGMDirect (TOW / Kornet): smooth slight-loft direct flight into hull
+        if (OrdnanceKind == EWW3OrdnanceKind::ATGMDirect)
+        {
+            const FVector R = AimTargetPos - PrevPos;
+            const float R2 = FMath::Max(100.f, static_cast<float>(R.SizeSquared()));
+            const FVector VRel = TargetVelEst - Velocity;
+            const FVector Omega = FVector::CrossProduct(R, VRel) / R2;
+            const FVector AccelPN = (3.0f * FVector::CrossProduct(Omega, Velocity)).GetClampedToMaxSize(18000.f);
+            const FVector DirectPull = ((R.GetSafeNormal() * CurSpeed) - Velocity) * 5.8f;
+            TotalAccel += (AccelPN + DirectPull * 0.60f).GetClampedToMaxSize(20000.f);
+        }
+        // 2b. Javelin-style ATGMTopAttack loft -> steep roof dive + proportional navigation homing
+        else if (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack)
         {
             const float HorizRem = static_cast<float>(FVector::Dist2D(PrevPos, AimTargetPos));
             if (!bTopAttackDiving)
@@ -1324,7 +1581,7 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 TotalAccel += (AccelPN + DirectPull * 0.55f).GetClampedToMaxSize(24000.f);
             }
         }
-        // 3. SAMGuided: crisp 0.20s vertical boost -> sharp high-G PN intercept turn!
+        // 3. SAMGuided: crisp 0.20s vertical boost -> EMA lead-pursuit + true Proportional Navigation (N=3.5)
         else if (OrdnanceKind == EWW3OrdnanceKind::SAMGuided)
         {
             if (Elapsed < SamVerticalBoostSec)
@@ -1342,15 +1599,20 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 TotalAccel += FwdDir * FMath::Clamp(SpeedErr * 12.f, -4000.f, 22000.f);
 
                 const FVector R = AimTargetPos - PrevPos;
-                const float R2 = FMath::Max(100.f, static_cast<float>(R.SizeSquared()));
+                const float RDist = FMath::Max(10.f, static_cast<float>(R.Size()));
+                const float R2 = RDist * RDist;
                 const FVector VRel = TargetVelEst - Velocity;
                 const FVector Omega = FVector::CrossProduct(R, VRel) / R2;
-                const FVector AccelPN = (5.5f * FVector::CrossProduct(Omega, Velocity)).GetClampedToMaxSize(36000.f);
-                const FVector DirectPull = ((R.GetSafeNormal() * DesiredSpeed) - Velocity) * 6.2f;
-                TotalAccel += (AccelPN + DirectPull * 0.50f).GetClampedToMaxSize(38000.f);
+                const float ClosingSpeed = FMath::Max(1200.f, -static_cast<float>(FVector::DotProduct(R / RDist, VRel)));
+                const float ScalePN = 3.5f * (ClosingSpeed / FMath::Max(CurSpeed, 1.f));
+                const FVector AccelPN = (ScalePN * FVector::CrossProduct(Omega, Velocity)).GetClampedToMaxSize(38000.f);
+                const float Tgo = FMath::Clamp(RDist / FMath::Max(ClosingSpeed, 1500.f), 0.f, 1.4f);
+                const FVector LeadTarget = AimTargetPos + TargetVelEst * Tgo;
+                const FVector DirectPull = (((LeadTarget - PrevPos).GetSafeNormal() * DesiredSpeed) - Velocity) * 4.5f;
+                TotalAccel += (AccelPN + DirectPull * 0.42f).GetClampedToMaxSize(40000.f);
             }
         }
-        // 4. CruiseMissile: Dramatic VLS Cold-Launch (+Z 1.20s, ~1350 UU climb) -> Smooth Pitch-Over (0.75s) -> Terrain-Hugging Cruise -> Pop-Up & Steep Dive!
+        // 4. CruiseMissile: Dramatic VLS Cold-Launch (+Z 1.20s) -> Smooth Pitch-Over (0.75s) -> Terrain-Hugging AGL Cruise (320-550 UU) -> Pop-Up & Steep Dive!
         else if (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile)
         {
             const FVector Dir2D = (AimTargetPos - PrevPos).GetSafeNormal2D();
@@ -1374,11 +1636,59 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
             }
             else
             {
-                // Stage 3 & 4: Terrain-hugging cruise -> pop-up -> steep -40..-60 deg terminal dive!
+                // Stage 3 & 4: Terrain-hugging cruise (320-550 UU AGL) -> pop-up -> steep -40..-60 deg terminal dive!
                 const float HorizRem = static_cast<float>(FVector::Dist2D(PrevPos, AimTargetPos));
-                if (!bCruiseTerminalDive && (HorizRem <= 760.f || (HorizRem <= 980.f && PrevPos.Z >= PeakApexZUU + 190.f)))
+                if (!bCruiseTerminalDive && (HorizRem <= 760.f || (HorizRem <= 980.f && PrevPos.Z >= TargetCruiseZUU + 190.f)))
                 {
                     bCruiseTerminalDive = true;
+                }
+
+                // Sample forward terrain height every ~0.12s (ignoring water & units) to smoothly hug ridges without clipping!
+                if (!bCruiseTerminalDive && W)
+                {
+                    TerrainSampleTimer -= Dt;
+                    if (!bHasTerrainSample || TerrainSampleTimer <= 0.f)
+                    {
+                        TerrainSampleTimer = 0.12f;
+                        const FVector SafeDir2D = Dir2D.IsNearlyZero() ? FVector::ForwardVector : Dir2D;
+                        FCollisionQueryParams TQP(SCENE_QUERY_STAT(WW3CruiseAGL), false);
+                        TQP.AddIgnoredActor(this);
+                        if (HomingTarget.IsValid()) TQP.AddIgnoredActor(HomingTarget.Get());
+                        float MaxGroundZ = -100000.f;
+                        bool bGotGround = false;
+                        const float ProbeOffsets[2] = { 0.f, 650.f };
+                        for (float OffUU : ProbeOffsets)
+                        {
+                            const FVector ProbeXY = PrevPos + SafeDir2D * OffUU;
+                            TArray<FHitResult> Hits;
+                            if (W->LineTraceMultiByChannel(
+                                    Hits,
+                                    FVector(ProbeXY.X, ProbeXY.Y, PrevPos.Z + 8000.f),
+                                    FVector(ProbeXY.X, ProbeXY.Y, PrevPos.Z - 4000.f),
+                                    ECC_WorldStatic,
+                                    TQP))
+                            {
+                                for (const FHitResult& H : Hits)
+                                {
+                                    if (!IsWaterSurfaceHit(H))
+                                    {
+                                        MaxGroundZ = FMath::Max(MaxGroundZ, static_cast<float>(H.ImpactPoint.Z));
+                                        bGotGround = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (bGotGround)
+                        {
+                            const float DesiredAGL = FMath::Clamp(420.f, 320.f, 550.f);
+                            const float SampledZ = FMath::Max(MaxGroundZ, 0.f) + DesiredAGL;
+                            TargetCruiseZUU = bHasTerrainSample
+                                ? FMath::Lerp(TargetCruiseZUU, SampledZ, 0.55f)
+                                : SampledZ;
+                            bHasTerrainSample = true;
+                        }
+                    }
                 }
 
                 const float TargetSpeed = bCruiseTerminalDive ? (CruiseSpeedUU * 1.18f) : CruiseSpeedUU;
@@ -1390,7 +1700,9 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 {
                     if (HorizRem > 1180.f)
                     {
-                        SteerTarget = FVector(AimTargetPos.X, AimTargetPos.Y, PeakApexZUU);
+                        const FVector SafeDir2D = Dir2D.IsNearlyZero() ? FVector::ForwardVector : Dir2D;
+                        const FVector LookAheadXY = PrevPos + SafeDir2D * FMath::Min(HorizRem, 1400.f);
+                        SteerTarget = FVector(LookAheadXY.X, LookAheadXY.Y, TargetCruiseZUU);
                     }
                     else
                     {
@@ -1398,7 +1710,7 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                         SteerTarget = FVector(
                             FMath::Lerp(static_cast<float>(PrevPos.X), static_cast<float>(AimTargetPos.X), 0.55f),
                             FMath::Lerp(static_cast<float>(PrevPos.Y), static_cast<float>(AimTargetPos.Y), 0.55f),
-                            PeakApexZUU + 280.f);
+                            FMath::Max(TargetCruiseZUU, PeakApexZUU) + 280.f);
                     }
                 }
                 const FVector R = SteerTarget - PrevPos;
@@ -1407,11 +1719,11 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 const FVector Omega = FVector::CrossProduct(R, VRel) / R2;
                 const float PnGain = bCruiseTerminalDive ? 5.2f : 3.6f;
                 const FVector AccelPN = (PnGain * FVector::CrossProduct(Omega, Velocity)).GetClampedToMaxSize(24000.f);
-                const FVector DirectPull = ((R.GetSafeNormal() * TargetSpeed) - Velocity) * (bCruiseTerminalDive ? 7.5f : 4.6f);
-                TotalAccel += (AccelPN + DirectPull * 0.55f).GetClampedToMaxSize(26000.f);
+                const FVector DirectPull = ((R.GetSafeNormal() * TargetSpeed) - Velocity) * (bCruiseTerminalDive ? 7.5f : 5.4f);
+                TotalAccel += (AccelPN + DirectPull * 0.55f).GetClampedToMaxSize(28000.f);
             }
         }
-        // 5. BallisticStrike: optional dramatic vertical silo cold-launch (1.20s +Z climb -> 0.75s pitch-over -> 5400 UU apogee -> hypersonic reentry plasma dive!)
+        // 5. BallisticStrike: vertical silo cold-launch -> pitch-over -> 0.45s smooth boost-to-arc blend -> 5400 UU apogee -> hypersonic reentry plasma dive!
         else if (OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
         {
             if (bUseVlsColdLaunch && Elapsed < ColdLaunchSec)
@@ -1438,8 +1750,11 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
             {
                 if (bUseVlsColdLaunch && !bBallisticBoostArcSolved)
                 {
-                    // Solve exact towering 5400 UU ballistic boost arc -> apogee -> target reentry from post-pitchover position!
+                    // Solve exact towering 5400 UU ballistic boost arc and blend smoothly over 0.45s (zero single-tick snap!)
                     bBallisticBoostArcSolved = true;
+                    bBallisticArcBlending = true;
+                    BallisticBlendElapsed = 0.f;
+                    BallisticBlendStartVel = Velocity;
                     const float RemDur = FMath::Max(1.8f, MaxDuration - Elapsed);
                     const float ApexZ = FMath::Max(PeakApexZUU, static_cast<float>(PrevPos.Z) + 1600.f);
                     const float H0 = FMath::Max(150.f, ApexZ - static_cast<float>(PrevPos.Z));
@@ -1449,49 +1764,82 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                     GravScale = FMath::Clamp(DesiredG / UWW3PhysicsSubsystem::GravityUU, 0.45f, 12.0f);
                     const float EffG = UWW3PhysicsSubsystem::GravityUU * GravScale;
                     const FVector RemDelta = AimTargetPos - PrevPos;
-                    Velocity = FVector(
+                    BallisticBlendTargetVel = FVector(
                         RemDelta.X / RemDur,
                         RemDelta.Y / RemDur,
                         (RemDelta.Z + 0.5f * EffG * RemDur * RemDur) / RemDur);
-                    BaseBallisticSpeedUU = FMath::Clamp(static_cast<float>(Velocity.Size()), 4200.f, 7600.f);
-                    TotalAccel = FVector(0.f, 0.f, -EffG);
+                    BaseBallisticSpeedUU = FMath::Clamp(static_cast<float>(BallisticBlendTargetVel.Size()), 4200.f, 7600.f);
                 }
 
-                const float BallisticPhaseOffset = bUseVlsColdLaunch ? (ColdLaunchSec + PitchOverSec) : 0.f;
-                const float BallisticSpan = FMath::Max(0.25f, MaxDuration - BallisticPhaseOffset);
-                const float ArcFrac = FMath::Clamp((Elapsed - BallisticPhaseOffset) / BallisticSpan, 0.f, 1.f);
-
-                if (Velocity.Z < 0.f || ArcFrac >= 0.55f)
+                if (bBallisticArcBlending)
                 {
-                    ReentryPlasmaAlpha = FMath::SmoothStep(0.55f, 0.92f, ArcFrac);
+                    constexpr float BlendDurSec = 0.45f;
+                    BallisticBlendElapsed += Dt;
+                    const float BlendAlpha = FMath::SmoothStep(0.f, 1.f, BallisticBlendElapsed / BlendDurSec);
+                    const float EffG = UWW3PhysicsSubsystem::GravityUU * GravScale;
+                    const FVector ArcVelNow = BallisticBlendTargetVel + FVector(0.f, 0.f, -EffG * BallisticBlendElapsed);
+                    Velocity = FMath::Lerp(BallisticBlendStartVel, ArcVelNow, static_cast<double>(BlendAlpha));
+                    bSkipAccelStepThisTick = true;
+                    if (BallisticBlendElapsed >= BlendDurSec)
+                    {
+                        bBallisticArcBlending = false;
+                    }
                 }
-                if (ArcFrac >= 0.65f && Velocity.Z < 0.f)
+                else
                 {
-                    const float TermT = FMath::Clamp((ArcFrac - 0.65f) / 0.35f, 0.f, 1.f);
-                    const float SpeedMult = FMath::Lerp(1.0f, 1.85f, TermT * TermT);
-                    const float DesiredSpeed = FMath::Max(BaseBallisticSpeedUU, 4200.f) * SpeedMult;
-                    const FVector ToTarget = (AimTargetPos - PrevPos).GetSafeNormal();
-                    const FVector WantVel = ToTarget * DesiredSpeed;
-                    TotalAccel = (WantVel - Velocity) * 8.5f;
+                    const float BallisticPhaseOffset = bUseVlsColdLaunch ? (ColdLaunchSec + PitchOverSec) : 0.f;
+                    const float BallisticSpan = FMath::Max(0.25f, MaxDuration - BallisticPhaseOffset);
+                    const float ArcFrac = FMath::Clamp((Elapsed - BallisticPhaseOffset) / BallisticSpan, 0.f, 1.f);
+
+                    if (Velocity.Z < 0.f || ArcFrac >= 0.55f)
+                    {
+                        ReentryPlasmaAlpha = FMath::SmoothStep(0.55f, 0.92f, ArcFrac);
+                    }
+                    if (ArcFrac >= 0.65f && Velocity.Z < 0.f)
+                    {
+                        const float TermT = FMath::Clamp((ArcFrac - 0.65f) / 0.35f, 0.f, 1.f);
+                        const float SpeedMult = FMath::Lerp(1.0f, 1.85f, TermT * TermT);
+                        const float DesiredSpeed = FMath::Max(BaseBallisticSpeedUU, 4200.f) * SpeedMult;
+                        const FVector ToTarget = (AimTargetPos - PrevPos).GetSafeNormal();
+                        const FVector WantVel = ToTarget * DesiredSpeed;
+                        TotalAccel = (WantVel - Velocity) * 8.5f;
+                    }
                 }
             }
         }
-        // 6. RocketUnguided: aerodynamic corkscrew weave (MLRS / Grad / HIMARS / RPG — NEVER applied to Artillery/Mortar!)
+        // 6. Torpedo: steady underwater surface-skimming straight/homing run (Z=-35..-25)
+        else if (OrdnanceKind == EWW3OrdnanceKind::Torpedo)
+        {
+            FVector DesiredDir2D = (AimTargetPos - PrevPos).GetSafeNormal2D();
+            if (DesiredDir2D.IsNearlyZero()) DesiredDir2D = FwdDir.GetSafeNormal2D();
+            const FVector CurDir2D = FwdDir.GetSafeNormal2D();
+            const FVector SteerDir2D = FMath::Lerp(CurDir2D, DesiredDir2D, static_cast<double>(FMath::Clamp(Dt * 2.4f, 0.f, 1.f))).GetSafeNormal2D();
+            Velocity = FVector(SteerDir2D.X * CruiseSpeedUU, SteerDir2D.Y * CruiseSpeedUU, 0.f);
+            bSkipAccelStepThisTick = true;
+        }
+        // 7. RocketUnguided: subtle natural spin-stabilized dispersion (28..55 UU/s^2 max, NEVER corkscrew!)
         else if (OrdnanceKind == EWW3OrdnanceKind::RocketUnguided)
         {
-            CorkscrewPhase += Dt * 19.5f;
+            CorkscrewPhase += Dt * 14.5f;
             FVector RightAxis = FVector::CrossProduct(FwdDir, FVector::UpVector).GetSafeNormal();
             if (RightAxis.IsNearlyZero()) RightAxis = FVector::RightVector;
             const FVector UpAxis = FVector::CrossProduct(RightAxis, FwdDir).GetSafeNormal();
-            const float WeaveFade = FMath::Clamp(1.f - (Elapsed / FMath::Max(0.25f, MaxDuration)) * 0.65f, 0.25f, 1.f);
-            const float WeaveAmp = 760.f * WeaveFade;
+            const float WeaveFade = FMath::Clamp(1.f - (Elapsed / FMath::Max(0.25f, MaxDuration)) * 0.45f, 0.50f, 1.f);
+            const float WeaveAmp = FMath::Clamp(52.f * WeaveFade, 28.f, 55.f);
             TotalAccel += (RightAxis * FMath::Cos(CorkscrewPhase) + UpAxis * FMath::Sin(CorkscrewPhase)) * WeaveAmp;
         }
-        // 7. ArtilleryShell & MortarShell: pure clean high-arc Newtonian ballistic trajectory (zero weave, zero rocket motor!)
+        // 8. ArtilleryShell, MortarShell & AerialBomb: pure clean Newtonian ballistic trajectories (zero weave, zero rocket motor!)
     }
 
-    Velocity += TotalAccel * Dt;
-    const FVector NextPos = PrevPos + Velocity * Dt;
+    if (!bSkipAccelStepThisTick)
+    {
+        Velocity += TotalAccel * Dt;
+    }
+    FVector NextPos = PrevPos + Velocity * Dt;
+    if (OrdnanceKind == EWW3OrdnanceKind::Torpedo)
+    {
+        NextPos.Z = TorpedoWaterZ;
+    }
 
     if (!Velocity.IsNearlyZero())
     {
@@ -1500,10 +1848,11 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         UpdateExhaustVisuals(NextPos, DirN);
     }
 
-    // Incoming whistle audio trigger once at <= 0.85s before impact for Artillery, Mortar, Cruise & Ballistic!
+    // Incoming whistle audio trigger once at <= 0.85s before impact for Artillery, Mortar, AerialBomb, Cruise & Ballistic!
     if (!bWhistleTriggered && !bRicocheted && Elapsed > 0.15f && OnIncomingWhistleAudio)
     {
         const bool bWhistleOrdnance = IsArtilleryOrdnance()
+            || OrdnanceKind == EWW3OrdnanceKind::AerialBomb
             || OrdnanceKind == EWW3OrdnanceKind::CruiseMissile
             || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike;
         if (bWhistleOrdnance)
@@ -1520,6 +1869,7 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 switch (OrdnanceKind)
                 {
                 case EWW3OrdnanceKind::MortarShell:     PitchScale = 1.22f; break;
+                case EWW3OrdnanceKind::AerialBomb:      PitchScale = 1.12f; break;
                 case EWW3OrdnanceKind::ArtilleryShell:  PitchScale = 1.00f; break;
                 case EWW3OrdnanceKind::CruiseMissile:   PitchScale = 0.85f; break;
                 case EWW3OrdnanceKind::BallisticStrike: PitchScale = 0.68f; break;
@@ -1530,11 +1880,28 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         }
     }
 
-    // Subtle translucent white aerodynamic vapor trail for unpowered ArtilleryShell & MortarShell (NOT rocket flame/smoke!)
-    if (!bRicocheted && IsArtilleryOrdnance() && W)
+    // White surface foam wake trail for underwater surface-skimming Torpedo!
+    if (!bRicocheted && OrdnanceKind == EWW3OrdnanceKind::Torpedo && W)
+    {
+        WakeTrailTimer += Dt;
+        constexpr float WakeStep = 0.040f;
+        if (WakeTrailTimer >= WakeStep)
+        {
+            WakeTrailTimer -= WakeStep;
+            if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
+            {
+                const FVector DirN = Velocity.IsNearlyZero() ? FVector::ForwardVector : Velocity.GetSafeNormal2D();
+                const FVector WakePos = NextPos - DirN * (VisualLengthUU * 0.48f);
+                VfxDir->SpawnWaterWakePuff(FVector(WakePos.X, WakePos.Y, 6.f), 82.f, 2.5f);
+            }
+        }
+    }
+
+    // Subtle translucent white aerodynamic vapor trail for unpowered ArtilleryShell, MortarShell & AerialBomb (NOT rocket flame/smoke!)
+    if (!bRicocheted && (IsArtilleryOrdnance() || OrdnanceKind == EWW3OrdnanceKind::AerialBomb) && W)
     {
         VaporTrailTimer += Dt;
-        constexpr float VaporStep = 0.030f;
+        const float VaporStep = (OrdnanceKind == EWW3OrdnanceKind::AerialBomb) ? 0.055f : 0.030f;
         if (VaporTrailTimer >= VaporStep)
         {
             VaporTrailTimer -= VaporStep;
@@ -1544,7 +1911,8 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
                 {
                     const FVector DirN = Velocity.IsNearlyZero() ? FVector::ForwardVector : Velocity.GetSafeNormal();
                     const FVector TailPos = NextPos - DirN * (VisualLengthUU * 0.55f);
-                    const float VaporSize = (OrdnanceKind == EWW3OrdnanceKind::ArtilleryShell) ? 24.f : 16.f;
+                    const float VaporSize = (OrdnanceKind == EWW3OrdnanceKind::ArtilleryShell) ? 24.f
+                        : (OrdnanceKind == EWW3OrdnanceKind::AerialBomb ? 28.f : 16.f);
                     VfxDir->SpawnAerodynamicVaporPuff(TailPos, VaporSize, 0.72f);
                 }
             }
@@ -1605,25 +1973,34 @@ void AWW3ProjectileActor::Tick(float DeltaSeconds)
         }
     }
 
-    // Real terrain/bridge swept collision check (skip during VLS cold-launch/pitch-over & SAM vertical boost!)
+    // Real terrain/bridge swept collision check (skip during VLS cold-launch/pitch-over, SAM boost & underwater Torpedo;
+    // Cruise missiles actively trace terrain ridges during cruise so they never tunnel through tall mountains!)
     const bool bInVlsLaunch = ((OrdnanceKind == EWW3OrdnanceKind::CruiseMissile || OrdnanceKind == EWW3OrdnanceKind::BallisticStrike)
         && bUseVlsColdLaunch && Elapsed < ColdLaunchSec + PitchOverSec);
     const bool bInSamBoost = (OrdnanceKind == EWW3OrdnanceKind::SAMGuided && Elapsed < SamVerticalBoostSec);
-    const bool bSkipEarlyGround = bInVlsLaunch || bInSamBoost || bOffMapStrike
-        || (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack && !bTopAttackDiving)
-        || (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile && !bCruiseTerminalDive && FVector::Dist2D(NextPos, AimTargetPos) > 900.f);
-    const bool bAllowTerrainTrace = !bInVlsLaunch && !bInSamBoost
-        && (!bSkipEarlyGround || (Elapsed > MaxDuration * 0.45f && Velocity.Z < 0.f));
-    if (!bRicocheted && bAllowTerrainTrace && Elapsed > 0.04f && W)
+    const bool bIsTorpedoRun = (OrdnanceKind == EWW3OrdnanceKind::Torpedo);
+    const bool bCruiseSafeClearing = (OrdnanceKind == EWW3OrdnanceKind::CruiseMissile && bUseVlsColdLaunch && Elapsed < ColdLaunchSec + PitchOverSec + 0.15f);
+    const bool bSkipEarlyGround = bInVlsLaunch || bInSamBoost || bIsTorpedoRun || bCruiseSafeClearing
+        || (bOffMapStrike && Velocity.Z > 0.f && Elapsed < MaxDuration * 0.45f)
+        || (OrdnanceKind == EWW3OrdnanceKind::ATGMTopAttack && !bTopAttackDiving && Velocity.Z > 0.f);
+    const bool bAllowTerrainTrace = !bInVlsLaunch && !bInSamBoost && !bIsTorpedoRun && !bSkipEarlyGround;
+    if (!bRicocheted && bAllowTerrainTrace && Elapsed > 0.06f && W)
     {
-        FHitResult Hit;
+        TArray<FHitResult> Hits;
         FCollisionQueryParams QP(SCENE_QUERY_STAT(WW3BallisticTrace), false);
         QP.AddIgnoredActor(this);
-        if (W->LineTraceSingleByObjectType(Hit, PrevPos, NextPos, FCollisionObjectQueryParams(ECC_WorldStatic), QP))
+        if (HomingTarget.IsValid()) QP.AddIgnoredActor(HomingTarget.Get());
+        if (W->LineTraceMultiByChannel(Hits, PrevPos, NextPos, ECC_WorldStatic, QP))
         {
-            SetActorLocation(Hit.ImpactPoint);
-            TriggerImpact(Hit.ImpactPoint, true);
-            return;
+            for (const FHitResult& Hit : Hits)
+            {
+                if (!IsWaterSurfaceHit(Hit))
+                {
+                    SetActorLocation(Hit.ImpactPoint);
+                    TriggerImpact(Hit.ImpactPoint, true);
+                    return;
+                }
+            }
         }
     }
 

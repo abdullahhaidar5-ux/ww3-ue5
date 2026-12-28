@@ -75,14 +75,15 @@ public:
     /** Returns realistic mass/suspension/traction parameters for a vehicle class & HP. */
     static FWW3VehiclePhysicsParams GetVehiclePhysicsParams(FName UnitCls, FName ArmorClass, float VisualRadiusUU);
 
-    /** Solves Newtonian ballistic launch velocity from Start to Target under gravity (-980 cm/s^2). */
+    /** Solves Newtonian ballistic launch velocity from Start to Target under gravity (-980 cm/s^2 * GravityScale). */
     bool SolveBallisticVelocity(
         const FVector& Start,
         const FVector& Target,
         float MuzzleSpeedUU,
         bool bHighArtilleryArc,
         FVector& OutLaunchVelocity,
-        float& OutEstFlightTimeSec) const;
+        float& OutEstFlightTimeSec,
+        float GravityScale = 1.0f) const;
 
     /** Returns realistic muzzle velocity (UU/s), drag coefficient, and gravity scale by weapon type. */
     static void GetWeaponBallisticProfile(FName WeaponType, bool bHeavySplash, float& OutMuzzleSpeedUU, float& OutDragCoeff, float& OutGravityScale, bool& bOutHighArc);

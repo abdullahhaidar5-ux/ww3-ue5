@@ -125,48 +125,85 @@ void UWW3PhysicsSubsystem::GetWeaponBallisticProfile(
     float& OutMuzzleSpeedUU, float& OutDragCoeff, float& OutGravityScale, bool& bOutHighArc)
 {
     bOutHighArc = false;
-    if (WeaponType == TEXT("arty") || WeaponType == TEXT("mortar"))
+    if (WeaponType == TEXT("arty") || WeaponType == TEXT("mortar") || WeaponType == TEXT("howitzer")
+        || WeaponType == TEXT("spg") || WeaponType == TEXT("artillery")
+        || WeaponType == TEXT("shell_arty") || WeaponType == TEXT("shell_mortar")
+        || (WeaponType == TEXT("shell") && bHeavySplash))
     {
         OutMuzzleSpeedUU = 3600.f;
         OutDragCoeff     = 0.000016f;
         OutGravityScale  = 1.40f;
         bOutHighArc      = true;
     }
-    else if (WeaponType == TEXT("bb") || WeaponType == TEXT("super") || WeaponType == TEXT("ballistic"))
+    else if (WeaponType == TEXT("bomb") || WeaponType == TEXT("jdam") || WeaponType == TEXT("paveway") || WeaponType == TEXT("fab"))
+    {
+        // Aircraft free-fall bomb drop (gravity-driven arc with forward release momentum)
+        OutMuzzleSpeedUU = 1800.f;
+        OutDragCoeff     = 0.000012f;
+        OutGravityScale  = 1.15f;
+        bOutHighArc      = false;
+    }
+    else if (WeaponType == TEXT("torp") || WeaponType == TEXT("torpedo"))
+    {
+        // Surface-skimming underwater torpedo run (zero gravity, steady hydrodynamic propulsion)
+        OutMuzzleSpeedUU = 1650.f;
+        OutDragCoeff     = 0.000004f;
+        OutGravityScale  = 0.0f;
+        bOutHighArc      = false;
+    }
+    else if (WeaponType == TEXT("bb") || WeaponType == TEXT("super") || WeaponType == TEXT("ballistic")
+        || WeaponType == TEXT("shahab") || WeaponType == TEXT("icbm") || WeaponType == TEXT("iskander")
+        || WeaponType == TEXT("hwasong") || WeaponType == TEXT("df") || WeaponType == TEXT("shaheen")
+        || WeaponType == TEXT("tayfun") || WeaponType == TEXT("hyunmoo") || WeaponType == TEXT("qadr")
+        || WeaponType == TEXT("khorramshahr"))
     {
         OutMuzzleSpeedUU = 4400.f;
         OutDragCoeff     = 0.000006f;
         OutGravityScale  = 0.95f;
         bOutHighArc      = true;
     }
-    else if (WeaponType == TEXT("sam") || WeaponType == TEXT("aa"))
+    else if (WeaponType == TEXT("sam") || WeaponType == TEXT("aa") || WeaponType == TEXT("patriot")
+        || WeaponType == TEXT("s400") || WeaponType == TEXT("tor"))
     {
         // Supersonic interceptor SAM (booster ramps to Mach 2.5+ in flight)
         OutMuzzleSpeedUU = 6200.f;
         OutDragCoeff     = 0.000005f;
         OutGravityScale  = 0.12f;
     }
-    else if (WeaponType == TEXT("missile") || WeaponType == TEXT("cruise"))
+    else if (WeaponType == TEXT("missile") || WeaponType == TEXT("cruise") || WeaponType == TEXT("tomahawk")
+        || WeaponType == TEXT("kalibr") || WeaponType == TEXT("scalp") || WeaponType == TEXT("stormshadow")
+        || WeaponType == TEXT("storm") || WeaponType == TEXT("taurus") || WeaponType == TEXT("neptune")
+        || WeaponType == TEXT("brahmos"))
     {
         OutMuzzleSpeedUU = 4600.f;
         OutDragCoeff     = 0.000007f;
         OutGravityScale  = 0.35f;
         bOutHighArc      = true;
     }
-    else if (WeaponType == TEXT("at") || WeaponType == TEXT("atgm") || WeaponType == TEXT("javelin"))
+    else if (WeaponType == TEXT("atgm") || WeaponType == TEXT("tow") || WeaponType == TEXT("kornet"))
     {
-        // Javelin/Kornet top-attack ATGM (lofted cruise then steep roof dive)
+        // Wire-guided direct-flight ATGM (smooth slight loft straight into target hull)
+        OutMuzzleSpeedUU = 3900.f;
+        OutDragCoeff     = 0.000008f;
+        OutGravityScale  = 0.14f;
+    }
+    else if (WeaponType == TEXT("at") || WeaponType == TEXT("javelin"))
+    {
+        // Javelin top-attack ATGM (lofted cruise then steep roof dive)
         OutMuzzleSpeedUU = 4200.f;
         OutDragCoeff     = 0.000010f;
         OutGravityScale  = 0.28f;
     }
-    else if (WeaponType == TEXT("rocket") || WeaponType == TEXT("boom") || WeaponType == TEXT("mlrs"))
+    else if (WeaponType == TEXT("rocket") || WeaponType == TEXT("boom") || WeaponType == TEXT("mlrs")
+        || WeaponType == TEXT("grad") || WeaponType == TEXT("himars") || WeaponType == TEXT("rpg"))
     {
         OutMuzzleSpeedUU = 4800.f;
         OutDragCoeff     = 0.000018f;
         OutGravityScale  = 0.42f;
     }
-    else if (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap") || WeaponType == TEXT("shell") || bHeavySplash)
+    else if (WeaponType == TEXT("tank") || WeaponType == TEXT("cannon") || WeaponType == TEXT("ap")
+        || WeaponType == TEXT("he") || WeaponType == TEXT("sabot")
+        || (WeaponType == TEXT("shell") && !bHeavySplash) || bHeavySplash)
     {
         // High-velocity APFSDS / HEAT tank shell (~1400 m/s scaled for crisp readable RTS flight!)
         OutMuzzleSpeedUU = 9200.f;
@@ -185,13 +222,23 @@ void UWW3PhysicsSubsystem::GetWeaponBallisticProfile(
 bool UWW3PhysicsSubsystem::SolveBallisticVelocity(
     const FVector& Start, const FVector& Target,
     float MuzzleSpeedUU, bool bHighArtilleryArc,
-    FVector& OutLaunchVelocity, float& OutEstFlightTimeSec) const
+    FVector& OutLaunchVelocity, float& OutEstFlightTimeSec,
+    float GravityScale) const
 {
     const FVector Delta = Target - Start;
+    if (GravityScale <= 0.01f)
+    {
+        const float Dist3D = FMath::Max(10.f, static_cast<float>(Delta.Size()));
+        const float SpeedFlat = FMath::Max(200.f, MuzzleSpeedUU);
+        OutLaunchVelocity = (Delta / Dist3D) * SpeedFlat;
+        OutEstFlightTimeSec = FMath::Clamp(Dist3D / SpeedFlat, 0.06f, 12.0f);
+        return true;
+    }
+
     const FVector DeltaXY(Delta.X, Delta.Y, 0.f);
-    const float DistXY = FMath::Max(10.f, DeltaXY.Size());
-    const float DZ = Delta.Z;
-    const float G = GravityUU;
+    const float DistXY = FMath::Max(10.f, static_cast<float>(DeltaXY.Size()));
+    const float DZ = static_cast<float>(Delta.Z);
+    const float G = FMath::Max(10.f, GravityUU * FMath::Max(0.05f, GravityScale));
 
     // Ensure muzzle speed is always sufficient to reach the target cleanly
     float Speed = FMath::Max(MuzzleSpeedUU, FMath::Sqrt(G * (DistXY + FMath::Abs(DZ))) * 1.18f);

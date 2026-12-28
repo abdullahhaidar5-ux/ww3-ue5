@@ -67,6 +67,7 @@ private:
     float Lifetime = 0.8f;
     float Size = 120.f;
     float PeakLightIntensity = 0.f;
+    FVector GroundNormal = FVector::UpVector;
     bool bSmokeOnly = false;
     bool bDustPuff = false;
     FLinearColor CoreColor = FLinearColor(1.f, 0.55f, 0.14f, 1.f);

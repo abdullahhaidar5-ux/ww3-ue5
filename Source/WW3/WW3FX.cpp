@@ -160,7 +160,20 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
     {
         ShockRing->SetStaticMesh(PlaneMesh);
         ShockRing->SetRelativeLocation(FVector(0.f, 0.f, bIsMachRing ? 22.f : 6.f));
-        ShockRing->SetRelativeRotation(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
+        GroundNormal = FVector::UpVector;
+        if (UWorld* W = GetWorld())
+        {
+            FHitResult NormHit;
+            FCollisionQueryParams NQP(SCENE_QUERY_STAT(WW3FXShockNormal), false);
+            NQP.AddIgnoredActor(this);
+            if (W->LineTraceSingleByObjectType(NormHit, GetActorLocation() + FVector(0.f, 0.f, 200.f), GetActorLocation() - FVector(0.f, 0.f, 400.f), FCollisionObjectQueryParams(ECC_WorldStatic), NQP)
+                && !NormHit.ImpactNormal.IsNearlyZero())
+            {
+                GroundNormal = NormHit.ImpactNormal.GetSafeNormal();
+            }
+        }
+        const FQuat SlopeRot = FQuat(GroundNormal, FMath::DegreesToRadians(FMath::FRandRange(0.f, 360.f))) * FRotationMatrix::MakeFromZ(GroundNormal).ToQuat();
+        ShockRing->SetWorldRotation(SlopeRot);
         ShockRing->SetVisibility(true);
         if (RingMat)
         {
@@ -227,10 +240,10 @@ void AWW3FXActor::Init(UStaticMesh* Mesh, UStaticMesh* PlaneMesh, UMaterialInter
             FMath::Lerp(Color.B, 0.34f, 0.35f),
             1.0f);
         PeakLightIntensity = bIsCookOff
-            ? FMath::Clamp(Size * 18.f, 2800.f, 7500.f)
-            : (bIsMachRing ? FMath::Clamp(Size * 16.f, 3600.f, 9500.f) : FMath::Clamp(Size * 12.f, 1400.f, 5500.f));
+            ? FMath::Clamp(Size * 42.f, 12000.f, 24000.f)
+            : (bIsMachRing ? FMath::Clamp(Size * 78.f, 24000.f, 48000.f) : FMath::Clamp(Size * 46.f, 9500.f, 26000.f));
         BlastLight->SetLightColor(WarmFlash);
-        BlastLight->SetAttenuationRadius(FMath::Clamp(Size * 2.4f, 320.f, bIsMachRing ? 1850.f : 1100.f));
+        BlastLight->SetAttenuationRadius(FMath::Clamp(Size * 3.8f, 950.f, bIsMachRing ? 4200.f : 2600.f));
         BlastLight->SetIntensity(PeakLightIntensity);
     }
     else if (BlastLight)
@@ -382,7 +395,7 @@ void AWW3FXActor::Tick(float Dt)
         if (BlastLight)
         {
             const float Flicker = bIsCookOff ? (0.82f + 0.18f * FMath::Sin(Age * 42.f)) : 1.f;
-            const float LightDecay = bFireVisible ? (1.f - FireT) * (1.f - FireT) * Flicker : 0.f;
+            const float LightDecay = bFireVisible ? FMath::Clamp(FMath::Exp(-4.0f * FireT) * (1.f - FireT * 0.12f), 0.f, 1.f) * Flicker : 0.f;
             BlastLight->SetIntensity(PeakLightIntensity * LightDecay);
         }
     }

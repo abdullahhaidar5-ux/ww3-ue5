@@ -110,7 +110,8 @@ struct FWW3VfxParticle
     float StretchLengthCm = 0.f; // >0 for stretched tracer quads
     float FlipX = 1.f;           // +1 or -1 for visual variety
     bool bLoop = false;
-    bool bGroundAligned = false; // Horizontal shockwave ring facing +Z
+    bool bGroundAligned = false; // Horizontal shockwave ring facing GroundNormal
+    FVector GroundNormal = FVector::UpVector;
     bool bUseGravityBounce = false;
     float GroundZ = 0.f;
 };
@@ -139,6 +140,7 @@ struct FWW3VfxEmitter
     float Duration = 60.f;
     float SpawnAccum = 0.f;
     float Scale = 1.f;
+    float VisualLengthCm = 0.f;
     float RadiusCm = 800.f;
     float TrackedSpeedCmPerSec = 0.f;
     FVector LastAttachLoc = FVector::ZeroVector;
@@ -147,7 +149,7 @@ struct FWW3VfxEmitter
     bool bActive = true;
 };
 
-/** Pooled brief point light for explosion detonation flashes (hard cap: 4). */
+/** Pooled brief point light for explosion detonation flashes (hard cap: 16). */
 USTRUCT()
 struct FWW3VfxFlashLight
 {
@@ -190,7 +192,7 @@ struct FWW3VfxDecalSlot
  * Hard caps:
  *   - MaxLiveParticles = 6000 quads across all buckets
  *   - MaxSmokeColumns  = 64 concurrent smoke/wreck columns
- *   - MaxFlashLights   = 4 pooled point lights
+ *   - MaxFlashLights   = 16 pooled point lights
  *
  * Console command: `ww3.VfxTest` spawns one of each effect arrayed in front of the camera.
  */
@@ -202,8 +204,8 @@ class WW3RTSCORE_API UWW3VfxDirector : public UTickableWorldSubsystem
 public:
     static constexpr int32 MaxLiveParticles = 6000;
     static constexpr int32 MaxSmokeColumns  = 64;
-    static constexpr int32 MaxFlashLights   = 4;
-    static constexpr int32 MaxBattleScars   = 256;
+    static constexpr int32 MaxFlashLights   = 16;
+    static constexpr int32 MaxBattleScars   = 384;
     static constexpr int32 NumCustomDataFloats = 8;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
@@ -247,7 +249,11 @@ public:
 
     /** Attaches rocket/missile motor glow + dense long billowing white-grey smoke trail (7.5-16s). Returns handle. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
-    int32 AttachMissilePlume(USceneComponent* TargetComp, float Scale = 1.f, EWW3VfxPlumeKind PlumeKind = EWW3VfxPlumeKind::RocketMLRS);
+    int32 AttachMissilePlume(USceneComponent* TargetComp, float Scale = 1.f, EWW3VfxPlumeKind PlumeKind = EWW3VfxPlumeKind::RocketMLRS, float VisualLengthCm = 0.f);
+
+    /** White surface foam wake puff trailing a surface-skimming torpedo. */
+    UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
+    void SpawnWaterWakePuff(const FVector& WorldLoc, float SizeCm = 78.f, float DurationSec = 2.4f);
 
     /** Dense expanding white cold-launch VLS smoke cloud + orange booster ignition ground scorch flash at launcher. */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
@@ -291,7 +297,7 @@ public:
     void SpawnDustPuff(const FVector& WorldLoc, float SizeCm = 110.f, float DurationSec = 1.4f,
                        const FLinearColor& Tint = FLinearColor(0.92f, 0.82f, 0.65f, 1.0f));
 
-    /** Stamps a persistent crater or scorch decal into the pooled 256-slot ring buffer (skips if material missing). */
+    /** Stamps a persistent crater or scorch decal into the pooled 384-slot ring buffer (256 craters + 128 ruts). */
     UFUNCTION(BlueprintCallable, Category = "WW3|VFX")
     void StampCraterDecal(const FVector& WorldLoc, float RadiusCm = 180.f, bool bScorchOnly = false);
 
@@ -379,6 +385,14 @@ private:
     TArray<FTransform> ScratchTransforms;
     TArray<FTransform> ScratchExtraTransforms;
     TArray<float> ScratchCustomData;
+
+    struct FRecentExplosionStamp
+    {
+        FVector WorldLoc = FVector::ZeroVector;
+        double TimeSec = -10.0;
+        EWW3VfxExplosionSize Size = EWW3VfxExplosionSize::Small;
+    };
+    TArray<FRecentExplosionStamp> RecentExplosions;
 
     FVector WindVelocity = FVector(95.f, 32.f, 12.f); // Gentle desert cross-breeze
     FVector CachedSunDir = FVector(0.55f, -0.45f, 0.70f);

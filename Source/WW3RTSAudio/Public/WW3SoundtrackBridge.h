@@ -38,6 +38,9 @@ public:
     UFUNCTION()
     void OnApiError(const FString& Reason);
 
+    UFUNCTION()
+    void OnBadVideoSkipped(const FString& VideoId);
+
 private:
     TWeakObjectPtr<UWW3AudioSubsystem> Owner;
 };
@@ -62,6 +65,7 @@ public:
 
     void LoadPlaylist(const FString& PlaylistId, const FString& SeedVideoId, const TArray<FString>& VideoIds, int32 InitialVolume, bool bAutoPlay, bool bFilterSadTitles);
     void CrossfadeToPlaylist(const FString& SlotKey, const TArray<FString>& VideoIds, int32 TargetVolume, float CrossfadeSec = 2.2f, const FString& PlaylistId = FString(), const FString& SeedVideoId = FString(), bool bFilterSadTitles = false);
+    void CancelPendingCrossfade();
     void SetVolume(int32 Volume0To100, bool bForce = false);
     void SetMuted(bool bMute);
     void Play();

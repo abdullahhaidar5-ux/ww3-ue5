@@ -2,10 +2,59 @@
   "schema": "ww3_soundtrack_catalog/1",
   "source": "https://ww3rts.pages.dev/",
   "mainMenuPlaylist": {
-    "list": "RDGUDgc5_MJj0",
-    "vid": "GUDgc5_MJj0",
-    "url": "https://www.youtube.com/playlist?list=RDGUDgc5_MJj0&playnext=1",
-    "label": "Main soundtrack"
+    "list": "",
+    "vid": "FXLY_5xaYFo",
+    "menuPlaylist": [
+      "FXLY_5xaYFo",
+      "hKRUPYrAQoE",
+      "cXOanvv4plU",
+      "xeRwBiu4wfQ",
+      "GXFSK0ogeg4",
+      "jIxas0a-KgM",
+      "95obkJqXj2c",
+      "E53mX2SwsG4",
+      "ORZqoq1zQAY",
+      "_hFR5MFBLH0",
+      "7okulqWTP2Q",
+      "ek7OE8KJDbw",
+      "SmAyJvdOBWU",
+      "XAEDIbJfSDQ",
+      "wgI8A4orFSg",
+      "OVnxU0dXztw"
+    ],
+    "url": "https://www.youtube.com/watch?v=FXLY_5xaYFo",
+    "label": "Strategic Command Orchestral"
+  },
+  "audioNormalization": {
+    "targetLufs": -16.0,
+    "orchGainDb": 1.5,
+    "cultGainDb": -3.5,
+    "factionCultGainDb": {
+      "DE": -4.0,
+      "US": -3.8,
+      "IL": -3.8,
+      "RU": -3.5,
+      "KP": -3.5,
+      "IR": -3.5,
+      "RV": -3.5,
+      "RS": -3.5,
+      "DW": -3.5,
+      "OB": -3.5,
+      "TR": -3.5,
+      "PK": -3.5,
+      "SA": -3.5,
+      "AE": -3.5,
+      "EG": -3.5,
+      "CN": -3.5,
+      "IN": -3.5,
+      "JP": -3.5,
+      "KR": -3.5,
+      "FR": -3.2,
+      "GB": -3.2,
+      "UA": -3.5,
+      "EU": -3.5
+    },
+    "tracks": {}
   },
   "factions": {
     "IR": {
@@ -150,7 +199,7 @@
         "w1GyakG2zxQ"
       ],
       "url": "https://www.youtube.com/watch?v=YQBxw8Hs6Bg",
-      "standUrl": "https://www.youtube.com/playlist?list=RDyt8gGhjz5DQ&playnext=1"
+      "standUrl": "https://www.youtube.com/watch?v=yt8gGhjz5DQ"
     },
     "RV": {
       "code": "RV",
@@ -2027,6 +2076,46 @@
     }
   },
   "builtinTracks": [
+    {
+      "id": "wave7-calm-01",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/Wave7/MUS_WW3_Calm_Briefing_01",
+      "title": "Tactical Briefing — Sector Alpha",
+      "author": "WW3 Tactical Score",
+      "durationSec": 160.0,
+      "loudnessLufs": -18,
+      "gainDb": 0.0
+    },
+    {
+      "id": "wave7-calm-02",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/Wave7/MUS_WW3_Calm_Briefing_02",
+      "title": "Satellite Recon — Night Watch",
+      "author": "WW3 Tactical Score",
+      "durationSec": 160.0,
+      "loudnessLufs": -18,
+      "gainDb": 0.0
+    },
+    {
+      "id": "wave7-calm-03",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/Wave7/MUS_WW3_Calm_Briefing_03",
+      "title": "Forward Command — Operations",
+      "author": "WW3 Tactical Score",
+      "durationSec": 160.0,
+      "loudnessLufs": -18,
+      "gainDb": 0.0
+    },
+    {
+      "id": "wave7-calm-04",
+      "pool": "calm",
+      "assetPath": "/Game/Audio/Music/Wave7/MUS_WW3_Calm_Briefing_04",
+      "title": "Strategic Readiness — Gulf Theater",
+      "author": "WW3 Tactical Score",
+      "durationSec": 160.0,
+      "loudnessLufs": -18,
+      "gainDb": 0.0
+    },
     {
       "id": "menu-02",
       "pool": "menu",

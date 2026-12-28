@@ -144,6 +144,7 @@ struct WW3RTSAUDIO_API FBuiltinDeck
     float Gain = 0.f;
     float TargetGain = 0.f;
     float FadeRate = 1.f;
+    float TrackGainMult = 1.0f;
     bool bActive = false;
 };
 
@@ -208,6 +209,7 @@ public:
     void HandleYouTubeStateChange(int32 State, const FString& VideoId, const FString& Title);
     void HandleYouTubeError(int32 ErrorCode, const FString& VideoId);
     void HandleYouTubeApiError(const FString& Reason);
+    void MarkYouTubeVideoBad(const FString& VideoId);
 
     /** VoiceKind: "select", "move", "attack", "ready", "base_attack", "underfire", "lost", "build_ready",
      *  "hero", "hsel", "hmove", "hatk", "hab", "town_taken", "town_lost", "msl", "contact", "tank", "manDown". */
@@ -307,6 +309,10 @@ private:
         FString Title;
         FString Author;
         float DurationSec = 140.f;
+        float GainDb = 0.f;
+        float LoudnessLufs = -18.f;
+        bool bHasExplicitGainDb = false;
+        bool bHasLoudnessLufs = false;
     };
 
     struct FFactionSoundtrackConfig
@@ -385,8 +391,14 @@ private:
     uint8 ComputeDesiredIntensityTier() const;
     void EvaluateIntensityTierTransitions();
     float ComputeDesiredEnergy() const;
+    float ComputeCurrentYouTubeGainMultiplier() const;
+    static float DbToLinearGain(float GainDb);
     int32 ComputeYouTubeTargetVolume() const;
     float ComputeBuiltinMusicGain() const;
+    bool IsYouTubeInTrackTransitionGrace() const;
+    bool IsYouTubeAudibleOrTransitioning() const;
+    bool HasTrueEmergencyOverride() const;
+    void FilterOutBadVideos(TArray<FString>& InOutVids) const;
     void TriggerVoiceDuck(float HoldSec);
     void TriggerSceneSwell(float Mult, float DurationSec);
     void TriggerMajorSwell(float Mult, float DurationSec);
@@ -438,9 +450,16 @@ private:
     TMap<FString, FVoiceSheetData> VoiceSheets;
 
     // Soundtrack Catalog (loaded from Content/Data/ww3_soundtrack_catalog.json)
-    FString MainMenuPlaylistId = TEXT("RDGUDgc5_MJj0");
-    FString MainMenuSeedVid = TEXT("GUDgc5_MJj0");
-    FString MainMenuPlaylistLabel = TEXT("Main soundtrack");
+    FString MainMenuPlaylistId;
+    FString MainMenuSeedVid = TEXT("FXLY_5xaYFo");
+    FString MainMenuPlaylistLabel = TEXT("Strategic Command Orchestral");
+    TArray<FString> MainMenuPlaylistVids;
+    float CatalogTargetLufs = -16.0f;
+    float CatalogOrchGainDb = 1.5f;
+    float CatalogCultGainDb = -3.5f;
+    TMap<FName, float> FactionCultGainDb;
+    TMap<FString, float> TrackGainDbOverrides;
+    TMap<FString, float> TrackLoudnessLufsOverrides;
     TMap<FName, FFactionSoundtrackConfig> FactionCatalog;
     TMap<FString, TArray<FBuiltinTrackInfo>> BuiltinPools;
     TMap<FString, FBuiltinTrackInfo> BuiltinTrackById;
@@ -493,14 +512,27 @@ private:
     FString CurrentYouTubeTitle;
     FString YouTubeStatusStr = TEXT("idle");
     TArray<FString> RecentVideoIds;
+    TSet<FString> SessionBadVideoIds;
     TMap<FString, double> FailedSlotAtSec;
     TMap<FString, FString> CustomYouTubeUrls;
     double YouTubeApiFailedAtSec = 0.0;
     double YouTubeLoadStartedAtSec = 0.0;
+    double YouTubeTrackTransitionGraceUntil = 0.0;
+    int32 ConsecutiveYouTubeFailures = 0;
 
     // Timing, fade, energy, ducking & swells
     float SubsystemTimeSec = 0.f;
     float PhaseEnteredAtSec = 0.f;
+    float TrackStartedAtSec = 0.f;
+    float LastEmergencyOverrideAtSec = -99.f;
+    bool bPendingSuperweaponOverride = false;
+    float MajorStrikeDuckUntilSec = -99.f;
+    float CinemaDuckHoldUntilSec = -99.f;
+    bool bQueuedMoodUpdateAtTrackEnd = false;
+    FString QueuedTrackBoundarySlotKey;
+    float SmoothedYouTubeLinearVol = -1.f;
+    float LastTickDeltaSec = 0.033f;
+    float CombatIntensityGainThisFrame = 0.f;
     float YouTubeFade = 0.05f;
     float YouTubeFadeTarget = 0.05f;
     float YouTubeFadeRate = 0.5f;

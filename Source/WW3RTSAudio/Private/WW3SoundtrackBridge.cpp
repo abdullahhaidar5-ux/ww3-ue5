@@ -126,6 +126,26 @@ void UWW3SoundtrackJSBridge::OnApiError(const FString& Reason)
     }
 }
 
+void UWW3SoundtrackJSBridge::OnBadVideoSkipped(const FString& VideoId)
+{
+    if (VideoId.IsEmpty()) return;
+    if (UWW3AudioSubsystem* Aud = Owner.Get())
+    {
+        if (IsInGameThread())
+        {
+            Aud->MarkYouTubeVideoBad(VideoId);
+        }
+        else
+        {
+            TWeakObjectPtr<UWW3AudioSubsystem> WeakAud(Aud);
+            AsyncTask(ENamedThreads::GameThread, [WeakAud, VideoId]()
+            {
+                if (UWW3AudioSubsystem* A = WeakAud.Get()) A->MarkYouTubeVideoBad(VideoId);
+            });
+        }
+    }
+}
+
 // ============================================================================
 // FWW3YouTubeHost
 // ============================================================================
@@ -212,6 +232,12 @@ bool FWW3YouTubeHost::StartLoopbackServer()
                                 Obj->TryGetStringField(TEXT("reason"), Reason);
                                 Br->OnApiError(Reason);
                             }
+                            else if (Ev == TEXT("badvid"))
+                            {
+                                FString Vid;
+                                Obj->TryGetStringField(TEXT("vid"), Vid);
+                                Br->OnBadVideoSkipped(Vid);
+                            }
                         }
                     }
                     TUniquePtr<FHttpServerResponse> Resp = FHttpServerResponse::Create(TEXT("ok"), TEXT("text/plain"));
@@ -282,6 +308,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       prevVid: '',
       awaitingNewPlay: false,
       sawTransition: false,
+      loadConfirmed: false,
       loadRequestedAtMs: 0,
       skips: 0,
       errIdx: 0,
@@ -301,6 +328,14 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
   let pendingCfg = null;
   let xfade = null;
   let pendingXfade = null;
+  const badVids = new Set();
+
+  function filterPlayableVids(arr) {
+    const clean = Array.isArray(arr) ? arr.filter(Boolean) : [];
+    if (clean.length <= 1) return clean;
+    const filtered = clean.filter(function (v) { return !badVids.has(v); });
+    return filtered.length > 0 ? filtered : clean;
+  }
 
   function sendEvt(payload) {
     try {
@@ -321,6 +356,11 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
   }
   function notifyApiError(reason) {
     sendEvt({ ev: 'apierr', reason: String(reason || 'unknown') });
+  }
+  function notifyBadVideo(vid) {
+    if (!vid) return;
+    badVids.add(String(vid));
+    sendEvt({ ev: 'badvid', vid: String(vid) });
   }
 
   function setActiveDeckDom(idx) {
@@ -361,6 +401,8 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     if (deck.endTimer) { clearTimeout(deck.endTimer); deck.endTimer = null; }
     deck.playing = false;
     deck.awaitingNewPlay = false;
+    deck.loadConfirmed = false;
+    deck.pendingLoad = null;
     if (!deck.ready || !deck.player) return;
     try {
       deck.player.mute();
@@ -369,6 +411,22 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       deck.isMuted = true;
       deck.lastAppliedVol = 0;
     } catch (e) {}
+  }
+
+  function cancelPendingXfade() {
+    if (pendingXfade) {
+      const targetDeck = decks[pendingXfade.toIdx];
+      pendingXfade = null;
+      if (targetDeck && targetDeck !== decks[activeIdx]) {
+        pauseAndMuteDeck(targetDeck);
+      }
+    }
+    if (!xfade) {
+      const standbyDeck = decks[1 - activeIdx];
+      if (standbyDeck && standbyDeck !== decks[activeIdx]) {
+        pauseAndMuteDeck(standbyDeck);
+      }
+    }
   }
 
   function finishCrossfade(pauseOld) {
@@ -425,6 +483,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     } catch (e) {}
     deck.awaitingNewPlay = true;
     deck.sawTransition = false;
+    deck.loadConfirmed = false;
     deck.loadRequestedAtMs = performance.now();
 
     if (deck.startMuted) {
@@ -439,7 +498,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       applyDeckAudio(deck, masterVol);
     }
 
-    const vids = Array.isArray(cfg.vids) ? cfg.vids.filter(Boolean) : [];
+    const vids = filterPlayableVids(cfg.vids);
     try { deck.player.setLoop(true); } catch (e) {}
     try {
       if (cfg.list) {
@@ -480,6 +539,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     deck.prevVid = '';
     deck.awaitingNewPlay = true;
     deck.sawTransition = true;
+    deck.loadConfirmed = true;
     deck.loadRequestedAtMs = performance.now();
 
     const host = document.getElementById(deck.elId);
@@ -491,7 +551,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
     holder.style.height = '100%';
     host.appendChild(holder);
 
-    const vids = Array.isArray(cfg.vids) ? cfg.vids.filter(Boolean) : [];
+    const vids = filterPlayableVids(cfg.vids);
     const pv = {
       autoplay: cfg.autoPlay !== false ? 1 : 0,
       controls: 1,
@@ -502,13 +562,16 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       enablejsapi: 1,
       origin: location.origin
     };
+    let singleVideoId = '';
     if (cfg.list) {
       pv.listType = 'playlist';
       pv.list = cfg.list;
     } else if (vids.length > 1) {
       pv.playlist = vids.join(',');
+    } else if (vids.length === 1) {
+      singleVideoId = vids[0];
     } else if (cfg.vid) {
-      pv.playlist = cfg.vid;
+      singleVideoId = cfg.vid;
     }
 
     const opts = {
@@ -531,7 +594,14 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           if (deck.pendingLoad) {
             const pl = deck.pendingLoad;
             deck.pendingLoad = null;
-            loadMediaOnExistingDeck(deck, pl.cfg, pl.startMuted);
+            const stillNeeded = (deck.idx === activeIdx) || (pendingXfade && pendingXfade.toIdx === deck.idx);
+            if (stillNeeded) {
+              loadMediaOnExistingDeck(deck, pl.cfg, pl.startMuted);
+            } else {
+              pauseAndMuteDeck(deck);
+            }
+          } else if (deck.idx !== activeIdx && !(pendingXfade && pendingXfade.toIdx === deck.idx)) {
+            pauseAndMuteDeck(deck);
           } else {
             if (deck.startMuted || muted || masterVol <= 0) {
               try { ev.target.mute(); ev.target.setVolume(0); deck.isMuted = true; deck.lastAppliedVol = 0; } catch (e) {}
@@ -552,13 +622,20 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           if (deck.player && ev.target !== deck.player) return;
           const st = ev.data | 0;
           const c = deck.cfg || {};
-          const cVids = Array.isArray(c.vids) ? c.vids.filter(Boolean) : [];
+          const cVids = filterPlayableVids(c.vids);
           let vid = '', title = '';
           try {
             const vd = ev.target.getVideoData && ev.target.getVideoData();
             if (vd) { vid = vd.video_id || ''; title = vd.title || ''; }
           } catch (e) {}
 
+          if (deck.endTimer && (st === 1 || st === 3)) {
+            clearTimeout(deck.endTimer);
+            deck.endTimer = null;
+          }
+          if (vid && (!deck.prevVid || vid !== deck.prevVid)) {
+            deck.loadConfirmed = true;
+          }
           if (st === -1 || st === 3 || st === 5 || (vid && vid !== deck.prevVid)) {
             deck.sawTransition = true;
           }
@@ -567,17 +644,27 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           const isPendingTarget = !!(pendingXfade && pendingXfade.toIdx === deck.idx);
           const isActiveLogical = xfade ? (xfade.toIdx === deck.idx) : (activeIdx === deck.idx);
 
+          // Pre-playback sad/funeral title filter: skip BEFORE audio becomes audible (during CUED/BUFFERING or muted standby)
+          if (c.filterSad && title && SAD_RX.test(title) && deck.sadSkips < 8 && (st === 5 || st === 3 || st === 1)) {
+            deck.sadSkips++;
+            if (vid) notifyBadVideo(vid);
+            try {
+              ev.target.mute();
+              deck.isMuted = true;
+              deck.lastAppliedVol = 0;
+              if (ev.target.nextVideo) ev.target.nextVideo();
+            } catch (e) {}
+            return;
+          }
+
           if (st === 1) {
-            if (c.filterSad && title && SAD_RX.test(title) && deck.sadSkips < 8) {
-              deck.sadSkips++;
-              try { if (ev.target.nextVideo) ev.target.nextVideo(); } catch (e) {}
-              return;
-            }
             deck.sadSkips = 0;
             deck.skips = 0;
 
             if (isPendingTarget) {
-              const readyForSwap = deck.sawTransition || !deck.prevVid || (vid && vid !== deck.prevVid) || (performance.now() - deck.loadRequestedAtMs > 600);
+              const expectedFirst = cVids.length > 0 ? cVids[0] : (c.vid || '');
+              const sameVidIntentional = !!(deck.prevVid && expectedFirst && expectedFirst === deck.prevVid && (performance.now() - deck.loadRequestedAtMs > 900));
+              const readyForSwap = deck.loadConfirmed || !deck.prevVid || (vid && vid !== deck.prevVid) || sameVidIntentional;
               if (!readyForSwap) return;
               const px = pendingXfade;
               pendingXfade = null;
@@ -611,8 +698,10 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           if (st === 0) {
             if (deck.endTimer) clearTimeout(deck.endTimer);
             deck.endTimer = setTimeout(function () {
+              deck.endTimer = null;
               if (!deck.ready || deck.player !== ev.target) return;
               if (xfade ? (xfade.toIdx !== deck.idx) : (activeIdx !== deck.idx)) return;
+              if (deck.playing) return;
               try {
                 if ((deck.seedFallback || (!c.list && cVids.length <= 1)) && (c.vid || cVids[0])) {
                   ev.target.seekTo(0, true);
@@ -623,7 +712,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
                   ev.target.playVideoAt(0);
                 }
               } catch (e) {}
-            }, 900);
+            }, 250);
           }
           notifyState(st, vid, title);
         },
@@ -631,12 +720,14 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
           if (deck.player && ev.target !== deck.player) return;
           const code = ev.data | 0;
           const c = deck.cfg || {};
-          const cVids = Array.isArray(c.vids) ? c.vids.filter(Boolean) : [];
+          const cVids = filterPlayableVids(c.vids);
           let vid = '';
           try {
             const vd = ev.target.getVideoData && ev.target.getVideoData();
             if (vd) vid = vd.video_id || '';
           } catch (e) {}
+
+          if (vid) notifyBadVideo(vid);
 
           const isPendingTarget = !!(pendingXfade && pendingXfade.toIdx === deck.idx);
           const isActiveLogical = xfade ? (xfade.toIdx === deck.idx) : (activeIdx === deck.idx);
@@ -688,8 +779,7 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       }
     };
 
-    if (vids.length > 0) opts.videoId = vids[0];
-    else if (cfg.vid) opts.videoId = cfg.vid;
+    if (singleVideoId) opts.videoId = singleVideoId;
 
     try {
       deck.player = new window.YT.Player(holder, opts);
@@ -716,6 +806,9 @@ FString FWW3YouTubeHost::BuildPlayerHtml() const
       else window.ww3YtLoad(c);
     }
   };
+
+  window.ww3YtCancelPendingXfade = cancelPendingXfade;
+  window.cancelPendingXfade = cancelPendingXfade;
 
   window.ww3YtCrossfade = function (cfg) {
     if (cfg && cfg.vol != null) {
@@ -1148,15 +1241,22 @@ void FWW3YouTubeHost::CrossfadeToPlaylist(const FString& SlotKey, const TArray<F
     ExecJS(Script);
 }
 
+void FWW3YouTubeHost::CancelPendingCrossfade()
+{
+    if (!bInitialized) return;
+    if (!PendingLoadScript.IsEmpty() && PendingLoadScript.Contains(TEXT("ww3YtCrossfade")))
+    {
+        PendingLoadScript.Reset();
+    }
+    if (!bPageLoaded) return;
+    ExecJS(TEXT("window.ww3YtCancelPendingXfade && window.ww3YtCancelPendingXfade();"));
+}
+
 void FWW3YouTubeHost::SetVolume(int32 Volume0To100, bool bForce)
 {
     if (!bInitialized || !bPageLoaded) return;
     const int32 V = FMath::Clamp(Volume0To100, 0, 100);
-    if (V == LastSentVol) return;
-    if (!bForce && LastSentVol >= 0 && V != 0 && FMath::Abs(V - LastSentVol) < 2)
-    {
-        return;
-    }
+    if (!bForce && V == LastSentVol) return;
     LastSentVol = V;
     ExecJS(FString::Printf(TEXT("window.ww3YtSetVolume && window.ww3YtSetVolume(%d);"), V));
 }

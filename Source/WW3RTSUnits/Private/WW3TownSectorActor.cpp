@@ -269,6 +269,7 @@ void AWW3TownSectorActor::SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor
                 if (OwnerTeam >= 0 && bHasBoundFlagTexture && !bRazed)
                 {
                     FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+                    FlagMID->SetVectorParameterValue(TEXT("TintColor"), FLinearColor::White);
                     FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
                     FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
                 }
@@ -283,6 +284,7 @@ void AWW3TownSectorActor::SyncTownVisuals(int32 NewOwnerTeam, const FLinearColor
                             1.f)
                         : NeutralCol;
                     FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
+                    FlagMID->SetVectorParameterValue(TEXT("TintColor"), BannerCol);
                     FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
                     FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), (OwnerTeam >= 0) ? 0.85f : 0.45f);
                 }
@@ -335,6 +337,7 @@ void AWW3TownSectorActor::SetOwnerNationCode(const FString& InNationCode)
         FlagMID->SetTextureParameterValue(TEXT("Albedo"), FlagTex);
         FlagMID->SetTextureParameterValue(TEXT("MainTex"), FlagTex);
         FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
+        FlagMID->SetVectorParameterValue(TEXT("TintColor"), FLinearColor::White);
         FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
         FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
         bHasBoundFlagTexture = true;

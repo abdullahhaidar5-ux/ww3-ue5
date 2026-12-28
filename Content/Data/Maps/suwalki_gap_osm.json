@@ -10,11 +10,11 @@
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_suwalki_gap",
   "town_names": [
     "Suwalki",
-    "Augustow",
-    "Sejny",
-    "Lazdijai",
     "Marijampole",
-    "Goldap"
+    "Augustow",
+    "Lazdijai",
+    "Sejny",
+    "Punsk"
   ],
   "hero_landmark": "fulda_cathedral",
   "hero_landmark_pos": [
@@ -25,443 +25,1002 @@
   "districts": [
     {
       "name": "Suwalki",
-      "kind": "suburb",
-      "x": -5200.0,
-      "y": 3100.0,
-      "radius": 1950.0,
+      "kind": "city",
+      "settlement_tier": "city",
+      "civilian_density": 0.88,
+      "x": -6200.0,
+      "y": 8200.0,
+      "radius": 3400.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            -7250.0,
+            7250.0
+          ],
+          [
+            -5150.0,
+            7250.0
+          ],
+          [
+            -5150.0,
+            9150.0
+          ],
+          [
+            -7250.0,
+            9150.0
+          ],
+          [
+            -7250.0,
+            7250.0
+          ]
+        ],
+        [
+          [
+            -8500.0,
+            6092.0
+          ],
+          [
+            -6600.0,
+            6092.0
+          ],
+          [
+            -6600.0,
+            10308.0
+          ],
+          [
+            -8500.0,
+            10308.0
+          ],
+          [
+            -8500.0,
+            6092.0
+          ]
+        ],
+        [
+          [
+            -5800.0,
+            6092.0
+          ],
+          [
+            -3900.0,
+            6092.0
+          ],
+          [
+            -3900.0,
+            10308.0
+          ],
+          [
+            -5800.0,
+            10308.0
+          ],
+          [
+            -5800.0,
+            6092.0
+          ]
+        ]
+      ],
       "buildings": [
         {
-          "mesh": "suburb_house",
-          "x": -6638.8,
-          "y": 2433.3,
-          "yaw": 270.0,
-          "scale_cm": 959.5
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5139.6,
-          "y": 2377.0,
-          "yaw": 90.0,
-          "scale_cm": 968.5
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3824.8,
-          "y": 2394.6,
+          "mesh": "landmark_cathedral",
+          "kind": "landmark_cathedral",
+          "x": -6742.2,
+          "y": 7125.2,
           "yaw": 180.0,
-          "scale_cm": 967.7
+          "scale_cm": 1412.0
         },
         {
-          "mesh": "suburb_house",
-          "x": -6559.2,
-          "y": 3802.9,
+          "mesh": "east_euro_panel_block",
+          "kind": "east_euro_panel_block",
+          "x": -5666.1,
+          "y": 7162.7,
           "yaw": 180.0,
-          "scale_cm": 919.6
+          "scale_cm": 1004.8
         },
         {
-          "mesh": "suburb_house",
-          "x": -5215.9,
-          "y": 3719.9,
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -6721.1,
+          "y": 9288.2,
           "yaw": 90.0,
-          "scale_cm": 855.4
+          "scale_cm": 1101.2
         },
         {
-          "mesh": "suburb_house",
-          "x": -3808.3,
-          "y": 3737.9,
+          "mesh": "east_euro_panel_block",
+          "kind": "east_euro_panel_block",
+          "x": -5636.3,
+          "y": 9291.0,
+          "yaw": 90.0,
+          "scale_cm": 1027.8
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -7521.5,
+          "y": 6265.8,
+          "yaw": 0.0,
+          "scale_cm": 915.5
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4820.2,
+          "y": 6294.6,
+          "yaw": 180.0,
+          "scale_cm": 840.0
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -7514.6,
+          "y": 10073.2,
+          "yaw": 180.0,
+          "scale_cm": 830.5
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4814.2,
+          "y": 10095.4,
+          "yaw": 180.0,
+          "scale_cm": 889.1
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -8358.0,
+          "y": 7164.1,
+          "yaw": 0.0,
+          "scale_cm": 783.4
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4024.4,
+          "y": 7134.8,
+          "yaw": 0.0,
+          "scale_cm": 867.9
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -8377.1,
+          "y": 9225.4,
           "yaw": 270.0,
-          "scale_cm": 850.0
+          "scale_cm": 890.9
         },
         {
-          "mesh": "suburb_house",
-          "x": -5669.4,
-          "y": 1776.8,
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4000.2,
+          "y": 9281.7,
+          "yaw": 180.0,
+          "scale_cm": 915.8
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -6702.1,
+          "y": 5486.3,
           "yaw": 90.0,
-          "scale_cm": 881.3
+          "scale_cm": 933.0
         },
         {
-          "mesh": "suburb_house",
-          "x": -4669.8,
-          "y": 4418.0,
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -5712.6,
+          "y": 5460.9,
+          "yaw": 0.0,
+          "scale_cm": 817.4
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -6728.6,
+          "y": 10907.6,
+          "yaw": 90.0,
+          "scale_cm": 864.4
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -5654.1,
+          "y": 10976.9,
+          "yaw": 90.0,
+          "scale_cm": 915.4
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -8416.8,
+          "y": 6324.6,
+          "yaw": 180.0,
+          "scale_cm": 813.2
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -3975.4,
+          "y": 6262.0,
+          "yaw": 90.0,
+          "scale_cm": 819.0
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -8392.8,
+          "y": 10115.4,
           "yaw": 270.0,
-          "scale_cm": 881.1
+          "scale_cm": 792.0
         },
         {
-          "mesh": "suburb_house",
-          "x": -4669.8,
-          "y": 1720.5,
-          "yaw": 90.0,
-          "scale_cm": 870.9
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4015.1,
+          "y": 10087.5,
+          "yaw": 270.0,
+          "scale_cm": 870.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -7523.7,
+          "y": 5431.8,
+          "yaw": 270.0,
+          "scale_cm": 899.5
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4833.1,
+          "y": 5484.3,
+          "yaw": 270.0,
+          "scale_cm": 875.6
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -7539.4,
+          "y": 10908.5,
+          "yaw": 0.0,
+          "scale_cm": 890.9
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -4837.3,
+          "y": 10910.9,
+          "yaw": 180.0,
+          "scale_cm": 812.1
         }
       ],
-      "building_count": 9
+      "building_count": 24
+    },
+    {
+      "name": "Marijampole",
+      "kind": "town",
+      "settlement_tier": "town",
+      "civilian_density": 0.6,
+      "x": 6600.0,
+      "y": -7600.0,
+      "radius": 2100.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            5172.0,
+            -8800.0
+          ],
+          [
+            8028.0,
+            -8800.0
+          ],
+          [
+            8028.0,
+            -6400.0
+          ],
+          [
+            5172.0,
+            -6400.0
+          ],
+          [
+            5172.0,
+            -8800.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": 5850.1,
+          "y": -8229.6,
+          "yaw": 90.0,
+          "scale_cm": 927.3
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7382.6,
+          "y": -8290.1,
+          "yaw": 0.0,
+          "scale_cm": 864.5
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": 5867.3,
+          "y": -6919.3,
+          "yaw": 270.0,
+          "scale_cm": 1079.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7392.7,
+          "y": -6938.5,
+          "yaw": 90.0,
+          "scale_cm": 846.0
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 5816.5,
+          "y": -9076.0,
+          "yaw": 90.0,
+          "scale_cm": 881.0
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7313.3,
+          "y": -9044.4,
+          "yaw": 0.0,
+          "scale_cm": 838.8
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7306.9,
+          "y": -6141.0,
+          "yaw": 0.0,
+          "scale_cm": 887.4
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 5051.3,
+          "y": -8266.4,
+          "yaw": 180.0,
+          "scale_cm": 813.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 8169.3,
+          "y": -8326.3,
+          "yaw": 180.0,
+          "scale_cm": 911.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 8167.2,
+          "y": -6935.8,
+          "yaw": 180.0,
+          "scale_cm": 819.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 4949.1,
+          "y": -6128.6,
+          "yaw": 90.0,
+          "scale_cm": 896.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 8190.5,
+          "y": -6103.3,
+          "yaw": 270.0,
+          "scale_cm": 871.9
+        }
+      ],
+      "building_count": 12
     },
     {
       "name": "Augustow",
       "kind": "suburb",
-      "x": 5200.0,
-      "y": 3100.0,
-      "radius": 1950.0,
+      "settlement_tier": "suburb",
+      "civilian_density": 0.62,
+      "x": -15400.0,
+      "y": -4800.0,
+      "radius": 2200.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            -16984.0,
+            -6150.0
+          ],
+          [
+            -13816.0,
+            -6150.0
+          ],
+          [
+            -13816.0,
+            -3450.0
+          ],
+          [
+            -16984.0,
+            -3450.0
+          ],
+          [
+            -16984.0,
+            -6150.0
+          ]
+        ],
+        [
+          [
+            -16150.0,
+            -5420.0
+          ],
+          [
+            -14650.0,
+            -5420.0
+          ],
+          [
+            -14650.0,
+            -4180.0
+          ],
+          [
+            -16150.0,
+            -4180.0
+          ],
+          [
+            -16150.0,
+            -5420.0
+          ]
+        ]
+      ],
       "buildings": [
         {
-          "mesh": "suburb_house",
-          "x": 3881.7,
-          "y": 2397.5,
-          "yaw": 0.0,
-          "scale_cm": 856.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 5145.4,
-          "y": 2464.7,
-          "yaw": 180.0,
-          "scale_cm": 940.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 6592.0,
-          "y": 2396.7,
-          "yaw": 0.0,
-          "scale_cm": 874.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 3772.5,
-          "y": 3789.2,
-          "yaw": 180.0,
-          "scale_cm": 854.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 5213.4,
-          "y": 3756.1,
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -15364.7,
+          "y": -5600.5,
           "yaw": 270.0,
-          "scale_cm": 962.7
+          "scale_cm": 788.7
         },
         {
-          "mesh": "suburb_house",
-          "x": 6615.2,
-          "y": 3843.8,
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": -15362.6,
+          "y": -3999.5,
           "yaw": 0.0,
-          "scale_cm": 937.9
+          "scale_cm": 1022.7
         },
         {
-          "mesh": "suburb_house",
-          "x": 5715.6,
-          "y": 1741.4,
-          "yaw": 90.0,
-          "scale_cm": 847.0
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -16338.4,
+          "y": -5601.6,
+          "yaw": 180.0,
+          "scale_cm": 822.5
         },
         {
-          "mesh": "suburb_house",
-          "x": 4737.3,
-          "y": 1795.6,
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -14410.4,
+          "y": -5559.8,
+          "yaw": 180.0,
+          "scale_cm": 849.5
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -16389.3,
+          "y": -4048.6,
+          "yaw": 180.0,
+          "scale_cm": 788.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -15430.8,
+          "y": -6493.7,
           "yaw": 90.0,
-          "scale_cm": 851.1
+          "scale_cm": 812.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -16340.6,
+          "y": -6449.8,
+          "yaw": 180.0,
+          "scale_cm": 820.1
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -14422.4,
+          "y": -6507.3,
+          "yaw": 180.0,
+          "scale_cm": 873.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -16315.4,
+          "y": -3183.9,
+          "yaw": 180.0,
+          "scale_cm": 782.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -14422.2,
+          "y": -3096.1,
+          "yaw": 0.0,
+          "scale_cm": 846.8
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -17215.6,
+          "y": -5627.8,
+          "yaw": 270.0,
+          "scale_cm": 838.7
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -13495.9,
+          "y": -5581.0,
+          "yaw": 180.0,
+          "scale_cm": 799.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -17239.4,
+          "y": -4065.4,
+          "yaw": 270.0,
+          "scale_cm": 904.6
         }
       ],
-      "building_count": 8
-    },
-    {
-      "name": "Sejny",
-      "kind": "village",
-      "x": -5200.0,
-      "y": -3100.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "suburb_house",
-          "x": -6567.6,
-          "y": -3809.2,
-          "yaw": 180.0,
-          "scale_cm": 939.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5205.8,
-          "y": -3822.8,
-          "yaw": 270.0,
-          "scale_cm": 971.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3786.7,
-          "y": -3791.0,
-          "yaw": 0.0,
-          "scale_cm": 889.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -6547.9,
-          "y": -2470.1,
-          "yaw": 90.0,
-          "scale_cm": 888.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5168.3,
-          "y": -2409.9,
-          "yaw": 90.0,
-          "scale_cm": 895.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3793.7,
-          "y": -2366.4,
-          "yaw": 270.0,
-          "scale_cm": 968.1
-        },
-        {
-          "mesh": "village_villa",
-          "x": -5675.3,
-          "y": -1729.1,
-          "yaw": 270.0,
-          "scale_cm": 881.4
-        }
-      ],
-      "building_count": 7
+      "building_count": 13
     },
     {
       "name": "Lazdijai",
-      "kind": "industrial",
-      "x": 5200.0,
-      "y": -3100.0,
-      "radius": 1950.0,
+      "kind": "town",
+      "settlement_tier": "town",
+      "civilian_density": 0.52,
+      "x": 6400.0,
+      "y": 7600.0,
+      "radius": 2000.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            5040.0,
+            6440.0
+          ],
+          [
+            7760.0,
+            6440.0
+          ],
+          [
+            7760.0,
+            8760.0
+          ],
+          [
+            5040.0,
+            8760.0
+          ],
+          [
+            5040.0,
+            6440.0
+          ]
+        ]
+      ],
       "buildings": [
         {
-          "mesh": "industrial_depot",
-          "x": 3816.3,
-          "y": -3806.8,
-          "yaw": 270.0,
-          "scale_cm": 1296.7
-        },
-        {
-          "mesh": "urban_midrise",
-          "x": 5202.6,
-          "y": -3768.7,
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 5592.6,
+          "y": 6921.0,
           "yaw": 90.0,
-          "scale_cm": 1029.4
+          "scale_cm": 890.5
         },
         {
-          "mesh": "industrial_depot",
-          "x": 6630.0,
-          "y": -3791.1,
-          "yaw": 270.0,
-          "scale_cm": 1162.5
-        },
-        {
-          "mesh": "urban_midrise",
-          "x": 3849.5,
-          "y": -2480.5,
-          "yaw": 270.0,
-          "scale_cm": 1077.4
-        },
-        {
-          "mesh": "industrial_depot",
-          "x": 5143.4,
-          "y": -2440.6,
-          "yaw": 270.0,
-          "scale_cm": 1265.8
-        },
-        {
-          "mesh": "urban_midrise",
-          "x": 6529.9,
-          "y": -2353.9,
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7190.8,
+          "y": 6891.5,
           "yaw": 90.0,
-          "scale_cm": 998.0
+          "scale_cm": 879.5
+        },
+        {
+          "mesh": "euro_city_block",
+          "kind": "euro_city_block",
+          "x": 5688.7,
+          "y": 8319.3,
+          "yaw": 270.0,
+          "scale_cm": 1045.9
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7134.6,
+          "y": 8259.5,
+          "yaw": 0.0,
+          "scale_cm": 905.9
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 5628.5,
+          "y": 6097.2,
+          "yaw": 180.0,
+          "scale_cm": 789.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 4794.4,
+          "y": 8292.9,
+          "yaw": 90.0,
+          "scale_cm": 839.4
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7947.7,
+          "y": 8308.0,
+          "yaw": 0.0,
+          "scale_cm": 817.2
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 4830.1,
+          "y": 6189.1,
+          "yaw": 180.0,
+          "scale_cm": 790.3
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 7948.5,
+          "y": 6122.0,
+          "yaw": 90.0,
+          "scale_cm": 819.5
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 4811.0,
+          "y": 9074.4,
+          "yaw": 90.0,
+          "scale_cm": 808.6
         }
       ],
-      "building_count": 6
+      "building_count": 10
     },
     {
-      "name": "Marijampole",
-      "kind": "suburb",
-      "x": -14600.0,
+      "name": "Sejny Farmsteads",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.25,
+      "x": -400.0,
+      "y": 8000.0,
+      "radius": 1450.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            -1220.0,
+            7320.0
+          ],
+          [
+            420.0,
+            7320.0
+          ],
+          [
+            420.0,
+            8680.0
+          ],
+          [
+            -1220.0,
+            8680.0
+          ],
+          [
+            -1220.0,
+            7320.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": -917.8,
+          "y": 7588.1,
+          "yaw": 180.0,
+          "scale_cm": 769.3
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 110.7,
+          "y": 7541.0,
+          "yaw": 90.0,
+          "scale_cm": 821.1
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": -947.4,
+          "y": 8474.3,
+          "yaw": 180.0,
+          "scale_cm": 833.9
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 99.4,
+          "y": 8519.2,
+          "yaw": 90.0,
+          "scale_cm": 786.0
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 787.0,
+          "y": 7991.1,
+          "yaw": 180.0,
+          "scale_cm": 811.2
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Punsk Village",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.25,
+      "x": 15400.0,
       "y": 4600.0,
-      "radius": 1950.0,
+      "radius": 1450.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            14580.0,
+            3920.0
+          ],
+          [
+            16220.0,
+            3920.0
+          ],
+          [
+            16220.0,
+            5280.0
+          ],
+          [
+            14580.0,
+            5280.0
+          ],
+          [
+            14580.0,
+            3920.0
+          ]
+        ]
+      ],
       "buildings": [
         {
-          "mesh": "suburb_house",
-          "x": -15996.5,
-          "y": 3897.9,
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 15884.8,
+          "y": 4128.6,
+          "yaw": 270.0,
+          "scale_cm": 820.0
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 14830.3,
+          "y": 5090.2,
+          "yaw": 0.0,
+          "scale_cm": 754.6
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 15860.7,
+          "y": 5056.0,
+          "yaw": 270.0,
+          "scale_cm": 779.1
+        },
+        {
+          "mesh": "euro_suburb_home",
+          "kind": "euro_suburb_home",
+          "x": 16549.7,
+          "y": 4579.1,
           "yaw": 90.0,
-          "scale_cm": 914.0
+          "scale_cm": 855.8
         },
         {
-          "mesh": "suburb_house",
-          "x": -14636.9,
-          "y": 3935.1,
-          "yaw": 180.0,
-          "scale_cm": 938.6
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -13242.9,
-          "y": 3984.0,
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 15439.2,
+          "y": 5656.2,
           "yaw": 0.0,
-          "scale_cm": 903.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -16009.1,
-          "y": 5345.7,
-          "yaw": 270.0,
-          "scale_cm": 968.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -14627.8,
-          "y": 5253.6,
-          "yaw": 0.0,
-          "scale_cm": 899.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -13248.8,
-          "y": 5215.8,
-          "yaw": 0.0,
-          "scale_cm": 964.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -15063.7,
-          "y": 3271.0,
-          "yaw": 90.0,
-          "scale_cm": 891.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -14106.0,
-          "y": 5955.6,
-          "yaw": 270.0,
-          "scale_cm": 875.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -15057.5,
-          "y": 5977.6,
-          "yaw": 270.0,
-          "scale_cm": 830.1
+          "scale_cm": 843.5
         }
       ],
-      "building_count": 9
+      "building_count": 5
     },
     {
-      "name": "Goldap",
-      "kind": "village",
-      "x": 14600.0,
-      "y": -4600.0,
-      "radius": 1950.0,
+      "name": "Szypliszki Crossing",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.25,
+      "x": 1200.0,
+      "y": -8000.0,
+      "radius": 1450.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            380.0,
+            -8680.0
+          ],
+          [
+            2020.0,
+            -8680.0
+          ],
+          [
+            2020.0,
+            -7320.0
+          ],
+          [
+            380.0,
+            -7320.0
+          ],
+          [
+            380.0,
+            -8680.0
+          ]
+        ]
+      ],
       "buildings": [
         {
-          "mesh": "suburb_house",
-          "x": 13274.9,
-          "y": -5293.8,
-          "yaw": 180.0,
-          "scale_cm": 1020.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 14656.0,
-          "y": -5327.8,
-          "yaw": 0.0,
-          "scale_cm": 1025.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 16002.0,
-          "y": -5231.7,
-          "yaw": 270.0,
-          "scale_cm": 972.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 13180.1,
-          "y": -3957.9,
-          "yaw": 270.0,
-          "scale_cm": 946.6
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 14571.4,
-          "y": -3904.6,
-          "yaw": 180.0,
-          "scale_cm": 969.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 15974.8,
-          "y": -3954.0,
-          "yaw": 0.0,
-          "scale_cm": 933.5
-        },
-        {
-          "mesh": "village_villa",
-          "x": 15110.8,
-          "y": -3279.3,
-          "yaw": 270.0,
-          "scale_cm": 928.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 14100.9,
-          "y": -5927.5,
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 707.8,
+          "y": -8444.5,
           "yaw": 90.0,
-          "scale_cm": 998.3
+          "scale_cm": 745.3
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 1722.4,
+          "y": -8439.8,
+          "yaw": 90.0,
+          "scale_cm": 756.8
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 722.6,
+          "y": -7547.3,
+          "yaw": 90.0,
+          "scale_cm": 864.6
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 1648.7,
+          "y": -7517.8,
+          "yaw": 90.0,
+          "scale_cm": 785.4
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": -17.6,
+          "y": -7916.7,
+          "yaw": 0.0,
+          "scale_cm": 862.9
         }
       ],
-      "building_count": 8
-    },
-    {
-      "name": "St. Alexander Cathedral",
-      "kind": "landmark",
-      "x": -4800.0,
-      "y": 9400.0,
-      "radius": 1750.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "landmark_fortress",
-          "x": -4800.0,
-          "y": 9400.0,
-          "yaw": 90.0,
-          "scale_cm": 1520.0
-        }
-      ],
-      "building_count": 1
+      "building_count": 5
     },
     {
       "name": "Augustow Canal Lock",
       "kind": "landmark",
-      "x": 4800.0,
-      "y": -9400.0,
-      "radius": 1750.0,
+      "settlement_tier": "landmark",
+      "civilian_density": 0.2,
+      "x": 800.0,
+      "y": -1800.0,
+      "radius": 1350.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            120.0,
+            -2480.0
+          ],
+          [
+            1480.0,
+            -2480.0
+          ],
+          [
+            1480.0,
+            -1120.0
+          ],
+          [
+            120.0,
+            -1120.0
+          ],
+          [
+            120.0,
+            -2480.0
+          ]
+        ]
+      ],
       "buildings": [
         {
           "mesh": "landmark_fortress",
-          "x": 4800.0,
-          "y": -9400.0,
-          "yaw": 90.0,
-          "scale_cm": 1520.0
+          "kind": "landmark_fortress",
+          "x": 800.0,
+          "y": -1800.0,
+          "yaw": 0.0,
+          "scale_cm": 1480.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "kind": "industrial_depot",
+          "x": -180.0,
+          "y": -1380.0,
+          "yaw": 270.0,
+          "scale_cm": 828.8
+        },
+        {
+          "mesh": "industrial_depot",
+          "kind": "industrial_depot",
+          "x": 1780.0,
+          "y": -2220.0,
+          "yaw": 180.0,
+          "scale_cm": 828.6
         }
       ],
-      "building_count": 1
+      "building_count": 3
     }
   ],
   "road_spines": [
     {
       "name": "Via Baltica E67",
-      "width_cm": 680.0,
+      "width_cm": 640.0,
       "points": [
         [
+          -26000.0,
+          0.0
+        ],
+        [
+          -21593.8,
+          0.0
+        ],
+        [
           -16500.0,
+          0.0
+        ],
+        [
+          -13643.8,
           0.0
         ],
         [
@@ -469,7 +1028,31 @@
           0.0
         ],
         [
+          -6956.2,
+          0.0
+        ],
+        [
+          -3200.0,
+          0.0
+        ],
+        [
+          -1312.5,
+          0.0
+        ],
+        [
           0.0,
+          0.0
+        ],
+        [
+          1312.5,
+          0.0
+        ],
+        [
+          3200.0,
+          0.0
+        ],
+        [
+          6956.2,
           0.0
         ],
         [
@@ -477,30 +1060,58 @@
           0.0
         ],
         [
+          13643.8,
+          0.0
+        ],
+        [
           16500.0,
+          0.0
+        ],
+        [
+          21593.8,
+          0.0
+        ],
+        [
+          26000.0,
           0.0
         ]
       ]
     },
     {
-      "name": "DK8 Corridor",
-      "width_cm": 420.0,
+      "name": "DK8 Northern Corridor",
+      "width_cm": 480.0,
       "points": [
         [
           -11000.0,
           0.0
         ],
         [
-          -8200.0,
-          6600.0
+          -9325.0,
+          2075.0
+        ],
+        [
+          -6800.0,
+          4200.0
+        ],
+        [
+          -3562.5,
+          4687.5
         ],
         [
           0.0,
-          6900.0
+          4600.0
         ],
         [
-          8200.0,
-          6600.0
+          3562.5,
+          4687.5
+        ],
+        [
+          6800.0,
+          4200.0
+        ],
+        [
+          9325.0,
+          2075.0
         ],
         [
           11000.0,
@@ -510,23 +1121,39 @@
     },
     {
       "name": "Sejny Forest Highway",
-      "width_cm": 420.0,
+      "width_cm": 480.0,
       "points": [
         [
           -11000.0,
           0.0
         ],
         [
-          -8200.0,
-          -6600.0
+          -9325.0,
+          -2075.0
+        ],
+        [
+          -6800.0,
+          -4200.0
+        ],
+        [
+          -3562.5,
+          -4687.5
         ],
         [
           0.0,
-          -6900.0
+          -4600.0
         ],
         [
-          8200.0,
-          -6600.0
+          3562.5,
+          -4687.5
+        ],
+        [
+          6800.0,
+          -4200.0
+        ],
+        [
+          9325.0,
+          -2075.0
         ],
         [
           11000.0,
@@ -535,716 +1162,1971 @@
       ]
     },
     {
-      "name": "Lake Hańcza Bypass",
-      "width_cm": 360.0,
+      "name": "Polish Border Spur",
+      "width_cm": 340.0,
       "points": [
         [
-          -8200.0,
-          -11200.0
+          -15400.0,
+          -4800.0
         ],
         [
-          -8200.0,
-          -6600.0
+          -13587.5,
+          -3750.0
         ],
         [
-          -8200.0,
-          6600.0
+          -11600.0,
+          -2400.0
         ],
         [
-          -8200.0,
-          11200.0
+          -10575.0,
+          -1200.0
+        ],
+        [
+          -10200.0,
+          0.0
+        ],
+        [
+          -10575.0,
+          1200.0
+        ],
+        [
+          -11600.0,
+          2400.0
+        ],
+        [
+          -13587.5,
+          3750.0
+        ],
+        [
+          -15400.0,
+          4800.0
         ]
       ]
     },
     {
-      "name": "East Industrial Spur",
-      "width_cm": 360.0,
+      "name": "Lithuanian Ring Road",
+      "width_cm": 340.0,
       "points": [
         [
-          8200.0,
-          -11200.0
+          15400.0,
+          -4800.0
         ],
         [
-          8200.0,
-          -6600.0
+          13587.5,
+          -3750.0
         ],
         [
-          8200.0,
-          6600.0
+          11600.0,
+          -2400.0
         ],
         [
-          8200.0,
-          11200.0
+          10575.0,
+          -1200.0
+        ],
+        [
+          10200.0,
+          0.0
+        ],
+        [
+          10575.0,
+          1200.0
+        ],
+        [
+          11600.0,
+          2400.0
+        ],
+        [
+          13587.5,
+          3750.0
+        ],
+        [
+          15400.0,
+          4800.0
+        ]
+      ]
+    },
+    {
+      "name": "Polish Border Spur Cross Link",
+      "width_cm": 320.0,
+      "points": [
+        [
+          -9800.0,
+          -8800.0
+        ],
+        [
+          -9800.0,
+          -4950.0
+        ],
+        [
+          -9800.0,
+          0.0
+        ],
+        [
+          -9800.0,
+          4950.0
+        ],
+        [
+          -9800.0,
+          8800.0
+        ]
+      ]
+    },
+    {
+      "name": "Lithuanian Ring Road Cross Link",
+      "width_cm": 320.0,
+      "points": [
+        [
+          9800.0,
+          -8800.0
+        ],
+        [
+          9800.0,
+          -4950.0
+        ],
+        [
+          9800.0,
+          0.0
+        ],
+        [
+          9800.0,
+          4950.0
+        ],
+        [
+          9800.0,
+          8800.0
         ]
       ]
     }
   ],
   "road_polylines": [
     {
-      "name": "Via Baltica E67 Expressway",
-      "class": "arterial",
-      "width_cm": 560.0,
+      "name": "Via Baltica E67",
+      "class": "highway",
+      "width_uu": 640.0,
       "points": [
         [
-          -16200.0,
-          1102.6
-        ],
-        [
-          -15675.0,
-          1895.0
-        ],
-        [
-          -14600.0,
-          2600.0
-        ],
-        [
-          -12550.0,
-          2415.5
-        ],
-        [
-          -10200.0,
-          1900.0
-        ],
-        [
-          -8137.5,
-          1328.1
-        ],
-        [
-          -6200.0,
-          750.0
-        ],
-        [
-          -4425.0,
-          303.1
-        ],
-        [
-          -2800.0,
+          -26000.0,
           0.0
         ],
         [
-          -1362.5,
-          -46.9
+          -21593.8,
+          0.0
+        ],
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -13643.8,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -6956.2,
+          0.0
+        ],
+        [
+          -3200.0,
+          0.0
+        ],
+        [
+          -1312.5,
+          0.0
         ],
         [
           0.0,
           0.0
         ],
         [
-          1362.5,
-          46.9
-        ],
-        [
-          2800.0,
+          1312.5,
           0.0
         ],
         [
-          4425.0,
-          -303.1
+          3200.0,
+          0.0
         ],
         [
-          6200.0,
-          -750.0
+          6956.2,
+          0.0
         ],
         [
-          8137.5,
-          -1328.1
+          11000.0,
+          0.0
         ],
         [
-          10200.0,
-          -1900.0
+          13643.8,
+          0.0
         ],
         [
-          12550.0,
-          -2415.5
+          16500.0,
+          0.0
         ],
         [
-          14600.0,
-          -2600.0
+          21593.8,
+          0.0
         ],
         [
-          15675.0,
-          -1895.0
-        ],
-        [
-          16200.0,
-          -1102.6
+          26000.0,
+          0.0
         ]
       ]
     },
     {
-      "name": "DK8 Corridor Boulevard",
+      "name": "DK8 Northern Corridor",
       "class": "arterial",
-      "width_cm": 440.0,
+      "width_uu": 480.0,
       "points": [
         [
-          -14600.0,
-          4600.0
+          -11000.0,
+          0.0
         ],
         [
-          -12725.0,
-          4468.8
-        ],
-        [
-          -10400.0,
-          4200.0
-        ],
-        [
-          -8437.5,
-          3468.8
+          -9325.0,
+          2075.0
         ],
         [
           -6800.0,
-          3100.0
+          4200.0
         ],
         [
-          -5786.3,
-          4140.5
-        ],
-        [
-          -5200.0,
-          5600.0
-        ],
-        [
-          -5154.1,
-          6941.5
-        ],
-        [
-          -5018.4,
-          7851.5
-        ],
-        [
-          -4016.6,
-          7516.5
-        ],
-        [
-          -2700.0,
-          6900.0
-        ],
-        [
-          -1373.8,
-          6840.5
+          -3562.5,
+          4687.5
         ],
         [
           0.0,
-          6900.0
+          4600.0
         ],
         [
-          1362.5,
-          7046.8
+          3562.5,
+          4687.5
         ],
         [
-          2700.0,
-          6900.0
+          6800.0,
+          4200.0
         ],
         [
-          3956.2,
-          5816.4
+          9325.0,
+          2075.0
         ],
         [
-          5200.0,
-          4551.3
-        ],
-        [
-          6656.2,
-          3678.9
-        ],
-        [
-          7800.0,
-          3100.0
+          11000.0,
+          0.0
         ]
       ]
     },
     {
-      "name": "Sejny Forest Highway Parkway",
+      "name": "Sejny Forest Highway",
       "class": "arterial",
-      "width_cm": 440.0,
+      "width_uu": 480.0,
       "points": [
         [
-          -7800.0,
-          -3100.0
-        ],
-        [
-          -6656.2,
-          -3622.6
-        ],
-        [
-          -5200.0,
-          -4451.3
-        ],
-        [
-          -3956.2,
-          -5760.1
-        ],
-        [
-          -2700.0,
-          -6900.0
-        ],
-        [
-          -1362.5,
-          -7053.0
-        ],
-        [
-          0.0,
-          -6900.0
-        ],
-        [
-          1387.5,
-          -6818.8
-        ],
-        [
-          2700.0,
-          -6900.0
-        ],
-        [
-          3793.8,
-          -7762.5
-        ],
-        [
-          4800.0,
-          -8200.0
-        ],
-        [
-          5743.8,
-          -6668.8
-        ],
-        [
-          6800.0,
-          -4800.0
-        ],
-        [
-          8125.0,
-          -3812.5
-        ],
-        [
-          9800.0,
-          -3400.0
-        ],
-        [
-          12387.5,
-          -3912.5
-        ],
-        [
-          14600.0,
-          -4600.0
-        ]
-      ]
-    },
-    {
-      "name": "Lake Hańcza Bypass Street",
-      "class": "residential",
-      "width_cm": 340.0,
-      "points": [
-        [
-          -6900.0,
-          3100.0
-        ],
-        [
-          -6150.0,
-          3100.0
-        ],
-        [
-          -5200.0,
-          3100.0
-        ],
-        [
-          -4303.1,
-          2956.2
-        ],
-        [
-          -3600.0,
-          3100.0
-        ],
-        [
-          -3340.6,
-          4137.5
-        ],
-        [
-          -3450.0,
-          5400.0
-        ],
-        [
-          -4003.1,
-          6506.2
-        ],
-        [
-          -4800.0,
-          7200.0
-        ],
-        [
-          -5753.1,
-          6987.5
-        ],
-        [
-          -6600.0,
-          6200.0
-        ],
-        [
-          -6975.0,
-          5100.0
-        ],
-        [
-          -7100.0,
-          3400.0
-        ],
-        [
-          -7137.5,
-          368.8
-        ],
-        [
-          -6900.0,
-          -2400.0
-        ],
-        [
-          -6137.5,
-          -3112.5
-        ],
-        [
-          -5200.0,
-          -3100.0
-        ],
-        [
-          -4293.8,
-          -3143.8
-        ],
-        [
-          -3600.0,
-          -3100.0
-        ]
-      ]
-    },
-    {
-      "name": "East Industrial Spur Connector",
-      "class": "residential",
-      "width_cm": 340.0,
-      "points": [
-        [
-          3600.0,
-          3100.0
-        ],
-        [
-          4293.8,
-          3100.0
-        ],
-        [
-          5200.0,
-          3100.0
-        ],
-        [
-          6125.0,
-          3237.5
-        ],
-        [
-          6900.0,
-          3100.0
-        ],
-        [
-          7206.2,
-          2143.8
-        ],
-        [
-          7300.0,
-          900.0
-        ],
-        [
-          7356.2,
-          -281.2
-        ],
-        [
-          7300.0,
-          -1400.0
-        ],
-        [
-          7150.0,
-          -2393.8
-        ],
-        [
-          6800.0,
-          -3100.0
-        ],
-        [
-          6068.8,
-          -3206.2
-        ],
-        [
-          5200.0,
-          -3100.0
-        ],
-        [
-          4300.0,
-          -3100.0
-        ],
-        [
-          3600.0,
-          -3100.0
-        ]
-      ]
-    },
-    {
-      "name": "Cross-Theater Avenue",
-      "class": "residential",
-      "width_cm": 360.0,
-      "points": [
-        [
-          -5200.0,
-          -3100.0
-        ],
-        [
-          -4525.9,
-          -2797.7
-        ],
-        [
-          -3563.0,
-          -2356.4
-        ],
-        [
-          -2600.0,
-          -1848.7
-        ],
-        [
-          -1733.3,
-          -1276.7
-        ],
-        [
-          -866.7,
-          -638.4
-        ],
-        [
-          0.0,
+          -11000.0,
           0.0
         ],
         [
-          866.7,
-          638.4
+          -9325.0,
+          -2075.0
         ],
         [
-          1733.3,
-          1276.7
+          -6800.0,
+          -4200.0
         ],
         [
-          2600.0,
-          1848.7
+          -3562.5,
+          -4687.5
         ],
         [
-          3563.0,
-          2356.4
+          0.0,
+          -4600.0
         ],
         [
-          4525.9,
-          2797.7
+          3562.5,
+          -4687.5
         ],
         [
-          5200.0,
-          3100.0
+          6800.0,
+          -4200.0
+        ],
+        [
+          9325.0,
+          -2075.0
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Polish Border Spur",
+      "class": "residential",
+      "width_uu": 340.0,
+      "points": [
+        [
+          -15400.0,
+          -4800.0
+        ],
+        [
+          -13587.5,
+          -3750.0
+        ],
+        [
+          -11600.0,
+          -2400.0
+        ],
+        [
+          -10575.0,
+          -1200.0
+        ],
+        [
+          -10200.0,
+          0.0
+        ],
+        [
+          -10575.0,
+          1200.0
+        ],
+        [
+          -11600.0,
+          2400.0
+        ],
+        [
+          -13587.5,
+          3750.0
+        ],
+        [
+          -15400.0,
+          4800.0
+        ]
+      ]
+    },
+    {
+      "name": "Lithuanian Ring Road",
+      "class": "residential",
+      "width_uu": 340.0,
+      "points": [
+        [
+          15400.0,
+          -4800.0
+        ],
+        [
+          13587.5,
+          -3750.0
+        ],
+        [
+          11600.0,
+          -2400.0
+        ],
+        [
+          10575.0,
+          -1200.0
+        ],
+        [
+          10200.0,
+          0.0
+        ],
+        [
+          10575.0,
+          1200.0
+        ],
+        [
+          11600.0,
+          2400.0
+        ],
+        [
+          13587.5,
+          3750.0
+        ],
+        [
+          15400.0,
+          4800.0
+        ]
+      ]
+    },
+    {
+      "name": "Polish Border Spur Cross Link",
+      "class": "residential",
+      "width_uu": 320.0,
+      "points": [
+        [
+          -9800.0,
+          -8800.0
+        ],
+        [
+          -9800.0,
+          -4950.0
+        ],
+        [
+          -9800.0,
+          0.0
+        ],
+        [
+          -9800.0,
+          4950.0
+        ],
+        [
+          -9800.0,
+          8800.0
+        ]
+      ]
+    },
+    {
+      "name": "Lithuanian Ring Road Cross Link",
+      "class": "residential",
+      "width_uu": 320.0,
+      "points": [
+        [
+          9800.0,
+          -8800.0
+        ],
+        [
+          9800.0,
+          -4950.0
+        ],
+        [
+          9800.0,
+          0.0
+        ],
+        [
+          9800.0,
+          4950.0
+        ],
+        [
+          9800.0,
+          8800.0
         ]
       ]
     }
   ],
   "street_props": [
     {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -15636.8,
-      "y": 2428.3,
-      "yaw": 213.3,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -13055.6,
-      "y": 2034.3,
-      "yaw": 354.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -8178.1,
-      "y": 896.7,
-      "yaw": 343.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -5502.3,
-      "y": 1012.6,
-      "yaw": 165.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -3193.4,
-      "y": -359.0,
-      "yaw": 349.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -586.8,
-      "y": 405.1,
-      "yaw": 182.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 1962.5,
-      "y": -397.9,
-      "yaw": 358.1,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 4599.5,
-      "y": 91.2,
-      "yaw": 165.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 6837.9,
-      "y": -1383.9,
-      "yaw": 343.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 11799.1,
-      "y": -2685.9,
-      "yaw": 347.6,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 14455.0,
-      "y": -2160.2,
-      "yaw": 174.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -10750.5,
-      "y": 4608.0,
-      "yaw": 173.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -8458.5,
-      "y": 3099.4,
-      "yaw": 347.3,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -4819.6,
-      "y": 6043.8,
-      "yaw": 88.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -1933.0,
-      "y": 6500.2,
-      "yaw": 357.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 588.8,
-      "y": 7330.5,
-      "yaw": 186.1,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 2814.1,
-      "y": 6319.5,
-      "yaw": 319.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -4559.3,
-      "y": -2845.6,
-      "yaw": 357.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 4725.0,
-      "y": 3385.0,
+      "prop": "town_fountain_plaza",
+      "mesh": "SM_WW3_Prop_TownFountainPlaza",
+      "x": -6200.0,
+      "y": 8200.0,
       "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -2354.9,
-      "y": -1333.5,
-      "yaw": 33.4,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6660.0,
+      "y": 7860.0,
+      "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 1622.0,
-      "y": 828.3,
-      "yaw": 216.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -6793.8,
-      "y": 1339.4,
-      "yaw": 343.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -2533.9,
-      "y": -403.9,
-      "yaw": 178.1,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 1989.3,
-      "y": 421.7,
-      "yaw": 358.1,
-      "scale": 1.0
-    },
-    {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": 3150.0,
-      "y": -390.0,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -5740.0,
+      "y": 7860.0,
       "yaw": 180.0,
       "scale": 1.0
     },
     {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6660.0,
+      "y": 8540.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -5740.0,
+      "y": 8540.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6200.0,
+      "y": 7680.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6200.0,
+      "y": 8720.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -5150.0,
+      "y": 7564.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -5150.0,
+      "y": 8244.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -5150.0,
+      "y": 8924.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -7250.0,
+      "y": 8756.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -6766.0,
+      "y": 6092.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -6600.0,
+      "y": 10006.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -6978.0,
+      "y": 10308.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -5426.0,
+      "y": 6092.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -3900.0,
+      "y": 7966.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -3900.0,
+      "y": 8646.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -3584.7,
+      "y": 8180.3,
+      "yaw": 194.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -4567.3,
+      "y": 9270.3,
+      "yaw": 161.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -8529.8,
+      "y": 8548.6,
+      "yaw": 226.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -5701.1,
+      "y": 6482.7,
+      "yaw": 30.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -3387.5,
+      "y": 6841.5,
+      "yaw": 178.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -3529.5,
+      "y": 7821.4,
+      "yaw": 59.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -5347.6,
+      "y": 10410.0,
+      "yaw": 138.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -7575.2,
+      "y": 9404.7,
+      "yaw": 149.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -9179.9,
+      "y": 8443.3,
+      "yaw": 106.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -7556.7,
+      "y": 6877.9,
+      "yaw": 172.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "town_fountain_plaza",
+      "mesh": "SM_WW3_Prop_TownFountainPlaza",
+      "x": 6600.0,
+      "y": -7600.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 7060.0,
+      "y": -7940.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 7060.0,
+      "y": -7260.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 6600.0,
+      "y": -8120.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 6598.0,
+      "y": -8800.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 8028.0,
+      "y": -7470.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 5776.2,
+      "y": -6310.0,
+      "yaw": 269.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -15860.0,
+      "y": -5140.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -14940.0,
+      "y": -5140.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -14638.0,
+      "y": -6150.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -13816.0,
+      "y": -6052.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -13816.0,
+      "y": -5132.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -14650.0,
+      "y": -4574.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -13337.8,
+      "y": -4833.1,
+      "yaw": 260.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -15923.5,
+      "y": -3618.6,
+      "yaw": 317.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -16843.5,
+      "y": -4949.2,
+      "yaw": 119.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -14248.3,
+      "y": -3575.0,
+      "yaw": 270.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -15400.0,
+      "y": -3400.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "town_fountain_plaza",
+      "mesh": "SM_WW3_Prop_TownFountainPlaza",
+      "x": 6400.0,
+      "y": 7600.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 5940.0,
+      "y": 7260.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 6860.0,
+      "y": 7260.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": 6860.0,
+      "y": 7940.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 6466.0,
+      "y": 6440.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 7386.0,
+      "y": 6440.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 7760.0,
+      "y": 6986.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 7760.0,
+      "y": 7906.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 7489.4,
+      "y": 8810.1,
+      "yaw": 46.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 5852.8,
+      "y": 9199.8,
+      "yaw": 32.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 4947.7,
+      "y": 7797.5,
+      "yaw": 60.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 8093.5,
+      "y": 7505.7,
+      "yaw": 106.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -1190.6,
+      "y": 9177.7,
+      "yaw": 331.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -1175.0,
+      "y": 6872.7,
+      "yaw": 245.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -1850.0,
+      "y": 6900.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 1050.0,
+      "y": 9100.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -400.0,
+      "y": 9400.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 15086.0,
+      "y": 3920.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 14853.3,
+      "y": 3685.0,
+      "yaw": 342.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 16850.0,
+      "y": 5700.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 515.4,
+      "y": -8935.5,
+      "yaw": 105.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 763.9,
+      "y": -6812.4,
+      "yaw": 340.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": -250.0,
+      "y": -9100.0,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 2650.0,
+      "y": -6900.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 1200.0,
+      "y": -6600.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 626.0,
+      "y": -2480.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -21.9,
+      "y": -777.9,
+      "yaw": 240.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 250.9,
+      "y": -2826.5,
+      "yaw": 310.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 214.7,
+      "y": -1023.1,
+      "yaw": 297.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -18795.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -17695.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -16595.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15495.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14395.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -7795.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6695.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5595.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4495.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3395.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -2295.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1195.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -95.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 1005.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2105.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3205.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4305.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5405.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6505.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7605.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14205.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 15305.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 16405.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 17505.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 18605.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8968.1,
+      "y": 1865.7,
+      "yaw": 220.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8628.7,
+      "y": 3170.7,
+      "yaw": 40.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -7284.8,
+      "y": 3282.2,
+      "yaw": 220.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6721.5,
+      "y": 4606.2,
+      "yaw": 8.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5517.6,
+      "y": 3998.7,
+      "yaw": 188.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4546.0,
+      "y": 4933.8,
+      "yaw": 8.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3408.0,
+      "y": 4293.6,
+      "yaw": 178.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -2289.2,
+      "y": 5046.3,
+      "yaw": 358.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1208.7,
+      "y": 4239.6,
+      "yaw": 178.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -89.8,
+      "y": 4992.3,
+      "yaw": 358.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 1009.8,
+      "y": 4234.7,
+      "yaw": 181.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2090.3,
+      "y": 5041.5,
+      "yaw": 1.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3209.2,
+      "y": 4288.7,
+      "yaw": 181.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4349.3,
+      "y": 4963.4,
+      "yaw": 351.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5320.9,
+      "y": 4028.3,
+      "yaw": 171.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6524.8,
+      "y": 4635.8,
+      "yaw": 351.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7132.6,
+      "y": 3410.3,
+      "yaw": 139.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8476.5,
+      "y": 3298.8,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8815.9,
+      "y": 1993.7,
+      "yaw": 139.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8968.1,
+      "y": -1865.7,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8628.7,
+      "y": -3170.7,
+      "yaw": 139.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -7284.8,
+      "y": -3282.2,
+      "yaw": 319.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6721.5,
+      "y": -4606.2,
+      "yaw": 171.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5517.6,
+      "y": -3998.7,
+      "yaw": 351.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -1208.7,
+      "y": -4239.6,
+      "yaw": 1.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -89.8,
+      "y": -4992.3,
+      "yaw": 181.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 1009.8,
+      "y": -4234.7,
+      "yaw": 358.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2090.3,
+      "y": -5041.5,
+      "yaw": 178.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3209.2,
+      "y": -4288.7,
+      "yaw": 358.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4349.3,
+      "y": -4963.4,
+      "yaw": 188.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5320.9,
+      "y": -4028.3,
+      "yaw": 8.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6524.8,
+      "y": -4635.8,
+      "yaw": 188.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7132.6,
+      "y": -3410.3,
+      "yaw": 40.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8476.5,
+      "y": -3298.8,
+      "yaw": 220.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8815.9,
+      "y": -1993.7,
+      "yaw": 40.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13136.5,
+      "y": -3830.5,
+      "yaw": 214.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12710.3,
+      "y": -2767.3,
+      "yaw": 34.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -11564.8,
+      "y": -2762.9,
+      "yaw": 214.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12445.2,
+      "y": 2587.3,
+      "yaw": 145.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12871.5,
+      "y": 3650.5,
+      "yaw": 325.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14009.0,
+      "y": 3624.4,
+      "yaw": 149.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14510.2,
+      "y": 4654.4,
+      "yaw": 329.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14787.5,
+      "y": -4815.0,
+      "yaw": 149.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14286.3,
+      "y": -3785.0,
+      "yaw": 329.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 13136.5,
+      "y": -3830.5,
+      "yaw": 145.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12710.3,
+      "y": -2767.3,
+      "yaw": 325.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11564.8,
+      "y": -2762.9,
+      "yaw": 145.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12445.2,
+      "y": 2587.3,
+      "yaw": 214.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12871.5,
+      "y": 3650.5,
+      "yaw": 34.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14009.0,
+      "y": 3624.4,
+      "yaw": 210.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14510.2,
+      "y": 4654.4,
+      "yaw": 30.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -8277.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -7327.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -6377.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -5427.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -4477.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -3527.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -2577.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 3122.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 4072.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 5022.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 5972.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 6922.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 7872.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -8277.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -7327.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -6377.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -5427.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -4477.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -3527.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -2577.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 3122.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 4072.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 5022.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 5972.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 6922.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 7872.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5506.9,
+      "y": 8269.5,
+      "yaw": 95.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -4852.4,
+      "y": 8653.2,
+      "yaw": 108.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5214.1,
+      "y": 9727.3,
+      "yaw": 147.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5477.3,
+      "y": 10187.3,
+      "yaw": 160.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5920.9,
+      "y": 10431.7,
+      "yaw": 172.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -7204.6,
+      "y": 9229.4,
+      "yaw": 224.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -8885.9,
+      "y": 8535.9,
+      "yaw": 262.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -8120.5,
+      "y": 8007.3,
+      "yaw": 275.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -8118.5,
+      "y": 7554.9,
+      "yaw": 288.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6983.7,
+      "y": 7720.8,
+      "yaw": 301.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5961.7,
+      "y": 5825.3,
+      "yaw": 5.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 7486.2,
+      "y": -7511.1,
+      "yaw": 95.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6954.3,
+      "y": -6625.7,
+      "yaw": 160.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": 6784.7,
+      "y": -6122.7,
+      "yaw": 172.9,
+      "scale": 1.0
+    },
+    {
       "prop": "concrete_jersey",
       "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": 3150.0,
-      "y": 390.0,
+      "x": 3200.0,
+      "y": -380.0,
       "yaw": 180.0,
       "scale": 1.0
     },
@@ -1252,168 +3134,24 @@
       "prop": "concrete_jersey",
       "mesh": "SM_WW3_Prop_ConcreteJersey",
       "x": -3200.0,
-      "y": 6540.0,
+      "y": 5180.0,
       "yaw": 0.0,
       "scale": 1.0
     },
     {
       "prop": "concrete_jersey",
       "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -3150.0,
-      "y": 390.0,
-      "yaw": 0.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -6118.4,
-      "y": 7921.5,
-      "yaw": 90.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
       "x": 3200.0,
-      "y": -6540.0,
-      "yaw": 180.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": 3200.0,
-      "y": 6540.0,
+      "y": -5180.0,
       "yaw": 180.0,
       "scale": 1.0
     },
     {
       "prop": "power_pylon",
       "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 7125.1,
-      "y": 4472.7,
-      "yaw": 333.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": -1835.3,
-      "y": -6072.9,
-      "yaw": 353.5,
-      "scale": 1.0
-    },
-    {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 5264.7,
-      "y": -5646.7,
-      "yaw": 60.5,
-      "scale": 1.0
-    },
-    {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 9512.0,
-      "y": -2523.4,
-      "yaw": 13.8,
-      "scale": 1.0
-    },
-    {
-      "prop": "highway_overpass",
-      "mesh": "SM_WW3_Prop_HighwayOverpass",
-      "x": -2208.1,
-      "y": -6956.3,
-      "yaw": 353.5,
-      "scale": 1.0
-    },
-    {
-      "prop": "highway_overpass",
-      "mesh": "SM_WW3_Prop_HighwayOverpass",
-      "x": -3117.4,
-      "y": 7095.4,
-      "yaw": 334.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": -6255.7,
-      "y": 4835.4,
-      "yaw": 270.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": -6355.0,
-      "y": -4745.5,
-      "yaw": 90.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": -4183.0,
-      "y": -1436.8,
-      "yaw": 270.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": 12597.6,
-      "y": -6018.8,
-      "yaw": 90.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "suburb_fence_yard",
-      "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": 15765.0,
-      "y": -6346.7,
-      "yaw": 90.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -3797.9,
-      "y": 613.4,
-      "yaw": 349.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -1029.9,
-      "y": -455.7,
-      "yaw": 182.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 4516.8,
-      "y": -759.3,
-      "yaw": 165.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 12938.2,
-      "y": -2028.7,
-      "yaw": 354.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 15786.7,
-      "y": -2324.0,
-      "yaw": 213.3,
+      "x": 10400.0,
+      "y": -6200.0,
+      "yaw": 200.0,
       "scale": 1.0
     }
   ]

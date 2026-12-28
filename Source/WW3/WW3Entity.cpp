@@ -6126,6 +6126,7 @@ void AWW3Entity::BuildCompoundDressing(const FWW3FactionDef& Faction)
                     FlagMID->SetTextureParameterValue(TEXT("Albedo"), FlagTex);
                     FlagMID->SetTextureParameterValue(TEXT("MainTex"), FlagTex);
                     FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+                    FlagMID->SetVectorParameterValue(TEXT("TintColor"), FLinearColor::White);
                     FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
                     FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
                 }

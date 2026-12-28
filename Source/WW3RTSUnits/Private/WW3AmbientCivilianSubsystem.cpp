@@ -83,9 +83,9 @@ bool UWW3AmbientCivilianSubsystem::EnsureAssetsLoaded()
     }
     bAssetsAttempted = true;
 
-    // Clean unarmed humanoid mesh (no military rifle/gear clutter!)
-    CivilianMeshPrimary = LoadCivOpt<USkeletalMesh>(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
-    CivilianMeshFallback = LoadCivOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V2.SKM_Soldier_OPFOR_V2"));
+    // Real clothed humanoid mesh (avoid silver metallic mannequin look!)
+    CivilianMeshPrimary = LoadCivOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_OPFOR_V2.SKM_Soldier_OPFOR_V2"));
+    CivilianMeshFallback = LoadCivOpt<USkeletalMesh>(TEXT("/Game/Characters/Soldiers/SKM_Soldier_US.SKM_Soldier_US"));
     if (!CivilianMeshPrimary)
     {
         CivilianMeshPrimary = CivilianMeshFallback;
@@ -360,17 +360,25 @@ void UWW3AmbientCivilianSubsystem::RegisterDistrictsAndSpawn(const TArray<FWW3Ci
                 URP->LODToFrameSkipMap.Add(3, 6);
             }
 
-            // Apply vibrant regional civilian clothing tint (torso/clothing material slots)
+            // Apply vibrant matte regional civilian clothing (using M_WW3_RealismPBR for crisp cloth shading while preserving human skin/head)
+            UMaterialInterface* ClothMaster = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_WW3_RealismPBR.M_WW3_RealismPBR"), nullptr, LOAD_NoWarn | LOAD_Quiet);
             const FLinearColor ShirtCol = PickRegionalClothingColor(Dist.RegionBiome, Rng);
             const FLinearColor TrouserCol = FLinearColor(
-                Rng.FRandRange(0.14f, 0.38f),
-                Rng.FRandRange(0.15f, 0.36f),
-                Rng.FRandRange(0.18f, 0.42f),
+                Rng.FRandRange(0.14f, 0.34f),
+                Rng.FRandRange(0.15f, 0.32f),
+                Rng.FRandRange(0.18f, 0.38f),
                 1.f);
+            const TArray<FName> SlotNames = Skel->GetMaterialSlotNames();
             const int32 NM = Skel->GetNumMaterials();
             for (int32 mi = 0; mi < NM; ++mi)
             {
-                if (UMaterialInterface* BaseM = Skel->GetMaterial(mi))
+                const FString SName = SlotNames.IsValidIndex(mi) ? SlotNames[mi].ToString().ToLower() : FString();
+                if (SName.Contains(TEXT("skin")) || SName.Contains(TEXT("head")) || SName.Contains(TEXT("face")) || SName.Contains(TEXT("hair")) || SName.Contains(TEXT("eye")))
+                {
+                    continue;
+                }
+                UMaterialInterface* BaseM = ClothMaster ? ClothMaster : Skel->GetMaterial(mi);
+                if (BaseM)
                 {
                     if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseM, CivilianHost))
                     {
@@ -380,6 +388,8 @@ void UWW3AmbientCivilianSubsystem::RegisterDistrictsAndSpawn(const TArray<FWW3Ci
                         MID->SetVectorParameterValue(TEXT("Tint"), C);
                         MID->SetVectorParameterValue(TEXT("BaseColor"), C);
                         MID->SetVectorParameterValue(TEXT("SurfaceTint"), C);
+                        MID->SetScalarParameterValue(TEXT("Roughness"), 0.86f);
+                        MID->SetScalarParameterValue(TEXT("Metallic"), 0.02f);
                         MID->SetScalarParameterValue(TEXT("TintStrength"), 0.85f);
                         Skel->SetMaterial(mi, MID);
                         OwnedMIDs.Add(MID);

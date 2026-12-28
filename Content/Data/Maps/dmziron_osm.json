@@ -3,626 +3,711 @@
   "display_name": "Korean DMZ: Iron Triangle",
   "lat": 38.22,
   "lon": 127.22,
-  "archetype": "DniproUrban",
-  "terrain_archetype": "DniproUrban",
+  "archetype": "KoreanDMZ",
+  "terrain_archetype": "KoreanDMZ",
   "biome": "fortified_valley",
   "has_water": true,
   "minimap_asset": "/Game/UI/Minimap/T_Minimap_dmziron",
   "town_names": [
-    "Bongam 3 Ri",
-    "Bongam 4 Ri",
-    "Bongseo 1 Ri",
-    "Sashi-ri",
-    "Jajak-ri",
-    "Panbu-ri"
+    "Cheorwon",
+    "Yeoncheon",
+    "Daeseong-dong",
+    "Chorwon Ri",
+    "Pyonggang",
+    "Kaesong"
   ],
   "hero_landmark": "seoul_namsan_tower",
   "hero_landmark_pos": [
-    0.0,
-    5800.0,
+    3400.0,
+    6800.0,
     180.0
   ],
   "districts": [
     {
-      "name": "Bongam 3 Ri",
+      "name": "Cheorwon Evacuated Town",
+      "kind": "town",
+      "settlement_tier": "town",
+      "civilian_density": 0.22,
+      "x": -6400.0,
+      "y": 7800.0,
+      "radius": 2100.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            -7828.0,
+            6600.0
+          ],
+          [
+            -4972.0,
+            6600.0
+          ],
+          [
+            -4972.0,
+            9000.0
+          ],
+          [
+            -7828.0,
+            9000.0
+          ],
+          [
+            -7828.0,
+            6600.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -7120.8,
+          "y": 7127.9,
+          "yaw": 0.0,
+          "scale_cm": 812.8
+        },
+        {
+          "mesh": "urban_midrise",
+          "kind": "urban_midrise",
+          "x": -5644.2,
+          "y": 7164.2,
+          "yaw": 270.0,
+          "scale_cm": 940.0
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -7163.7,
+          "y": 8480.8,
+          "yaw": 180.0,
+          "scale_cm": 914.7
+        },
+        {
+          "mesh": "urban_midrise",
+          "kind": "urban_midrise",
+          "x": -5678.3,
+          "y": 8475.5,
+          "yaw": 270.0,
+          "scale_cm": 995.2
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -7175.5,
+          "y": 6360.7,
+          "yaw": 90.0,
+          "scale_cm": 925.2
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -5624.1,
+          "y": 6354.0,
+          "yaw": 180.0,
+          "scale_cm": 867.4
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -7130.2,
+          "y": 9263.2,
+          "yaw": 90.0,
+          "scale_cm": 817.1
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -8046.5,
+          "y": 7084.9,
+          "yaw": 0.0,
+          "scale_cm": 916.7
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -4805.0,
+          "y": 7123.6,
+          "yaw": 270.0,
+          "scale_cm": 895.6
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -7959.7,
+          "y": 8459.3,
+          "yaw": 0.0,
+          "scale_cm": 810.4
+        }
+      ],
+      "building_count": 10
+    },
+    {
+      "name": "Yeoncheon Garrison",
       "kind": "suburb",
-      "x": -5200.0,
-      "y": 3100.0,
-      "radius": 1950.0,
+      "settlement_tier": "suburb",
+      "civilian_density": 0.35,
+      "x": -15400.0,
+      "y": -4600.0,
+      "radius": 2100.0,
       "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "suburb_house",
-          "x": -6584.8,
-          "y": 2394.4,
-          "yaw": 0.0,
-          "scale_cm": 868.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5152.3,
-          "y": 2377.8,
-          "yaw": 180.0,
-          "scale_cm": 974.2
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3851.1,
-          "y": 2426.9,
-          "yaw": 180.0,
-          "scale_cm": 968.5
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -6639.2,
-          "y": 3786.2,
-          "yaw": 90.0,
-          "scale_cm": 871.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5205.3,
-          "y": 3766.0,
-          "yaw": 180.0,
-          "scale_cm": 951.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3769.1,
-          "y": 3795.8,
-          "yaw": 270.0,
-          "scale_cm": 918.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -4673.6,
-          "y": 4422.9,
-          "yaw": 270.0,
-          "scale_cm": 840.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5698.4,
-          "y": 1775.9,
-          "yaw": 90.0,
-          "scale_cm": 953.5
-        }
+      "sidewalk_loops": [
+        [
+          [
+            -16912.0,
+            -5902.0
+          ],
+          [
+            -13888.0,
+            -5902.0
+          ],
+          [
+            -13888.0,
+            -3298.0
+          ],
+          [
+            -16912.0,
+            -3298.0
+          ],
+          [
+            -16912.0,
+            -5902.0
+          ]
+        ],
+        [
+          [
+            -16150.0,
+            -5220.0
+          ],
+          [
+            -14650.0,
+            -5220.0
+          ],
+          [
+            -14650.0,
+            -3980.0
+          ],
+          [
+            -16150.0,
+            -3980.0
+          ],
+          [
+            -16150.0,
+            -5220.0
+          ]
+        ]
       ],
-      "building_count": 8
-    },
-    {
-      "name": "Bongam 4 Ri",
-      "kind": "suburb",
-      "x": 5200.0,
-      "y": 3100.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
       "buildings": [
         {
-          "mesh": "suburb_house",
-          "x": 3874.4,
-          "y": 2390.0,
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -15419.5,
+          "y": -5360.5,
           "yaw": 0.0,
-          "scale_cm": 891.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 5233.3,
-          "y": 2420.8,
-          "yaw": 0.0,
-          "scale_cm": 884.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 6521.4,
-          "y": 2476.3,
-          "yaw": 180.0,
-          "scale_cm": 879.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 3764.3,
-          "y": 3794.7,
-          "yaw": 0.0,
-          "scale_cm": 867.5
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 5221.4,
-          "y": 3740.0,
-          "yaw": 0.0,
-          "scale_cm": 885.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 6608.5,
-          "y": 3746.2,
-          "yaw": 270.0,
-          "scale_cm": 852.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 4735.8,
-          "y": 1790.2,
-          "yaw": 90.0,
-          "scale_cm": 954.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 5708.0,
-          "y": 1766.7,
-          "yaw": 90.0,
-          "scale_cm": 937.1
-        }
-      ],
-      "building_count": 8
-    },
-    {
-      "name": "Bongseo 1 Ri",
-      "kind": "village",
-      "x": -5200.0,
-      "y": -3100.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "suburb_house",
-          "x": -6639.8,
-          "y": -3766.3,
-          "yaw": 0.0,
-          "scale_cm": 990.6
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5165.8,
-          "y": -3824.9,
-          "yaw": 90.0,
-          "scale_cm": 914.2
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3878.3,
-          "y": -3813.1,
-          "yaw": 270.0,
-          "scale_cm": 997.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -6603.3,
-          "y": -2401.4,
-          "yaw": 180.0,
-          "scale_cm": 942.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -5231.3,
-          "y": -2446.3,
-          "yaw": 0.0,
-          "scale_cm": 1011.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -3843.8,
-          "y": -2424.6,
-          "yaw": 90.0,
-          "scale_cm": 978.7
-        },
-        {
-          "mesh": "village_villa",
-          "x": -5713.4,
-          "y": -1766.2,
-          "yaw": 270.0,
-          "scale_cm": 958.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -4667.5,
-          "y": -1761.5,
-          "yaw": 270.0,
-          "scale_cm": 932.6
-        }
-      ],
-      "building_count": 8
-    },
-    {
-      "name": "Sashi-ri",
-      "kind": "industrial",
-      "x": 5200.0,
-      "y": -3100.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "industrial_depot",
-          "x": 3883.8,
-          "y": -3767.4,
-          "yaw": 180.0,
-          "scale_cm": 1308.9
-        },
-        {
-          "mesh": "urban_midrise",
-          "x": 5259.7,
-          "y": -3724.1,
-          "yaw": 90.0,
-          "scale_cm": 1013.5
+          "scale_cm": 910.6
         },
         {
           "mesh": "industrial_depot",
-          "x": 6607.8,
-          "y": -3725.7,
+          "kind": "industrial_depot",
+          "x": -15378.6,
+          "y": -3842.9,
           "yaw": 0.0,
-          "scale_cm": 1311.3
+          "scale_cm": 1063.3
         },
         {
-          "mesh": "urban_midrise",
-          "x": 3813.0,
-          "y": -2438.9,
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -16369.8,
+          "y": -5344.5,
           "yaw": 90.0,
-          "scale_cm": 962.6
+          "scale_cm": 869.2
         },
         {
           "mesh": "industrial_depot",
-          "x": 5224.1,
-          "y": -2378.5,
+          "kind": "industrial_depot",
+          "x": -14460.3,
+          "y": -5329.5,
           "yaw": 270.0,
-          "scale_cm": 1288.6
+          "scale_cm": 1071.3
         },
         {
-          "mesh": "urban_midrise",
-          "x": 6525.5,
-          "y": -2419.4,
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -16313.8,
+          "y": -3827.3,
+          "yaw": 0.0,
+          "scale_cm": 892.9
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -15394.6,
+          "y": -6245.2,
           "yaw": 180.0,
-          "scale_cm": 1059.8
+          "scale_cm": 911.0
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -15456.7,
+          "y": -2998.8,
+          "yaw": 180.0,
+          "scale_cm": 860.6
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -16396.3,
+          "y": -6244.5,
+          "yaw": 90.0,
+          "scale_cm": 925.8
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -14428.8,
+          "y": -6308.9,
+          "yaw": 270.0,
+          "scale_cm": 844.9
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -16371.3,
+          "y": -2933.3,
+          "yaw": 90.0,
+          "scale_cm": 842.6
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -14414.5,
+          "y": -3009.0,
+          "yaw": 0.0,
+          "scale_cm": 834.2
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -17194.5,
+          "y": -5338.4,
+          "yaw": 180.0,
+          "scale_cm": 932.3
+        }
+      ],
+      "building_count": 12
+    },
+    {
+      "name": "Daeseong-dong Ri",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.2,
+      "x": -5800.0,
+      "y": -7800.0,
+      "radius": 1450.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            -6620.0,
+            -8480.0
+          ],
+          [
+            -4980.0,
+            -8480.0
+          ],
+          [
+            -4980.0,
+            -7120.0
+          ],
+          [
+            -6620.0,
+            -7120.0
+          ],
+          [
+            -6620.0,
+            -8480.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": -6330.5,
+          "y": -8251.6,
+          "yaw": 90.0,
+          "scale_cm": 793.8
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -5243.4,
+          "y": -8297.2,
+          "yaw": 270.0,
+          "scale_cm": 871.7
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": -6378.3,
+          "y": -7290.3,
+          "yaw": 90.0,
+          "scale_cm": 804.2
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": -5251.5,
+          "y": -7368.7,
+          "yaw": 270.0,
+          "scale_cm": 843.5
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": -6986.6,
+          "y": -7758.0,
+          "yaw": 90.0,
+          "scale_cm": 796.8
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Chorwon North Ri",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.18,
+      "x": 7400.0,
+      "y": 7600.0,
+      "radius": 1450.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            6580.0,
+            6920.0
+          ],
+          [
+            8220.0,
+            6920.0
+          ],
+          [
+            8220.0,
+            8280.0
+          ],
+          [
+            6580.0,
+            8280.0
+          ],
+          [
+            6580.0,
+            6920.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 6973.6,
+          "y": 7198.8,
+          "yaw": 180.0,
+          "scale_cm": 864.5
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 7926.4,
+          "y": 7198.2,
+          "yaw": 270.0,
+          "scale_cm": 845.1
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 6870.0,
+          "y": 8050.4,
+          "yaw": 180.0,
+          "scale_cm": 825.4
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 7847.3,
+          "y": 8078.3,
+          "yaw": 270.0,
+          "scale_cm": 858.0
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 6269.9,
+          "y": 7616.2,
+          "yaw": 180.0,
+          "scale_cm": 792.1
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Pyonggang Valley Ri",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.18,
+      "x": 6800.0,
+      "y": -7600.0,
+      "radius": 1450.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            5980.0,
+            -8280.0
+          ],
+          [
+            7620.0,
+            -8280.0
+          ],
+          [
+            7620.0,
+            -6920.0
+          ],
+          [
+            5980.0,
+            -6920.0
+          ],
+          [
+            5980.0,
+            -8280.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 6369.2,
+          "y": -7996.6,
+          "yaw": 180.0,
+          "scale_cm": 805.7
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 7274.9,
+          "y": -8098.1,
+          "yaw": 90.0,
+          "scale_cm": 768.9
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 6270.1,
+          "y": -7134.0,
+          "yaw": 270.0,
+          "scale_cm": 797.5
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 7323.2,
+          "y": -7072.6,
+          "yaw": 0.0,
+          "scale_cm": 763.3
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 5564.1,
+          "y": -7551.7,
+          "yaw": 180.0,
+          "scale_cm": 868.6
+        }
+      ],
+      "building_count": 5
+    },
+    {
+      "name": "Kaesong Outpost",
+      "kind": "hamlet",
+      "settlement_tier": "hamlet",
+      "civilian_density": 0.25,
+      "x": 15400.0,
+      "y": 4600.0,
+      "radius": 1450.0,
+      "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            14580.0,
+            3920.0
+          ],
+          [
+            16220.0,
+            3920.0
+          ],
+          [
+            16220.0,
+            5280.0
+          ],
+          [
+            14580.0,
+            5280.0
+          ],
+          [
+            14580.0,
+            3920.0
+          ]
+        ]
+      ],
+      "buildings": [
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 15858.8,
+          "y": 4184.1,
+          "yaw": 0.0,
+          "scale_cm": 806.6
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 14922.2,
+          "y": 5047.9,
+          "yaw": 270.0,
+          "scale_cm": 846.9
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 15908.1,
+          "y": 5122.8,
+          "yaw": 180.0,
+          "scale_cm": 875.1
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 14162.8,
+          "y": 4674.3,
+          "yaw": 180.0,
+          "scale_cm": 744.8
+        },
+        {
+          "mesh": "east_asia_shophouse",
+          "kind": "east_asia_shophouse",
+          "x": 16520.5,
+          "y": 4536.2,
+          "yaw": 270.0,
+          "scale_cm": 858.3
+        },
+        {
+          "mesh": "rural_barn_hamlet",
+          "kind": "rural_barn_hamlet",
+          "x": 15408.0,
+          "y": 5653.3,
+          "yaw": 0.0,
+          "scale_cm": 767.7
         }
       ],
       "building_count": 6
     },
     {
-      "name": "Jajak-ri",
-      "kind": "suburb",
-      "x": -14600.0,
-      "y": 4600.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "suburb_house",
-          "x": -16038.5,
-          "y": 3895.7,
-          "yaw": 0.0,
-          "scale_cm": 957.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -14551.6,
-          "y": 3873.1,
-          "yaw": 90.0,
-          "scale_cm": 903.6
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -13254.5,
-          "y": 3936.2,
-          "yaw": 270.0,
-          "scale_cm": 979.6
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -15994.1,
-          "y": 5280.4,
-          "yaw": 0.0,
-          "scale_cm": 852.4
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -14551.6,
-          "y": 5346.8,
-          "yaw": 0.0,
-          "scale_cm": 905.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -13288.6,
-          "y": 5288.0,
-          "yaw": 270.0,
-          "scale_cm": 885.1
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -15086.5,
-          "y": 3272.4,
-          "yaw": 90.0,
-          "scale_cm": 912.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -15070.2,
-          "y": 5951.8,
-          "yaw": 270.0,
-          "scale_cm": 908.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": -14064.8,
-          "y": 5980.5,
-          "yaw": 270.0,
-          "scale_cm": 923.7
-        }
-      ],
-      "building_count": 9
-    },
-    {
-      "name": "Panbu-ri",
-      "kind": "village",
-      "x": 14600.0,
-      "y": -4600.0,
-      "radius": 1950.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "suburb_house",
-          "x": 13212.0,
-          "y": -5297.3,
-          "yaw": 90.0,
-          "scale_cm": 1027.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 14634.5,
-          "y": -5215.7,
-          "yaw": 0.0,
-          "scale_cm": 990.0
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 15916.3,
-          "y": -5316.5,
-          "yaw": 0.0,
-          "scale_cm": 895.3
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 13218.8,
-          "y": -3960.5,
-          "yaw": 0.0,
-          "scale_cm": 903.9
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 14608.8,
-          "y": -3948.6,
-          "yaw": 180.0,
-          "scale_cm": 985.8
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 15976.8,
-          "y": -3873.4,
-          "yaw": 0.0,
-          "scale_cm": 932.5
-        },
-        {
-          "mesh": "village_villa",
-          "x": 15068.0,
-          "y": -3291.9,
-          "yaw": 270.0,
-          "scale_cm": 981.2
-        },
-        {
-          "mesh": "suburb_house",
-          "x": 15109.7,
-          "y": -5927.2,
-          "yaw": 90.0,
-          "scale_cm": 897.4
-        }
-      ],
-      "building_count": 8
-    },
-    {
-      "name": "Cheorwon Namsan Observatory",
-      "kind": "landmark",
-      "x": -4800.0,
-      "y": 9400.0,
-      "radius": 1750.0,
-      "yaw": 0.0,
-      "buildings": [
-        {
-          "mesh": "landmark_fortress",
-          "x": -4800.0,
-          "y": 9400.0,
-          "yaw": 0.0,
-          "scale_cm": 1520.0
-        }
-      ],
-      "building_count": 1
-    },
-    {
       "name": "Iron Triangle Command Bunker",
       "kind": "landmark",
-      "x": 4800.0,
-      "y": -9400.0,
-      "radius": 1750.0,
+      "settlement_tier": "landmark",
+      "civilian_density": 0.1,
+      "x": 4200.0,
+      "y": -11400.0,
+      "radius": 1450.0,
       "yaw": 0.0,
+      "sidewalk_loops": [
+        [
+          [
+            3520.0,
+            -12080.0
+          ],
+          [
+            4880.0,
+            -12080.0
+          ],
+          [
+            4880.0,
+            -10720.0
+          ],
+          [
+            3520.0,
+            -10720.0
+          ],
+          [
+            3520.0,
+            -12080.0
+          ]
+        ]
+      ],
       "buildings": [
         {
           "mesh": "landmark_fortress",
-          "x": 4800.0,
-          "y": -9400.0,
+          "kind": "landmark_fortress",
+          "x": 4200.0,
+          "y": -11400.0,
           "yaw": 0.0,
-          "scale_cm": 1520.0
+          "scale_cm": 1500.0
+        },
+        {
+          "mesh": "industrial_depot",
+          "kind": "industrial_depot",
+          "x": 5180.0,
+          "y": -11820.0,
+          "yaw": 180.0,
+          "scale_cm": 822.5
+        },
+        {
+          "mesh": "industrial_depot",
+          "kind": "industrial_depot",
+          "x": 5020.0,
+          "y": -10680.0,
+          "yaw": 270.0,
+          "scale_cm": 882.5
         }
       ],
-      "building_count": 1
+      "building_count": 3
     }
   ],
   "road_spines": [
     {
-      "name": "Tongil-ro Highway",
-      "width_cm": 680.0,
+      "name": "Freedom Bridge Highway",
+      "width_cm": 640.0,
       "points": [
+        [
+          -26000.0,
+          0.0
+        ],
+        [
+          -21593.8,
+          0.0
+        ],
         [
           -16500.0,
           0.0
         ],
         [
-          -11000.0,
+          -13668.8,
           0.0
         ],
-        [
-          0.0,
-          0.0
-        ],
-        [
-          11000.0,
-          0.0
-        ],
-        [
-          16500.0,
-          0.0
-        ]
-      ]
-    },
-    {
-      "name": "Freedom Bridge Causeway",
-      "width_cm": 420.0,
-      "points": [
         [
           -11000.0,
           0.0
         ],
         [
-          -8200.0,
-          6600.0
-        ],
-        [
-          0.0,
-          6900.0
-        ],
-        [
-          8200.0,
-          6600.0
-        ],
-        [
-          11000.0,
+          -6731.2,
           0.0
-        ]
-      ]
-    },
-    {
-      "name": "Imjin Patrol Road",
-      "width_cm": 420.0,
-      "points": [
-        [
-          -11000.0,
-          0.0
-        ],
-        [
-          -8200.0,
-          -6600.0
-        ],
-        [
-          0.0,
-          -6900.0
-        ],
-        [
-          8200.0,
-          -6600.0
-        ],
-        [
-          11000.0,
-          0.0
-        ]
-      ]
-    },
-    {
-      "name": "Route 37 Corridor",
-      "width_cm": 360.0,
-      "points": [
-        [
-          -8200.0,
-          -11200.0
-        ],
-        [
-          -8200.0,
-          -6600.0
-        ],
-        [
-          -8200.0,
-          6600.0
-        ],
-        [
-          -8200.0,
-          11200.0
-        ]
-      ]
-    },
-    {
-      "name": "East Industrial Spur",
-      "width_cm": 360.0,
-      "points": [
-        [
-          8200.0,
-          -11200.0
-        ],
-        [
-          8200.0,
-          -6600.0
-        ],
-        [
-          8200.0,
-          6600.0
-        ],
-        [
-          8200.0,
-          11200.0
-        ]
-      ]
-    }
-  ],
-  "road_polylines": [
-    {
-      "name": "Tongil-ro Highway Expressway",
-      "class": "arterial",
-      "width_cm": 560.0,
-      "points": [
-        [
-          -16200.0,
-          1041.0
-        ],
-        [
-          -15675.0,
-          1864.2
-        ],
-        [
-          -14600.0,
-          2600.0
-        ],
-        [
-          -12550.0,
-          2419.3
-        ],
-        [
-          -10200.0,
-          1900.0
-        ],
-        [
-          -8137.5,
-          1328.1
-        ],
-        [
-          -6200.0,
-          750.0
-        ],
-        [
-          -4425.0,
-          303.1
         ],
         [
           -2800.0,
           0.0
         ],
         [
-          -1362.5,
+          -1062.5,
           0.0
         ],
         [
@@ -630,7 +715,7 @@
           0.0
         ],
         [
-          1362.5,
+          1062.5,
           0.0
         ],
         [
@@ -638,750 +723,1962 @@
           0.0
         ],
         [
-          4425.0,
-          -303.1
+          6731.2,
+          0.0
         ],
         [
-          6200.0,
-          -750.0
+          11000.0,
+          0.0
         ],
         [
-          8137.5,
-          -1328.1
+          13668.8,
+          0.0
         ],
         [
-          10200.0,
-          -1900.0
+          16500.0,
+          0.0
         ],
         [
-          12550.0,
-          -2419.3
+          21593.8,
+          0.0
         ],
         [
-          14600.0,
-          -2600.0
-        ],
-        [
-          15675.0,
-          -1864.2
-        ],
-        [
-          16200.0,
-          -1041.0
+          26000.0,
+          0.0
         ]
       ]
     },
     {
-      "name": "Freedom Bridge Causeway Boulevard",
-      "class": "arterial",
-      "width_cm": 440.0,
+      "name": "Imjin North Crossing",
+      "width_cm": 500.0,
       "points": [
         [
-          -14600.0,
-          4600.0
+          -11000.0,
+          0.0
         ],
         [
-          -12725.0,
-          4468.8
+          -8925.0,
+          1612.5
         ],
         [
-          -10400.0,
-          4200.0
-        ],
-        [
-          -8437.5,
-          3468.8
-        ],
-        [
-          -6800.0,
-          3100.0
-        ],
-        [
-          -5791.1,
-          4144.0
-        ],
-        [
-          -5200.0,
-          5600.0
-        ],
-        [
-          -5111.4,
-          6910.3
-        ],
-        [
-          -4942.4,
-          7796.1
-        ],
-        [
-          -3973.8,
-          7485.3
-        ],
-        [
-          -2700.0,
-          6900.0
-        ],
-        [
-          -1378.6,
-          6900.0
-        ],
-        [
-          0.0,
-          6900.0
-        ],
-        [
-          1362.5,
-          6900.0
-        ],
-        [
-          2700.0,
-          6900.0
-        ],
-        [
-          3956.2,
-          5799.0
-        ],
-        [
-          5200.0,
-          4520.5
-        ],
-        [
-          6656.2,
-          3661.5
-        ],
-        [
-          7800.0,
-          3100.0
-        ]
-      ]
-    },
-    {
-      "name": "Imjin Patrol Road Parkway",
-      "class": "arterial",
-      "width_cm": 440.0,
-      "points": [
-        [
-          -7800.0,
-          -3100.0
-        ],
-        [
-          -6656.2,
-          -3605.3
-        ],
-        [
-          -5200.0,
-          -4420.5
-        ],
-        [
-          -3956.2,
-          -5742.8
-        ],
-        [
-          -2700.0,
-          -6900.0
-        ],
-        [
-          -1362.5,
-          -6900.0
-        ],
-        [
-          0.0,
-          -6900.0
-        ],
-        [
-          1387.5,
-          -6900.0
-        ],
-        [
-          2700.0,
-          -6900.0
-        ],
-        [
-          3793.8,
-          -7762.5
-        ],
-        [
-          4800.0,
-          -8200.0
-        ],
-        [
-          5743.8,
-          -6668.8
-        ],
-        [
-          6800.0,
-          -4800.0
-        ],
-        [
-          8125.0,
-          -3812.5
-        ],
-        [
-          9800.0,
-          -3400.0
-        ],
-        [
-          12387.5,
-          -3912.5
-        ],
-        [
-          14600.0,
-          -4600.0
-        ]
-      ]
-    },
-    {
-      "name": "Route 37 Corridor Street",
-      "class": "residential",
-      "width_cm": 340.0,
-      "points": [
-        [
-          -6900.0,
-          3100.0
-        ],
-        [
-          -6150.0,
-          3100.0
-        ],
-        [
-          -5200.0,
-          3100.0
-        ],
-        [
-          -4303.1,
-          2956.2
-        ],
-        [
-          -3600.0,
-          3100.0
-        ],
-        [
-          -3340.6,
-          4137.5
-        ],
-        [
-          -3450.0,
-          5400.0
-        ],
-        [
-          -4003.1,
-          6506.2
-        ],
-        [
-          -4800.0,
-          7200.0
-        ],
-        [
-          -5753.1,
-          6987.5
-        ],
-        [
-          -6600.0,
-          6200.0
-        ],
-        [
-          -6975.0,
-          5100.0
-        ],
-        [
-          -7100.0,
+          -6400.0,
           3400.0
         ],
         [
-          -7137.5,
-          368.8
+          -4487.5,
+          4312.5
         ],
         [
-          -6900.0,
-          -2400.0
+          -2800.0,
+          4800.0
         ],
         [
-          -6137.5,
-          -3112.5
+          -1350.0,
+          4887.5
         ],
         [
-          -5200.0,
-          -3100.0
+          0.0,
+          4800.0
         ],
         [
-          -4293.8,
-          -3143.8
+          1350.0,
+          4887.5
         ],
         [
-          -3600.0,
-          -3100.0
+          2800.0,
+          4800.0
+        ],
+        [
+          4487.5,
+          4312.5
+        ],
+        [
+          6400.0,
+          3400.0
+        ],
+        [
+          8925.0,
+          1612.5
+        ],
+        [
+          11000.0,
+          0.0
         ]
       ]
     },
     {
-      "name": "East Industrial Spur Connector",
-      "class": "residential",
-      "width_cm": 340.0,
+      "name": "Hantan South Crossing",
+      "width_cm": 500.0,
       "points": [
         [
-          3600.0,
-          3100.0
+          -11000.0,
+          0.0
         ],
         [
-          4293.8,
-          3100.0
+          -8925.0,
+          -1612.5
         ],
         [
-          5200.0,
-          3100.0
+          -6400.0,
+          -3400.0
         ],
         [
-          6125.0,
-          3237.5
+          -4487.5,
+          -4312.5
         ],
         [
-          6900.0,
-          3100.0
+          -2800.0,
+          -4800.0
         ],
         [
-          7206.2,
-          2143.8
+          -1350.0,
+          -4887.5
         ],
         [
-          7300.0,
-          900.0
+          0.0,
+          -4800.0
         ],
         [
-          7356.2,
-          -281.2
+          1350.0,
+          -4887.5
         ],
         [
-          7300.0,
-          -1400.0
+          2800.0,
+          -4800.0
         ],
         [
-          7150.0,
-          -2393.8
+          4487.5,
+          -4312.5
         ],
         [
-          6800.0,
-          -3100.0
+          6400.0,
+          -3400.0
         ],
         [
-          6068.8,
-          -3206.2
+          8925.0,
+          -1612.5
         ],
         [
-          5200.0,
-          -3100.0
-        ],
-        [
-          4300.0,
-          -3100.0
-        ],
-        [
-          3600.0,
-          -3100.0
+          11000.0,
+          0.0
         ]
       ]
     },
     {
-      "name": "Western Promenade Rd",
-      "class": "residential",
+      "name": "South Patrol Road",
       "width_cm": 340.0,
       "points": [
         [
-          -16100.0,
-          4600.0
+          -15400.0,
+          -4600.0
         ],
         [
-          -15450.0,
-          4600.0
-        ],
-        [
-          -14600.0,
-          4600.0
-        ],
-        [
-          -13793.8,
-          4500.0
-        ],
-        [
-          -13000.0,
-          4600.0
-        ],
-        [
-          -12412.5,
-          5325.0
+          -13587.5,
+          -3650.0
         ],
         [
           -11600.0,
-          6200.0
+          -2400.0
         ],
         [
-          -10000.0,
-          6775.0
+          -10575.0,
+          -1212.5
         ],
         [
-          -8200.0,
-          7400.0
+          -10200.0,
+          0.0
         ],
         [
-          -6487.5,
-          8475.0
+          -10575.0,
+          1212.5
         ],
         [
-          -5200.0,
-          9400.0
+          -11600.0,
+          2400.0
+        ],
+        [
+          -13587.5,
+          3650.0
+        ],
+        [
+          -15400.0,
+          4600.0
+        ]
+      ]
+    },
+    {
+      "name": "North Ridge Patrol Rd",
+      "width_cm": 340.0,
+      "points": [
+        [
+          15400.0,
+          -4600.0
+        ],
+        [
+          13587.5,
+          -3650.0
+        ],
+        [
+          11600.0,
+          -2400.0
+        ],
+        [
+          10575.0,
+          -1212.5
+        ],
+        [
+          10200.0,
+          0.0
+        ],
+        [
+          10575.0,
+          1212.5
+        ],
+        [
+          11600.0,
+          2400.0
+        ],
+        [
+          13587.5,
+          3650.0
+        ],
+        [
+          15400.0,
+          4600.0
+        ]
+      ]
+    },
+    {
+      "name": "South Patrol Road North-South Link",
+      "width_cm": 320.0,
+      "points": [
+        [
+          -9800.0,
+          -8800.0
+        ],
+        [
+          -9800.0,
+          -7100.0
+        ],
+        [
+          -9800.0,
+          -4800.0
+        ],
+        [
+          -9800.0,
+          -2450.0
+        ],
+        [
+          -9800.0,
+          0.0
+        ],
+        [
+          -9800.0,
+          2450.0
+        ],
+        [
+          -9800.0,
+          4800.0
+        ],
+        [
+          -9800.0,
+          7100.0
+        ],
+        [
+          -9800.0,
+          8800.0
+        ]
+      ]
+    },
+    {
+      "name": "North Ridge Patrol Rd North-South Link",
+      "width_cm": 320.0,
+      "points": [
+        [
+          9800.0,
+          -8800.0
+        ],
+        [
+          9800.0,
+          -7100.0
+        ],
+        [
+          9800.0,
+          -4800.0
+        ],
+        [
+          9800.0,
+          -2450.0
+        ],
+        [
+          9800.0,
+          0.0
+        ],
+        [
+          9800.0,
+          2450.0
+        ],
+        [
+          9800.0,
+          4800.0
+        ],
+        [
+          9800.0,
+          7100.0
+        ],
+        [
+          9800.0,
+          8800.0
+        ]
+      ]
+    }
+  ],
+  "road_polylines": [
+    {
+      "name": "Freedom Bridge Highway",
+      "class": "highway",
+      "width_uu": 640.0,
+      "points": [
+        [
+          -26000.0,
+          0.0
+        ],
+        [
+          -21593.8,
+          0.0
+        ],
+        [
+          -16500.0,
+          0.0
+        ],
+        [
+          -13668.8,
+          0.0
+        ],
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -6731.2,
+          0.0
+        ],
+        [
+          -2800.0,
+          0.0
+        ],
+        [
+          -1062.5,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1062.5,
+          0.0
+        ],
+        [
+          2800.0,
+          0.0
+        ],
+        [
+          6731.2,
+          0.0
+        ],
+        [
+          11000.0,
+          0.0
+        ],
+        [
+          13668.8,
+          0.0
+        ],
+        [
+          16500.0,
+          0.0
+        ],
+        [
+          21593.8,
+          0.0
+        ],
+        [
+          26000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Imjin North Crossing",
+      "class": "arterial",
+      "width_uu": 500.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8925.0,
+          1612.5
+        ],
+        [
+          -6400.0,
+          3400.0
+        ],
+        [
+          -4487.5,
+          4312.5
+        ],
+        [
+          -2800.0,
+          4800.0
+        ],
+        [
+          -1350.0,
+          4887.5
+        ],
+        [
+          0.0,
+          4800.0
+        ],
+        [
+          1350.0,
+          4887.5
+        ],
+        [
+          2800.0,
+          4800.0
+        ],
+        [
+          4487.5,
+          4312.5
+        ],
+        [
+          6400.0,
+          3400.0
+        ],
+        [
+          8925.0,
+          1612.5
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "Hantan South Crossing",
+      "class": "arterial",
+      "width_uu": 500.0,
+      "points": [
+        [
+          -11000.0,
+          0.0
+        ],
+        [
+          -8925.0,
+          -1612.5
+        ],
+        [
+          -6400.0,
+          -3400.0
+        ],
+        [
+          -4487.5,
+          -4312.5
+        ],
+        [
+          -2800.0,
+          -4800.0
+        ],
+        [
+          -1350.0,
+          -4887.5
+        ],
+        [
+          0.0,
+          -4800.0
+        ],
+        [
+          1350.0,
+          -4887.5
+        ],
+        [
+          2800.0,
+          -4800.0
+        ],
+        [
+          4487.5,
+          -4312.5
+        ],
+        [
+          6400.0,
+          -3400.0
+        ],
+        [
+          8925.0,
+          -1612.5
+        ],
+        [
+          11000.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "South Patrol Road",
+      "class": "residential",
+      "width_uu": 340.0,
+      "points": [
+        [
+          -15400.0,
+          -4600.0
+        ],
+        [
+          -13587.5,
+          -3650.0
+        ],
+        [
+          -11600.0,
+          -2400.0
+        ],
+        [
+          -10575.0,
+          -1212.5
+        ],
+        [
+          -10200.0,
+          0.0
+        ],
+        [
+          -10575.0,
+          1212.5
+        ],
+        [
+          -11600.0,
+          2400.0
+        ],
+        [
+          -13587.5,
+          3650.0
+        ],
+        [
+          -15400.0,
+          4600.0
+        ]
+      ]
+    },
+    {
+      "name": "North Ridge Patrol Rd",
+      "class": "residential",
+      "width_uu": 340.0,
+      "points": [
+        [
+          15400.0,
+          -4600.0
+        ],
+        [
+          13587.5,
+          -3650.0
+        ],
+        [
+          11600.0,
+          -2400.0
+        ],
+        [
+          10575.0,
+          -1212.5
+        ],
+        [
+          10200.0,
+          0.0
+        ],
+        [
+          10575.0,
+          1212.5
+        ],
+        [
+          11600.0,
+          2400.0
+        ],
+        [
+          13587.5,
+          3650.0
+        ],
+        [
+          15400.0,
+          4600.0
+        ]
+      ]
+    },
+    {
+      "name": "South Patrol Road North-South Link",
+      "class": "residential",
+      "width_uu": 320.0,
+      "points": [
+        [
+          -9800.0,
+          -8800.0
+        ],
+        [
+          -9800.0,
+          -7100.0
+        ],
+        [
+          -9800.0,
+          -4800.0
+        ],
+        [
+          -9800.0,
+          -2450.0
+        ],
+        [
+          -9800.0,
+          0.0
+        ],
+        [
+          -9800.0,
+          2450.0
+        ],
+        [
+          -9800.0,
+          4800.0
+        ],
+        [
+          -9800.0,
+          7100.0
+        ],
+        [
+          -9800.0,
+          8800.0
+        ]
+      ]
+    },
+    {
+      "name": "North Ridge Patrol Rd North-South Link",
+      "class": "residential",
+      "width_uu": 320.0,
+      "points": [
+        [
+          9800.0,
+          -8800.0
+        ],
+        [
+          9800.0,
+          -7100.0
+        ],
+        [
+          9800.0,
+          -4800.0
+        ],
+        [
+          9800.0,
+          -2450.0
+        ],
+        [
+          9800.0,
+          0.0
+        ],
+        [
+          9800.0,
+          2450.0
+        ],
+        [
+          9800.0,
+          4800.0
+        ],
+        [
+          9800.0,
+          7100.0
+        ],
+        [
+          9800.0,
+          8800.0
         ]
       ]
     }
   ],
   "street_props": [
     {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -15668.6,
-      "y": 2383.6,
-      "yaw": 214.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -13097.4,
-      "y": 2040.9,
-      "yaw": 355.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -8219.8,
-      "y": 909.1,
-      "yaw": 343.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -5544.4,
-      "y": 1023.2,
-      "yaw": 165.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -3236.1,
-      "y": -351.0,
-      "yaw": 349.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 4560.4,
-      "y": 101.1,
-      "yaw": 165.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 6799.3,
-      "y": -1372.3,
-      "yaw": 343.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 14413.5,
-      "y": -2156.9,
-      "yaw": 175.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -10750.5,
-      "y": 4608.0,
-      "yaw": 173.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -8458.5,
-      "y": 3099.4,
-      "yaw": 347.3,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -4804.9,
-      "y": 6033.2,
-      "yaw": 86.1,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 2929.2,
-      "y": 6213.7,
-      "yaw": 318.8,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 5266.8,
-      "y": 4975.3,
-      "yaw": 134.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": 7016.0,
-      "y": 3078.3,
-      "yaw": 333.9,
-      "scale": 1.0
-    },
-    {
-      "prop": "streetlamp",
-      "mesh": "SM_WW3_Prop_Streetlamp",
-      "x": -4845.3,
-      "y": -5330.3,
-      "yaw": 313.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -3864.6,
-      "y": 3216.7,
-      "yaw": 76.0,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -4559.3,
-      "y": -2845.6,
-      "yaw": 357.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 4725.0,
-      "y": 3385.0,
+      "prop": "town_fountain_plaza",
+      "mesh": "SM_WW3_Prop_TownFountainPlaza",
+      "x": -6400.0,
+      "y": 7800.0,
       "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -9023.1,
-      "y": 6812.5,
-      "yaw": 199.1,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6860.0,
+      "y": 7460.0,
+      "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -6835.4,
-      "y": 1351.8,
-      "yaw": 343.4,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6860.0,
+      "y": 8140.0,
+      "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 6232.9,
-      "y": -1172.0,
-      "yaw": 163.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": 15256.6,
-      "y": -2629.2,
-      "yaw": 214.4,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -6988.6,
-      "y": 2799.1,
-      "yaw": 167.3,
-      "scale": 1.0
-    },
-    {
-      "prop": "parked_sedan",
-      "mesh": "SM_WW3_Prop_ParkedSedan",
-      "x": -5431.9,
-      "y": 7017.9,
-      "yaw": 79.2,
-      "scale": 1.0
-    },
-    {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -6042.4,
-      "y": 7866.1,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -6400.0,
+      "y": 7280.0,
       "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -3342.4,
-      "y": 7866.1,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -6402.0,
+      "y": 6600.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -4972.0,
+      "y": 7930.0,
       "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": 3200.0,
-      "y": 6540.0,
-      "yaw": 180.0,
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -4571.1,
+      "y": 7681.7,
+      "yaw": 340.9,
       "scale": 1.0
     },
     {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -3150.0,
-      "y": 390.0,
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -5985.1,
+      "y": 8945.8,
+      "yaw": 291.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -7679.0,
+      "y": 8056.9,
+      "yaw": 76.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -4523.7,
+      "y": 8052.2,
+      "yaw": 150.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -8336.9,
+      "y": 7896.6,
+      "yaw": 66.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -15860.0,
+      "y": -4940.0,
       "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "concrete_jersey",
-      "mesh": "SM_WW3_Prop_ConcreteJersey",
-      "x": -3200.0,
-      "y": 6540.0,
+      "prop": "market_stall",
+      "mesh": "SM_WW3_Prop_MarketStall",
+      "x": -14940.0,
+      "y": -4940.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -14566.0,
+      "y": -5902.0,
       "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 3393.2,
-      "y": -6275.0,
-      "yaw": 321.7,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -13888.0,
+      "y": -5660.0,
+      "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 5271.8,
-      "y": -5634.1,
-      "yaw": 60.5,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -13888.0,
+      "y": -4740.0,
+      "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "power_pylon",
-      "mesh": "SM_WW3_Prop_PowerPylon",
-      "x": 9526.0,
-      "y": -2520.0,
-      "yaw": 13.8,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": -14650.0,
+      "y": -4374.0,
+      "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "harbor_pier",
-      "mesh": "SM_WW3_Prop_HarborPier",
-      "x": 2540.0,
-      "y": -9100.0,
-      "yaw": 180.0,
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -14820.8,
+      "y": -3407.9,
+      "yaw": 94.8,
       "scale": 1.0
     },
     {
-      "prop": "harbor_pier",
-      "mesh": "SM_WW3_Prop_HarborPier",
-      "x": 2540.0,
-      "y": -2200.0,
-      "yaw": 180.0,
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -17299.9,
+      "y": -4204.6,
+      "yaw": 346.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -13571.1,
+      "y": -4533.8,
+      "yaw": 311.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -17391.9,
+      "y": -4797.8,
+      "yaw": 223.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -4990.2,
+      "y": -7748.7,
+      "yaw": 147.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -6219.0,
+      "y": -6537.4,
+      "yaw": 165.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -6298.1,
+      "y": -8975.8,
+      "yaw": 35.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": -6613.5,
+      "y": -8875.8,
+      "yaw": 102.2,
       "scale": 1.0
     },
     {
       "prop": "suburb_fence_yard",
       "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": -3161.1,
-      "y": 1749.6,
+      "x": -7250.0,
+      "y": -8900.0,
       "yaw": 90.0,
       "scale": 1.0
     },
     {
       "prop": "suburb_fence_yard",
       "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": 6334.0,
-      "y": 4860.8,
+      "x": -4350.0,
+      "y": -6700.0,
       "yaw": 270.0,
       "scale": 1.0
     },
     {
       "prop": "suburb_fence_yard",
       "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": -6289.7,
-      "y": -4905.5,
+      "x": -5800.0,
+      "y": -6400.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 8636.9,
+      "y": 7492.6,
+      "yaw": 51.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 7060.2,
+      "y": 6541.3,
+      "yaw": 289.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 6688.2,
+      "y": 8656.6,
+      "yaw": 350.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 5950.0,
+      "y": 6500.0,
       "yaw": 90.0,
       "scale": 1.0
     },
     {
       "prop": "suburb_fence_yard",
       "mesh": "SM_WW3_Prop_SuburbFenceYard",
-      "x": 13543.3,
-      "y": -6287.1,
+      "x": 8850.0,
+      "y": 8700.0,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 7400.0,
+      "y": 9000.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 7899.0,
+      "y": -7396.3,
+      "yaw": 141.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 6360.9,
+      "y": -8483.7,
+      "yaw": 35.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 5350.0,
+      "y": -8700.0,
       "yaw": 90.0,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -3840.6,
-      "y": 621.3,
-      "yaw": 349.4,
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 8250.0,
+      "y": -6500.0,
+      "yaw": 270.0,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 4477.7,
-      "y": -749.5,
-      "yaw": 165.9,
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 6800.0,
+      "y": -6200.0,
+      "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": 15747.3,
-      "y": -2323.7,
-      "yaw": 214.4,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 15086.0,
+      "y": 3920.0,
+      "yaw": 0.0,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -9822.2,
-      "y": 4368.9,
-      "yaw": 339.6,
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 14672.7,
+      "y": 3678.5,
+      "yaw": 331.3,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -5764.4,
-      "y": 5166.9,
-      "yaw": 67.9,
+      "prop": "suburb_fence_yard",
+      "mesh": "SM_WW3_Prop_SuburbFenceYard",
+      "x": 16850.0,
+      "y": 5700.0,
+      "yaw": 270.0,
       "scale": 1.0
     },
     {
-      "prop": "civilian_bus",
-      "mesh": "SM_WW3_Prop_CivilianBusTruck",
-      "x": -4240.5,
-      "y": -5966.0,
-      "yaw": 133.2,
+      "prop": "sidewalk_plaza_tile",
+      "mesh": "SM_WW3_Prop_SidewalkPlazaTile",
+      "x": 4026.0,
+      "y": -12080.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 3847.8,
+      "y": -10441.5,
+      "yaw": 5.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 5074.3,
+      "y": -11290.1,
+      "yaw": 25.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 3615.2,
+      "y": -10678.2,
+      "yaw": 60.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "street_tree",
+      "mesh": "SM_WW3_Prop_StreetTree",
+      "x": 3403.3,
+      "y": -12329.1,
+      "yaw": 282.6,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -18795.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -17695.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -16595.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -15495.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14395.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -7795.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6695.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -5595.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4495.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -3395.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3205.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4305.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5405.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6505.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7605.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14205.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 15305.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 16405.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 17505.0,
+      "y": -470.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 18605.0,
+      "y": 470.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8549.3,
+      "y": 1388.4,
+      "yaw": 215.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8113.8,
+      "y": 2676.9,
+      "yaw": 35.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6753.7,
+      "y": 2659.5,
+      "yaw": 215.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6226.2,
+      "y": 3926.1,
+      "yaw": 25.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4888.9,
+      "y": 3677.8,
+      "yaw": 205.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4152.3,
+      "y": 4825.7,
+      "yaw": 16.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -2873.5,
+      "y": 4362.4,
+      "yaw": 196.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2521.6,
+      "y": 5217.5,
+      "yaw": 356.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3454.6,
+      "y": 4194.5,
+      "yaw": 163.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4786.5,
+      "y": 4613.0,
+      "yaw": 334.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5434.8,
+      "y": 3417.3,
+      "yaw": 154.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6811.8,
+      "y": 3598.5,
+      "yaw": 324.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7247.4,
+      "y": 2310.0,
+      "yaw": 144.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8607.4,
+      "y": 2327.4,
+      "yaw": 324.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8549.3,
+      "y": -1388.4,
+      "yaw": 324.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -8113.8,
+      "y": -2676.9,
+      "yaw": 144.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6753.7,
+      "y": -2659.5,
+      "yaw": 324.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -6226.2,
+      "y": -3926.1,
+      "yaw": 154.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4888.9,
+      "y": -3677.8,
+      "yaw": 334.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -4152.3,
+      "y": -4825.7,
+      "yaw": 163.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -2873.5,
+      "y": -4362.4,
+      "yaw": 343.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 2521.6,
+      "y": -5217.5,
+      "yaw": 183.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 3454.6,
+      "y": -4194.5,
+      "yaw": 16.1,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 4786.5,
+      "y": -4613.0,
+      "yaw": 205.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 5434.8,
+      "y": -3417.3,
+      "yaw": 25.5,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 6811.8,
+      "y": -3598.5,
+      "yaw": 215.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 7247.4,
+      "y": -2310.0,
+      "yaw": 35.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 8607.4,
+      "y": -2327.4,
+      "yaw": 215.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14788.7,
+      "y": -4640.9,
+      "yaw": 207.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14244.3,
+      "y": -3633.0,
+      "yaw": 27.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -13098.7,
+      "y": -3720.6,
+      "yaw": 212.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12635.3,
+      "y": -2673.1,
+      "yaw": 32.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -11490.4,
+      "y": -2709.1,
+      "yaw": 212.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12534.3,
+      "y": 2609.6,
+      "yaw": 147.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -12997.8,
+      "y": 3657.1,
+      "yaw": 327.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14138.7,
+      "y": 3577.6,
+      "yaw": 152.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -14683.0,
+      "y": 4585.5,
+      "yaw": 332.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14788.7,
+      "y": -4640.9,
+      "yaw": 152.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14244.3,
+      "y": -3633.0,
+      "yaw": 332.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 13098.7,
+      "y": -3720.6,
+      "yaw": 147.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12635.3,
+      "y": -2673.1,
+      "yaw": 327.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 11490.4,
+      "y": -2709.1,
+      "yaw": 147.8,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12534.3,
+      "y": 2609.6,
+      "yaw": 212.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 12997.8,
+      "y": 3657.1,
+      "yaw": 32.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14138.7,
+      "y": 3577.6,
+      "yaw": 207.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 14683.0,
+      "y": 4585.5,
+      "yaw": 27.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -8277.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -7327.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -6377.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -5427.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -4477.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": -3527.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": -2577.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 3122.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 4072.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 5022.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 5972.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -9490.0,
+      "y": 6922.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": -10110.0,
+      "y": 7872.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -8277.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -7327.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -6377.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -5427.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -4477.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": -3527.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": -2577.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 3122.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 4072.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 5022.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 5972.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 9490.0,
+      "y": 6922.5,
+      "yaw": 90.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "streetlamp",
+      "mesh": "SM_WW3_Prop_Streetlamp",
+      "x": 10110.0,
+      "y": 7872.5,
+      "yaw": 270.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5817.5,
+      "y": 7858.4,
+      "yaw": 95.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5950.8,
+      "y": 8074.7,
+      "yaw": 121.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5333.1,
+      "y": 8841.2,
+      "yaw": 134.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5592.9,
+      "y": 9050.3,
+      "yaw": 147.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6205.1,
+      "y": 9358.7,
+      "yaw": 172.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6516.0,
+      "y": 8956.1,
+      "yaw": 185.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -7705.7,
+      "y": 9138.0,
+      "yaw": 224.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -8022.2,
+      "y": 8847.1,
+      "yaw": 237.2,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -8075.8,
+      "y": 8009.6,
+      "yaw": 262.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -7262.9,
+      "y": 7713.4,
+      "yaw": 275.7,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6682.4,
+      "y": 7023.5,
+      "yaw": 340.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6612.6,
+      "y": 6099.5,
+      "yaw": 352.9,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -6154.2,
+      "y": 7398.1,
+      "yaw": 31.4,
+      "scale": 1.0
+    },
+    {
+      "prop": "parked_sedan",
+      "mesh": "SM_WW3_Prop_ParkedSedan",
+      "x": -5300.5,
+      "y": 6673.3,
+      "yaw": 44.3,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2150.0,
+      "y": 2400.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": 2150.0,
+      "y": -2400.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "harbor_pier",
+      "mesh": "SM_WW3_Prop_HarborPier",
+      "x": -2150.0,
+      "y": -7600.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -380.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": -3200.0,
+      "y": 5180.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "concrete_jersey",
+      "mesh": "SM_WW3_Prop_ConcreteJersey",
+      "x": 3200.0,
+      "y": -5180.0,
+      "yaw": 180.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "power_pylon",
+      "mesh": "SM_WW3_Prop_PowerPylon",
+      "x": 10400.0,
+      "y": -6200.0,
+      "yaw": 200.0,
       "scale": 1.0
     }
   ]

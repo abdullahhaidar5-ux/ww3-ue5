@@ -34,6 +34,7 @@
 #include "WW3CoverPropActor.h"
 #include "WW3ProjectileActor.h"
 #include "WW3DebrisActor.h"
+#include "WW3AmbientCivilianSubsystem.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -7415,6 +7416,22 @@ bool AWW3GameMode::TryUseGeneralPower(int32 TeamId, const FVector& Target, FStri
             }
         }
     }
+    if (W)
+    {
+        if (UWW3AmbientCivilianSubsystem* CivSys = W->GetSubsystem<UWW3AmbientCivilianSubsystem>())
+        {
+            CivSys->NotifyCombatDanger(Target, 3400.f);
+        }
+        TArray<AWW3Entity*> StrikeDangerUnits;
+        QueryEntitiesInRadius(Target, 1650.f, StrikeDangerUnits);
+        for (AWW3Entity* EvUnit : StrikeDangerUnits)
+        {
+            if (EvUnit && EvUnit->IsAlive() && !EvUnit->IsBuilding())
+            {
+                EvUnit->NotifyIncomingStrikeDanger(Target, 1650.f);
+            }
+        }
+    }
     const float SideSign = (TeamId == 0 ? -1.f : 1.f);
     const FVector LaunchOrigin = Target + FVector(SideSign * 7800.f, 0.f, 2600.f);
     constexpr int32 BarrageShellCount = 12;
@@ -7598,6 +7615,22 @@ bool AWW3GameMode::FireSuperweapon(int32 TeamId, const FVector& Target)
         if (UWW3AudioSubsystem* Aud = W ? W->GetSubsystem<UWW3AudioSubsystem>() : nullptr)
         {
             Aud->PlaySuperweaponLaunchKlaxon(SiloBaseLoc, TeamId == 0);
+        }
+    }
+    if (W)
+    {
+        if (UWW3AmbientCivilianSubsystem* CivSys = W->GetSubsystem<UWW3AmbientCivilianSubsystem>())
+        {
+            CivSys->NotifyCombatDanger(Target, 4200.f);
+        }
+        TArray<AWW3Entity*> SwDangerUnits;
+        QueryEntitiesInRadius(Target, 2100.f, SwDangerUnits);
+        for (AWW3Entity* EvUnit : SwDangerUnits)
+        {
+            if (EvUnit && EvUnit->IsAlive() && !EvUnit->IsBuilding())
+            {
+                EvUnit->NotifyIncomingStrikeDanger(Target, 2100.f);
+            }
         }
     }
 
@@ -7945,7 +7978,12 @@ UTexture2D* AWW3GameMode::ResolveTexture(const FString& Key)
 void AWW3GameMode::SpawnImpactFX(const FVector& Loc, float SizeUU, const FLinearColor& Color, float Life)
 {
     UWorld* W = GetWorld();
-    if (!W || !FApp::CanEverRender()) return;
+    if (!W) return;
+    if (UWW3AmbientCivilianSubsystem* CivSys = W->GetSubsystem<UWW3AmbientCivilianSubsystem>())
+    {
+        CivSys->NotifyCombatDanger(Loc, FMath::Clamp(SizeUU * 10.f, 1800.f, 4200.f));
+    }
+    if (!FApp::CanEverRender()) return;
     if (UWW3VfxDirector* VfxDir = W->GetSubsystem<UWW3VfxDirector>())
     {
         const bool bHeavyArtillery = (SizeUU >= 240.f);
@@ -9695,7 +9733,7 @@ void AWW3GameMode::TickAI(int32 TeamId, float Dt)
             if (SU->Def.bAircraftCarrier && SU->AirWingPips <= 0) continue;
             FVector TargetLoc = FVector::ZeroVector;
             bool bFoundTarget = false;
-            if (AWW3Entity* CurTgt = SU->Target.Get(); IsValid(CurTgt) && CurTgt->IsAlive() && AreEnemies(TeamId, CurTgt->Team))
+            if (AWW3Entity* CurTgt = SU->GetAttackTarget(); IsValid(CurTgt) && CurTgt->IsAlive() && AreEnemies(TeamId, CurTgt->Team))
             {
                 TargetLoc = CurTgt->GetActorLocation();
                 bFoundTarget = true;
@@ -11494,30 +11532,64 @@ void AWW3GameMode::RegisterSettlementNavAndCivilians(const FVector& Base0, const
     UWorld* W = GetWorld();
     if (!W) return;
 
-    // WAVE7_C3_WIRE: Uncomment once Track C3 merges WW3PathfindingSubsystem::RegisterStaticObstacleBox & UWW3AmbientCivilianSubsystem.
-#if 0 // WAVE7_C3_WIRE
     if (UWW3PathfindingSubsystem* PathSys = W->GetSubsystem<UWW3PathfindingSubsystem>())
     {
+        PathSys->ClearRegisteredStaticObstacles();
         for (const FWW3SettlementObstacleRecord& Obs : ActiveOsmMapData.SettlementObstacles)
         {
-            PathSys->RegisterStaticObstacleBox(Obs.Center, Obs.HalfExtents, Obs.YawDeg);
+            // Keep HQ build pads & major bridge approach lanes unobstructed for army fairness
+            if (FVector::Dist2D(Obs.Center, Base0) < 2500.f || FVector::Dist2D(Obs.Center, Base1) < 2500.f)
+            {
+                continue;
+            }
+            PathSys->RegisterStaticObstacleBox(Obs.Center, FVector2D(Obs.HalfExtents.X, Obs.HalfExtents.Y), Obs.YawDeg);
         }
     }
     if (UWW3AmbientCivilianSubsystem* CivSys = W->GetSubsystem<UWW3AmbientCivilianSubsystem>())
     {
-        CivSys->ResetCivilians();
+        CivSys->ClearCivilians();
+        TArray<FWW3CivilianDistrictSpec> CivDistricts;
+        const FString MapBiomeLower = ActiveOsmMapData.Biome.ToLower();
+        const FName ActiveMapId = ActiveOsmMapData.MapId;
+        FString RegionBiome = TEXT("europe");
+        if (MapBiomeLower.Contains(TEXT("levant")) || MapBiomeLower.Contains(TEXT("mediterranean")) || ActiveMapId == TEXT("arab_salim") || ActiveMapId == TEXT("gibraltar"))
+            RegionBiome = TEXT("levant");
+        else if (MapBiomeLower.Contains(TEXT("desert")) || MapBiomeLower.Contains(TEXT("arid")) || MapBiomeLower.Contains(TEXT("suez")) || MapBiomeLower.Contains(TEXT("khyber")))
+            RegionBiome = TEXT("desert");
+        else if (MapBiomeLower.Contains(TEXT("urban")) || MapBiomeLower.Contains(TEXT("steppe")) || MapBiomeLower.Contains(TEXT("arctic")) || ActiveMapId == TEXT("dnipro") || ActiveMapId == TEXT("donbas") || ActiveMapId == TEXT("crimea") || ActiveMapId == TEXT("arctic"))
+            RegionBiome = TEXT("easteuro");
+        else if (MapBiomeLower.Contains(TEXT("asia")) || ActiveMapId == TEXT("taiwan") || ActiveMapId == TEXT("dmziron"))
+            RegionBiome = TEXT("eastasia");
+        else if (MapBiomeLower.Contains(TEXT("tropical")) || ActiveMapId == TEXT("panama_canal"))
+            RegionBiome = TEXT("tropical");
+
         for (const FWW3OsmDistrict& Dist : ActiveOsmMapData.Districts)
         {
-            if (Dist.bIsLandmark || Dist.CivilianDensity <= 0.f) continue;
+            if (Dist.bIsLandmark || Dist.CivilianDensity <= 0.02f) continue;
             const FVector WorldCenter(Dist.Center.X, Dist.Center.Y, 0.f);
-            if (FVector::Dist2D(WorldCenter, Base0) < 3400.f || FVector::Dist2D(WorldCenter, Base1) < 3400.f) continue;
-            CivSys->RegisterSettlementDistrict(WorldCenter, Dist.RadiusUU, Dist.SettlementTier, Dist.CivilianDensity);
+            if (FVector::Dist2D(WorldCenter, Base0) < 2800.f || FVector::Dist2D(WorldCenter, Base1) < 2800.f) continue;
+
+            FWW3CivilianDistrictSpec Spec;
+            Spec.DistrictName = Dist.Name;
+            Spec.CenterWorld = WorldCenter;
+            Spec.RadiusUU = FMath::Max(Dist.RadiusUU, 1100.f);
+            Spec.SettlementTier = Dist.SettlementTier.IsEmpty() ? TEXT("town") : Dist.SettlementTier;
+            Spec.CivilianDensity = Dist.CivilianDensity;
+            Spec.RegionBiome = RegionBiome;
+            for (const FWW3SettlementObstacleRecord& Obs : ActiveOsmMapData.SettlementObstacles)
+            {
+                if (FVector::Dist2D(Obs.Center, WorldCenter) <= Spec.RadiusUU * 1.25f)
+                {
+                    Spec.BuildingCenters.Add(Obs.Center);
+                }
+            }
+            CivDistricts.Add(MoveTemp(Spec));
+        }
+        if (CivDistricts.Num() > 0)
+        {
+            CivSys->RegisterDistrictsAndSpawn(CivDistricts);
         }
     }
-#else
-    (void)Base0;
-    (void)Base1;
-#endif
 }
 
 void AWW3GameMode::SyncWorldFlagpoleNations()
@@ -11525,8 +11597,6 @@ void AWW3GameMode::SyncWorldFlagpoleNations()
     UWorld* W = GetWorld();
     if (!W) return;
 
-    // WAVE7_C3_WIRE: Uncomment once Track C3 adds SetOwnerNationCode(FName) to AWW3TownSectorActor & AWW3CapturableActor.
-#if 0 // WAVE7_C3_WIRE
     if (UWW3TownEconomySubsystem* TownSys = W->GetSubsystem<UWW3TownEconomySubsystem>())
     {
         for (const FWW3TownRecord& TR : TownSys->GetTowns())
@@ -11534,7 +11604,7 @@ void AWW3GameMode::SyncWorldFlagpoleNations()
             if (AWW3TownSectorActor* Act = Cast<AWW3TownSectorActor>(TR.TownActor.Get()))
             {
                 const FWW3FactionDef* Fac = (TR.OwnerTeam >= 0) ? GetTeamFaction(TR.OwnerTeam) : nullptr;
-                Act->SetOwnerNationCode(Fac ? Fac->Key : NAME_None);
+                Act->SetOwnerNationCode(Fac ? Fac->Key.ToString() : FString());
             }
         }
     }
@@ -11545,9 +11615,8 @@ void AWW3GameMode::SyncWorldFlagpoleNations()
             if (AWW3CapturableActor* Act = Cast<AWW3CapturableActor>(CR.SiteActor.Get()))
             {
                 const FWW3FactionDef* Fac = (CR.OwnerTeam >= 0) ? GetTeamFaction(CR.OwnerTeam) : nullptr;
-                Act->SetOwnerNationCode(Fac ? Fac->Key : NAME_None);
+                Act->SetOwnerNationCode(Fac ? Fac->Key.ToString() : FString());
             }
         }
     }
-#endif
 }

@@ -391,11 +391,11 @@ void UWW3AudioSubsystem::LoadSoundtrackCatalog()
                 double MetaVal = 0.0;
                 if (TMeta->TryGetNumberField(TEXT("gainDb"), MetaVal))
                 {
-                    TrackGainDbOverrides.Add(Pair.Key, (float)MetaVal);
+                    TrackGainDbOverrides.Add(FString(Pair.Key), (float)MetaVal);
                 }
                 if (TMeta->TryGetNumberField(TEXT("loudnessLufs"), MetaVal))
                 {
-                    TrackLoudnessLufsOverrides.Add(Pair.Key, (float)MetaVal);
+                    TrackLoudnessLufsOverrides.Add(FString(Pair.Key), (float)MetaVal);
                 }
             }
         }

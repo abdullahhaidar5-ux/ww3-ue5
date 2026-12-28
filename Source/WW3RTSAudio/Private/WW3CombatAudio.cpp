@@ -441,6 +441,10 @@ void UWW3AudioSubsystem::ShutdownCombatAudioPipeline()
     FoleyConcurrency = nullptr;
     WW3CombatAudioConst::GWave7AudioObjs.Remove(this);
 
+    if (CombatSFXSubmix)
+    {
+        CombatSFXSubmix->SubmixEffectChain.Reset();
+    }
     CombatSFXSubmix = nullptr;
     SFXCompressorPreset = nullptr;
     SFXLimiterPreset = nullptr;
@@ -526,7 +530,8 @@ void UWW3AudioSubsystem::InitCombatAttenuationAndConcurrency()
 
 void UWW3AudioSubsystem::InitCombatSubmixChain()
 {
-    SFXCompressorPreset = NewObject<USubmixEffectDynamicsProcessorPreset>(this);
+    UObject* SubmixOuter = GetTransientPackage();
+    SFXCompressorPreset = NewObject<USubmixEffectDynamicsProcessorPreset>(SubmixOuter);
     if (SFXCompressorPreset)
     {
         FSubmixEffectDynamicsProcessorSettings Comp;
@@ -546,7 +551,7 @@ void UWW3AudioSubsystem::InitCombatSubmixChain()
         SFXCompressorPreset->Settings = Comp;
     }
 
-    SFXLimiterPreset = NewObject<USubmixEffectDynamicsProcessorPreset>(this);
+    SFXLimiterPreset = NewObject<USubmixEffectDynamicsProcessorPreset>(SubmixOuter);
     if (SFXLimiterPreset)
     {
         FSubmixEffectDynamicsProcessorSettings Lim;
@@ -566,7 +571,7 @@ void UWW3AudioSubsystem::InitCombatSubmixChain()
         SFXLimiterPreset->Settings = Lim;
     }
 
-    CombatSFXSubmix = NewObject<USoundSubmix>(this);
+    CombatSFXSubmix = NewObject<USoundSubmix>(SubmixOuter);
     if (CombatSFXSubmix)
     {
         CombatSFXSubmix->bAutoDisable = true;
@@ -739,18 +744,20 @@ void UWW3AudioSubsystem::InitCombatSoundBanks()
         CombatLayerBanks.Add(BankKey, MoveTemp(Bank));
     };
 
-    RegisterWave7Bank(TEXT("Wave7/ExpMassiveSub"),            { TEXT("SFX_ExpMassive_Sub_01"), TEXT("SFX_ExpMassive_Sub_02") });
-    RegisterWave7Bank(TEXT("Wave7/ExpDebrisRain"),            { TEXT("SFX_ExpDebris_Rain_01"), TEXT("SFX_ExpDebris_Rain_02") });
-    RegisterWave7Bank(TEXT("Wave7/HMG_Body"),                 { TEXT("SFX_HMG_Body_01"), TEXT("SFX_HMG_Body_02"), TEXT("SFX_HMG_Body_03") });
-    RegisterWave7Bank(TEXT("Wave7/HMG_Crack"),                { TEXT("SFX_HMG_Crack_01"), TEXT("SFX_HMG_Crack_02"), TEXT("SFX_HMG_Crack_03") });
-    RegisterWave7Bank(TEXT("Wave7/HMG_Tail"),                 { TEXT("SFX_HMG_Tail_01"), TEXT("SFX_HMG_Tail_02"), TEXT("SFX_HMG_Tail_03") });
-    RegisterWave7Bank(TEXT("Wave7/MLRSSalvoLaunch"),          { TEXT("SFX_MLRS_Salvo_Launch_01"), TEXT("SFX_MLRS_Salvo_Launch_02") });
-    RegisterWave7Bank(TEXT("Wave7/SAMInterceptorLaunch"),     { TEXT("SFX_SAM_Interceptor_Launch_01"), TEXT("SFX_SAM_Interceptor_Launch_02") });
+    RegisterWave7Bank(TEXT("Wave7/ExpMassiveNear"),           { TEXT("SFX_ExpMassive_Near_01"), TEXT("SFX_ExpMassive_Near_02"), TEXT("SFX_ExpMassive_Near_03"), TEXT("SFX_ExpMassive_Near_04"), TEXT("SFX_ExpMassive_Near_05"), TEXT("SFX_ExpMassive_Near_06") });
+    RegisterWave7Bank(TEXT("Wave7/ExpMassiveFar"),            { TEXT("SFX_ExpMassive_Far_01"), TEXT("SFX_ExpMassive_Far_02"), TEXT("SFX_ExpMassive_Far_03"), TEXT("SFX_ExpMassive_Far_04"), TEXT("SFX_ExpMassive_Far_05"), TEXT("SFX_ExpMassive_Far_06") });
+    RegisterWave7Bank(TEXT("Wave7/ExpMassiveSub"),            { TEXT("SFX_ExpMassive_Sub_01"), TEXT("SFX_ExpMassive_Sub_02"), TEXT("SFX_ExpMassive_Sub_03"), TEXT("SFX_ExpMassive_Sub_04"), TEXT("SFX_ExpMassive_Sub_05"), TEXT("SFX_ExpMassive_Sub_06") });
+    RegisterWave7Bank(TEXT("Wave7/ExpDebrisRain"),            { TEXT("SFX_ExpDebris_Rain_01"), TEXT("SFX_ExpDebris_Rain_02"), TEXT("SFX_ExpDebris_Rain_03"), TEXT("SFX_ExpDebris_Rain_04"), TEXT("SFX_ExpDebris_Rain_05"), TEXT("SFX_ExpDebris_Rain_06") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Body"),                 { TEXT("SFX_HMG_Body_01"), TEXT("SFX_HMG_Body_02"), TEXT("SFX_HMG_Body_03"), TEXT("SFX_HMG_Body_04"), TEXT("SFX_HMG_Body_05"), TEXT("SFX_HMG_Body_06") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Crack"),                { TEXT("SFX_HMG_Crack_01"), TEXT("SFX_HMG_Crack_02"), TEXT("SFX_HMG_Crack_03"), TEXT("SFX_HMG_Crack_04"), TEXT("SFX_HMG_Crack_05"), TEXT("SFX_HMG_Crack_06") });
+    RegisterWave7Bank(TEXT("Wave7/HMG_Tail"),                 { TEXT("SFX_HMG_Tail_01"), TEXT("SFX_HMG_Tail_02"), TEXT("SFX_HMG_Tail_03"), TEXT("SFX_HMG_Tail_04"), TEXT("SFX_HMG_Tail_05"), TEXT("SFX_HMG_Tail_06") });
+    RegisterWave7Bank(TEXT("Wave7/MLRSSalvoLaunch"),          { TEXT("SFX_MLRS_Salvo_Launch_01"), TEXT("SFX_MLRS_Salvo_Launch_02"), TEXT("SFX_MLRS_Salvo_Launch_03"), TEXT("SFX_MLRS_Salvo_Launch_04"), TEXT("SFX_MLRS_Salvo_Launch_05"), TEXT("SFX_MLRS_Salvo_Launch_06") });
+    RegisterWave7Bank(TEXT("Wave7/SAMInterceptorLaunch"),     { TEXT("SFX_SAM_Interceptor_Launch_01"), TEXT("SFX_SAM_Interceptor_Launch_02"), TEXT("SFX_SAM_Interceptor_Launch_03"), TEXT("SFX_SAM_Interceptor_Launch_04"), TEXT("SFX_SAM_Interceptor_Launch_05"), TEXT("SFX_SAM_Interceptor_Launch_06") });
     RegisterWave7Bank(TEXT("Wave7/CruiseTurbojetLoop"),       { TEXT("SFX_Cruise_Turbojet_Loop_01"), TEXT("SFX_Cruise_Turbojet_Loop_02") });
-    RegisterWave7Bank(TEXT("Wave7/ArtilleryIncomingWhistle"), { TEXT("SFX_Artillery_Incoming_Whistle_01"), TEXT("SFX_Artillery_Incoming_Whistle_02") });
-    RegisterWave7Bank(TEXT("Wave7/TorpedoLaunch"),            { TEXT("SFX_Torpedo_Launch_01"), TEXT("SFX_Torpedo_Launch_02") });
+    RegisterWave7Bank(TEXT("Wave7/ArtilleryIncomingWhistle"), { TEXT("SFX_Artillery_Incoming_Whistle_01"), TEXT("SFX_Artillery_Incoming_Whistle_02"), TEXT("SFX_Artillery_Incoming_Whistle_03"), TEXT("SFX_Artillery_Incoming_Whistle_04"), TEXT("SFX_Artillery_Incoming_Whistle_05"), TEXT("SFX_Artillery_Incoming_Whistle_06") });
+    RegisterWave7Bank(TEXT("Wave7/TorpedoLaunch"),            { TEXT("SFX_Torpedo_Launch_01"), TEXT("SFX_Torpedo_Launch_02"), TEXT("SFX_Torpedo_Launch_03"), TEXT("SFX_Torpedo_Launch_04") });
     RegisterWave7Bank(TEXT("Wave7/SonarPing"),                { TEXT("SFX_Sonar_Ping_01"), TEXT("SFX_Sonar_Ping_02") });
-    RegisterWave7Bank(TEXT("Wave7/ShellCasingClink"),         { TEXT("SFX_Shell_Casing_Clink_01"), TEXT("SFX_Shell_Casing_Clink_02"), TEXT("SFX_Shell_Casing_Clink_03") });
+    RegisterWave7Bank(TEXT("Wave7/ShellCasingClink"),         { TEXT("SFX_Shell_Casing_Clink_01"), TEXT("SFX_Shell_Casing_Clink_02"), TEXT("SFX_Shell_Casing_Clink_03"), TEXT("SFX_Shell_Casing_Clink_04"), TEXT("SFX_Shell_Casing_Clink_05"), TEXT("SFX_Shell_Casing_Clink_06") });
 
     RegisterBarkBanksFromJson();
 }

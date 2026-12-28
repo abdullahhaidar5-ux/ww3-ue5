@@ -182,6 +182,7 @@ void AWW3CapturableActor::UpdateVisualOwner(int32 NewOwnerTeam, const FLinearCol
             if (OwnerTeam >= 0 && bHasBoundFlagTexture)
             {
                 FlagMID->SetVectorParameterValue(TEXT("Color"), FLinearColor::White);
+                FlagMID->SetVectorParameterValue(TEXT("TintColor"), FLinearColor::White);
                 FlagMID->SetVectorParameterValue(TEXT("FactionColor"), FLinearColor::White);
                 FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), 0.f);
             }
@@ -192,6 +193,7 @@ void AWW3CapturableActor::UpdateVisualOwner(int32 NewOwnerTeam, const FLinearCol
                     ? FLinearColor(FMath::Clamp(RC.R * 0.85f, 0.06f, 0.90f), FMath::Clamp(RC.G * 0.85f, 0.06f, 0.90f), FMath::Clamp(RC.B * 0.85f, 0.06f, 0.90f), 1.f)
                     : NeutralCol;
                 FlagMID->SetVectorParameterValue(TEXT("Color"), BannerCol);
+                FlagMID->SetVectorParameterValue(TEXT("TintColor"), BannerCol);
                 FlagMID->SetVectorParameterValue(TEXT("FactionColor"), BannerCol);
                 FlagMID->SetScalarParameterValue(TEXT("FactionTintStrength"), (OwnerTeam >= 0) ? 0.92f : 0.45f);
             }

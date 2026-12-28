@@ -464,21 +464,7 @@ void UWW3PathfindingSubsystem::BuildNavigationGridFromWorld(bool bMapHasWater)
     if (Bridges.IsEmpty())
     {
         TArray<FWW3BridgeCorridor> DiscoveredBridges;
-        // 1. Stamp explicitly registered building footprint OBBs (minimal padding so city streets & alleys remain cleanly passable)
-    for (FRegisteredStaticObstacleBox& Box : RegisteredStaticObstacles)
-    {
-        if (Box.bStamped) continue;
-        if (IsOnRoadOrBridge(Box.CenterWorld)) continue;
-        const FVector Half3(
-            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.X), 25.f, 2400.f),
-            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.Y), 25.f, 2400.f),
-            240.f);
-        SetBuildingObstacleOBBInternal(Box.CenterWorld, Half3, Box.YawDeg, true, true, false, 6.f);
-        Box.bStamped = true;
-        ++StampedCount;
-    }
-
-    for (TActorIterator<AActor> It(World); It; ++It)
+        for (TActorIterator<AActor> It(World); It; ++It)
         {
             AActor* Actor = *It;
             if (!IsValid(Actor)) continue;
@@ -1091,6 +1077,20 @@ void UWW3PathfindingSubsystem::StampWorldStaticObstaclesPass()
 
     const double StartSec = FPlatformTime::Seconds();
     int32 StampedCount = 0;
+
+    // 1. Stamp explicitly registered building footprint OBBs (minimal padding so city streets & alleys remain cleanly passable)
+    for (FRegisteredStaticObstacleBox& Box : RegisteredStaticObstacles)
+    {
+        if (Box.bStamped) continue;
+        if (IsOnRoadOrBridge(Box.CenterWorld)) continue;
+        const FVector Half3(
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.X), 25.f, 2400.f),
+            FMath::Clamp(static_cast<float>(Box.HalfExtentsXY.Y), 25.f, 2400.f),
+            240.f);
+        SetBuildingObstacleOBBInternal(Box.CenterWorld, Half3, Box.YawDeg, true, true, false, 6.f);
+        Box.bStamped = true;
+        ++StampedCount;
+    }
 
     auto ContainsAnyIgnoreToken = [](const FString& Str) -> bool
     {
